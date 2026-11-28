@@ -16,6 +16,7 @@ import {
 } from '../../domain/repositories/student-profile.repository.interface';
 import { FileAssetService } from '../../../../shared/storage/file-asset.service';
 import { UpdateCvDto } from '../dto/update-cv.dto';
+import { mapCvToDto } from '../dto/cv-dto.mapper';
 
 @Injectable()
 export class UpdateCvUseCase {
@@ -97,23 +98,7 @@ export class UpdateCvUseCase {
 
     return {
       message: 'Cập nhật CV thành công.',
-      cv: {
-        id: updated.id,
-        studentId: profile.id,
-        userId: profile.userId,
-        title: updated.title,
-        summary: updated.summary,
-        isDefault: updated.isDefault,
-        fileUrl: updated.fileUrl,
-        fileAssetId: updated.fileAssetId ?? null,
-        educations: updated.educations,
-        experiences: updated.experiences,
-        skills: updated.skills,
-        projects: updated.projects,
-        certifications: updated.certifications,
-        createdAt: updated.createdAt.toISOString(),
-        updatedAt: updated.updatedAt.toISOString(),
-      },
+      cv: mapCvToDto(updated, profile.id, profile.userId),
     };
   }
 }

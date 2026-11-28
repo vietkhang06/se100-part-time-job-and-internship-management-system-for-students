@@ -1,10 +1,13 @@
 import { CvErrorCode, JobSeekingStatus, StudentProfileErrorCode } from '@campusjob/contracts';
 import { ApiClientError } from './api-client';
 import {
+  formatFileSize,
   formatM02ErrorMessage,
+  getMimeTypeLabel,
   normalizeSkillList,
   validateCampusEmail,
   validateCampusOtp,
+  validateCvFields,
   validateCvForm,
   validateCvUploadFile,
   validateSkillAddition,
@@ -174,6 +177,68 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
       expect(errors.title).toContain('2 đến 100 ký tự');
       expect(errors.educations).toContain('YYYY-MM');
     });
+
+    it('supports isCurrent without endDate and rejects endDate earlier than startDate', () => {
+      const validCurrent = validateCvForm({
+        title: 'CV Đang Theo Học',
+        summary: '',
+        isDefault: true,
+        skills: [],
+        educations: [
+          {
+            school: 'ĐH Công nghệ Thông tin',
+            major: 'Kỹ thuật Phần mềm',
+            startDate: '2022-09',
+            isCurrent: true,
+          },
+        ],
+        experiences: [
+          {
+            company: 'CampusJob Studio',
+            position: 'Part-time Dev',
+            startDate: '2025-10',
+            isCurrent: true,
+          },
+        ],
+        projects: [],
+        certifications: [],
+      });
+      expect(validCurrent).toEqual({});
+
+      const invalidRange = validateCvForm({
+        title: 'CV Sai Ngày Kết Thúc',
+        summary: '',
+        isDefault: false,
+        skills: [],
+        educations: [
+          {
+            school: 'ĐH Công nghệ Thông tin',
+            major: 'Kỹ thuật Phần mềm',
+            startDate: '2024-09',
+            endDate: '2023-06',
+          },
+        ],
+        experiences: [],
+        projects: [],
+        certifications: [],
+      });
+      expect(invalidRange.educations).toContain('nhỏ hơn thời gian bắt đầu');
+    });
+  });
+
+  describe('formatFileSize & getMimeTypeLabel', () => {
+    it('formats byte sizes and human readable MIME labels', () => {
+      expect(formatFileSize(500)).toBe('500 B');
+      expect(formatFileSize(2048)).toBe('2.0 KB');
+      expect(formatFileSize(1.5 * 1024 * 1024)).toBe('1.50 MB');
+      expect(getMimeTypeLabel('application/pdf')).toBe('PDF');
+      expect(
+        getMimeTypeLabel(
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ),
+      ).toBe('DOCX');
+      expect(getMimeTypeLabel('application/msword')).toBe('DOC');
+    });
   });
 
   describe('formatM02ErrorMessage', () => {
@@ -190,9 +255,33 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
         status,
       );
 
-    it('formats 401, 403, 409, 413 and validation errors clearly in Vietnamese', () => {
+    it('formats 401, 403, 409, 413 and FILE_ASSET errors clearly in Vietnamese', () => {
       expect(formatM02ErrorMessage(makeError(401, 'Unauthorized'), 'Fallback')).toContain('401');
       expect(formatM02ErrorMessage(makeError(403, 'Forbidden'), 'Fallback')).toContain('403');
+      expect(
+        formatM02ErrorMessage(
+          makeError(403, 'Forbidden', CvErrorCode.FILE_ASSET_FORBIDDEN),
+          'Fallback',
+        ),
+      ).toContain('403');
+      expect(
+        formatM02ErrorMessage(
+          makeError(404, 'Not found', CvErrorCode.FILE_ASSET_NOT_FOUND),
+          'Fallback',
+        ),
+      ).toContain('tải lên lại');
+      expect(
+        formatM02ErrorMessage(
+          makeError(400, 'Pending deletion', CvErrorCode.FILE_ASSET_PENDING_DELETION),
+          'Fallback',
+        ),
+      ).toContain('chờ xóa');
+      expect(
+        formatM02ErrorMessage(
+          makeError(400, 'Already attached', CvErrorCode.FILE_ASSET_ALREADY_ATTACHED),
+          'Fallback',
+        ),
+      ).toContain('CV khác');
       expect(formatM02ErrorMessage(makeError(413, 'Payload Too Large'), 'Fallback')).toContain(
         '10MB',
       );
@@ -234,6 +323,40 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
       expect(validateCampusEmail('student@uit.edu.vn.fake.com')).toContain('.edu.vn');
       expect(validateCampusOtp('12345')).toContain('6 chữ số');
       expect(validateCampusOtp('12ab56')).toContain('6 chữ số');
+    });
+  });
+
+  describe('validateCvFields (step-level validation)', () => {
+    it('validates only requested fields for incremental CV builder steps', () => {
+      const form = {
+        title: '',
+        summary: '',
+        isDefault: false,
+        fileUrl: 'not-a-url',
+        fileAssetId: null,
+        skills: [],
+        educations: [
+          { school: 'A', major: '', startDate: 'invalid', endDate: '', isCurrent: false },
+        ],
+        experiences: [],
+        projects: [],
+        certifications: [],
+      };
+
+      const step1Errors = validateCvFields(form, ['title', 'summary']);
+      expect(step1Errors.title).toContain('không được để trống');
+      expect(step1Errors.educations).toBeUndefined();
+      expect(step1Errors.fileUrl).toBeUndefined();
+
+      const step1Valid = validateCvFields(
+        { ...form, title: 'CV Backend Developer' },
+        ['title', 'summary'],
+      );
+      expect(step1Valid).toEqual({});
+
+      const step2Errors = validateCvFields(form, ['skills', 'educations']);
+      expect(step2Errors.educations).toContain('Học vấn #1');
+      expect(step2Errors.title).toBeUndefined();
     });
   });
 });

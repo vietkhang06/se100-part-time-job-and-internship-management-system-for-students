@@ -1,5 +1,5 @@
 import { NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
-import { JobSeekingStatus } from '@campusjob/contracts';
+import { FileAssetStatus, JobSeekingStatus } from '@campusjob/contracts';
 import { StudentProfileEntity } from '../../domain/entities/student-profile.entity';
 import { CvEntity } from '../../domain/entities/cv.entity';
 import { ICvRepository } from '../../domain/repositories/cv.repository.interface';
@@ -111,6 +111,46 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       expect(mockCvRepo.findByStudentProfileId).toHaveBeenCalledWith('profile-a-id');
       expect(result.total).toBe(2);
       expect(result.data[0].id).toBe('cv-a1-id');
+      expect(result.data[0].fileAsset).toBeNull();
+    });
+
+    it('UC31/UC32 – Trả về thông tin fileAsset summary khi CV có tệp đính kèm', async () => {
+      const cvWithMeta = new CvEntity(
+        'cv-meta-id',
+        studentAProfile.id,
+        studentAProfile.userId,
+        'CV Kèm Metadata',
+        null,
+        false,
+        null,
+        [],
+        [],
+        [],
+        [],
+        [],
+        new Date('2026-10-14T00:00:00Z'),
+        new Date('2026-10-14T00:00:00Z'),
+        'asset-meta-1',
+        {
+          id: 'asset-meta-1',
+          originalName: 'my-backend-cv.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 245760,
+          status: FileAssetStatus.PERMANENT,
+        },
+      );
+      mockProfileRepo.createOrFind.mockResolvedValue(studentAProfile);
+      mockProfileRepo.findByUserId.mockResolvedValue(studentAProfile);
+      mockCvRepo.findByStudentProfileId.mockResolvedValue([cvWithMeta]);
+      mockCvRepo.findById.mockResolvedValue(cvWithMeta);
+
+      const listUseCase = new ListCvsUseCase(mockCvRepo, mockProfileRepo);
+      const listRes = await listUseCase.execute(studentAProfile.userId);
+      expect(listRes.data[0].fileAsset?.originalName).toBe('my-backend-cv.pdf');
+
+      const detailUseCase = new GetCvDetailUseCase(mockCvRepo, mockProfileRepo);
+      const detailRes = await detailUseCase.execute(studentAProfile.userId, 'cv-meta-id');
+      expect(detailRes.cv.fileAsset?.sizeBytes).toBe(245760);
     });
 
     it('UC32 – GetCvDetailUseCase từ chối khi sinh viên B cố tình xem CV của sinh viên A (chống IDOR)', async () => {

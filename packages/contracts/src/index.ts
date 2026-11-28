@@ -85,6 +85,10 @@ export enum CvErrorCode {
   CV_LIMIT_EXCEEDED = 'CV_LIMIT_EXCEEDED',
   CV_IN_USE_CANNOT_DELETE = 'CV_IN_USE_CANNOT_DELETE',
   CANNOT_UNSET_ONLY_DEFAULT_CV = 'CANNOT_UNSET_ONLY_DEFAULT_CV',
+  FILE_ASSET_NOT_FOUND = 'FILE_ASSET_NOT_FOUND',
+  FILE_ASSET_FORBIDDEN = 'FILE_ASSET_FORBIDDEN',
+  FILE_ASSET_PENDING_DELETION = 'FILE_ASSET_PENDING_DELETION',
+  FILE_ASSET_ALREADY_ATTACHED = 'FILE_ASSET_ALREADY_ATTACHED',
   UNAUTHORIZED = 'UNAUTHORIZED',
   FORBIDDEN = 'FORBIDDEN',
 }
@@ -337,11 +341,11 @@ export interface StudentProfileDto {
 }
 
 export interface UpdateStudentProfileRequestDto {
-  university?: string;
-  major?: string;
-  graduationYear?: number;
+  university?: string | null;
+  major?: string | null;
+  graduationYear?: number | null;
   jobSeekingStatus?: JobSeekingStatus;
-  bio?: string;
+  bio?: string | null;
   skills?: string[];
 }
 
@@ -415,6 +419,14 @@ export interface CertificationItemDto {
   url?: string | null;
 }
 
+export interface CvFileAssetSummaryDto {
+  id: string;
+  originalName?: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  status: FileAssetStatus;
+}
+
 export interface CvDto {
   id: string;
   studentId: string;
@@ -424,6 +436,7 @@ export interface CvDto {
   isDefault: boolean;
   fileUrl?: string | null;
   fileAssetId?: string | null;
+  fileAsset?: CvFileAssetSummaryDto | null;
   educations: EducationItemDto[];
   experiences: ExperienceItemDto[];
   skills: string[];
@@ -439,6 +452,7 @@ export interface CvListItemDto {
   isDefault: boolean;
   fileUrl?: string | null;
   fileAssetId?: string | null;
+  fileAsset?: CvFileAssetSummaryDto | null;
   skills: string[];
   createdAt: string;
   updatedAt: string;
