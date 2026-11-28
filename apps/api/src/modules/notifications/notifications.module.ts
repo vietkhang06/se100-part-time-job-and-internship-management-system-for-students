@@ -12,6 +12,7 @@ import { NOTIFICATION_PUBLISHER_TOKEN } from './application/ports/notification-p
 import { PublishNotificationUseCase } from './application/use-cases/publish-notification.use-case';
 import { DispatchNotificationEmailUseCase } from './application/use-cases/dispatch-notification-email.use-case';
 import { RetryPendingNotificationEmailsUseCase } from './application/use-cases/retry-pending-notification-emails.use-case';
+import { EmailRetrySchedulerService } from './application/services/email-retry-scheduler.service';
 import { ListMyNotificationsUseCase } from './application/use-cases/list-my-notifications.use-case';
 import { GetUnreadCountUseCase } from './application/use-cases/get-unread-count.use-case';
 import { MarkNotificationReadUseCase } from './application/use-cases/mark-notification-read.use-case';
