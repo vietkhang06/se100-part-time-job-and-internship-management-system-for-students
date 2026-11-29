@@ -24,6 +24,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { ErrorState } from '@/components/ui/error-state';
 import { RoleGate } from '@/components/m05/role-gate';
 import { SkillEditor } from '@/components/students/skill-editor';
+import { StudentAvatarUpload } from '@/components/students/student-avatar-upload';
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
 import {
@@ -49,6 +50,7 @@ const JOB_SEEKING_OPTIONS = [
 ];
 
 const EMPTY_FORM: StudentProfileFormValues = {
+  studentCode: '',
   university: '',
   major: '',
   graduationYear: '',
@@ -59,6 +61,7 @@ const EMPTY_FORM: StudentProfileFormValues = {
 
 function profileToFormValues(data: StudentProfileDto): StudentProfileFormValues {
   return {
+    studentCode: data.studentCode ?? '',
     university: data.university ?? '',
     major: data.major ?? '',
     graduationYear: data.graduationYear?.toString() ?? '',
@@ -74,6 +77,8 @@ function CandidateProfileContent() {
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [canRetrySubmit, setCanRetrySubmit] = useState(false);
+  const [firstInvalidField, setFirstInvalidField] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [profile, setProfile] = useState<StudentProfileDto | null>(null);
@@ -95,15 +100,26 @@ function CandidateProfileContent() {
     setProfile(data);
     setForm(profileToFormValues(data));
     setFieldErrors({});
+    setSubmitError(null);
+    setCanRetrySubmit(false);
+    setFirstInvalidField(null);
     if (data.campusEmail) {
       setCampusEmailInput((prev) => prev || data.campusEmail || '');
     }
   }, []);
 
+  const handleAvatarProfileUpdated = useCallback(
+    (updatedProfile: StudentProfileDto) => {
+      setProfile(updatedProfile);
+    },
+    [],
+  );
+
   const isDirty = useMemo(() => {
     if (!profile) return false;
     const saved = profileToFormValues(profile);
     return (
+      form.studentCode !== saved.studentCode ||
       form.university !== saved.university ||
       form.major !== saved.major ||
       form.graduationYear !== saved.graduationYear ||
@@ -153,7 +169,11 @@ function CandidateProfileContent() {
       });
     }
     if (successMessage) setSuccessMessage(null);
-    if (submitError) setSubmitError(null);
+    if (submitError) {
+      setSubmitError(null);
+      setCanRetrySubmit(false);
+      setFirstInvalidField(null);
+    }
   }
 
   function handleSkillsChange(nextSkills: string[]) {
@@ -166,29 +186,52 @@ function CandidateProfileContent() {
       });
     }
     if (successMessage) setSuccessMessage(null);
-    if (submitError) setSubmitError(null);
+    if (submitError) {
+      setSubmitError(null);
+      setCanRetrySubmit(false);
+      setFirstInvalidField(null);
+    }
   }
+
+  const focusField = useCallback((fieldKey: string) => {
+    const selector =
+      fieldKey === 'skills' ? '#profile-skill-input' : `[name="${fieldKey}"]`;
+    const target = document.querySelector<HTMLElement>(selector);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.focus({ preventScroll: true });
+    }
+  }, []);
 
   const saveProfile = useCallback(async () => {
     setSubmitError(null);
+    setCanRetrySubmit(false);
+    setFirstInvalidField(null);
     setSuccessMessage(null);
 
     const validationErrors = validateStudentProfileForm(form);
-    if (Object.keys(validationErrors).length > 0) {
+    const invalidKeys = Object.keys(validationErrors);
+    if (invalidKeys.length > 0) {
+      const primaryKey = invalidKeys[0];
+      const primaryMessage = validationErrors[primaryKey];
       setFieldErrors(validationErrors);
-      setSubmitError('Vui lòng kiểm tra lại các trường thông tin chưa hợp lệ.');
+      setFirstInvalidField(primaryKey);
+      setSubmitError(primaryMessage || 'Vui lòng kiểm tra lại các trường thông tin chưa hợp lệ.');
+      focusField(primaryKey);
       return;
     }
 
     setFieldErrors({});
     setSaving(true);
 
+    const trimmedStudentCode = form.studentCode.trim().toUpperCase();
     const trimmedUniversity = form.university.trim();
     const trimmedMajor = form.major.trim();
     const trimmedGradYear = form.graduationYear.trim();
     const trimmedBio = form.bio.trim();
 
     const payload: UpdateStudentProfileRequestDto = {
+      studentCode: trimmedStudentCode ? trimmedStudentCode : null,
       university: trimmedUniversity ? trimmedUniversity : null,
       major: trimmedMajor ? trimmedMajor : null,
       graduationYear: trimmedGradYear ? Number(trimmedGradYear) : null,
@@ -202,13 +245,14 @@ function CandidateProfileContent() {
       applyProfileToForm(res.profile);
       setSuccessMessage(res.message || 'Hồ sơ sinh viên của bạn đã được cập nhật thành công.');
     } catch (err) {
+      setCanRetrySubmit(true);
       setSubmitError(
         formatM02ErrorMessage(err, 'Cập nhật hồ sơ thất bại. Vui lòng kiểm tra lại thông tin.'),
       );
     } finally {
       setSaving(false);
     }
-  }, [applyProfileToForm, form]);
+  }, [applyProfileToForm, focusField, form]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -298,7 +342,7 @@ function CandidateProfileContent() {
     <div className="space-y-6">
       <PageHeader
         title="Hồ sơ cá nhân"
-        description="Quản lý thông tin học vấn, kỹ năng chuyên môn và trạng thái tìm việc của bạn."
+        description="Quản lý ảnh đại diện, mã số sinh viên, thông tin học vấn, kỹ năng và trạng thái tìm việc của bạn."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -347,6 +391,18 @@ function CandidateProfileContent() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
+                <StudentAvatarUpload
+                  fullName={profile?.fullName || user?.fullName || 'Sinh viên CampusJob'}
+                  avatarUrl={profile?.avatarUrl}
+                  disabled={saving}
+                  onProfileUpdated={handleAvatarProfileUpdated}
+                />
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pt-1">
+                  <span className="text-muted-foreground">Mã số sinh viên (MSSV):</span>
+                  <span className="font-medium text-foreground">
+                    {profile?.studentCode || 'Chưa cập nhật'}
+                  </span>
+                </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-t border-border pt-3">
                   <span className="text-muted-foreground">Số điện thoại:</span>
                   <span className="font-medium text-foreground">
@@ -590,15 +646,29 @@ function CandidateProfileContent() {
                   <Alert variant="destructive" title="Không thể lưu hồ sơ">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span>{submitError}</span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={saving}
-                        onClick={() => void saveProfile()}
-                      >
-                        Thử lưu lại
-                      </Button>
+                      {canRetrySubmit ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={saving}
+                          onClick={() => void saveProfile()}
+                        >
+                          Thử lưu lại
+                        </Button>
+                      ) : (
+                        firstInvalidField && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={saving}
+                            onClick={() => focusField(firstInvalidField)}
+                          >
+                            Đi tới trường lỗi
+                          </Button>
+                        )
+                      )}
                     </div>
                   </Alert>
                 )}
@@ -608,6 +678,22 @@ function CandidateProfileContent() {
                     {successMessage}
                   </Alert>
                 )}
+
+                <div className="space-y-1">
+                  <Input
+                    label="Mã số sinh viên (MSSV — tùy chọn, 4 – 32 ký tự)"
+                    name="studentCode"
+                    placeholder="VD: 21520001 (để trống nếu chưa có)"
+                    maxLength={PROFILE_LIMITS.STUDENT_CODE_MAX}
+                    value={form.studentCode}
+                    error={fieldErrors.studentCode}
+                    disabled={saving}
+                    onChange={handleFieldChange}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Có thể để trống hoặc xóa trắng rồi lưu nếu bạn chưa có MSSV chính thức.
+                  </p>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
@@ -724,7 +810,7 @@ export default function CandidateProfilePage() {
       header={
         <PageHeader
           title="Hồ sơ cá nhân"
-          description="Quản lý thông tin học vấn, kỹ năng chuyên môn và trạng thái tìm việc của bạn."
+          description="Quản lý ảnh đại diện, mã số sinh viên, thông tin học vấn, kỹ năng và trạng thái tìm việc của bạn."
         />
       }
     >

@@ -7,6 +7,7 @@ import {
   normalizeSkillList,
   validateCampusEmail,
   validateCampusOtp,
+  validateAvatarUploadFile,
   validateCvFields,
   validateCvForm,
   validateCvUploadFile,
@@ -42,6 +43,7 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
   describe('validateStudentProfileForm', () => {
     it('passes valid student profile values including empty optional fields', () => {
       const errors = validateStudentProfileForm({
+        studentCode: '21520001',
         university: 'Đại học Công nghệ Thông tin - ĐHQG TP.HCM',
         major: 'Kỹ thuật Phần mềm',
         graduationYear: '2026',
@@ -50,10 +52,23 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
         skills: ['TypeScript', 'NestJS'],
       });
       expect(errors).toEqual({});
+
+      expect(
+        validateStudentProfileForm({
+          studentCode: '   ',
+          university: '',
+          major: '',
+          graduationYear: '',
+          jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+          bio: '',
+          skills: [],
+        }),
+      ).toEqual({});
     });
 
-    it('rejects invalid university, major, graduationYear, bio and skills count', () => {
+    it('rejects invalid studentCode, university, major, graduationYear, bio and skills count', () => {
       const errors = validateStudentProfileForm({
+        studentCode: '12',
         university: 'A',
         major: 'B',
         graduationYear: '2050',
@@ -62,11 +77,91 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
         skills: Array.from({ length: 21 }, (_, i) => `Skill-${i}`),
       });
 
+      expect(errors.studentCode).toContain('4 đến 32 ký tự');
       expect(errors.university).toContain('2 đến 150 ký tự');
       expect(errors.major).toContain('2 đến 100 ký tự');
       expect(errors.graduationYear).toContain('2000 đến 2035');
       expect(errors.bio).toContain('500 ký tự');
       expect(errors.skills).toContain('tối đa 20 mục');
+
+      const badCharsErrors = validateStudentProfileForm({
+        studentCode: '2152 0001!',
+        university: '',
+        major: '',
+        graduationYear: '',
+        jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+        bio: '',
+        skills: [],
+      });
+      expect(badCharsErrors.studentCode).toContain('chữ cái, chữ số');
+    });
+  });
+
+  describe('validateAvatarUploadFile', () => {
+    it('accepts valid PNG/JPEG/WEBP images up to 2MB', () => {
+      expect(
+        validateAvatarUploadFile({
+          name: 'avatar.png',
+          size: 512 * 1024,
+          type: 'image/png',
+        }),
+      ).toBeUndefined();
+      expect(
+        validateAvatarUploadFile({
+          name: 'photo.jpg',
+          size: 1024 * 1024,
+          type: 'image/jpeg',
+        }),
+      ).toBeUndefined();
+      expect(
+        validateAvatarUploadFile({
+          name: 'portrait.webp',
+          size: 2 * 1024 * 1024,
+          type: 'image/webp',
+        }),
+      ).toBeUndefined();
+    });
+
+    it('rejects CV PDFs, SVG, empty files, path traversal, and images exceeding 2MB', () => {
+      expect(
+        validateAvatarUploadFile({
+          name: 'resume.pdf',
+          size: 1024,
+          type: 'application/pdf',
+        }),
+      ).toContain('PNG, JPEG hoặc WEBP');
+
+      expect(
+        validateAvatarUploadFile({
+          name: 'vector.svg',
+          size: 1024,
+          type: 'image/svg+xml',
+        }),
+      ).toContain('PNG, JPEG hoặc WEBP');
+
+      expect(
+        validateAvatarUploadFile({
+          name: 'big.png',
+          size: 2 * 1024 * 1024 + 1,
+          type: 'image/png',
+        }),
+      ).toContain('2MB');
+
+      expect(
+        validateAvatarUploadFile({
+          name: 'empty.png',
+          size: 0,
+          type: 'image/png',
+        }),
+      ).toContain('0 byte');
+
+      expect(
+        validateAvatarUploadFile({
+          name: '../../avatar.png',
+          size: 1024,
+          type: 'image/png',
+        }),
+      ).toContain('ký tự đường dẫn bị cấm');
     });
   });
 

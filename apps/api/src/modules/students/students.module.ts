@@ -6,6 +6,9 @@ import { GetStudentProfileUseCase } from './application/use-cases/get-student-pr
 import { UpdateStudentProfileUseCase } from './application/use-cases/update-student-profile.use-case';
 import { RequestCampusVerificationUseCase } from './application/use-cases/request-campus-verification.use-case';
 import { ConfirmCampusVerificationUseCase } from './application/use-cases/confirm-campus-verification.use-case';
+import { UploadStudentAvatarUseCase } from './application/use-cases/upload-student-avatar.use-case';
+import { GetStudentAvatarUseCase } from './application/use-cases/get-student-avatar.use-case';
+import { DeleteStudentAvatarUseCase } from './application/use-cases/delete-student-avatar.use-case';
 import { GetCvSnapshotUseCase } from './application/use-cases/get-cv-snapshot.use-case';
 import { ListCvsUseCase } from './application/use-cases/list-cvs.use-case';
 import { GetCvDetailUseCase } from './application/use-cases/get-cv-detail.use-case';
@@ -39,6 +42,9 @@ import { CV_REPOSITORY_TOKEN } from './domain/repositories/cv.repository.interfa
     // Profile & Campus Verification Use Cases
     GetStudentProfileUseCase,
     UpdateStudentProfileUseCase,
+    UploadStudentAvatarUseCase,
+    GetStudentAvatarUseCase,
+    DeleteStudentAvatarUseCase,
     RequestCampusVerificationUseCase,
     ConfirmCampusVerificationUseCase,
 
@@ -78,6 +84,7 @@ import { CV_REPOSITORY_TOKEN } from './domain/repositories/cv.repository.interfa
   ],
   exports: [
     GetStudentProfileUseCase,
+    GetStudentAvatarUseCase,
     GetCvDetailUseCase,
     ListCvsUseCase,
     UploadCvFileUseCase,

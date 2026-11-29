@@ -13,6 +13,9 @@ Tài liệu này xác định ma trận ánh xạ chính thức giữa tình hu�
 | **Dữ liệu vi phạm ràng buộc validation** | `400 Bad Request` | `VALIDATION_ERROR` | Bất kỳ trường nào vi phạm độ dài, kiểu dữ liệu hoặc số lượng phần tử mảng | Mảng chi tiết các lỗi từ `class-validator` |
 | **Trạng thái tìm việc sai danh mục** | `400 Bad Request` | `INVALID_JOB_SEEKING_STATUS` | Giá trị `jobSeekingStatus` gửi lên không nằm trong enum (`ACTIVELY_LOOKING`, `OPEN_FOR_OPPORTUNITIES`, `NOT_LOOKING`) | `"Trạng thái tìm việc không hợp lệ. Chỉ chấp nhận: ACTIVELY_LOOKING, OPEN_FOR_OPPORTUNITIES, NOT_LOOKING."` |
 | **Không tìm thấy hồ sơ sinh viên** | `404 Not Found` | `STUDENT_PROFILE_NOT_FOUND` | Người dùng sinh viên hợp lệ nhưng bản ghi hồ sơ chưa tồn tại trong hệ thống | `"Không tìm thấy hồ sơ sinh viên tương ứng."` |
+| **Chưa có ảnh đại diện** | `404 Not Found` | `AVATAR_NOT_FOUND` | Sinh viên truy cập `GET /students/profile/avatar` khi hồ sơ chưa gắn ảnh đại diện | `"Sinh viên chưa cập nhật ảnh đại diện."` |
+| **Ảnh đại diện sai định dạng / nội dung** | `400 Bad Request` | `AVATAR_INVALID_FILE` | Tệp ảnh rỗng, path traversal, sai đuôi/MIME hoặc magic bytes không phải PNG/JPEG/WEBP (VD: PDF/SVG đổi tên) | `"Ảnh đại diện không hợp lệ. Chỉ chấp nhận tệp ảnh PNG, JPEG hoặc WEBP đúng định dạng."` |
+| **Ảnh đại diện vượt quá 2MB** | `400 Bad Request` / `413 Payload Too Large` | `AVATAR_FILE_TOO_LARGE` | Kích thước ảnh đại diện vượt quá 2MB (`2 * 1024 * 1024` bytes) | `"Dung lượng ảnh đại diện vượt quá giới hạn cho phép (tối đa 2MB)."` |
 | **Domain email trường không được phép** | `400 Bad Request` | `CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED` | Email gửi lên không thuộc hậu tố `.edu.vn` hoặc danh sách domain trường được phép | `"Chỉ chấp nhận email sinh viên thuộc tên miền trường đại học hợp lệ (.edu.vn)."` |
 | **Email trường đã được xác thực trước đó** | `400 Bad Request` | `CAMPUS_EMAIL_ALREADY_VERIFIED` | Sinh viên yêu cầu gửi OTP cho chính `campusEmail` đang ở trạng thái đã xác thực | `"Email trường này đã được xác thực cho hồ sơ của bạn."` |
 | **Email trường đã thuộc tài khoản khác** | `409 Conflict` | `CAMPUS_EMAIL_ALREADY_IN_USE` | `campusEmail` đã được một tài khoản sinh viên khác xác thực thành công | `"Email trường này đã được liên kết với một tài khoản sinh viên khác."` |
@@ -30,6 +33,7 @@ Bảng này là căn cứ để nghiệm thu tiêu chí: **"Dữ liệu hợp l�
 
 | Tên trường | Kiểu dữ liệu | Bắt buộc | Ràng buộc kỹ thuật (`class-validator`) | Thông điệp lỗi khi vi phạm |
 |---|---|---|---|---|
+| `studentCode` | `string \| null` | Không | `@Transform(trim & uppercase / empty->null)`, `@IsString()`, `@Length(4, 32)`, `@Matches(/^[A-Za-z0-9._-]+$/)` | `"Mã số sinh viên phải từ 4 đến 32 ký tự."` / `"Mã số sinh viên chỉ được chứa chữ cái, chữ số và ký tự ., _, -."` |
 | `university` | `string` | Không | `@IsOptional()`, `@IsString()`, `@Length(2, 150)` | `"Tên trường đại học phải từ 2 đến 150 ký tự."` |
 | `major` | `string` | Không | `@IsOptional()`, `@IsString()`, `@Length(2, 100)` | `"Chuyên ngành đào tạo phải từ 2 đến 100 ký tự."` |
 | `graduationYear` | `number` | Không | `@IsOptional()`, `@IsInt()`, `@Min(2000)`, `@Max(2035)` | `"Năm tốt nghiệp phải là số nguyên trong khoảng 2000 đến 2035."` |

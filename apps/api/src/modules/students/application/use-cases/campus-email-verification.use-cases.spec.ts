@@ -58,9 +58,11 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
     profileRepo = {
       findById: jest.fn(),
       findByUserId: jest.fn(),
+      findAvatarFileAssetIdByUserId: jest.fn(),
       findByVerifiedCampusEmail: jest.fn(),
       createOrFind: jest.fn(),
       updateByUserId: jest.fn(),
+      updateAvatarByUserId: jest.fn(),
     };
 
     verificationRepo = {

@@ -373,6 +373,47 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
       expect(mockPrisma.fileAsset.delete).not.toHaveBeenCalled();
     });
 
+    it('should not delete physical file if referenced by StudentProfile.avatarFileAsset (R-M02-02)', async () => {
+      mockPrisma.fileAsset.findUnique.mockResolvedValue({
+        id: 'asset-avatar-1',
+        ownerUserId: 'user-1',
+        storageKey: 'avatar-key-1.png',
+        status: FileAssetStatus.PERMANENT,
+        cv: null,
+        studentAvatarProfile: { id: 'profile-1' },
+        companyVerificationDocuments: [],
+      });
+
+      const result = await service.deleteFileAsset('asset-avatar-1', 'user-1');
+      expect(result.deleted).toBe(false);
+      expect(result.outcome).toBe('STILL_REFERENCED');
+      expect(result.assetStatus).toBe(FileAssetStatus.PERMANENT);
+      expect(result.status).toBe('IN_USE');
+      expect(mockStorageService.delete).not.toHaveBeenCalled();
+      expect(mockPrisma.fileAsset.delete).not.toHaveBeenCalled();
+    });
+
+    it('should restore PERMANENT during retryPendingDeletions if re-attached as StudentProfile avatar (R-M02-02)', async () => {
+      mockPrisma.fileAsset.findMany.mockResolvedValue([
+        {
+          id: 'asset-avatar-retry',
+          storageKey: 'avatar-retry.png',
+          cv: null,
+          studentAvatarProfile: { id: 'profile-1' },
+          companyVerificationDocuments: [],
+        },
+      ]);
+
+      const stats = await service.retryPendingDeletions();
+
+      expect(stats).toEqual({ attempted: 1, succeeded: 0, failed: 0 });
+      expect(mockPrisma.fileAsset.update).toHaveBeenCalledWith({
+        where: { id: 'asset-avatar-retry' },
+        data: { status: FileAssetStatus.PERMANENT },
+      });
+      expect(mockStorageService.delete).not.toHaveBeenCalled();
+    });
+
     it('should execute retryPendingDeletions on application bootstrap', async () => {
       const retrySpy = jest.spyOn(service, 'retryPendingDeletions').mockResolvedValue({
         attempted: 2,

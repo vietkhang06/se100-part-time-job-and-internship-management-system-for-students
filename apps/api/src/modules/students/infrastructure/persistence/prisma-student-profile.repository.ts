@@ -2,12 +2,30 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
+  AvatarUpdateResult,
   IStudentProfileRepository,
   UpdateStudentProfileData,
 } from '../../domain/repositories/student-profile.repository.interface';
 import { StudentProfileEntity } from '../../domain/entities/student-profile.entity';
-import { JobSeekingStatus } from '@campusjob/contracts';
+import { FileAssetStatus, JobSeekingStatus } from '@campusjob/contracts';
 import { normalizeSkillList } from '../../domain/services/skill-normalizer';
+import { buildStudentAvatarUrl } from '../../application/dto/student-profile-validation.constants';
+
+const STUDENT_PROFILE_INCLUDE = {
+  user: true,
+  studentSkills: { include: { skill: true } },
+  avatarFileAsset: {
+    select: {
+      id: true,
+      status: true,
+      updatedAt: true,
+    },
+  },
+} as const;
+
+type StudentProfileWithRelations = Prisma.StudentProfileGetPayload<{
+  include: typeof STUDENT_PROFILE_INCLUDE;
+}>;
 
 @Injectable()
 export class PrismaStudentProfileRepository
@@ -15,9 +33,7 @@ export class PrismaStudentProfileRepository
 {
   constructor(private readonly prisma: PrismaService) {}
 
-  private toDomain(raw: Prisma.StudentProfileGetPayload<{
-    include: { user: true; studentSkills: { include: { skill: true } } };
-  }>): StudentProfileEntity {
+  private toDomain(raw: StudentProfileWithRelations): StudentProfileEntity {
     const user = raw.user;
     const skills: string[] = raw.studentSkills
       ? raw.studentSkills
@@ -25,13 +41,20 @@ export class PrismaStudentProfileRepository
           .filter((name: string) => name.length > 0)
       : [];
 
+    const avatarUrl =
+      raw.avatarFileAssetId &&
+      raw.avatarFileAsset &&
+      raw.avatarFileAsset.status !== FileAssetStatus.PENDING_DELETION
+        ? buildStudentAvatarUrl(raw.avatarFileAsset.updatedAt ?? raw.updatedAt)
+        : null;
+
     return new StudentProfileEntity(
       raw.id,
       raw.userId,
       user?.fullName ?? '',
       user?.email ?? '',
       user?.phone ?? null,
-      null, // avatarUrl
+      avatarUrl,
       raw.university ?? null,
       raw.major ?? null,
       raw.graduationYear ?? null,
@@ -43,16 +66,14 @@ export class PrismaStudentProfileRepository
       raw.campusEmail ?? null,
       raw.createdAt,
       raw.updatedAt,
+      raw.studentCode ?? null,
     );
   }
 
   async findById(id: string): Promise<StudentProfileEntity | null> {
     const raw = await this.prisma.studentProfile.findUnique({
       where: { id },
-      include: {
-        user: true,
-        studentSkills: { include: { skill: true } },
-      },
+      include: STUDENT_PROFILE_INCLUDE,
     });
     return raw ? this.toDomain(raw) : null;
   }
@@ -60,12 +81,17 @@ export class PrismaStudentProfileRepository
   async findByUserId(userId: string): Promise<StudentProfileEntity | null> {
     const raw = await this.prisma.studentProfile.findUnique({
       where: { userId },
-      include: {
-        user: true,
-        studentSkills: { include: { skill: true } },
-      },
+      include: STUDENT_PROFILE_INCLUDE,
     });
     return raw ? this.toDomain(raw) : null;
+  }
+
+  async findAvatarFileAssetIdByUserId(userId: string): Promise<string | null> {
+    const raw = await this.prisma.studentProfile.findUnique({
+      where: { userId },
+      select: { avatarFileAssetId: true },
+    });
+    return raw?.avatarFileAssetId ?? null;
   }
 
   async findByVerifiedCampusEmail(
@@ -76,10 +102,7 @@ export class PrismaStudentProfileRepository
         campusEmail: campusEmail.trim().toLowerCase(),
         isCampusVerified: true,
       },
-      include: {
-        user: true,
-        studentSkills: { include: { skill: true } },
-      },
+      include: STUDENT_PROFILE_INCLUDE,
     });
     return raw ? this.toDomain(raw) : null;
   }
@@ -92,10 +115,7 @@ export class PrismaStudentProfileRepository
         userId,
         jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
       },
-      include: {
-        user: true,
-        studentSkills: { include: { skill: true } },
-      },
+      include: STUDENT_PROFILE_INCLUDE,
     });
     return this.toDomain(raw);
   }
@@ -106,33 +126,42 @@ export class PrismaStudentProfileRepository
   ): Promise<StudentProfileEntity> {
     const updatePayload: Prisma.StudentProfileUncheckedUpdateInput = {};
     const createPayload: Prisma.StudentProfileUncheckedCreateInput = { userId };
-    if (data.university !== undefined) updatePayload.university = data.university;
-    if (data.university !== undefined) createPayload.university = data.university;
-    if (data.major !== undefined) updatePayload.major = data.major;
-    if (data.major !== undefined) createPayload.major = data.major;
-    if (data.graduationYear !== undefined)
+
+    if (data.studentCode !== undefined) {
+      updatePayload.studentCode = data.studentCode;
+      createPayload.studentCode = data.studentCode;
+    }
+    if (data.university !== undefined) {
+      updatePayload.university = data.university;
+      createPayload.university = data.university;
+    }
+    if (data.major !== undefined) {
+      updatePayload.major = data.major;
+      createPayload.major = data.major;
+    }
+    if (data.graduationYear !== undefined) {
       updatePayload.graduationYear = data.graduationYear;
-    if (data.graduationYear !== undefined)
       createPayload.graduationYear = data.graduationYear;
-    if (data.jobSeekingStatus !== undefined)
+    }
+    if (data.jobSeekingStatus !== undefined) {
       updatePayload.jobSeekingStatus = data.jobSeekingStatus;
-    if (data.jobSeekingStatus !== undefined)
       createPayload.jobSeekingStatus = data.jobSeekingStatus;
-    if (data.bio !== undefined) updatePayload.bio = data.bio;
-    if (data.bio !== undefined) createPayload.bio = data.bio;
+    }
+    if (data.bio !== undefined) {
+      updatePayload.bio = data.bio;
+      createPayload.bio = data.bio;
+    }
 
     if (data.skills !== undefined) {
       const normalizedSkills = normalizeSkillList(data.skills);
 
       return this.prisma.$transaction(async (tx) => {
-        // Upsert basic fields
         const profile = await tx.studentProfile.upsert({
           where: { userId },
           update: updatePayload,
           create: createPayload,
         });
 
-        // Reconcile normalized canonical skills
         const skillIds: string[] = [];
         for (const item of normalizedSkills) {
           const record = await tx.skill.upsert({
@@ -146,7 +175,6 @@ export class PrismaStudentProfileRepository
           skillIds.push(record.id);
         }
 
-        // Delete removed associations
         await tx.studentSkill.deleteMany({
           where: {
             studentProfileId: profile.id,
@@ -154,7 +182,6 @@ export class PrismaStudentProfileRepository
           },
         });
 
-        // Upsert current associations
         for (const skillId of skillIds) {
           await tx.studentSkill.upsert({
             where: {
@@ -173,10 +200,7 @@ export class PrismaStudentProfileRepository
 
         const fresh = await tx.studentProfile.findUnique({
           where: { id: profile.id },
-          include: {
-            user: true,
-            studentSkills: { include: { skill: true } },
-          },
+          include: STUDENT_PROFILE_INCLUDE,
         });
 
         if (!fresh) {
@@ -190,11 +214,42 @@ export class PrismaStudentProfileRepository
       where: { userId },
       update: updatePayload,
       create: createPayload,
-      include: {
-        user: true,
-        studentSkills: { include: { skill: true } },
-      },
+      include: STUDENT_PROFILE_INCLUDE,
     });
     return this.toDomain(raw);
+  }
+
+  async updateAvatarByUserId(
+    userId: string,
+    avatarFileAssetId: string | null,
+  ): Promise<AvatarUpdateResult> {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.studentProfile.findUnique({
+        where: { userId },
+        select: { id: true, avatarFileAssetId: true },
+      });
+
+      const previousAvatarFileAssetId = existing?.avatarFileAssetId ?? null;
+
+      const updated = existing
+        ? await tx.studentProfile.update({
+            where: { userId },
+            data: { avatarFileAssetId },
+            include: STUDENT_PROFILE_INCLUDE,
+          })
+        : await tx.studentProfile.create({
+            data: {
+              userId,
+              jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+              avatarFileAssetId,
+            },
+            include: STUDENT_PROFILE_INCLUDE,
+          });
+
+      return {
+        previousAvatarFileAssetId,
+        profile: this.toDomain(updated),
+      };
+    });
   }
 }

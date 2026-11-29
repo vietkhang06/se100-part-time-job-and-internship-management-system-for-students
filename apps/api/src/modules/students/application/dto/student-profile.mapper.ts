@@ -11,6 +11,7 @@ export function mapStudentProfileToDto(
     fullName: entity.fullName,
     email: entity.email,
     phone: entity.phone ?? null,
+    studentCode: entity.studentCode ?? null,
     avatarUrl: entity.avatarUrl ?? null,
     university: entity.university ?? null,
     major: entity.major ?? null,
