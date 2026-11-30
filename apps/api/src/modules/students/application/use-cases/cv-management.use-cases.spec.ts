@@ -93,9 +93,11 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
     mockProfileRepo = {
       findById: jest.fn(),
       findByUserId: jest.fn(),
+      findAvatarFileAssetIdByUserId: jest.fn(),
       findByVerifiedCampusEmail: jest.fn(),
       createOrFind: jest.fn(),
       updateByUserId: jest.fn(),
+      updateAvatarByUserId: jest.fn(),
     };
   });
 
@@ -299,6 +301,38 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       expect(mockFileAssetService.verifyOwnership).toHaveBeenCalledWith('file-asset-uuid-1', 'user-a-id');
       expect(mockCvRepo.create).toHaveBeenCalled();
       expect(res.cv.id).toBe(cvA2.id);
+    });
+
+    it('R-M02-02 – Từ chối gắn FileAsset ảnh đại diện (image/png|jpeg|webp) vào CV khi tạo hoặc cập nhật CV', async () => {
+      mockProfileRepo.createOrFind.mockResolvedValue(studentAProfile);
+      mockProfileRepo.findByUserId.mockResolvedValue(studentAProfile);
+      mockCvRepo.findById.mockResolvedValue(cvA2);
+
+      const mockFileAssetService = Object.assign(Object.create(FileAssetService.prototype) as FileAssetService, {
+        verifyOwnership: jest.fn().mockResolvedValue({
+          id: 'avatar-asset-uuid-1',
+          ownerUserId: 'user-a-id',
+          mimeType: 'image/png',
+          status: FileAssetStatus.PERMANENT,
+        }),
+      });
+
+      const createUseCase = new CreateCvUseCase(mockCvRepo, mockProfileRepo, mockFileAssetService);
+      await expect(
+        createUseCase.execute('user-a-id', {
+          title: 'CV Gắn Nhầm Avatar',
+          fileAssetId: 'avatar-asset-uuid-1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockCvRepo.create).not.toHaveBeenCalled();
+
+      const updateUseCase = new UpdateCvUseCase(mockCvRepo, mockProfileRepo, mockFileAssetService);
+      await expect(
+        updateUseCase.execute('user-a-id', cvA2.id, {
+          fileAssetId: 'avatar-asset-uuid-1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockCvRepo.update).not.toHaveBeenCalled();
     });
 
     it('UC34 – Cập nhật CV với fileAssetId của người khác sẽ bị từ chối với ForbiddenException', async () => {

@@ -199,6 +199,7 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     global.fetch = mockFetch as unknown as typeof fetch;
 
     const updated = await m02Api.updateProfile({
+      studentCode: null,
       university: null,
       major: null,
       graduationYear: null,
@@ -209,6 +210,7 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
 
     const [, reqInit] = mockFetch.mock.calls[0];
     expect(JSON.parse(reqInit.body as string)).toEqual({
+      studentCode: null,
       university: null,
       major: null,
       graduationYear: null,
@@ -218,6 +220,90 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     });
     expect(updated.profile.university).toBeNull();
     expect(updated.profile.graduationYear).toBeNull();
+  });
+
+  it('uploads, fetches Blob with auth retry, and deletes student avatar safely without exposing storageKey (R-M02-02)', async () => {
+    const fakeAvatarBlob = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], {
+      type: 'image/png',
+    });
+
+    const mockFetch = jest
+      .fn()
+      // 1. uploadProfileAvatar -> 200 OK
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          message: 'Tải lên ảnh đại diện thành công.',
+          profile: {
+            id: 'profile-1',
+            userId: 'student-1',
+            fullName: 'Nguyễn Văn A',
+            email: 'student@example.com',
+            studentCode: '21520001',
+            avatarUrl: '/api/v1/students/profile/avatar?v=1795910400000',
+            jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+            skills: [],
+            isCampusVerified: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        }),
+      })
+      // 2. fetchProfileAvatarBlob -> 200 Blob
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        blob: async () => fakeAvatarBlob,
+      })
+      // 3. deleteProfileAvatar -> 200 OK
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          message: 'Xóa ảnh đại diện thành công.',
+          profile: {
+            id: 'profile-1',
+            userId: 'student-1',
+            fullName: 'Nguyễn Văn A',
+            email: 'student@example.com',
+            studentCode: '21520001',
+            avatarUrl: null,
+            jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+            skills: [],
+            isCampusVerified: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        }),
+      });
+
+    global.fetch = mockFetch as unknown as typeof fetch;
+
+    const uploadRes = await m02Api.uploadProfileAvatar(
+      fakeAvatarBlob as unknown as File,
+    );
+    expect(uploadRes.profile.avatarUrl).toBe(
+      '/api/v1/students/profile/avatar?v=1795910400000',
+    );
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      'http://localhost:8080/api/v1/students/profile/avatar',
+    );
+
+    const blob = await m02Api.fetchProfileAvatarBlob(uploadRes.profile.avatarUrl);
+    expect(blob).toBe(fakeAvatarBlob);
+    expect(mockFetch.mock.calls[1][0]).toBe(
+      'http://localhost:8080/api/v1/students/profile/avatar?v=1795910400000',
+    );
+    expect(mockFetch.mock.calls[1][1].headers['Authorization']).toBe(
+      'Bearer initial-access-token',
+    );
+
+    const delRes = await m02Api.deleteProfileAvatar();
+    expect(delRes.profile.avatarUrl).toBeNull();
+    expect(mockFetch.mock.calls[2][0]).toBe(
+      'http://localhost:8080/api/v1/students/profile/avatar',
+    );
   });
 
   it('returns CV list with FileAsset metadata summary', async () => {

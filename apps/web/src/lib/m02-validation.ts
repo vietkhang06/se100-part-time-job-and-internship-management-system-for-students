@@ -10,6 +10,9 @@ import {
 import { ApiClientError } from './api-client';
 
 export const PROFILE_LIMITS = {
+  STUDENT_CODE_MIN: 4,
+  STUDENT_CODE_MAX: 32,
+  STUDENT_CODE_REGEX: /^[A-Za-z0-9._-]+$/,
   UNIVERSITY_MIN: 2,
   UNIVERSITY_MAX: 150,
   MAJOR_MIN: 2,
@@ -19,6 +22,12 @@ export const PROFILE_LIMITS = {
   BIO_MAX: 500,
   MAX_SKILLS: 20,
   SKILL_MAX_LENGTH: 50,
+} as const;
+
+export const AVATAR_LIMITS = {
+  MAX_FILE_SIZE_BYTES: 2 * 1024 * 1024, // 2MB
+  ALLOWED_EXTENSIONS: ['.png', '.jpg', '.jpeg', '.webp'] as const,
+  ALLOWED_MIME_TYPES: ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'] as const,
 } as const;
 
 export const CV_LIMITS = {
@@ -150,6 +159,7 @@ export function validateSkillAddition(
 }
 
 export interface StudentProfileFormValues {
+  studentCode: string;
   university: string;
   major: string;
   graduationYear: string;
@@ -162,6 +172,19 @@ export function validateStudentProfileForm(
   form: StudentProfileFormValues,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
+
+  const studentCode = form.studentCode.trim().toUpperCase();
+  if (studentCode) {
+    if (
+      studentCode.length < PROFILE_LIMITS.STUDENT_CODE_MIN ||
+      studentCode.length > PROFILE_LIMITS.STUDENT_CODE_MAX
+    ) {
+      errors.studentCode = `Mã số sinh viên phải từ ${PROFILE_LIMITS.STUDENT_CODE_MIN} đến ${PROFILE_LIMITS.STUDENT_CODE_MAX} ký tự.`;
+    } else if (!PROFILE_LIMITS.STUDENT_CODE_REGEX.test(studentCode)) {
+      errors.studentCode =
+        'Mã số sinh viên chỉ được chứa chữ cái, chữ số và ký tự ., _, -.';
+    }
+  }
 
   const university = form.university.trim();
   if (
@@ -216,18 +239,23 @@ export interface FileLike {
   type?: string;
 }
 
+function hasUnsafeFilenameChars(rawName: string): boolean {
+  return (
+    rawName.includes('..') ||
+    rawName.includes('/') ||
+    rawName.includes('\\') ||
+    rawName.includes('\0') ||
+    /%2e%2e|%2f|%5c|%00/i.test(rawName)
+  );
+}
+
 export function validateCvUploadFile(file: FileLike | null | undefined): string | undefined {
   if (!file) {
     return 'Vui lòng chọn tệp tài liệu CV để tải lên.';
   }
 
   const rawName = file.name || '';
-  if (
-    rawName.includes('..') ||
-    rawName.includes('/') ||
-    rawName.includes('\\') ||
-    rawName.includes('\0')
-  ) {
+  if (hasUnsafeFilenameChars(rawName)) {
     return 'Tên tệp không hợp lệ hoặc chứa ký tự đường dẫn bị cấm.';
   }
 
@@ -243,6 +271,45 @@ export function validateCvUploadFile(file: FileLike | null | undefined): string 
 
   if (file.size > CV_LIMITS.MAX_FILE_SIZE_BYTES) {
     return 'Kích thước tệp vượt quá giới hạn 10MB cho phép (HTTP 413). Vui lòng chọn tệp nhỏ hơn 10MB.';
+  }
+
+  return undefined;
+}
+
+export function validateAvatarUploadFile(
+  file: FileLike | null | undefined,
+): string | undefined {
+  if (!file) {
+    return 'Vui lòng chọn tệp ảnh đại diện (PNG, JPEG hoặc WEBP).';
+  }
+
+  const rawName = file.name || '';
+  if (hasUnsafeFilenameChars(rawName)) {
+    return 'Tên tệp ảnh không hợp lệ hoặc chứa ký tự đường dẫn bị cấm.';
+  }
+
+  const lowerName = rawName.trim().toLowerCase();
+  const hasAllowedExt = AVATAR_LIMITS.ALLOWED_EXTENSIONS.some((ext) =>
+    lowerName.endsWith(ext),
+  );
+  if (!hasAllowedExt) {
+    return 'Định dạng ảnh không được hỗ trợ. Chỉ chấp nhận tệp PNG, JPEG hoặc WEBP (.png, .jpg, .jpeg, .webp).';
+  }
+
+  const mime = (file.type || '').trim().toLowerCase();
+  if (
+    mime &&
+    !(AVATAR_LIMITS.ALLOWED_MIME_TYPES as readonly string[]).includes(mime)
+  ) {
+    return 'Loại tệp không hợp lệ. Ảnh đại diện chỉ chấp nhận PNG, JPEG hoặc WEBP.';
+  }
+
+  if (file.size <= 0) {
+    return 'Tệp ảnh đang rỗng (0 byte). Vui lòng chọn ảnh hợp lệ.';
+  }
+
+  if (file.size > AVATAR_LIMITS.MAX_FILE_SIZE_BYTES) {
+    return 'Kích thước ảnh đại diện vượt quá giới hạn 2MB cho phép. Vui lòng chọn ảnh nhỏ hơn 2MB.';
   }
 
   return undefined;
@@ -469,7 +536,11 @@ export function validateCvFields(
   return filtered;
 }
 
-export function formatM02ErrorMessage(error: unknown, fallback: string): string {
+export function formatM02ErrorMessage(
+  error: unknown,
+  fallback: string,
+  context: 'cv' | 'avatar' | 'profile' = 'cv',
+): string {
   if (error instanceof ApiClientError) {
     const code = error.errorResponse?.code;
     const rawMsg = error.message || '';
@@ -483,6 +554,21 @@ export function formatM02ErrorMessage(error: unknown, fallback: string): string 
         return 'Bạn không có quyền sử dụng hoặc truy cập tệp tài liệu này (403).';
       }
       return 'Tài khoản của bạn không có quyền thực hiện thao tác này (403 - Yêu cầu vai trò Sinh viên).';
+    }
+
+    if (code === StudentProfileErrorCode.AVATAR_FILE_TOO_LARGE) {
+      return rawMsg || 'Kích thước ảnh đại diện vượt quá giới hạn 2MB cho phép.';
+    }
+
+    if (code === StudentProfileErrorCode.AVATAR_INVALID_FILE) {
+      return (
+        rawMsg ||
+        'Ảnh đại diện không hợp lệ. Chỉ chấp nhận tệp PNG, JPEG hoặc WEBP đúng định dạng.'
+      );
+    }
+
+    if (code === StudentProfileErrorCode.AVATAR_NOT_FOUND) {
+      return rawMsg || 'Hồ sơ hiện chưa có ảnh đại diện.';
     }
 
     if (code === CvErrorCode.FILE_ASSET_NOT_FOUND || code === 'FILE_ASSET_NOT_FOUND') {
@@ -505,8 +591,11 @@ export function formatM02ErrorMessage(error: unknown, fallback: string): string 
 
     if (
       error.status === 413 ||
-      /file too large|exceeds|vượt quá.*10\s*mb/i.test(rawMsg)
+      /file too large|exceeds|vượt quá.*(2|10)\s*mb/i.test(rawMsg)
     ) {
+      if (context === 'avatar' || /2\s*mb/i.test(rawMsg)) {
+        return 'Kích thước ảnh đại diện vượt quá giới hạn 2MB cho phép (413). Vui lòng chọn ảnh nhỏ hơn 2MB.';
+      }
       return 'Kích thước tệp vượt quá giới hạn 10MB cho phép (413). Vui lòng chọn tệp nhỏ hơn 10MB.';
     }
 

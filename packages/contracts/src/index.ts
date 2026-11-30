@@ -34,6 +34,9 @@ export enum StudentProfileErrorCode {
   VALIDATION_ERROR = 'VALIDATION_ERROR',
   INVALID_JOB_SEEKING_STATUS = 'INVALID_JOB_SEEKING_STATUS',
   STUDENT_PROFILE_NOT_FOUND = 'STUDENT_PROFILE_NOT_FOUND',
+  AVATAR_NOT_FOUND = 'AVATAR_NOT_FOUND',
+  AVATAR_INVALID_FILE = 'AVATAR_INVALID_FILE',
+  AVATAR_FILE_TOO_LARGE = 'AVATAR_FILE_TOO_LARGE',
   CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED = 'CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED',
   CAMPUS_EMAIL_ALREADY_VERIFIED = 'CAMPUS_EMAIL_ALREADY_VERIFIED',
   CAMPUS_EMAIL_ALREADY_IN_USE = 'CAMPUS_EMAIL_ALREADY_IN_USE',
@@ -327,6 +330,7 @@ export interface StudentProfileDto {
   fullName: string;
   email: string;
   phone?: string | null;
+  studentCode?: string | null;
   avatarUrl?: string | null;
   university?: string | null;
   major?: string | null;
@@ -341,6 +345,7 @@ export interface StudentProfileDto {
 }
 
 export interface UpdateStudentProfileRequestDto {
+  studentCode?: string | null;
   university?: string | null;
   major?: string | null;
   graduationYear?: number | null;

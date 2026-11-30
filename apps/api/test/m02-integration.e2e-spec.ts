@@ -160,11 +160,13 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     const userIds = existingUsers.map((u) => u.id);
     if (userIds.length > 0) {
       await prisma.application.deleteMany({ where: { studentId: { in: userIds } } });
-      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: userIds } } });
+      const studentIds = userIds;
+      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: studentIds } } });
       const profileIds = profiles.map((p) => p.id);
       await prisma.cv.deleteMany({ where: { studentProfileId: { in: profileIds } } });
       await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: profileIds } } });
       await prisma.studentProfile.deleteMany({ where: { userId: { in: userIds } } });
+      await prisma.fileAsset.deleteMany({ where: { ownerUserId: { in: userIds } } });
       await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
@@ -253,11 +255,13 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     const userIds = existingUsers.map((u) => u.id);
     if (userIds.length > 0) {
       await prisma.application.deleteMany({ where: { studentId: { in: userIds } } });
-      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: userIds } } });
+      const studentIds = userIds;
+      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: studentIds } } });
       const profileIds = profiles.map((p) => p.id);
       await prisma.cv.deleteMany({ where: { studentProfileId: { in: profileIds } } });
       await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: profileIds } } });
       await prisma.studentProfile.deleteMany({ where: { userId: { in: userIds } } });
+      await prisma.fileAsset.deleteMany({ where: { ownerUserId: { in: userIds } } });
       await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
@@ -345,6 +349,148 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
 
       expect(patchRes.body.profile.bio).toContain('Kỹ sư phần mềm tương lai');
       expect(patchRes.body.profile.skills).toEqual(['NestJS', 'PostgreSQL', 'Docker']);
+    });
+
+    it('INT-07B (R-M02-02): Hỗ trợ studentCode (MSSV) optional/null và tách biệt upload/replace/stream/delete avatar khỏi CV file', async () => {
+      // 1. Lưu studentCode hợp lệ và đọc lại sau reload
+      const setCodeRes = await request(app.getHttpServer())
+        .patch('/api/v1/students/profile')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({ studentCode: '  21520001  ' })
+        .expect(200);
+      expect(setCodeRes.body.profile.studentCode).toBe('21520001');
+
+      // Xóa studentCode về null vẫn hợp lệ
+      const clearCodeRes = await request(app.getHttpServer())
+        .patch('/api/v1/students/profile')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({ studentCode: '   ' })
+        .expect(200);
+      expect(clearCodeRes.body.profile.studentCode).toBeNull();
+
+      // Đặt lại MSSV để kiểm tra tồn tại bền vững cùng avatar
+      await request(app.getHttpServer())
+        .patch('/api/v1/students/profile')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({ studentCode: 'uit-21520001' })
+        .expect(200);
+
+      // 2. Từ chối upload tệp CV PDF vào endpoint avatar (không nhầm avatar với CV)
+      await request(app.getHttpServer())
+        .post('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .attach('file', Buffer.from('%PDF-1.7\nFake avatar'), {
+          filename: 'cv-fake.png',
+          contentType: 'image/png',
+        })
+        .expect(400);
+
+      // 3. Từ chối upload ảnh vượt quá 2MB
+      const oversizedPng = Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        Buffer.alloc(2 * 1024 * 1024 + 32),
+      ]);
+      await request(app.getHttpServer())
+        .post('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .attach('file', oversizedPng, {
+          filename: 'huge-avatar.png',
+          contentType: 'image/png',
+        })
+        .expect((res) => {
+          expect([400, 413]).toContain(res.status);
+        });
+
+      // 4. Upload avatar PNG hợp lệ -> kiểm tra avatarUrl không lộ storageKey & reload GET /profile trả đúng avatar
+      const validPng = Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+      ]);
+      const uploadRes = await request(app.getHttpServer())
+        .post('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .attach('file', validPng, {
+          filename: 'avatar.png',
+          contentType: 'image/png',
+        })
+        .expect(200);
+
+      const firstAvatarUrl = uploadRes.body.profile.avatarUrl as string;
+      expect(firstAvatarUrl).toMatch(/^\/api\/v1\/students\/profile\/avatar(\?v=\d+)?$/);
+
+      const profileAfterUpload = await prisma.studentProfile.findUniqueOrThrow({
+        where: { userId: accounts.studentA.id },
+        include: { avatarFileAsset: true },
+      });
+      const firstAssetId = profileAfterUpload.avatarFileAssetId!;
+      const firstStorageKey = profileAfterUpload.avatarFileAsset!.storageKey;
+      expect(firstAvatarUrl).not.toContain(firstStorageKey);
+      expect(firstAvatarUrl).not.toContain(firstAssetId);
+
+      // Reload profile -> vẫn trả về studentCode (uppercase) và avatarUrl
+      const reloadRes = await request(app.getHttpServer())
+        .get('/api/v1/students/profile')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      expect(reloadRes.body.profile.studentCode).toBe('UIT-21520001');
+      expect(reloadRes.body.profile.avatarUrl).toBe(firstAvatarUrl);
+
+      // 5. Không thể gắn FileAsset của avatar vào CV
+      await request(app.getHttpServer())
+        .post('/api/v1/students/cvs')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({
+          title: 'CV cố tình dùng nhầm avatar',
+          fileAssetId: firstAssetId,
+        })
+        .expect(400);
+
+      // 6. Đọc luồng nhị phân avatar đúng chủ sở hữu & chặn Employer / người khác
+      const streamRes = await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      expect(streamRes.headers['content-type']).toContain('image/png');
+
+      await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.employer.token}`)
+        .expect(403);
+
+      // Student B chưa có avatar -> nhận 404 (chứng minh anti-IDOR cách ly đúng profile theo JWT)
+      const studentBGetAvatar = await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentB.token}`)
+        .expect(404);
+      expect(studentBGetAvatar.body.code).toBe(StudentProfileErrorCode.AVATAR_NOT_FOUND);
+
+      // 7. Thay thế avatar bằng JPEG -> kiểm tra asset mới hoạt động và asset cũ được dọn dẹp
+      const validJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+      await request(app.getHttpServer())
+        .post('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .attach('file', validJpeg, {
+          filename: 'avatar-new.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(200);
+
+      const secondStream = await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      expect(secondStream.headers['content-type']).toContain('image/jpeg');
+
+      // 8. Xóa avatar -> profile trả avatarUrl: null & GET avatar trả 404
+      const deleteRes = await request(app.getHttpServer())
+        .delete('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      expect(deleteRes.body.profile.avatarUrl).toBeNull();
+
+      await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(404);
     });
   });
 

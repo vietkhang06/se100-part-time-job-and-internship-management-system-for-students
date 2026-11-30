@@ -2,6 +2,7 @@ import { Injectable, BadRequestException, ForbiddenException } from '@nestjs/com
 import { Prisma } from '@prisma/client';
 import {
   CertificationItemDto,
+  CvErrorCode,
   CvFileAssetSummaryDto,
   EducationItemDto,
   ExperienceItemDto,
@@ -15,6 +16,7 @@ import {
   UpdateCvData,
 } from '../../domain/repositories/cv.repository.interface';
 import { CvEntity } from '../../domain/entities/cv.entity';
+import { isAllowedCvDocumentMimeType } from '../../application/dto/student-profile-validation.constants';
 
 const CV_INCLUDE = {
   studentProfile: true,
@@ -98,51 +100,88 @@ export class PrismaCvRepository implements ICvRepository {
     });
   }
 
+  /**
+   * Acquires an exclusive row lock on the target FileAsset, verifies ownership/purpose/state
+   * (rejecting avatar assets and non-CV MIME types), and promotes it to PERMANENT.
+   */
+  private async assertAndPromoteCvFileAsset(
+    tx: Prisma.TransactionClient,
+    fileAssetId: string,
+    expectedOwnerUserId: string | undefined,
+    currentCvId?: string,
+  ): Promise<void> {
+    await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${fileAssetId} FOR UPDATE`;
+
+    const asset = await tx.fileAsset.findUnique({
+      where: { id: fileAssetId },
+      include: {
+        cv: true,
+        studentAvatarProfile: { select: { id: true } },
+      },
+    });
+
+    if (!asset || asset.status === 'PENDING_DELETION') {
+      throw new BadRequestException(
+        'Tệp tài liệu đang trong trạng thái chờ xóa hoặc không hợp lệ.',
+      );
+    }
+
+    if (asset.studentAvatarProfile) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Tệp này đang được sử dụng làm ảnh đại diện, không thể gắn làm tệp CV.',
+        error: 'Bad Request',
+        code: CvErrorCode.FILE_ASSET_ALREADY_ATTACHED,
+      });
+    }
+
+    if (!isAllowedCvDocumentMimeType(asset.mimeType)) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Loại tệp không hợp lệ cho CV. Hệ thống chỉ chấp nhận PDF, DOC hoặc DOCX.',
+        error: 'Bad Request',
+        code: CvErrorCode.VALIDATION_ERROR,
+      });
+    }
+
+    if (asset.cv && asset.cv.id !== currentCvId) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Tệp tài liệu này đã được liên kết với một CV khác.',
+        error: 'Bad Request',
+        code: CvErrorCode.FILE_ASSET_ALREADY_ATTACHED,
+      });
+    }
+
+    if (expectedOwnerUserId && asset.ownerUserId !== expectedOwnerUserId) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        message: 'Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này.',
+        error: 'Forbidden',
+        code: CvErrorCode.FILE_ASSET_FORBIDDEN,
+      });
+    }
+
+    await tx.fileAsset.update({
+      where: { id: fileAssetId },
+      data: { status: 'PERMANENT' },
+    });
+  }
+
   async create(data: CreateCvData): Promise<CvEntity> {
     const isDefault = data.isDefault ?? false;
 
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      // Concurrency Gate: Atomically acquire mandatory row lock on FileAsset via $queryRaw, verify it is not pending deletion, and promote to PERMANENT
       if (data.fileAssetId) {
-        await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${data.fileAssetId} FOR UPDATE`;
-
-        const asset = await tx.fileAsset.findUnique({
-          where: { id: data.fileAssetId },
-          include: { cv: true },
-        });
-
-        if (!asset || asset.status === 'PENDING_DELETION') {
-          throw new BadRequestException(
-            'Tệp tài liệu đang trong trạng thái chờ xóa hoặc không hợp lệ.',
-          );
-        }
-
-        if (asset.cv) {
-          throw new BadRequestException({
-            statusCode: 400,
-            message: 'Tệp tài liệu này đã được liên kết với một CV khác.',
-            error: 'Bad Request',
-            code: 'FILE_ASSET_ALREADY_ATTACHED',
-          });
-        }
-
         const owningProfile = await tx.studentProfile.findUnique({
           where: { id: data.studentProfileId },
           select: { userId: true },
         });
-        if (owningProfile && asset.ownerUserId !== owningProfile.userId) {
-          throw new ForbiddenException({
-            statusCode: 403,
-            message: 'Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này.',
-            error: 'Forbidden',
-            code: 'FILE_ASSET_FORBIDDEN',
-          });
-        }
-
-        await tx.fileAsset.update({
-          where: { id: data.fileAssetId },
-          data: { status: 'PERMANENT' },
-        });
+        await this.assertAndPromoteCvFileAsset(
+          tx,
+          data.fileAssetId,
+          owningProfile?.userId,
+        );
       }
 
       if (isDefault) {
@@ -175,50 +214,17 @@ export class PrismaCvRepository implements ICvRepository {
 
   async update(id: string, data: UpdateCvData): Promise<CvEntity> {
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      // Concurrency Gate: Atomically acquire mandatory row lock on FileAsset via $queryRaw, verify it is not pending deletion, and promote to PERMANENT
       if (data.fileAssetId) {
-        await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${data.fileAssetId} FOR UPDATE`;
-
-        const asset = await tx.fileAsset.findUnique({
-          where: { id: data.fileAssetId },
-          include: { cv: true },
-        });
-
-        if (!asset || asset.status === 'PENDING_DELETION') {
-          throw new BadRequestException(
-            'Tệp tài liệu đang trong trạng thái chờ xóa hoặc không hợp lệ.',
-          );
-        }
-
-        if (asset.cv && asset.cv.id !== id) {
-          throw new BadRequestException({
-            statusCode: 400,
-            message: 'Tệp tài liệu này đã được liên kết với một CV khác.',
-            error: 'Bad Request',
-            code: 'FILE_ASSET_ALREADY_ATTACHED',
-          });
-        }
-
         const existingForOwner = await tx.cv.findUnique({
           where: { id },
           include: { studentProfile: { select: { userId: true } } },
         });
-        if (
-          existingForOwner?.studentProfile &&
-          asset.ownerUserId !== existingForOwner.studentProfile.userId
-        ) {
-          throw new ForbiddenException({
-            statusCode: 403,
-            message: 'Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này.',
-            error: 'Forbidden',
-            code: 'FILE_ASSET_FORBIDDEN',
-          });
-        }
-
-        await tx.fileAsset.update({
-          where: { id: data.fileAssetId },
-          data: { status: 'PERMANENT' },
-        });
+        await this.assertAndPromoteCvFileAsset(
+          tx,
+          data.fileAssetId,
+          existingForOwner?.studentProfile?.userId,
+          id,
+        );
       }
 
       const existing = await tx.cv.findUnique({

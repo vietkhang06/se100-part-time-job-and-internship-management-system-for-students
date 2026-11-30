@@ -4,7 +4,12 @@ import { JobSeekingStatus } from '@campusjob/contracts';
 import { Prisma } from '@prisma/client';
 
 interface StudentProfilePrismaMock {
-  studentProfile: { findUnique: jest.Mock; upsert: jest.Mock };
+  studentProfile: {
+    findUnique: jest.Mock;
+    upsert: jest.Mock;
+    update: jest.Mock;
+    create: jest.Mock;
+  };
   skill: { upsert: jest.Mock<Promise<unknown>, [Prisma.SkillUpsertArgs]> };
   studentSkill: { deleteMany: jest.Mock; upsert: jest.Mock };
   $transaction: jest.Mock;
@@ -19,6 +24,8 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
       studentProfile: {
         findUnique: jest.fn(),
         upsert: jest.fn(),
+        update: jest.fn(),
+        create: jest.fn(),
       },
       skill: {
         upsert: jest.fn(),
@@ -106,8 +113,76 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
         include: {
           user: true,
           studentSkills: { include: { skill: true } },
+          avatarFileAsset: {
+            select: {
+              id: true,
+              status: true,
+              updatedAt: true,
+            },
+          },
         },
       });
+    });
+
+    it('should map studentCode and opaque avatarUrl without leaking storageKey (R-M02-02)', async () => {
+      const avatarUpdatedAt = new Date('2026-11-29T01:00:00.000Z');
+      mockPrisma.studentProfile.findUnique.mockResolvedValue({
+        id: 'profile-4',
+        userId: 'user-4',
+        studentCode: '21520099',
+        avatarFileAssetId: 'asset-avatar-1',
+        avatarFileAsset: {
+          id: 'asset-avatar-1',
+          status: 'PERMANENT',
+          updatedAt: avatarUpdatedAt,
+        },
+        user: { fullName: 'D', email: 'd@example.com' },
+        studentSkills: [],
+        createdAt: avatarUpdatedAt,
+        updatedAt: avatarUpdatedAt,
+      });
+
+      const profile = await repository.findByUserId('user-4');
+
+      expect(profile).not.toBeNull();
+      expect(profile!.studentCode).toBe('21520099');
+      expect(profile!.avatarUrl).toBe(
+        `/api/v1/students/profile/avatar?v=${avatarUpdatedAt.getTime()}`,
+      );
+      expect(profile!.avatarUrl).not.toContain('asset-avatar-1');
+    });
+  });
+
+  describe('updateAvatarByUserId (R-M02-02)', () => {
+    it('returns previousAvatarFileAssetId atomically when replacing or clearing avatar', async () => {
+      const now = new Date('2026-11-29T02:00:00.000Z');
+      mockPrisma.studentProfile.findUnique.mockResolvedValueOnce({
+        id: 'profile-1',
+        avatarFileAssetId: 'old-avatar-id',
+      });
+      mockPrisma.studentProfile.update.mockResolvedValueOnce({
+        id: 'profile-1',
+        userId: 'user-1',
+        studentCode: '21520001',
+        avatarFileAssetId: 'new-avatar-id',
+        avatarFileAsset: {
+          id: 'new-avatar-id',
+          status: 'PERMANENT',
+          updatedAt: now,
+        },
+        user: { fullName: 'A', email: 'a@example.com' },
+        studentSkills: [],
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      const replaced = await repository.updateAvatarByUserId('user-1', 'new-avatar-id');
+
+      expect(replaced.previousAvatarFileAssetId).toBe('old-avatar-id');
+      expect(replaced.profile.avatarUrl).toBe(
+        `/api/v1/students/profile/avatar?v=${now.getTime()}`,
+      );
+      expect(replaced.profile.studentCode).toBe('21520001');
     });
   });
 

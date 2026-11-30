@@ -21,6 +21,14 @@ import { request } from './m05-request';
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
 
+function resolveStudentApiEndpoint(pathOrUrl?: string | null): string {
+  if (!pathOrUrl) return '/students/profile/avatar';
+  if (pathOrUrl.startsWith('/api/v1/')) {
+    return pathOrUrl.slice('/api/v1'.length);
+  }
+  return pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+}
+
 async function parseErrorResponse(
   response: Response,
   endpoint: string,
@@ -28,9 +36,12 @@ async function parseErrorResponse(
   try {
     return (await response.json()) as ApiErrorResponse;
   } catch {
+    const isAvatarEndpoint = endpoint.includes('/profile/avatar');
     const defaultMessage =
       response.status === 413
-        ? 'Kích thước tệp vượt quá giới hạn 10MB cho phép.'
+        ? isAvatarEndpoint
+          ? 'Kích thước ảnh đại diện vượt quá giới hạn 2MB cho phép.'
+          : 'Kích thước tệp vượt quá giới hạn 10MB cho phép.'
         : response.statusText || 'Yêu cầu thất bại.';
     return {
       statusCode: response.status,
@@ -65,6 +76,61 @@ export const m02Api = {
     request<StudentProfileResponseDto>('/students/profile', {
       method: 'PATCH',
       body: JSON.stringify(payload),
+    }),
+
+  /** R-M02-02: Tải lên hoặc thay thế ảnh đại diện sinh viên (PNG/JPEG/WEBP <= 2MB) */
+  uploadProfileAvatar: async (file: File): Promise<StudentProfileResponseDto> => {
+    const endpoint = '/students/profile/avatar';
+    const response = await fetchWithAuthRetry(endpoint, (token) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      return {
+        method: 'POST',
+        headers,
+        body: formData,
+        credentials: 'include',
+      };
+    });
+
+    if (!response.ok) {
+      const errorData = await parseErrorResponse(response, endpoint);
+      throw new ApiClientError(errorData, response.status);
+    }
+
+    return (await response.json()) as StudentProfileResponseDto;
+  },
+
+  /** R-M02-02: Đọc dữ liệu nhị phân ảnh đại diện qua endpoint API bảo mật JWT (không lộ storageKey) */
+  fetchProfileAvatarBlob: async (avatarUrl?: string | null): Promise<Blob> => {
+    const endpoint = resolveStudentApiEndpoint(avatarUrl);
+    const response = await fetchWithAuthRetry(endpoint, (token) => {
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      return {
+        method: 'GET',
+        headers,
+        credentials: 'include',
+      };
+    });
+
+    if (!response.ok) {
+      const errorData = await parseErrorResponse(response, endpoint);
+      throw new ApiClientError(errorData, response.status);
+    }
+
+    return response.blob();
+  },
+
+  /** R-M02-02: Xóa ảnh đại diện khỏi hồ sơ sinh viên */
+  deleteProfileAvatar: () =>
+    request<StudentProfileResponseDto>('/students/profile/avatar', {
+      method: 'DELETE',
     }),
 
   /** COND-M02-01 / FR-06: Gửi hoặc gửi lại mã OTP xác thực email trường */

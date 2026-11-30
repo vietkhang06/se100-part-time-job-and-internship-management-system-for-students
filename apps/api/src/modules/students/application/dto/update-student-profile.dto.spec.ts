@@ -98,6 +98,40 @@ describe('UpdateStudentProfileDto (S2-M02-01 Contract & Validation Test)', () =>
       const errors = await validate(dto);
       expect(errors.some((e) => e.property === 'skills')).toBe(true);
     });
+
+    it('chấp nhận studentCode (MSSV) hợp lệ, tự trim + uppercase và cho phép xóa về null', async () => {
+      const validDto = toDto({ studentCode: '  sv-2152_a.1  ' });
+      const validErrors = await validate(validDto, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
+      expect(validErrors).toHaveLength(0);
+      expect(validDto.studentCode).toBe('SV-2152_A.1');
+
+      const blankDto = toDto({ studentCode: '   ' });
+      const blankErrors = await validate(blankDto);
+      expect(blankErrors).toHaveLength(0);
+      expect(blankDto.studentCode).toBeNull();
+
+      const nullDto = toDto({ studentCode: null });
+      const nullErrors = await validate(nullDto);
+      expect(nullErrors).toHaveLength(0);
+      expect(nullDto.studentCode).toBeNull();
+    });
+
+    it('từ chối studentCode (MSSV) sai độ dài hoặc chứa ký tự không hợp lệ', async () => {
+      const tooShort = toDto({ studentCode: '123' });
+      expect((await validate(tooShort)).some((e) => e.property === 'studentCode')).toBe(true);
+
+      const tooLong = toDto({ studentCode: 'A'.repeat(33) });
+      expect((await validate(tooLong)).some((e) => e.property === 'studentCode')).toBe(true);
+
+      const badChars = toDto({ studentCode: '2152 0001' });
+      expect((await validate(badChars)).some((e) => e.property === 'studentCode')).toBe(true);
+
+      const nonString = toDto({ studentCode: 21520001 });
+      expect((await validate(nonString)).some((e) => e.property === 'studentCode')).toBe(true);
+    });
   });
 
   describe('Tiêu chí: Trạng thái tìm việc đúng danh mục', () => {

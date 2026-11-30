@@ -65,7 +65,8 @@ async function setupStatefulStudentRoutes(page: Page) {
       fullName: STUDENT_USER.fullName,
       email: STUDENT_USER.email,
       phone: '0909123456',
-      avatarUrl: null,
+      studentCode: null as string | null,
+      avatarUrl: null as string | null,
       university: 'Đại học Bách Khoa',
       major: 'Khoa học Máy tính',
       graduationYear: 2026 as number | null,
@@ -88,6 +89,7 @@ async function setupStatefulStudentRoutes(page: Page) {
         status: 'PENDING_UPLOAD' | 'PERMANENT';
       }
     >(),
+    avatarBytes: null as { bytes: Buffer; mimeType: string } | null,
     cvs: [] as MockCvRecord[],
     failNextProfileLoad: false,
     failNextCvListLoad: false,
@@ -108,6 +110,90 @@ async function setupStatefulStudentRoutes(page: Page) {
   await page.route('**/api/v1/students/**', async (route) => {
     const pathname = new URL(route.request().url()).pathname;
     const method = route.request().method();
+
+    if (pathname.endsWith('/students/profile/avatar')) {
+      if (method === 'GET') {
+        if (!state.avatarBytes) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              statusCode: 404,
+              message: 'Sinh viên chưa cập nhật ảnh đại diện.',
+              error: 'Not Found',
+              code: 'AVATAR_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: state.avatarBytes.mimeType,
+          body: state.avatarBytes.bytes,
+        });
+        return;
+      }
+
+      if (method === 'POST') {
+        const postBuffer = route.request().postDataBuffer() || Buffer.from('');
+        const isPng = postBuffer.includes(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+        const isJpeg = postBuffer.includes(Buffer.from([0xff, 0xd8, 0xff]));
+        if (!isPng && !isJpeg) {
+          await route.fulfill({
+            status: 400,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              statusCode: 400,
+              message:
+                'Ảnh đại diện không hợp lệ. Chỉ chấp nhận tệp ảnh PNG, JPEG hoặc WEBP đúng định dạng.',
+              error: 'Bad Request',
+              code: 'AVATAR_INVALID_FILE',
+            }),
+          });
+          return;
+        }
+        const mimeType = isPng ? 'image/png' : 'image/jpeg';
+        // Minimal real 1x1 PNG so <img> decodes in Chromium even with small mock payloads
+        const pngFallback = Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+          'base64',
+        );
+        state.avatarBytes = { bytes: pngFallback, mimeType };
+        const ts = Date.now();
+        state.profile = {
+          ...state.profile,
+          avatarUrl: `/api/v1/students/profile/avatar?v=${ts}`,
+          updatedAt: new Date(ts).toISOString(),
+        };
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            message: 'Cập nhật ảnh đại diện thành công.',
+            profile: state.profile,
+          }),
+        });
+        return;
+      }
+
+      if (method === 'DELETE') {
+        state.avatarBytes = null;
+        state.profile = {
+          ...state.profile,
+          avatarUrl: null,
+          updatedAt: new Date().toISOString(),
+        };
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            message: 'Xóa ảnh đại diện thành công.',
+            profile: state.profile,
+          }),
+        });
+        return;
+      }
+    }
 
     if (pathname.endsWith('/students/profile')) {
       if (method === 'GET') {
@@ -136,6 +222,12 @@ async function setupStatefulStudentRoutes(page: Page) {
         const body = route.request().postDataJSON() as Record<string, unknown>;
         state.profile = {
           ...state.profile,
+          studentCode:
+            body.studentCode === null
+              ? null
+              : typeof body.studentCode === 'string'
+                ? body.studentCode.trim().toUpperCase()
+                : state.profile.studentCode,
           university:
             body.university === null
               ? null
@@ -603,6 +695,59 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(page.getByLabel('Giới thiệu bản thân')).toHaveValue('');
     await expect(page.getByText('GraphQL')).toBeVisible();
     await expect(page.getByText('NestJS')).not.toBeVisible();
+  });
+
+  test('supports optional/nullable studentCode and avatar upload, reload persistence, replace & delete (R-M02-02)', async ({
+    page,
+  }) => {
+    await setupStatefulStudentRoutes(page);
+    await page.goto('/candidate/profile');
+
+    const studentCodeInput = page.getByLabel('Mã số sinh viên (MSSV — tùy chọn, 4 – 32 ký tự)');
+    await expect(studentCodeInput).toHaveValue('');
+
+    // Validate invalid short studentCode
+    await studentCodeInput.fill('12');
+    await page.getByRole('button', { name: 'Cập nhật hồ sơ' }).click();
+    await expect(page.getByText(/Mã số sinh viên phải từ 4 đến 32 ký tự/)).toBeVisible();
+
+    // Save normalized MSSV and verify F5 persistence
+    await studentCodeInput.fill('  sv-21520099  ');
+    await page.getByRole('button', { name: 'Cập nhật hồ sơ' }).click();
+    await expect(page.getByText('SV-21520099')).toBeVisible();
+    await page.reload();
+    await expect(studentCodeInput).toHaveValue('SV-21520099');
+
+    // Clear MSSV back to null and confirm reload persistence
+    await studentCodeInput.fill('');
+    await page.getByRole('button', { name: 'Cập nhật hồ sơ' }).click();
+    await page.reload();
+    await expect(studentCodeInput).toHaveValue('');
+
+    // Upload valid PNG avatar
+    const avatarInput = page.locator('input[name="avatar"]');
+    await avatarInput.setInputFiles({
+      name: 'avatar.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        'base64',
+      ),
+    });
+    const avatarImg = page.locator('img[alt*="Ảnh đại diện của"]');
+    await expect(avatarImg).toBeVisible();
+
+    // Verify avatar stays visible after reload
+    await page.reload();
+    await expect(avatarImg).toBeVisible();
+    const naturalWidth = await avatarImg.evaluate((el) => (el as HTMLImageElement).naturalWidth);
+    expect(naturalWidth).toBeGreaterThan(0);
+
+    await assertNoHorizontalOverflow(page);
+
+    // Delete avatar
+    await page.getByRole('button', { name: 'Xóa ảnh' }).click();
+    await expect(avatarImg).not.toBeVisible();
   });
 
   test('completes multi-CV CRUD, real PDF upload/retry/download, default invariant, 409 lock, and a11y checks', async ({

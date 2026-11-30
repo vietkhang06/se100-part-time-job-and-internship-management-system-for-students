@@ -1,10 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { STUDENT_PROFILE_SKILLS_LIMIT } from './student-profile-validation.constants';
+import {
+  STUDENT_CODE_MAX_LENGTH,
+  STUDENT_CODE_MIN_LENGTH,
+  STUDENT_CODE_REGEX,
+  STUDENT_PROFILE_SKILLS_LIMIT,
+} from './student-profile-validation.constants';
 import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   IsInt,
   Min,
   Max,
@@ -28,7 +34,31 @@ function emptyStringToNull({ value }: { value: unknown }): unknown {
   return value;
 }
 
+function normalizeStudentCode({ value }: { value: unknown }): unknown {
+  const normalized = emptyStringToNull({ value });
+  return typeof normalized === 'string' ? normalized.toUpperCase() : normalized;
+}
+
 export class UpdateStudentProfileDto implements UpdateStudentProfileRequestDto {
+  @ApiPropertyOptional({
+    example: '21520001',
+    description:
+      'Mã số sinh viên (4–32 ký tự chữ/số/._-; gửi null hoặc chuỗi rỗng để xóa)',
+    minLength: STUDENT_CODE_MIN_LENGTH,
+    maxLength: STUDENT_CODE_MAX_LENGTH,
+    nullable: true,
+  })
+  @Transform(normalizeStudentCode)
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString({ message: 'Mã số sinh viên phải là chuỗi ký tự.' })
+  @Length(STUDENT_CODE_MIN_LENGTH, STUDENT_CODE_MAX_LENGTH, {
+    message: `Mã số sinh viên phải từ ${STUDENT_CODE_MIN_LENGTH} đến ${STUDENT_CODE_MAX_LENGTH} ký tự.`,
+  })
+  @Matches(STUDENT_CODE_REGEX, {
+    message: 'Mã số sinh viên chỉ được chứa chữ cái, chữ số và ký tự ., _, -.',
+  })
+  studentCode?: string | null;
+
   @ApiPropertyOptional({
     example: 'Đại học Công nghệ Thông tin - ĐHQG TP.HCM',
     description: 'Tên trường đại học (gửi null hoặc chuỗi rỗng để xóa)',

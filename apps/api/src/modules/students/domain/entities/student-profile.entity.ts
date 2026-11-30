@@ -18,5 +18,6 @@ export class StudentProfileEntity {
     public readonly campusEmail?: string | null,
     public readonly createdAt?: Date,
     public readonly updatedAt?: Date,
+    public readonly studentCode?: string | null,
   ) {}
 }
