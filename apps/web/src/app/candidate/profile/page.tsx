@@ -2,14 +2,15 @@
 
 /**
  * CandidateProfilePage – UC11 (Xem hồ sơ) + UC12 (Cập nhật hồ sơ sinh viên)
- * Task S7-M02-01:
- *  - Kết nối API thật GET / PATCH /api/v1/students/profile qua m02Api (hỗ trợ tự động refresh token khi F5).
- *  - Tích hợp SkillEditor chuẩn hóa (tối đa 20 kỹ năng, mỗi kỹ năng <= 50 ký tự, cho phép xóa hết kỹ năng).
- *  - Validation phía client và server nhất quán theo STUDENT_PROFILE_API_CONTRACT (C-03, C-04, C-05).
- *  - Không thêm bất kỳ trường nào ngoài schema/contract đã chốt.
+ * + COND-M02-01 (Xác thực email trường qua OTP)
+ * Task R-M02-01:
+ *  - Kết nối 100% API thật qua m02Api (tự động refresh phiên khi F5).
+ *  - Chặn người dùng chưa đăng nhập hoặc sai vai trò bằng RoleGate trước khi gọi API.
+ *  - Cho phép xóa trắng các trường tùy chọn (university, major, graduationYear, bio) bền vững qua F5.
+ *  - Xử lý đầy đủ trạng thái loading / error / retry / dirty / success và đảm bảo responsive & A11y.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -21,6 +22,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { ErrorState } from '@/components/ui/error-state';
+import { RoleGate } from '@/components/m05/role-gate';
 import { SkillEditor } from '@/components/students/skill-editor';
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
@@ -37,6 +39,7 @@ import {
   JobSeekingStatus,
   StudentProfileDto,
   UpdateStudentProfileRequestDto,
+  UserRole,
 } from '@campusjob/contracts';
 
 const JOB_SEEKING_OPTIONS = [
@@ -45,8 +48,28 @@ const JOB_SEEKING_OPTIONS = [
   { value: JobSeekingStatus.NOT_LOOKING, label: 'Hiện tạm thời chưa tìm việc' },
 ];
 
-export default function CandidateProfilePage() {
-  const { user, isLoading: authLoading } = useAuth();
+const EMPTY_FORM: StudentProfileFormValues = {
+  university: '',
+  major: '',
+  graduationYear: '',
+  jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+  bio: '',
+  skills: [],
+};
+
+function profileToFormValues(data: StudentProfileDto): StudentProfileFormValues {
+  return {
+    university: data.university ?? '',
+    major: data.major ?? '',
+    graduationYear: data.graduationYear?.toString() ?? '',
+    jobSeekingStatus: data.jobSeekingStatus ?? JobSeekingStatus.ACTIVELY_LOOKING,
+    bio: data.bio ?? '',
+    skills: Array.isArray(data.skills) ? [...data.skills] : [],
+  };
+}
+
+function CandidateProfileContent() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -66,29 +89,29 @@ export default function CandidateProfilePage() {
   const [campusSuccess, setCampusSuccess] = useState<string | null>(null);
   const [showChangeCampusEmail, setShowChangeCampusEmail] = useState(false);
 
-  const [form, setForm] = useState<StudentProfileFormValues>({
-    university: '',
-    major: '',
-    graduationYear: '',
-    jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-    bio: '',
-    skills: [],
-  });
+  const [form, setForm] = useState<StudentProfileFormValues>(EMPTY_FORM);
 
   const applyProfileToForm = useCallback((data: StudentProfileDto) => {
     setProfile(data);
-    setForm({
-      university: data.university ?? '',
-      major: data.major ?? '',
-      graduationYear: data.graduationYear?.toString() ?? '',
-      jobSeekingStatus: data.jobSeekingStatus ?? JobSeekingStatus.ACTIVELY_LOOKING,
-      bio: data.bio ?? '',
-      skills: Array.isArray(data.skills) ? [...data.skills] : [],
-    });
+    setForm(profileToFormValues(data));
+    setFieldErrors({});
     if (data.campusEmail) {
       setCampusEmailInput((prev) => prev || data.campusEmail || '');
     }
   }, []);
+
+  const isDirty = useMemo(() => {
+    if (!profile) return false;
+    const saved = profileToFormValues(profile);
+    return (
+      form.university !== saved.university ||
+      form.major !== saved.major ||
+      form.graduationYear !== saved.graduationYear ||
+      form.jobSeekingStatus !== saved.jobSeekingStatus ||
+      form.bio !== saved.bio ||
+      JSON.stringify(form.skills) !== JSON.stringify(saved.skills)
+    );
+  }, [form, profile]);
 
   useEffect(() => {
     if (campusCooldown <= 0) return;
@@ -114,9 +137,8 @@ export default function CandidateProfilePage() {
   }, [applyProfileToForm]);
 
   useEffect(() => {
-    if (authLoading) return;
     void loadProfile();
-  }, [authLoading, loadProfile]);
+  }, [loadProfile]);
 
   function handleFieldChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
@@ -131,6 +153,7 @@ export default function CandidateProfilePage() {
       });
     }
     if (successMessage) setSuccessMessage(null);
+    if (submitError) setSubmitError(null);
   }
 
   function handleSkillsChange(nextSkills: string[]) {
@@ -143,10 +166,10 @@ export default function CandidateProfilePage() {
       });
     }
     if (successMessage) setSuccessMessage(null);
+    if (submitError) setSubmitError(null);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  const saveProfile = useCallback(async () => {
     setSubmitError(null);
     setSuccessMessage(null);
 
@@ -160,21 +183,19 @@ export default function CandidateProfilePage() {
     setFieldErrors({});
     setSaving(true);
 
+    const trimmedUniversity = form.university.trim();
+    const trimmedMajor = form.major.trim();
+    const trimmedGradYear = form.graduationYear.trim();
+    const trimmedBio = form.bio.trim();
+
     const payload: UpdateStudentProfileRequestDto = {
+      university: trimmedUniversity ? trimmedUniversity : null,
+      major: trimmedMajor ? trimmedMajor : null,
+      graduationYear: trimmedGradYear ? Number(trimmedGradYear) : null,
       jobSeekingStatus: form.jobSeekingStatus,
-      bio: form.bio.trim(),
+      bio: trimmedBio ? trimmedBio : null,
       skills: form.skills,
     };
-
-    if (form.university.trim()) {
-      payload.university = form.university.trim();
-    }
-    if (form.major.trim()) {
-      payload.major = form.major.trim();
-    }
-    if (form.graduationYear.trim()) {
-      payload.graduationYear = Number(form.graduationYear.trim());
-    }
 
     try {
       const res = await m02Api.updateProfile(payload);
@@ -187,6 +208,11 @@ export default function CandidateProfilePage() {
     } finally {
       setSaving(false);
     }
+  }, [applyProfileToForm, form]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await saveProfile();
   }
 
   async function handleRequestCampusOtp(targetEmailRaw?: string) {
@@ -293,30 +319,22 @@ export default function CandidateProfilePage() {
         }
       />
 
-      {authLoading || loading ? (
-        <div className="flex items-center justify-center py-16">
+      {loading ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-16" role="status">
           <Spinner />
+          <span className="text-sm text-muted-foreground">Đang tải hồ sơ sinh viên...</span>
         </div>
       ) : loadError ? (
-        <div className="space-y-4">
-          <ErrorState message={loadError} onRetry={() => void loadProfile()} />
-          {!user && (
-            <div className="flex justify-center">
-              <Link href="/login">
-                <Button variant="primary">Đi tới trang Đăng nhập</Button>
-              </Link>
-            </div>
-          )}
-        </div>
+        <ErrorState message={loadError} onRetry={() => void loadProfile()} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* CỘT TRÁI: THÔNG TIN ĐỊNH DANH TÀI KHOẢN (READ-ONLY TỪ CONTRACT) */}
+          {/* CỘT TRÁI: THÔNG TIN ĐỊNH DANH TÀI KHOẢN */}
           <div className="space-y-6 lg:col-span-1">
             <Card>
               <CardHeader>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-base">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <CardTitle className="text-base break-words">
                       {profile?.fullName || user?.fullName || 'Sinh viên CampusJob'}
                     </CardTitle>
                     <CardDescription className="break-all mt-1">
@@ -350,7 +368,7 @@ export default function CandidateProfilePage() {
                   <div className="flex flex-col sm:items-end gap-1">
                     <Badge
                       variant={profile?.isCampusVerified ? 'success' : 'warning'}
-                      className="shrink-0 whitespace-nowrap"
+                      className="shrink-0 whitespace-nowrap w-fit"
                     >
                       {profile?.isCampusVerified ? 'Đã xác thực trường' : 'Chưa xác thực'}
                     </Badge>
@@ -364,9 +382,7 @@ export default function CandidateProfilePage() {
                 {profile?.updatedAt && (
                   <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-t border-border pt-3 text-xs text-muted-foreground">
                     <span>Cập nhật lần cuối:</span>
-                    <span>
-                      {new Date(profile.updatedAt).toLocaleString('vi-VN')}
-                    </span>
+                    <span>{new Date(profile.updatedAt).toLocaleString('vi-VN')}</span>
                   </div>
                 )}
               </CardContent>
@@ -377,11 +393,11 @@ export default function CandidateProfilePage() {
               đánh giá chính xác năng lực của bạn khi nộp hồ sơ ứng tuyển.
             </Alert>
 
-            {/* KHỐI XÁC THỰC EMAIL TRƯỜNG / OTP (COND-M02-01) */}
+            {/* KHỐI XÁC THỰC EMAIL TRƯỜNG / OTP */}
             <Card>
               <CardHeader>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
                     <CardTitle className="text-base">Xác thực email trường (.edu.vn)</CardTitle>
                     <CardDescription className="mt-1">
                       Nhận mã OTP dùng một lần qua hộp thư sinh viên để xác nhận định danh trường.
@@ -398,7 +414,22 @@ export default function CandidateProfilePage() {
               <CardContent className="space-y-4">
                 {campusError && (
                   <Alert variant="destructive" title="Xác thực chưa thành công">
-                    {campusError}
+                    <div className="space-y-2">
+                      <p>{campusError}</p>
+                      {!campusRequesting && !campusConfirming && campusEmailInput.trim() && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={campusCooldown > 0}
+                          onClick={() => void handleRequestCampusOtp()}
+                        >
+                          {campusCooldown > 0
+                            ? `Thử lại sau (${campusCooldown}s)`
+                            : 'Thử gửi lại OTP'}
+                        </Button>
+                      )}
+                    </div>
                   </Alert>
                 )}
 
@@ -490,7 +521,7 @@ export default function CandidateProfilePage() {
                       >
                         <p className="text-xs text-muted-foreground">
                           Nhập mã OTP 6 chữ số đã gửi tới{' '}
-                          <span className="font-semibold text-foreground">
+                          <span className="font-semibold text-foreground break-all">
                             {campusPendingEmail}
                           </span>
                           {campusExpiresAt
@@ -536,19 +567,39 @@ export default function CandidateProfilePage() {
             </Card>
           </div>
 
-          {/* CỘT PHẢI: FORM CẬP NHẬT HỒ SƠ & SKILL EDITOR (UC12) */}
+          {/* CỘT PHẢI: FORM CẬP NHẬT HỒ SƠ & SKILL EDITOR */}
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Thông tin học vấn, kỹ năng & tìm việc</CardTitle>
-              <CardDescription>
-                Cập nhật thông tin học vấn, kỹ năng chuyên môn và trạng thái tìm việc của bạn.
-              </CardDescription>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <CardTitle>Thông tin học vấn, kỹ năng & tìm việc</CardTitle>
+                  <CardDescription>
+                    Cập nhật thông tin học vấn, kỹ năng chuyên môn và trạng thái tìm việc của bạn.
+                  </CardDescription>
+                </div>
+                {isDirty && (
+                  <Badge variant="warning" className="shrink-0">
+                    Có thay đổi chưa lưu
+                  </Badge>
+                )}
+              </div>
             </CardHeader>
             <CardContent>
               <form className="space-y-5" onSubmit={handleSubmit} noValidate>
                 {submitError && (
                   <Alert variant="destructive" title="Không thể lưu hồ sơ">
-                    {submitError}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>{submitError}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={saving}
+                        onClick={() => void saveProfile()}
+                      >
+                        Thử lưu lại
+                      </Button>
+                    </div>
                   </Alert>
                 )}
 
@@ -566,6 +617,7 @@ export default function CandidateProfilePage() {
                     maxLength={PROFILE_LIMITS.UNIVERSITY_MAX}
                     value={form.university}
                     error={fieldErrors.university}
+                    disabled={saving}
                     onChange={handleFieldChange}
                   />
 
@@ -576,6 +628,7 @@ export default function CandidateProfilePage() {
                     maxLength={PROFILE_LIMITS.MAJOR_MAX}
                     value={form.major}
                     error={fieldErrors.major}
+                    disabled={saving}
                     onChange={handleFieldChange}
                   />
                 </div>
@@ -590,6 +643,7 @@ export default function CandidateProfilePage() {
                     max={PROFILE_LIMITS.GRADUATION_YEAR_MAX}
                     value={form.graduationYear}
                     error={fieldErrors.graduationYear}
+                    disabled={saving}
                     onChange={handleFieldChange}
                   />
 
@@ -598,6 +652,7 @@ export default function CandidateProfilePage() {
                     name="jobSeekingStatus"
                     value={form.jobSeekingStatus}
                     error={fieldErrors.jobSeekingStatus}
+                    disabled={saving}
                     onChange={handleFieldChange}
                     options={JOB_SEEKING_OPTIONS}
                   />
@@ -623,6 +678,7 @@ export default function CandidateProfilePage() {
                     maxLength={PROFILE_LIMITS.BIO_MAX}
                     value={form.bio}
                     error={fieldErrors.bio}
+                    disabled={saving}
                     onChange={handleFieldChange}
                   />
                 </div>
@@ -643,7 +699,7 @@ export default function CandidateProfilePage() {
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={saving}
+                    disabled={saving || !isDirty}
                     onClick={() => profile && applyProfileToForm(profile)}
                   >
                     Khôi phục
@@ -658,5 +714,21 @@ export default function CandidateProfilePage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CandidateProfilePage() {
+  return (
+    <RoleGate
+      roles={[UserRole.STUDENT]}
+      header={
+        <PageHeader
+          title="Hồ sơ cá nhân"
+          description="Quản lý thông tin học vấn, kỹ năng chuyên môn và trạng thái tìm việc của bạn."
+        />
+      }
+    >
+      <CandidateProfileContent />
+    </RoleGate>
   );
 }

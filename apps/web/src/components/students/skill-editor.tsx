@@ -29,8 +29,11 @@ export function SkillEditor({
   error,
   disabled = false,
   helperText,
-  inputId = 'skill-editor-input',
+  inputId,
 }: SkillEditorProps) {
+  const generatedId = React.useId();
+  const resolvedInputId = inputId || generatedId;
+  const errorId = `${resolvedInputId}-error`;
   const [draft, setDraft] = React.useState('');
   const [localError, setLocalError] = React.useState<string | null>(null);
 
@@ -73,7 +76,7 @@ export function SkillEditor({
   return (
     <div className="w-full space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor={inputId} className="text-xs font-semibold text-foreground/80">
+        <label htmlFor={resolvedInputId} className="text-xs font-semibold text-foreground/80">
           {label}
         </label>
         <span className="text-xs text-muted-foreground">
@@ -84,9 +87,11 @@ export function SkillEditor({
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="flex-1 min-w-0">
           <Input
-            id={inputId}
+            id={resolvedInputId}
             value={draft}
             disabled={disabled || skills.length >= maxSkills}
+            aria-invalid={displayedError ? true : undefined}
+            aria-describedby={displayedError ? errorId : undefined}
             placeholder={
               skills.length >= maxSkills
                 ? `Đã đạt giới hạn tối đa ${maxSkills} kỹ năng`
@@ -115,7 +120,7 @@ export function SkillEditor({
       )}
 
       {displayedError && (
-        <p className="text-xs text-destructive" role="alert">
+        <p id={errorId} className="text-xs text-destructive" role="alert">
           {displayedError}
         </p>
       )}
@@ -127,7 +132,7 @@ export function SkillEditor({
               <Badge
                 key={`${skill}-${idx}`}
                 variant="secondary"
-                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium"
+                className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium max-w-full"
               >
                 <span className="break-all">{skill}</span>
                 {!disabled && (
@@ -135,7 +140,7 @@ export function SkillEditor({
                     type="button"
                     aria-label={`Xóa kỹ năng ${skill}`}
                     onClick={() => handleRemove(idx)}
-                    className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/15 hover:text-destructive transition-colors"
+                    className="ml-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/15 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
                   >
                     ×
                   </button>
@@ -149,7 +154,7 @@ export function SkillEditor({
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="text-xs text-destructive hover:underline"
+                className="text-xs text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive rounded px-1"
               >
                 Xóa tất cả kỹ năng
               </button>
@@ -164,4 +169,3 @@ export function SkillEditor({
     </div>
   );
 }
-

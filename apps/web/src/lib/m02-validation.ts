@@ -248,6 +248,23 @@ export function validateCvUploadFile(file: FileLike | null | undefined): string 
   return undefined;
 }
 
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function getMimeTypeLabel(mimeType?: string | null): string {
+  const mime = (mimeType || '').toLowerCase();
+  if (mime === 'application/pdf') return 'PDF';
+  if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    return 'DOCX';
+  }
+  if (mime === 'application/msword') return 'DOC';
+  return 'Tài liệu CV';
+}
+
 export interface CvFormValues {
   title: string;
   summary: string;
@@ -302,12 +319,18 @@ export function validateCvForm(form: CvFormValues): Record<string, string> {
         errors.educations = `Học vấn #${idx}: Chuyên ngành đào tạo phải từ 2 đến 100 ký tự.`;
         break;
       }
-      if (!edu.startDate?.trim() || !YEAR_MONTH_REGEX.test(edu.startDate.trim())) {
+      const start = edu.startDate?.trim() || '';
+      if (!start || !YEAR_MONTH_REGEX.test(start)) {
         errors.educations = `Học vấn #${idx}: Thời gian bắt đầu học phải theo định dạng YYYY-MM (ví dụ 2021-09).`;
         break;
       }
-      if (edu.endDate?.trim() && !YEAR_MONTH_REGEX.test(edu.endDate.trim())) {
+      const end = edu.isCurrent ? '' : edu.endDate?.trim() || '';
+      if (end && !YEAR_MONTH_REGEX.test(end)) {
         errors.educations = `Học vấn #${idx}: Thời gian kết thúc học phải theo định dạng YYYY-MM.`;
+        break;
+      }
+      if (end && end < start) {
+        errors.educations = `Học vấn #${idx}: Thời gian kết thúc không được nhỏ hơn thời gian bắt đầu.`;
         break;
       }
       if (edu.gpa && edu.gpa.length > 20) {
@@ -339,12 +362,18 @@ export function validateCvForm(form: CvFormValues): Record<string, string> {
         errors.experiences = `Kinh nghiệm #${idx}: Vị trí làm việc phải từ 2 đến 100 ký tự.`;
         break;
       }
-      if (!exp.startDate?.trim() || !YEAR_MONTH_REGEX.test(exp.startDate.trim())) {
+      const start = exp.startDate?.trim() || '';
+      if (!start || !YEAR_MONTH_REGEX.test(start)) {
         errors.experiences = `Kinh nghiệm #${idx}: Thời gian bắt đầu làm việc phải theo định dạng YYYY-MM.`;
         break;
       }
-      if (exp.endDate?.trim() && !YEAR_MONTH_REGEX.test(exp.endDate.trim())) {
+      const end = exp.isCurrent ? '' : exp.endDate?.trim() || '';
+      if (end && !YEAR_MONTH_REGEX.test(end)) {
         errors.experiences = `Kinh nghiệm #${idx}: Thời gian kết thúc làm việc phải theo định dạng YYYY-MM.`;
+        break;
+      }
+      if (end && end < start) {
+        errors.experiences = `Kinh nghiệm #${idx}: Thời gian kết thúc không được nhỏ hơn thời gian bắt đầu.`;
         break;
       }
       if (exp.description && exp.description.length > 1000) {
@@ -368,12 +397,18 @@ export function validateCvForm(form: CvFormValues): Record<string, string> {
         errors.projects = `Dự án #${idx}: Vai trò trong dự án tối đa 100 ký tự.`;
         break;
       }
-      if (proj.startDate?.trim() && !YEAR_MONTH_REGEX.test(proj.startDate.trim())) {
+      const start = proj.startDate?.trim() || '';
+      const end = proj.endDate?.trim() || '';
+      if (start && !YEAR_MONTH_REGEX.test(start)) {
         errors.projects = `Dự án #${idx}: Thời gian bắt đầu dự án phải theo định dạng YYYY-MM.`;
         break;
       }
-      if (proj.endDate?.trim() && !YEAR_MONTH_REGEX.test(proj.endDate.trim())) {
+      if (end && !YEAR_MONTH_REGEX.test(end)) {
         errors.projects = `Dự án #${idx}: Thời gian kết thúc dự án phải theo định dạng YYYY-MM.`;
+        break;
+      }
+      if (start && end && end < start) {
+        errors.projects = `Dự án #${idx}: Thời gian kết thúc không được nhỏ hơn thời gian bắt đầu.`;
         break;
       }
       if (proj.url?.trim() && (proj.url.trim().length > 500 || !isValidHttpUrl(proj.url.trim()))) {
@@ -419,6 +454,21 @@ export function validateCvForm(form: CvFormValues): Record<string, string> {
   return errors;
 }
 
+export function validateCvFields(
+  form: CvFormValues,
+  fields: ReadonlyArray<keyof CvFormValues>,
+): Record<string, string> {
+  const allErrors = validateCvForm(form);
+  const filtered: Record<string, string> = {};
+  for (const field of fields) {
+    const key = String(field);
+    if (allErrors[key]) {
+      filtered[key] = allErrors[key];
+    }
+  }
+  return filtered;
+}
+
 export function formatM02ErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiClientError) {
     const code = error.errorResponse?.code;
@@ -428,11 +478,29 @@ export function formatM02ErrorMessage(error: unknown, fallback: string): string 
       return 'Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập (401). Vui lòng đăng nhập lại.';
     }
 
-    if (error.status === 403) {
-      if (code === 'FILE_ASSET_FORBIDDEN') {
+    if (error.status === 403 || code === CvErrorCode.FORBIDDEN) {
+      if (code === CvErrorCode.FILE_ASSET_FORBIDDEN || code === 'FILE_ASSET_FORBIDDEN') {
         return 'Bạn không có quyền sử dụng hoặc truy cập tệp tài liệu này (403).';
       }
       return 'Tài khoản của bạn không có quyền thực hiện thao tác này (403 - Yêu cầu vai trò Sinh viên).';
+    }
+
+    if (code === CvErrorCode.FILE_ASSET_NOT_FOUND || code === 'FILE_ASSET_NOT_FOUND') {
+      return 'Không tìm thấy tệp CV đã tải lên trên hệ thống (404). Vui lòng tải lên lại.';
+    }
+
+    if (
+      code === CvErrorCode.FILE_ASSET_PENDING_DELETION ||
+      code === 'FILE_ASSET_PENDING_DELETION'
+    ) {
+      return 'Tệp tài liệu này đang trong trạng thái chờ xóa và không thể liên kết (400).';
+    }
+
+    if (
+      code === CvErrorCode.FILE_ASSET_ALREADY_ATTACHED ||
+      code === 'FILE_ASSET_ALREADY_ATTACHED'
+    ) {
+      return 'Tệp tài liệu này đã được gắn cho một CV khác. Vui lòng tải tệp mới (400).';
     }
 
     if (

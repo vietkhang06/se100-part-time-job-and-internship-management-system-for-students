@@ -29,6 +29,24 @@ describe('UpdateStudentProfileDto (S2-M02-01 Contract & Validation Test)', () =>
       expect(errors).toHaveLength(0);
     });
 
+    it('chấp nhận null hoặc chuỗi rỗng để xóa các trường tùy chọn (university, major, graduationYear, bio)', async () => {
+      const dto = toDto({
+        university: '   ',
+        major: '',
+        graduationYear: null,
+        bio: '',
+      });
+      const errors = await validate(dto, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
+      expect(errors).toHaveLength(0);
+      expect(dto.university).toBeNull();
+      expect(dto.major).toBeNull();
+      expect(dto.graduationYear).toBeNull();
+      expect(dto.bio).toBeNull();
+    });
+
     it('từ chối khi tên trường đại học quá ngắn (< 2 ký tự) hoặc quá dài (> 150 ký tự)', async () => {
       const tooShort = toDto({ university: 'A' });
       const errorsShort = await validate(tooShort);

@@ -12,6 +12,7 @@ import {
   IStudentProfileRepository,
   STUDENT_PROFILE_REPOSITORY_TOKEN,
 } from '../../domain/repositories/student-profile.repository.interface';
+import { mapCvToDto } from '../dto/cv-dto.mapper';
 
 @Injectable()
 export class GetCvDetailUseCase {
@@ -44,23 +45,7 @@ export class GetCvDetailUseCase {
     }
 
     return {
-      cv: {
-        id: cv.id,
-        studentId: cv.studentProfileId,
-        userId: profile.userId,
-        title: cv.title,
-        summary: cv.summary,
-        isDefault: cv.isDefault,
-        fileUrl: cv.fileUrl,
-        fileAssetId: cv.fileAssetId ?? null,
-        educations: cv.educations,
-        experiences: cv.experiences,
-        skills: cv.skills,
-        projects: cv.projects,
-        certifications: cv.certifications,
-        createdAt: cv.createdAt.toISOString(),
-        updatedAt: cv.updatedAt.toISOString(),
-      },
+      cv: mapCvToDto(cv, cv.studentProfileId, profile.userId),
     };
   }
 }

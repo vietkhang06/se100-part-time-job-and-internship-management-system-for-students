@@ -1,8 +1,9 @@
 import {
+  CertificationItemDto,
+  CvFileAssetSummaryDto,
   EducationItemDto,
   ExperienceItemDto,
   ProjectItemDto,
-  CertificationItemDto,
 } from '@campusjob/contracts';
 
 /**
@@ -25,5 +26,6 @@ export class CvEntity {
     public readonly createdAt: Date = new Date(),
     public readonly updatedAt: Date = new Date(),
     public readonly fileAssetId: string | null = null,
+    public readonly fileAsset: CvFileAssetSummaryDto | null = null,
   ) {}
 }

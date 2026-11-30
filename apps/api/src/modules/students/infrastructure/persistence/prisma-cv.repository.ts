@@ -2,8 +2,10 @@ import { Injectable, BadRequestException, ForbiddenException } from '@nestjs/com
 import { Prisma } from '@prisma/client';
 import {
   CertificationItemDto,
+  CvFileAssetSummaryDto,
   EducationItemDto,
   ExperienceItemDto,
+  FileAssetStatus,
   ProjectItemDto,
 } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
@@ -13,6 +15,19 @@ import {
   UpdateCvData,
 } from '../../domain/repositories/cv.repository.interface';
 import { CvEntity } from '../../domain/entities/cv.entity';
+
+const CV_INCLUDE = {
+  studentProfile: true,
+  fileAsset: {
+    select: {
+      id: true,
+      originalName: true,
+      mimeType: true,
+      sizeBytes: true,
+      status: true,
+    },
+  },
+} as const;
 
 function serializeJson(value: unknown): Prisma.InputJsonValue {
   const serialized = JSON.stringify(value);
@@ -26,8 +41,20 @@ function serializeJson(value: unknown): Prisma.InputJsonValue {
 export class PrismaCvRepository implements ICvRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private toDomain(raw: Prisma.CvGetPayload<{ include: { studentProfile: true } }>): CvEntity {
+  private toDomain(
+    raw: Prisma.CvGetPayload<{ include: typeof CV_INCLUDE }>,
+  ): CvEntity {
     const userId = raw.studentProfile?.userId ?? '';
+    const fileAsset: CvFileAssetSummaryDto | null = raw.fileAsset
+      ? {
+          id: raw.fileAsset.id,
+          originalName: raw.fileAsset.originalName ?? null,
+          mimeType: raw.fileAsset.mimeType,
+          sizeBytes: raw.fileAsset.sizeBytes,
+          status: raw.fileAsset.status as FileAssetStatus,
+        }
+      : null;
+
     return new CvEntity(
       raw.id,
       raw.studentProfileId,
@@ -44,13 +71,14 @@ export class PrismaCvRepository implements ICvRepository {
       raw.createdAt,
       raw.updatedAt,
       raw.fileAssetId ?? null,
+      fileAsset,
     );
   }
 
   async findByStudentProfileId(studentProfileId: string): Promise<CvEntity[]> {
     const rows = await this.prisma.cv.findMany({
       where: { studentProfileId },
-      include: { studentProfile: true },
+      include: CV_INCLUDE,
       orderBy: [{ isDefault: 'desc' }, { updatedAt: 'desc' }],
     });
     return rows.map((r) => this.toDomain(r));
@@ -59,7 +87,7 @@ export class PrismaCvRepository implements ICvRepository {
   async findById(id: string): Promise<CvEntity | null> {
     const row = await this.prisma.cv.findUnique({
       where: { id },
-      include: { studentProfile: true },
+      include: CV_INCLUDE,
     });
     return row ? this.toDomain(row) : null;
   }
@@ -138,7 +166,7 @@ export class PrismaCvRepository implements ICvRepository {
           projects: serializeJson(data.projects ?? []),
           certifications: serializeJson(data.certifications ?? []),
         },
-        include: { studentProfile: true },
+        include: CV_INCLUDE,
       });
 
       return this.toDomain(created);
@@ -219,7 +247,7 @@ export class PrismaCvRepository implements ICvRepository {
       const updated = await tx.cv.update({
         where: { id },
         data: updatePayload,
-        include: { studentProfile: true },
+        include: CV_INCLUDE,
       });
 
       return this.toDomain(updated);
@@ -250,7 +278,7 @@ export class PrismaCvRepository implements ICvRepository {
   ): Promise<CvEntity | null> {
     const row = await this.prisma.cv.findFirst({
       where: { studentProfileId, isDefault: true },
-      include: { studentProfile: true },
+      include: CV_INCLUDE,
     });
     return row ? this.toDomain(row) : null;
   }
@@ -264,7 +292,7 @@ export class PrismaCvRepository implements ICvRepository {
         studentProfileId,
         id: excludeId ? { not: excludeId } : undefined,
       },
-      include: { studentProfile: true },
+      include: CV_INCLUDE,
       orderBy: { updatedAt: 'desc' },
     });
     return row ? this.toDomain(row) : null;

@@ -1,4 +1,4 @@
-import { JobSeekingStatus } from '@campusjob/contracts';
+import { FileAssetStatus, JobSeekingStatus } from '@campusjob/contracts';
 import { ApiClientError, getAccessToken, setAccessToken } from './api-client';
 import { m02Api } from './m02-api';
 
@@ -170,6 +170,90 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     });
     expect(confirmRes.profile.isCampusVerified).toBe(true);
     expect(confirmRes.profile.campusEmail).toBe('21520001@gm.uit.edu.vn');
+  });
+
+  it('sends explicit null values when clearing optional student profile fields', async () => {
+    const mockFetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        profile: {
+          id: 'profile-1',
+          userId: 'student-1',
+          fullName: 'Nguyễn Văn A',
+          email: 'student@example.com',
+          university: null,
+          major: null,
+          graduationYear: null,
+          jobSeekingStatus: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
+          bio: null,
+          skills: [],
+          isCampusVerified: false,
+          campusEmail: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      }),
+    });
+
+    global.fetch = mockFetch as unknown as typeof fetch;
+
+    const updated = await m02Api.updateProfile({
+      university: null,
+      major: null,
+      graduationYear: null,
+      jobSeekingStatus: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
+      bio: null,
+      skills: [],
+    });
+
+    const [, reqInit] = mockFetch.mock.calls[0];
+    expect(JSON.parse(reqInit.body as string)).toEqual({
+      university: null,
+      major: null,
+      graduationYear: null,
+      jobSeekingStatus: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
+      bio: null,
+      skills: [],
+    });
+    expect(updated.profile.university).toBeNull();
+    expect(updated.profile.graduationYear).toBeNull();
+  });
+
+  it('returns CV list with FileAsset metadata summary', async () => {
+    const mockFetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        total: 1,
+        data: [
+          {
+            id: 'cv-1',
+            title: 'CV Backend',
+            isDefault: true,
+            fileUrl: null,
+            fileAssetId: 'asset-1',
+            fileAsset: {
+              id: 'asset-1',
+              originalName: 'cv-backend.pdf',
+              mimeType: 'application/pdf',
+              sizeBytes: 102400,
+              status: FileAssetStatus.PERMANENT,
+            },
+            skills: ['TypeScript'],
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+      }),
+    });
+
+    global.fetch = mockFetch as unknown as typeof fetch;
+
+    const list = await m02Api.listCvs();
+    expect(list.total).toBe(1);
+    expect(list.data[0].fileAsset?.originalName).toBe('cv-backend.pdf');
+    expect(list.data[0].fileAsset?.sizeBytes).toBe(102400);
   });
 });
 

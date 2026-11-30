@@ -6,11 +6,11 @@ export const STUDENT_PROFILE_REPOSITORY_TOKEN = Symbol(
 );
 
 export interface UpdateStudentProfileData {
-  university?: string;
-  major?: string;
-  graduationYear?: number;
+  university?: string | null;
+  major?: string | null;
+  graduationYear?: number | null;
   jobSeekingStatus?: JobSeekingStatus;
-  bio?: string;
+  bio?: string | null;
   skills?: string[];
 }
 

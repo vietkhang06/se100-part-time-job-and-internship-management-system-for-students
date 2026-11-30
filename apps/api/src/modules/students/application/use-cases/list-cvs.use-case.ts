@@ -8,6 +8,7 @@ import {
   IStudentProfileRepository,
   STUDENT_PROFILE_REPOSITORY_TOKEN,
 } from '../../domain/repositories/student-profile.repository.interface';
+import { mapCvToListItemDto } from '../dto/cv-dto.mapper';
 
 @Injectable()
 export class ListCvsUseCase {
@@ -23,16 +24,7 @@ export class ListCvsUseCase {
     const cvs = await this.cvRepo.findByStudentProfileId(profile.id);
 
     return {
-      data: cvs.map((cv) => ({
-        id: cv.id,
-        title: cv.title,
-        isDefault: cv.isDefault,
-        fileUrl: cv.fileUrl,
-        fileAssetId: cv.fileAssetId ?? null,
-        skills: cv.skills,
-        createdAt: cv.createdAt.toISOString(),
-        updatedAt: cv.updatedAt.toISOString(),
-      })),
+      data: cvs.map((cv) => mapCvToListItemDto(cv)),
       total: cvs.length,
     };
   }
