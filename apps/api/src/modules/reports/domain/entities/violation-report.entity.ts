@@ -8,6 +8,8 @@ export interface ViolationEvidenceProps {
   id: string;
   kind: 'URL' | 'FILE';
   url: string | null;
+  storageKey?: string | null;
+  fileName?: string | null;
   note: string | null;
 }
 

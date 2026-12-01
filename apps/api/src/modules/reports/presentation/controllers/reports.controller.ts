@@ -2,12 +2,14 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
   Query,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -78,5 +80,22 @@ export class ReportsController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<ViolationReportDto> {
     return this.getReport.forReporter(id, userId);
+  }
+
+  @Get(':id/evidence/:evidenceId/file')
+  @Roles(UserRole.STUDENT, UserRole.EMPLOYER, UserRole.MODERATOR, UserRole.ADMIN)
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @ApiOperation({ summary: 'Xem hoặc tải tệp minh chứng an toàn theo quyền' })
+  async downloadEvidence(
+    @CurrentUser() user: { id: string; role: UserRole },
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('evidenceId', new ParseUUIDPipe()) evidenceId: string,
+  ): Promise<StreamableFile> {
+    const file = await this.getReport.getEvidenceFile(id, evidenceId, user);
+    return new StreamableFile(file.buffer, {
+      type: file.mimeType,
+      disposition: `inline; filename="${file.fileName}"`,
+    });
   }
 }

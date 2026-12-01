@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
@@ -16,10 +17,17 @@ import {
   ViolationTargetType,
 } from '@campusjob/contracts';
 import {
+  CreateReportEvidenceItem,
   IViolationReportRepository,
   VIOLATION_REPORT_REPOSITORY_TOKEN,
 } from '../../domain/repositories/violation-report.repository.interface';
-import { buildOpenKey, canReportTarget } from '../../domain/policies/report-rules.policy';
+import {
+  buildOpenKey,
+  canReportTarget,
+  isAllowedEvidenceFileSize,
+  isAllowedEvidenceMimeType,
+  isSafeEvidenceUrl,
+} from '../../domain/policies/report-rules.policy';
 import { ReportTargetResolverRegistry } from '../ports/report-target-resolver.port';
 import { CreateViolationReportDto } from '../dto/violation-report.dto';
 import { toReportDto } from '../dto/violation-report.mapper';
@@ -31,6 +39,7 @@ import {
   INotificationPublisher,
   NOTIFICATION_PUBLISHER_TOKEN,
 } from '../../../notifications/application/ports/notification-publisher.port';
+import { FileAssetService } from '../../../../shared/storage/file-asset.service';
 
 const REASON_LABEL: Record<ViolationReason, string> = {
   [ViolationReason.FRAUD]: 'Lừa đảo',
@@ -53,6 +62,8 @@ export class CreateViolationReportUseCase {
     private readonly moderationQueue: IModerationQueue,
     @Inject(NOTIFICATION_PUBLISHER_TOKEN)
     private readonly notifications: INotificationPublisher,
+    @Optional()
+    private readonly fileAssetService?: FileAssetService,
   ) {}
 
   /** UC49 — gửi báo cáo, kiểm tra đối tượng, chặn trùng, rồi chuyển sang hàng chờ kiểm duyệt. */
@@ -90,6 +101,65 @@ export class CreateViolationReportUseCase {
       });
     }
 
+    // Bảo vệ minh chứng: kiểm tra quyền sở hữu, định dạng MIME và dung lượng tệp
+    const processedEvidence: CreateReportEvidenceItem[] = [];
+    for (const e of input.evidence ?? []) {
+      if (e.fileAssetId) {
+        if (!this.fileAssetService) {
+          throw new ServiceUnavailableException({
+            message: 'Dịch vụ xác thực tệp minh chứng tạm thời chưa khả dụng.',
+            code: 'STORAGE_UNAVAILABLE',
+          });
+        }
+
+        // Xác minh quyền sở hữu FileAsset (Reporter không thể sử dụng tệp riêng tư của người khác)
+        const asset = await this.fileAssetService.verifyOwnership(e.fileAssetId, reporter.id);
+
+        // Kiểm tra định dạng MIME cho phép
+        if (!isAllowedEvidenceMimeType(asset.mimeType)) {
+          throw new BadRequestException({
+            message: `Định dạng tệp minh chứng không hợp lệ (${asset.mimeType}). Chỉ chấp nhận ảnh (JPEG, PNG, WebP, GIF) hoặc tài liệu PDF.`,
+            code: 'INVALID_EVIDENCE_MIME',
+          });
+        }
+
+        // Kiểm tra dung lượng tệp tối đa
+        if (!isAllowedEvidenceFileSize(asset.sizeBytes)) {
+          throw new BadRequestException({
+            message: 'Dung lượng tệp minh chứng vượt quá giới hạn tối đa cho phép (10MB).',
+            code: 'EVIDENCE_FILE_TOO_LARGE',
+          });
+        }
+
+        processedEvidence.push({
+          kind: 'FILE',
+          url: e.url ?? null,
+          storageKey: asset.storageKey,
+          fileName: asset.originalName ?? 'evidence',
+          note: e.note?.trim() || null,
+        });
+      } else if (e.url) {
+        const urlCheck = isSafeEvidenceUrl(e.url);
+        if (!urlCheck.safe) {
+          throw new BadRequestException({
+            message: urlCheck.reason || 'URL minh chứng không an toàn hoặc không hợp lệ.',
+            code: 'INVALID_EVIDENCE_URL',
+          });
+        }
+
+        processedEvidence.push({
+          kind: 'URL',
+          url: e.url,
+          note: e.note?.trim() || null,
+        });
+      } else {
+        throw new BadRequestException({
+          message: 'Mỗi minh chứng phải có url hoặc fileAssetId.',
+          code: 'INVALID_EVIDENCE_INPUT',
+        });
+      }
+    }
+
     const { report, duplicate } = await this.repository.create({
       reporterId: reporter.id,
       targetType: input.targetType,
@@ -98,7 +168,7 @@ export class CreateViolationReportUseCase {
       reason: input.reason,
       description: input.description.trim(),
       openKey: buildOpenKey(reporter.id, input.targetType, input.targetId),
-      evidence: (input.evidence ?? []).map((e) => ({ url: e.url, note: e.note?.trim() || null })),
+      evidence: processedEvidence,
     });
 
     if (duplicate || !report) {
