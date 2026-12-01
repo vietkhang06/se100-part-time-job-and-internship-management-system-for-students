@@ -36,10 +36,10 @@ export class DeleteBranchUseCase {
   ) {}
 
   async execute(
-    userId: string,
-    branchId: string,
+    maTaiKhoan: string,
+    maChiNhanh: string,
   ): Promise<DeleteCompanyBranchResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -59,7 +59,7 @@ export class DeleteBranchUseCase {
       });
     }
 
-    const branch = await this.branchRepo.findById(branchId);
+    const branch = await this.branchRepo.findById(maChiNhanh);
     if (!branch) {
       throw new NotFoundException({
         statusCode: 404,
@@ -70,7 +70,7 @@ export class DeleteBranchUseCase {
     }
 
     // Tenant isolation: Branch must belong to the user's company
-    if (branch.companyId !== membership.companyId) {
+    if (branch.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền xóa chi nhánh của doanh nghiệp khác.',
@@ -80,9 +80,9 @@ export class DeleteBranchUseCase {
     }
 
     // Acceptance criterion: "không cho xóa chi nhánh đang được tin tuyển dụng tham chiếu"
-    const inUseInRepo = await this.branchRepo.isBranchInUse(branchId);
+    const inUseInRepo = await this.branchRepo.isBranchInUse(maChiNhanh);
     const inUseInChecker = this.jobBranchChecker
-      ? await this.jobBranchChecker.isBranchInUse(branchId)
+      ? await this.jobBranchChecker.isBranchInUse(maChiNhanh)
       : false;
 
     if (inUseInRepo || inUseInChecker) {
@@ -94,11 +94,11 @@ export class DeleteBranchUseCase {
       });
     }
 
-    await this.branchRepo.delete(branchId);
+    await this.branchRepo.delete(maChiNhanh);
 
     return {
       message: 'Xóa chi nhánh thành công.',
-      deletedBranchId: branchId,
+      deletedBranchId: maChiNhanh,
     };
   }
 }

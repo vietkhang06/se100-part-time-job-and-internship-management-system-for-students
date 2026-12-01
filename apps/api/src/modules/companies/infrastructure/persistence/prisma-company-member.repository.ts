@@ -17,83 +17,83 @@ export class PrismaCompanyMemberRepository
 
   private toDomain(raw: CompanyMember): CompanyMemberEntity {
     return new CompanyMemberEntity({
-      id: raw.id,
-      companyId: raw.companyId,
-      userId: raw.userId,
-      role: raw.role as CompanyMemberRole,
-      status: raw.status as CompanyMemberStatus,
-      joinedAt: raw.joinedAt,
-      createdAt: raw.createdAt,
-      updatedAt: raw.updatedAt,
+      maThanhVien: raw.maThanhVien,
+      maDoanhNghiep: raw.maDoanhNghiep,
+      maTaiKhoan: raw.maTaiKhoan,
+      vaiTro: raw.vaiTro as CompanyMemberRole,
+      trangThai: raw.trangThai as CompanyMemberStatus,
+      thoiDiemThamGia: raw.thoiDiemThamGia,
+      thoiDiemTao: raw.thoiDiemTao,
+      thoiDiemCapNhat: raw.thoiDiemCapNhat,
     });
   }
 
   async findByCompanyAndUser(
-    companyId: string,
-    userId: string,
+    maDoanhNghiep: string,
+    maTaiKhoan: string,
   ): Promise<CompanyMemberEntity | null> {
     const row = await this.prisma.companyMember.findUnique({
       where: {
-        companyId_userId: { companyId, userId },
+        maDoanhNghiep_maTaiKhoan: { maDoanhNghiep, maTaiKhoan },
       },
     });
     return row ? this.toDomain(row) : null;
   }
 
-  async findActiveByUserId(userId: string): Promise<CompanyMemberEntity | null> {
+  async findActiveByUserId(maTaiKhoan: string): Promise<CompanyMemberEntity | null> {
     const row = await this.prisma.companyMember.findFirst({
       where: {
-        userId,
-        status: CompanyMemberStatus.ACTIVE,
+        maTaiKhoan,
+        trangThai: CompanyMemberStatus.ACTIVE,
       },
     });
     return row ? this.toDomain(row) : null;
   }
 
-  async findAllByUserId(userId: string): Promise<CompanyMemberEntity[]> {
+  async findAllByUserId(maTaiKhoan: string): Promise<CompanyMemberEntity[]> {
     const rows = await this.prisma.companyMember.findMany({
-      where: { userId },
+      where: { maTaiKhoan },
     });
     return rows.map((r) => this.toDomain(r));
   }
 
   async findActiveMembersByCompanyId(
-    companyId: string,
+    maDoanhNghiep: string,
   ): Promise<CompanyMemberWithUser[]> {
     const rows = await this.prisma.companyMember.findMany({
       where: {
-        companyId,
-        status: CompanyMemberStatus.ACTIVE,
+        maDoanhNghiep,
+        trangThai: CompanyMemberStatus.ACTIVE,
       },
       include: {
         user: {
-          select: { email: true, fullName: true },
+          select: { email: true, hoTen: true },
         },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { thoiDiemTao: 'asc' },
     });
 
     return rows.map((r) => ({
       member: this.toDomain(r),
       user: {
         email: r.user.email,
-        fullName: r.user.fullName,
+        hoTen: r.user.hoTen,
       },
     }));
   }
 
   async create(data: {
-    companyId: string;
-    userId: string;
-    role?: CompanyMemberRole;
-    status?: CompanyMemberStatus;
+    maDoanhNghiep: string;
+    maTaiKhoan: string;
+    vaiTro?: CompanyMemberRole;
+    trangThai?: CompanyMemberStatus;
   }): Promise<CompanyMemberEntity> {
     const created = await this.prisma.companyMember.create({
       data: {
-        companyId: data.companyId,
-        userId: data.userId,
-        role: data.role ?? CompanyMemberRole.MEMBER,
-        status: data.status ?? CompanyMemberStatus.ACTIVE,
+        maDoanhNghiep: data.maDoanhNghiep,
+        maTaiKhoan: data.maTaiKhoan,
+        vaiTro: data.vaiTro ?? CompanyMemberRole.MEMBER,
+        trangThai: data.trangThai ?? CompanyMemberStatus.ACTIVE,
       },
     });
     return this.toDomain(created);
@@ -101,10 +101,10 @@ export class PrismaCompanyMemberRepository
 
   async save(member: CompanyMemberEntity): Promise<CompanyMemberEntity> {
     const updated = await this.prisma.companyMember.update({
-      where: { id: member.id },
+      where: { maThanhVien: member.maThanhVien },
       data: {
-        role: member.role,
-        status: member.status,
+        vaiTro: member.vaiTro,
+        trangThai: member.trangThai,
       },
     });
     return this.toDomain(updated);

@@ -12,54 +12,54 @@ export class InMemoryCompanyBranchRepository
     return found ? this.clone(found) : null;
   }
 
-  async findByCompanyId(companyId: string): Promise<CompanyBranchEntity[]> {
+  async findByCompanyId(maDoanhNghiep: string): Promise<CompanyBranchEntity[]> {
     const list: CompanyBranchEntity[] = [];
     for (const b of this.branches.values()) {
-      if (b.companyId === companyId) {
+      if (b.maDoanhNghiep === maDoanhNghiep) {
         list.push(this.clone(b));
       }
     }
     return list.sort(
-      (a, b) => (b.isHeadquarter ? 1 : 0) - (a.isHeadquarter ? 1 : 0),
+      (a, b) => (b.laTruSoChinh ? 1 : 0) - (a.laTruSoChinh ? 1 : 0),
     );
   }
 
   async create(data: {
-    companyId: string;
-    branchName: string;
-    addressLine: string;
-    ward?: string | null;
-    district?: string | null;
-    city: string;
-    country?: string;
-    phone?: string | null;
+    maDoanhNghiep: string;
+    tenChiNhanh: string;
+    diaChi: string;
+    phuongXa?: string | null;
+    quanHuyen?: string | null;
+    thanhPho: string;
+    quocGia?: string;
+    soDienThoai?: string | null;
     email?: string | null;
-    latitude?: number | null;
-    longitude?: number | null;
-    isHeadquarter?: boolean;
+    viDo?: number | null;
+    kinhDo?: number | null;
+    laTruSoChinh?: boolean;
   }): Promise<CompanyBranchEntity> {
     const id = `branch-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const entity = new CompanyBranchEntity({
-      id,
-      companyId: data.companyId,
-      branchName: data.branchName,
-      addressLine: data.addressLine,
-      ward: data.ward ?? null,
-      district: data.district ?? null,
-      city: data.city,
-      country: data.country ?? 'Vietnam',
-      phone: data.phone ?? null,
+      maChiNhanh: id,
+      maDoanhNghiep: data.maDoanhNghiep,
+      tenChiNhanh: data.tenChiNhanh,
+      diaChi: data.diaChi,
+      phuongXa: data.phuongXa ?? null,
+      quanHuyen: data.quanHuyen ?? null,
+      thanhPho: data.thanhPho,
+      quocGia: data.quocGia ?? 'Vietnam',
+      soDienThoai: data.soDienThoai ?? null,
       email: data.email ?? null,
-      latitude: data.latitude ?? null,
-      longitude: data.longitude ?? null,
-      isHeadquarter: data.isHeadquarter ?? false,
+      viDo: data.viDo ?? null,
+      kinhDo: data.kinhDo ?? null,
+      laTruSoChinh: data.laTruSoChinh ?? false,
     });
     this.branches.set(id, entity);
     return this.clone(entity);
   }
 
   async save(branch: CompanyBranchEntity): Promise<CompanyBranchEntity> {
-    this.branches.set(branch.id, this.clone(branch));
+    this.branches.set(branch.maChiNhanh, this.clone(branch));
     return this.clone(branch);
   }
 
@@ -67,35 +67,35 @@ export class InMemoryCompanyBranchRepository
     this.branches.delete(id);
   }
 
-  async isBranchInUse(branchId: string): Promise<boolean> {
-    return this.inUseBranchIds.has(branchId);
+  async isBranchInUse(maChiNhanh: string): Promise<boolean> {
+    return this.inUseBranchIds.has(maChiNhanh);
   }
 
-  async unsetHeadquarter(companyId: string): Promise<void> {
+  async unsetHeadquarter(maDoanhNghiep: string): Promise<void> {
     for (const b of this.branches.values()) {
-      if (b.companyId === companyId && b.isHeadquarter) {
-        b.update({ isHeadquarter: false });
+      if (b.maDoanhNghiep === maDoanhNghiep && b.laTruSoChinh) {
+        b.update({ laTruSoChinh: false });
       }
     }
   }
 
   private clone(entity: CompanyBranchEntity): CompanyBranchEntity {
     return new CompanyBranchEntity({
-      id: entity.id,
-      companyId: entity.companyId,
-      branchName: entity.branchName,
-      addressLine: entity.addressLine,
-      ward: entity.ward,
-      district: entity.district,
-      city: entity.city,
-      country: entity.country,
-      phone: entity.phone,
+      maChiNhanh: entity.maChiNhanh,
+      maDoanhNghiep: entity.maDoanhNghiep,
+      tenChiNhanh: entity.tenChiNhanh,
+      diaChi: entity.diaChi,
+      phuongXa: entity.phuongXa,
+      quanHuyen: entity.quanHuyen,
+      thanhPho: entity.thanhPho,
+      quocGia: entity.quocGia,
+      soDienThoai: entity.soDienThoai,
       email: entity.email,
-      latitude: entity.latitude,
-      longitude: entity.longitude,
-      isHeadquarter: entity.isHeadquarter,
-      createdAt: entity.createdAt,
-      updatedAt: entity.updatedAt,
+      viDo: entity.viDo,
+      kinhDo: entity.kinhDo,
+      laTruSoChinh: entity.laTruSoChinh,
+      thoiDiemTao: entity.thoiDiemTao,
+      thoiDiemCapNhat: entity.thoiDiemCapNhat,
     });
   }
 }

@@ -12,11 +12,11 @@ const ALLOWED_TARGETS: Partial<Record<UserRole, readonly T[]>> = {
   [UserRole.EMPLOYER]: [T.STUDENT, T.REVIEW],
 };
 
-export function canReportTarget(role: UserRole, targetType: T): boolean {
-  return ALLOWED_TARGETS[role]?.includes(targetType) ?? false;
+export function canReportTarget(vaiTro: UserRole, loaiDoiTuong: T): boolean {
+  return ALLOWED_TARGETS[vaiTro]?.includes(loaiDoiTuong) ?? false;
 }
 
 /** Khóa duy nhất cho báo cáo còn mở; báo cáo đã đóng thì openKey = null nên được phép báo cáo lại. */
-export function buildOpenKey(reporterId: string, targetType: T, targetId: string): string {
-  return `${reporterId}:${targetType}:${targetId}`;
+export function buildOpenKey(maNguoiBaoCao: string, loaiDoiTuong: T, maDoiTuong: string): string {
+  return `${maNguoiBaoCao}:${loaiDoiTuong}:${maDoiTuong}`;
 }

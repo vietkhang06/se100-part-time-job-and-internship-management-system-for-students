@@ -15,20 +15,20 @@ describe('PublicJobsController', () => {
   let unsaveJobUseCase: jest.Mocked<Partial<UnsaveJobUseCase>>;
 
   const mockJobDto = {
-    id: 'job-1',
-    companyId: 'comp-1',
-    branchId: 'branch-1',
-    title: 'Public Job',
-    description: 'Desc',
-    industry: 'IT',
-    type: JobType.PART_TIME,
-    skills: ['TS'],
-    quantity: 1,
-    isSalaryNegotiable: true,
-    deadline: new Date().toISOString(),
-    status: JobStatus.OPEN,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    maTin: 'job-1',
+    maDoanhNghiep: 'comp-1',
+    maChiNhanh: 'branch-1',
+    tieuDe: 'Public Job',
+    moTa: 'Desc',
+    nganhNghe: 'IT',
+    loaiCongViec: JobType.PART_TIME,
+    kyNangYeuCau: ['TS'],
+    soLuongTuyen: 1,
+    luongThoaThuan: true,
+    hanNop: new Date().toISOString(),
+    trangThai: JobStatus.OPEN,
+    thoiDiemTao: new Date().toISOString(),
+    thoiDiemCapNhat: new Date().toISOString(),
   };
 
   beforeEach(async () => {
@@ -52,7 +52,7 @@ describe('PublicJobsController', () => {
       execute: jest.fn().mockResolvedValue({
         message: 'Đã lưu tin tuyển dụng thành công.',
         saved: true,
-        savedJobId: 'saved-1',
+        maTinDaLuu: 'saved-1',
       }),
     };
 
@@ -96,21 +96,21 @@ describe('PublicJobsController', () => {
 
     expect(searchUseCase.execute).toHaveBeenCalledWith(query);
     expect(res.total).toBe(1);
-    expect(res.jobs[0].title).toBe('Public Job');
+    expect(res.jobs[0].tieuDe).toBe('Public Job');
   });
 
   it('getDetail() gọi đúng GetPublicJobDetailUseCase với id', async () => {
     const res = await controller.getDetail('job-1');
 
     expect(getDetailUseCase.execute).toHaveBeenCalledWith('job-1', expect.anything());
-    expect(res.job.id).toBe('job-1');
+    expect(res.job.maTin).toBe('job-1');
   });
 
   it('saveJob() gọi đúng SaveJobUseCase với studentId và jobId', async () => {
     const res = await controller.saveJob('job-1', 'student-1');
     expect(saveJobUseCase.execute).toHaveBeenCalledWith('student-1', 'job-1');
     expect(res.saved).toBe(true);
-    expect(res.savedJobId).toBe('saved-1');
+    expect(res.maTinDaLuu).toBe('saved-1');
   });
 
   it('unsaveJob() gọi đúng UnsaveJobUseCase với studentId và jobId', async () => {

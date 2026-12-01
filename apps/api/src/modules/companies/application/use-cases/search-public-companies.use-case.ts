@@ -19,8 +19,8 @@ export class SearchPublicCompaniesUseCase {
 
     const { companies, total } = await this.companyRepo.searchPublic({
       keyword: query.keyword,
-      industry: query.industry,
-      city: query.city,
+      industry: query.linhVuc,
+      thanhPho: query.thanhPho,
       page,
       limit,
     });

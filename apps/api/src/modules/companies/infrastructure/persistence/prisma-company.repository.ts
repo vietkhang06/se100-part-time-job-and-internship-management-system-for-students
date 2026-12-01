@@ -17,70 +17,70 @@ export class PrismaCompanyRepository implements ICompanyRepository {
 
   private toDomain(raw: Company): CompanyEntity {
     return new CompanyEntity({
-      id: raw.id,
-      name: raw.name,
-      legalName: raw.legalName,
-      representativeName: raw.representativeName,
-      taxId: raw.taxId,
-      website: raw.website,
-      industry: raw.industry,
-      companySize: raw.companySize,
-      description: raw.description,
-      logoUrl: raw.logoUrl,
-      email: raw.email,
-      phone: raw.phone,
-      address: raw.address,
-      verificationStatus: raw.verificationStatus as CompanyVerificationStatus,
-      createdAt: raw.createdAt,
-      updatedAt: raw.updatedAt,
+      maDoanhNghiep: raw.maDoanhNghiep,
+      tenDoanhNghiep: raw.tenDoanhNghiep,
+      tenPhapLy: raw.tenPhapLy,
+      tenNguoiDaiDien: raw.tenNguoiDaiDien,
+      maSoThue: raw.maSoThue,
+      trangWeb: raw.trangWeb,
+      linhVuc: raw.linhVuc,
+      quyMoNhanSu: raw.quyMoNhanSu,
+      moTa: raw.moTa,
+      duongDanLogo: raw.duongDanLogo,
+      emailLienHe: raw.emailLienHe,
+      dienThoaiLienHe: raw.dienThoaiLienHe,
+      diaChi: raw.diaChi,
+      trangThaiXacThuc: raw.trangThaiXacThuc as CompanyVerificationStatus,
+      thoiDiemTao: raw.thoiDiemTao,
+      thoiDiemCapNhat: raw.thoiDiemCapNhat,
     });
   }
 
   async findById(id: string): Promise<CompanyEntity | null> {
     const row = await this.prisma.company.findUnique({
-      where: { id },
+      where: { maDoanhNghiep: id },
     });
     return row ? this.toDomain(row) : null;
   }
 
-  async findByTaxId(taxId: string): Promise<CompanyEntity | null> {
+  async findByTaxId(maSoThue: string): Promise<CompanyEntity | null> {
     const row = await this.prisma.company.findUnique({
-      where: { taxId },
+      where: { maSoThue },
     });
     return row ? this.toDomain(row) : null;
   }
 
   async create(data: {
-    name: string;
-    legalName?: string | null;
-    representativeName?: string | null;
-    taxId: string;
-    website?: string | null;
-    industry?: string | null;
-    companySize?: string | null;
-    description?: string | null;
-    logoUrl?: string | null;
-    email?: string | null;
-    phone?: string | null;
-    address?: string | null;
-    verificationStatus: string;
+    tenDoanhNghiep: string;
+    tenPhapLy?: string | null;
+    tenNguoiDaiDien?: string | null;
+    maSoThue: string;
+    trangWeb?: string | null;
+    linhVuc?: string | null;
+    quyMoNhanSu?: string | null;
+    moTa?: string | null;
+    duongDanLogo?: string | null;
+    emailLienHe?: string | null;
+    dienThoaiLienHe?: string | null;
+    diaChi?: string | null;
+    trangThaiXacThuc: string;
   }): Promise<CompanyEntity> {
     const created = await this.prisma.company.create({
       data: {
-        name: data.name,
-        legalName: data.legalName ?? null,
-        representativeName: data.representativeName ?? null,
-        taxId: data.taxId,
-        website: data.website ?? null,
-        industry: data.industry ?? null,
-        companySize: data.companySize ?? null,
-        description: data.description ?? null,
-        logoUrl: data.logoUrl ?? null,
-        email: data.email ?? null,
-        phone: data.phone ?? null,
-        address: data.address ?? null,
-        verificationStatus:
-          data.verificationStatus as CompanyVerificationStatus,
+        tenDoanhNghiep: data.tenDoanhNghiep,
+        tenPhapLy: data.tenPhapLy ?? null,
+        tenNguoiDaiDien: data.tenNguoiDaiDien ?? null,
+        maSoThue: data.maSoThue,
+        trangWeb: data.trangWeb ?? null,
+        linhVuc: data.linhVuc ?? null,
+        quyMoNhanSu: data.quyMoNhanSu ?? null,
+        moTa: data.moTa ?? null,
+        duongDanLogo: data.duongDanLogo ?? null,
+        emailLienHe: data.emailLienHe ?? null,
+        dienThoaiLienHe: data.dienThoaiLienHe ?? null,
+        diaChi: data.diaChi ?? null,
+        trangThaiXacThuc:
+          data.trangThaiXacThuc as CompanyVerificationStatus,
       },
     });
     return this.toDomain(created);
@@ -88,20 +88,20 @@ export class PrismaCompanyRepository implements ICompanyRepository {
 
   async save(company: CompanyEntity): Promise<CompanyEntity> {
     const updated = await this.prisma.company.update({
-      where: { id: company.id },
+      where: { maDoanhNghiep: company.maDoanhNghiep },
       data: {
-        name: company.name,
-        legalName: company.legalName,
-        representativeName: company.representativeName,
-        website: company.website,
-        industry: company.industry,
-        companySize: company.companySize,
-        description: company.description,
-        logoUrl: company.logoUrl,
-        email: company.email,
-        phone: company.phone,
-        address: company.address,
-        verificationStatus: company.verificationStatus,
+        tenDoanhNghiep: company.tenDoanhNghiep,
+        tenPhapLy: company.tenPhapLy,
+        tenNguoiDaiDien: company.tenNguoiDaiDien,
+        trangWeb: company.trangWeb,
+        linhVuc: company.linhVuc,
+        quyMoNhanSu: company.quyMoNhanSu,
+        moTa: company.moTa,
+        duongDanLogo: company.duongDanLogo,
+        emailLienHe: company.emailLienHe,
+        dienThoaiLienHe: company.dienThoaiLienHe,
+        diaChi: company.diaChi,
+        trangThaiXacThuc: company.trangThaiXacThuc,
       },
     });
     return this.toDomain(updated);
@@ -118,25 +118,25 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     const skip = (page - 1) * limit;
 
     const where: any = {
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     };
 
     if (options.keyword) {
       where.OR = [
-        { name: { contains: options.keyword, mode: 'insensitive' } },
-        { industry: { contains: options.keyword, mode: 'insensitive' } },
-        { description: { contains: options.keyword, mode: 'insensitive' } },
+        { tenDoanhNghiep: { contains: options.keyword, mode: 'insensitive' } },
+        { linhVuc: { contains: options.keyword, mode: 'insensitive' } },
+        { moTa: { contains: options.keyword, mode: 'insensitive' } },
       ];
     }
 
     if (options.industry) {
-      where.industry = { equals: options.industry, mode: 'insensitive' };
+      where.linhVuc = { equals: options.industry, mode: 'insensitive' };
     }
 
-    if (options.city) {
+    if (options.thanhPho) {
       where.branches = {
         some: {
-          city: { contains: options.city, mode: 'insensitive' },
+          thanhPho: { contains: options.thanhPho, mode: 'insensitive' },
         },
       };
     }
@@ -144,7 +144,7 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     const [rows, total] = await Promise.all([
       this.prisma.company.findMany({
         where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: [{ thoiDiemTao: 'desc' }, { maDoanhNghiep: 'desc' }],
         skip,
         take: limit,
       }),
@@ -162,21 +162,21 @@ export class PrismaCompanyRepository implements ICompanyRepository {
    */
   async findPublicById(id: string): Promise<PublicCompanyWithDetails | null> {
     const row = await this.prisma.company.findUnique({
-      where: { id },
+      where: { maDoanhNghiep: id },
       include: {
         branches: true,
         jobPostings: {
           where: {
-            status: JobStatus.OPEN as any,
-            deadline: { gt: new Date() },
-            hiddenByModeration: false,
+            trangThai: JobStatus.OPEN as any,
+            hanNop: { gt: new Date() },
+            biAnKiemDuyet: false,
           },
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          orderBy: [{ thoiDiemTao: 'desc' }, { maDoanhNghiep: 'desc' }],
         },
       },
     });
 
-    if (!row || row.verificationStatus !== CompanyVerificationStatus.VERIFIED) {
+    if (!row || row.trangThaiXacThuc !== CompanyVerificationStatus.VERIFIED) {
       return null;
     }
 
@@ -185,49 +185,49 @@ export class PrismaCompanyRepository implements ICompanyRepository {
       branches: row.branches.map(
         (b) =>
           new CompanyBranchEntity({
-            id: b.id,
-            companyId: b.companyId,
-            branchName: b.branchName,
-            addressLine: b.addressLine,
-            ward: b.ward,
-            district: b.district,
-            city: b.city,
-            country: b.country,
-            phone: b.phone,
+            maChiNhanh: b.maChiNhanh,
+            maDoanhNghiep: b.maDoanhNghiep,
+            tenChiNhanh: b.tenChiNhanh,
+            diaChi: b.diaChi,
+            phuongXa: b.phuongXa,
+            quanHuyen: b.quanHuyen,
+            thanhPho: b.thanhPho,
+            quocGia: b.quocGia,
+            soDienThoai: b.soDienThoai,
             email: b.email,
-            latitude: b.latitude,
-            longitude: b.longitude,
-            isHeadquarter: b.isHeadquarter,
-            createdAt: b.createdAt,
-            updatedAt: b.updatedAt,
+            viDo: b.viDo,
+            kinhDo: b.kinhDo,
+            laTruSoChinh: b.laTruSoChinh,
+            thoiDiemTao: b.thoiDiemTao,
+            thoiDiemCapNhat: b.thoiDiemCapNhat,
           }),
       ),
       activeJobs: row.jobPostings.map(
         (j) =>
           new JobPostingEntity({
-            id: j.id,
-            companyId: j.companyId,
-            branchId: j.branchId,
-            title: j.title,
-            description: j.description,
-            industry: j.industry,
-            type: j.type as any,
-            skills: j.skills,
-            quantity: j.quantity,
-            salary: j.salary,
-            salaryMin: j.salaryMin ? Number(j.salaryMin) : null,
-            salaryMax: j.salaryMax ? Number(j.salaryMax) : null,
-            isSalaryNegotiable: j.isSalaryNegotiable,
-            schedule: j.schedule,
-            benefits: j.benefits,
-            deadline: j.deadline,
-            status: j.status as any,
-            viewCount: j.viewCount,
-            rejectionReason: j.rejectionReason,
-            rejectedAt: j.rejectedAt,
-            hiddenByModeration: j.hiddenByModeration,
-            createdAt: j.createdAt,
-            updatedAt: j.updatedAt,
+            maTin: j.maTin,
+            maDoanhNghiep: j.maDoanhNghiep,
+            maChiNhanh: j.maChiNhanh,
+            tieuDe: j.tieuDe,
+            moTa: j.moTa,
+            nganhNghe: j.nganhNghe,
+            loaiCongViec: j.loaiCongViec as any,
+            kyNangYeuCau: j.kyNangYeuCau,
+            soLuongTuyen: j.soLuongTuyen,
+            mucLuongHienThi: j.mucLuongHienThi,
+            luongToiThieu: j.luongToiThieu ? Number(j.luongToiThieu) : null,
+            luongToiDa: j.luongToiDa ? Number(j.luongToiDa) : null,
+            luongThoaThuan: j.luongThoaThuan,
+            lichLamViec: j.lichLamViec,
+            quyenLoi: j.quyenLoi,
+            hanNop: j.hanNop,
+            trangThai: j.trangThai as any,
+            soLuotXem: j.soLuotXem,
+            lyDoTuChoi: j.lyDoTuChoi,
+            thoiDiemTuChoi: j.thoiDiemTuChoi,
+            biAnKiemDuyet: j.biAnKiemDuyet,
+            thoiDiemTao: j.thoiDiemTao,
+            thoiDiemCapNhat: j.thoiDiemCapNhat,
           }),
       ),
     };

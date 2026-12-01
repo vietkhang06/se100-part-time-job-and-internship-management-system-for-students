@@ -43,8 +43,8 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
           user: {
             id: 'student-1',
             email: 'student@example.com',
-            fullName: 'Nguyễn Văn A',
-            role: 'STUDENT',
+            hoTen: 'Nguyễn Văn A',
+            vaiTro: 'STUDENT',
             status: 'ACTIVE',
           },
         }),
@@ -56,17 +56,17 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
         json: async () => ({
           profile: {
             id: 'profile-1',
-            userId: 'student-1',
-            fullName: 'Nguyễn Văn A',
+            maTaiKhoan: 'student-1',
+            hoTen: 'Nguyễn Văn A',
             email: 'student@example.com',
-            university: 'ĐH Công nghệ Thông tin',
-            major: 'Kỹ thuật Phần mềm',
-            graduationYear: 2026,
-            jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-            skills: ['TypeScript', 'NestJS'],
-            isCampusVerified: true,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            truong: 'ĐH Công nghệ Thông tin',
+            chuyenNganh: 'Kỹ thuật Phần mềm',
+            namTotNghiep: 2026,
+            trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+            kyNang: ['TypeScript', 'NestJS'],
+            daXacMinhTruong: true,
+            thoiDiemTao: new Date().toISOString(),
+            thoiDiemCapNhat: new Date().toISOString(),
           },
         }),
       });
@@ -74,7 +74,7 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     global.fetch = mockFetch as unknown as typeof fetch;
 
     const result = await m02Api.getProfile();
-    expect(result.profile.university).toBe('ĐH Công nghệ Thông tin');
+    expect(result.profile.truong).toBe('ĐH Công nghệ Thông tin');
     expect(getAccessToken()).toBe('refreshed-access-token');
     expect(mockFetch).toHaveBeenCalledTimes(3);
   });
@@ -86,16 +86,16 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
         ok: true,
         status: 201,
         json: async () => ({
-          id: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed',
-          ownerUserId: 'student-1',
-          originalName: 'cv.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 120400,
-          checksumSha256: 'abc123',
-          storageKey: 'uuid.pdf',
-          status: 'PENDING_UPLOAD',
-          uploadedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          maTep: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed',
+          maChuSoHuu: 'student-1',
+          tenGoc: 'cv.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 120400,
+          maBamSha256: 'abc123',
+          khoaLuuTru: 'uuid.pdf',
+          trangThai: 'PENDING_UPLOAD',
+          thoiDiemTaiLen: new Date().toISOString(),
+          thoiDiemCapNhat: new Date().toISOString(),
         }),
       })
       .mockResolvedValueOnce({
@@ -114,7 +114,7 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     }) as unknown as File;
 
     const asset = await m02Api.uploadCvFile(fakeFile);
-    expect(asset.id).toBe('1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed');
+    expect(asset.maTep).toBe('1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed');
 
     const [, firstReqInit] = mockFetch.mock.calls[0];
     expect(firstReqInit.headers['Authorization']).toBe('Bearer initial-access-token');
@@ -131,8 +131,8 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
         status: 200,
         json: async () => ({
           message: 'Đã gửi mã OTP',
-          campusEmail: '21520001@gm.uit.edu.vn',
-          expiresAt: new Date().toISOString(),
+          emailTruong: '21520001@gm.uit.edu.vn',
+          thoiDiemHetHan: new Date().toISOString(),
           resendCooldownSeconds: 60,
         }),
       })
@@ -141,18 +141,18 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
         status: 200,
         json: async () => ({
           message: 'Xác thực thành công',
-          campusVerifiedAt: new Date().toISOString(),
+          thoiDiemXacMinhTruong: new Date().toISOString(),
           profile: {
             id: 'profile-1',
-            userId: 'student-1',
-            fullName: 'Nguyễn Văn A',
+            maTaiKhoan: 'student-1',
+            hoTen: 'Nguyễn Văn A',
             email: 'student@example.com',
-            jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-            skills: [],
-            isCampusVerified: true,
-            campusEmail: '21520001@gm.uit.edu.vn',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+            kyNang: [],
+            daXacMinhTruong: true,
+            emailTruong: '21520001@gm.uit.edu.vn',
+            thoiDiemTao: new Date().toISOString(),
+            thoiDiemCapNhat: new Date().toISOString(),
           },
         }),
       });
@@ -160,16 +160,16 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     global.fetch = mockFetch as unknown as typeof fetch;
 
     const reqRes = await m02Api.requestCampusVerification({
-      campusEmail: '21520001@gm.uit.edu.vn',
+      emailTruong: '21520001@gm.uit.edu.vn',
     });
     expect(reqRes.resendCooldownSeconds).toBe(60);
 
     const confirmRes = await m02Api.confirmCampusVerification({
-      campusEmail: '21520001@gm.uit.edu.vn',
+      emailTruong: '21520001@gm.uit.edu.vn',
       otp: '123456',
     });
-    expect(confirmRes.profile.isCampusVerified).toBe(true);
-    expect(confirmRes.profile.campusEmail).toBe('21520001@gm.uit.edu.vn');
+    expect(confirmRes.profile.daXacMinhTruong).toBe(true);
+    expect(confirmRes.profile.emailTruong).toBe('21520001@gm.uit.edu.vn');
   });
 
   it('sends explicit null values when clearing optional student profile fields', async () => {
@@ -179,19 +179,19 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
       json: async () => ({
         profile: {
           id: 'profile-1',
-          userId: 'student-1',
-          fullName: 'Nguyễn Văn A',
+          maTaiKhoan: 'student-1',
+          hoTen: 'Nguyễn Văn A',
           email: 'student@example.com',
-          university: null,
-          major: null,
-          graduationYear: null,
-          jobSeekingStatus: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
-          bio: null,
-          skills: [],
-          isCampusVerified: false,
-          campusEmail: null,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          truong: null,
+          chuyenNganh: null,
+          namTotNghiep: null,
+          trangThaiTimViec: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
+          gioiThieu: null,
+          kyNang: [],
+          daXacMinhTruong: false,
+          emailTruong: null,
+          thoiDiemTao: new Date().toISOString(),
+          thoiDiemCapNhat: new Date().toISOString(),
         },
       }),
     });
@@ -199,27 +199,27 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     global.fetch = mockFetch as unknown as typeof fetch;
 
     const updated = await m02Api.updateProfile({
-      studentCode: null,
-      university: null,
-      major: null,
-      graduationYear: null,
-      jobSeekingStatus: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
-      bio: null,
-      skills: [],
+      maSinhVien: null,
+      truong: null,
+      chuyenNganh: null,
+      namTotNghiep: null,
+      trangThaiTimViec: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
+      gioiThieu: null,
+      kyNang: [],
     });
 
     const [, reqInit] = mockFetch.mock.calls[0];
     expect(JSON.parse(reqInit.body as string)).toEqual({
-      studentCode: null,
-      university: null,
-      major: null,
-      graduationYear: null,
-      jobSeekingStatus: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
-      bio: null,
-      skills: [],
+      maSinhVien: null,
+      truong: null,
+      chuyenNganh: null,
+      namTotNghiep: null,
+      trangThaiTimViec: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
+      gioiThieu: null,
+      kyNang: [],
     });
-    expect(updated.profile.university).toBeNull();
-    expect(updated.profile.graduationYear).toBeNull();
+    expect(updated.profile.truong).toBeNull();
+    expect(updated.profile.namTotNghiep).toBeNull();
   });
 
   it('uploads, fetches Blob with auth retry, and deletes student avatar safely without exposing storageKey (R-M02-02)', async () => {
@@ -237,16 +237,16 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
           message: 'Tải lên ảnh đại diện thành công.',
           profile: {
             id: 'profile-1',
-            userId: 'student-1',
-            fullName: 'Nguyễn Văn A',
+            maTaiKhoan: 'student-1',
+            hoTen: 'Nguyễn Văn A',
             email: 'student@example.com',
-            studentCode: '21520001',
-            avatarUrl: '/api/v1/students/profile/avatar?v=1795910400000',
-            jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-            skills: [],
-            isCampusVerified: false,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            maSinhVien: '21520001',
+            duongDanAnhDaiDien: '/api/v1/students/profile/avatar?v=1795910400000',
+            trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+            kyNang: [],
+            daXacMinhTruong: false,
+            thoiDiemTao: new Date().toISOString(),
+            thoiDiemCapNhat: new Date().toISOString(),
           },
         }),
       })
@@ -264,16 +264,16 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
           message: 'Xóa ảnh đại diện thành công.',
           profile: {
             id: 'profile-1',
-            userId: 'student-1',
-            fullName: 'Nguyễn Văn A',
+            maTaiKhoan: 'student-1',
+            hoTen: 'Nguyễn Văn A',
             email: 'student@example.com',
-            studentCode: '21520001',
-            avatarUrl: null,
-            jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-            skills: [],
-            isCampusVerified: false,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            maSinhVien: '21520001',
+            duongDanAnhDaiDien: null,
+            trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+            kyNang: [],
+            daXacMinhTruong: false,
+            thoiDiemTao: new Date().toISOString(),
+            thoiDiemCapNhat: new Date().toISOString(),
           },
         }),
       });
@@ -283,14 +283,14 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     const uploadRes = await m02Api.uploadProfileAvatar(
       fakeAvatarBlob as unknown as File,
     );
-    expect(uploadRes.profile.avatarUrl).toBe(
+    expect(uploadRes.profile.duongDanAnhDaiDien).toBe(
       '/api/v1/students/profile/avatar?v=1795910400000',
     );
     expect(mockFetch.mock.calls[0][0]).toBe(
       'http://localhost:8080/api/v1/students/profile/avatar',
     );
 
-    const blob = await m02Api.fetchProfileAvatarBlob(uploadRes.profile.avatarUrl);
+    const blob = await m02Api.fetchProfileAvatarBlob(uploadRes.profile.duongDanAnhDaiDien);
     expect(blob).toBe(fakeAvatarBlob);
     expect(mockFetch.mock.calls[1][0]).toBe(
       'http://localhost:8080/api/v1/students/profile/avatar?v=1795910400000',
@@ -300,7 +300,7 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     );
 
     const delRes = await m02Api.deleteProfileAvatar();
-    expect(delRes.profile.avatarUrl).toBeNull();
+    expect(delRes.profile.duongDanAnhDaiDien).toBeNull();
     expect(mockFetch.mock.calls[2][0]).toBe(
       'http://localhost:8080/api/v1/students/profile/avatar',
     );
@@ -316,19 +316,19 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
           {
             id: 'cv-1',
             title: 'CV Backend',
-            isDefault: true,
-            fileUrl: null,
-            fileAssetId: 'asset-1',
+            macDinh: true,
+            duongDanTep: null,
+            maTep: 'asset-1',
             fileAsset: {
               id: 'asset-1',
-              originalName: 'cv-backend.pdf',
-              mimeType: 'application/pdf',
-              sizeBytes: 102400,
+              tenGoc: 'cv-backend.pdf',
+              loaiMime: 'application/pdf',
+              kichThuocByte: 102400,
               status: FileAssetStatus.PERMANENT,
             },
-            skills: ['TypeScript'],
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            kyNang: ['TypeScript'],
+            thoiDiemTao: new Date().toISOString(),
+            thoiDiemCapNhat: new Date().toISOString(),
           },
         ],
       }),
@@ -338,8 +338,8 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
 
     const list = await m02Api.listCvs();
     expect(list.total).toBe(1);
-    expect(list.data[0].fileAsset?.originalName).toBe('cv-backend.pdf');
-    expect(list.data[0].fileAsset?.sizeBytes).toBe(102400);
+    expect(list.data[0].fileAsset?.tenGoc).toBe('cv-backend.pdf');
+    expect(list.data[0].fileAsset?.kichThuocByte).toBe(102400);
   });
 });
 

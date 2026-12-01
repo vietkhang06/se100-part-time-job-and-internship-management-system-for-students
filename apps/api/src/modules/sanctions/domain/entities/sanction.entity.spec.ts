@@ -3,10 +3,10 @@ import { SanctionEntity } from './sanction.entity';
 
 const make = (over: Partial<ConstructorParameters<typeof SanctionEntity>[0]> = {}) =>
   new SanctionEntity({
-    id: 's1', reportId: 'r1', targetType: SanctionTargetType.STUDENT, targetId: 'stu1',
-    type: SanctionType.APPLICATION_LOCK, storedStatus: SanctionStatus.ACTIVE, reason: 'x',
-    startsAt: new Date('2026-10-01T00:00:00Z'), endsAt: new Date('2026-10-10T00:00:00Z'),
-    imposedBy: 'adm', liftedAt: null, liftReason: null, createdAt: new Date(), ...over,
+    maCheTai: 's1', maBaoCao: 'r1', loaiDoiTuong: SanctionTargetType.STUDENT, maDoiTuong: 'stu1',
+    loaiCheTai: SanctionType.APPLICATION_LOCK, storedStatus: SanctionStatus.ACTIVE, lyDo: 'x',
+    thoiGianApDung: new Date('2026-10-01T00:00:00Z'), thoiDiemHetHan: new Date('2026-10-10T00:00:00Z'),
+    maNguoiQuyetDinh: 'adm', thoiDiemThuHoi: null, lyDoThuHoi: null, thoiDiemTao: new Date(), ...over,
   });
 
 describe('SanctionEntity.effectiveStatus', () => {
@@ -17,7 +17,7 @@ describe('SanctionEntity.effectiveStatus', () => {
   });
 
   it('has no expiry when endsAt is null', () => {
-    expect(make({ endsAt: null }).effectiveStatus(new Date('2030-01-01T00:00:00Z'))).toBe(SanctionStatus.ACTIVE);
+    expect(make({ thoiDiemHetHan: null }).effectiveStatus(new Date('2030-01-01T00:00:00Z'))).toBe(SanctionStatus.ACTIVE);
   });
 
   it('stays LIFTED regardless of dates', () => {

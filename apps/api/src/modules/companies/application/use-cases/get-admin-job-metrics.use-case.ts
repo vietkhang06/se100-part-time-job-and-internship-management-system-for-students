@@ -20,8 +20,8 @@ export class GetAdminJobMetricsUseCase {
     return this.jobRepo.getAdminJobMetrics();
   }
 
-  async executeSingle(jobId: string): Promise<JobMetricsDto> {
-    const metrics = await this.jobRepo.getSingleJobMetrics(jobId);
+  async executeSingle(maTin: string): Promise<JobMetricsDto> {
+    const metrics = await this.jobRepo.getSingleJobMetrics(maTin);
     if (!metrics) {
       throw new NotFoundException({
         statusCode: 404,

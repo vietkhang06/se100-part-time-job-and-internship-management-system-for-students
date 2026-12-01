@@ -16,9 +16,9 @@ const STUDENT_PROFILE_INCLUDE = {
   studentSkills: { include: { skill: true } },
   avatarFileAsset: {
     select: {
-      id: true,
-      status: true,
-      updatedAt: true,
+      maTep: true,
+      trangThai: true,
+      thoiDiemCapNhat: true,
     },
   },
 } as const;
@@ -35,85 +35,86 @@ export class PrismaStudentProfileRepository
 
   private toDomain(raw: StudentProfileWithRelations): StudentProfileEntity {
     const user = raw.user;
-    const skills: string[] = raw.studentSkills
+    const kyNang: string[] = raw.studentSkills
       ? raw.studentSkills
-          .map((studentSkill) => studentSkill.skill?.name ?? '')
+          .map((studentSkill) => studentSkill.skill?.tenKyNang ?? '')
           .filter((name: string) => name.length > 0)
       : [];
 
-    const avatarUrl =
-      raw.avatarFileAssetId &&
+    const duongDanAnhDaiDien =
+      raw.maTepAnhDaiDien &&
       raw.avatarFileAsset &&
-      raw.avatarFileAsset.status !== FileAssetStatus.PENDING_DELETION
-        ? buildStudentAvatarUrl(raw.avatarFileAsset.updatedAt ?? raw.updatedAt)
+      raw.avatarFileAsset.trangThai !== FileAssetStatus.PENDING_DELETION
+        ? buildStudentAvatarUrl(raw.avatarFileAsset.thoiDiemCapNhat ?? raw.thoiDiemCapNhat)
         : null;
 
     return new StudentProfileEntity(
-      raw.id,
-      raw.userId,
-      user?.fullName ?? '',
+      raw.maHoSo,
+      raw.maTaiKhoan,
+      user?.hoTen ?? '',
       user?.email ?? '',
-      user?.phone ?? null,
-      avatarUrl,
-      raw.university ?? null,
-      raw.major ?? null,
-      raw.graduationYear ?? null,
-      (raw.jobSeekingStatus as JobSeekingStatus) ??
+      user?.soDienThoai ?? null,
+      duongDanAnhDaiDien,
+      raw.truong ?? null,
+      raw.chuyenNganh ?? null,
+      raw.namTotNghiep ?? null,
+      (raw.trangThaiTimViec as JobSeekingStatus) ??
         JobSeekingStatus.ACTIVELY_LOOKING,
-      raw.bio ?? null,
-      skills,
-      Boolean(raw.isCampusVerified),
-      raw.campusEmail ?? null,
-      raw.createdAt,
-      raw.updatedAt,
-      raw.studentCode ?? null,
+      raw.gioiThieu ?? null,
+      kyNang,
+      Boolean(raw.daXacMinhTruong),
+      raw.emailTruong ?? null,
+      raw.thoiDiemTao,
+      raw.thoiDiemCapNhat,
+      raw.maSinhVien ?? null,
+      raw.namHoc ?? null,
     );
   }
 
   async findById(id: string): Promise<StudentProfileEntity | null> {
     const raw = await this.prisma.studentProfile.findUnique({
-      where: { id },
+      where: { maHoSo: id },
       include: STUDENT_PROFILE_INCLUDE,
     });
     return raw ? this.toDomain(raw) : null;
   }
 
-  async findByUserId(userId: string): Promise<StudentProfileEntity | null> {
+  async findByUserId(maTaiKhoan: string): Promise<StudentProfileEntity | null> {
     const raw = await this.prisma.studentProfile.findUnique({
-      where: { userId },
+      where: { maTaiKhoan },
       include: STUDENT_PROFILE_INCLUDE,
     });
     return raw ? this.toDomain(raw) : null;
   }
 
-  async findAvatarFileAssetIdByUserId(userId: string): Promise<string | null> {
+  async findAvatarFileAssetIdByUserId(maTaiKhoan: string): Promise<string | null> {
     const raw = await this.prisma.studentProfile.findUnique({
-      where: { userId },
-      select: { avatarFileAssetId: true },
+      where: { maTaiKhoan },
+      select: { maTepAnhDaiDien: true },
     });
-    return raw?.avatarFileAssetId ?? null;
+    return raw?.maTepAnhDaiDien ?? null;
   }
 
   async findByVerifiedCampusEmail(
-    campusEmail: string,
+    emailTruong: string,
   ): Promise<StudentProfileEntity | null> {
     const raw = await this.prisma.studentProfile.findFirst({
       where: {
-        campusEmail: campusEmail.trim().toLowerCase(),
-        isCampusVerified: true,
+        emailTruong: emailTruong.trim().toLowerCase(),
+        daXacMinhTruong: true,
       },
       include: STUDENT_PROFILE_INCLUDE,
     });
     return raw ? this.toDomain(raw) : null;
   }
 
-  async createOrFind(userId: string): Promise<StudentProfileEntity> {
+  async createOrFind(maTaiKhoan: string): Promise<StudentProfileEntity> {
     const raw = await this.prisma.studentProfile.upsert({
-      where: { userId },
+      where: { maTaiKhoan },
       update: {},
       create: {
-        userId,
-        jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+        maTaiKhoan,
+        trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
       },
       include: STUDENT_PROFILE_INCLUDE,
     });
@@ -121,43 +122,47 @@ export class PrismaStudentProfileRepository
   }
 
   async updateByUserId(
-    userId: string,
+    maTaiKhoan: string,
     data: UpdateStudentProfileData,
   ): Promise<StudentProfileEntity> {
     const updatePayload: Prisma.StudentProfileUncheckedUpdateInput = {};
-    const createPayload: Prisma.StudentProfileUncheckedCreateInput = { userId };
+    const createPayload: Prisma.StudentProfileUncheckedCreateInput = { maTaiKhoan };
 
-    if (data.studentCode !== undefined) {
-      updatePayload.studentCode = data.studentCode;
-      createPayload.studentCode = data.studentCode;
+    if (data.maSinhVien !== undefined) {
+      updatePayload.maSinhVien = data.maSinhVien;
+      createPayload.maSinhVien = data.maSinhVien;
     }
-    if (data.university !== undefined) {
-      updatePayload.university = data.university;
-      createPayload.university = data.university;
+    if (data.truong !== undefined) {
+      updatePayload.truong = data.truong;
+      createPayload.truong = data.truong;
     }
-    if (data.major !== undefined) {
-      updatePayload.major = data.major;
-      createPayload.major = data.major;
+    if (data.chuyenNganh !== undefined) {
+      updatePayload.chuyenNganh = data.chuyenNganh;
+      createPayload.chuyenNganh = data.chuyenNganh;
     }
-    if (data.graduationYear !== undefined) {
-      updatePayload.graduationYear = data.graduationYear;
-      createPayload.graduationYear = data.graduationYear;
+    if (data.namTotNghiep !== undefined) {
+      updatePayload.namTotNghiep = data.namTotNghiep;
+      createPayload.namTotNghiep = data.namTotNghiep;
     }
-    if (data.jobSeekingStatus !== undefined) {
-      updatePayload.jobSeekingStatus = data.jobSeekingStatus;
-      createPayload.jobSeekingStatus = data.jobSeekingStatus;
+    if (data.namHoc !== undefined) {
+      updatePayload.namHoc = data.namHoc;
+      createPayload.namHoc = data.namHoc;
     }
-    if (data.bio !== undefined) {
-      updatePayload.bio = data.bio;
-      createPayload.bio = data.bio;
+    if (data.trangThaiTimViec !== undefined) {
+      updatePayload.trangThaiTimViec = data.trangThaiTimViec;
+      createPayload.trangThaiTimViec = data.trangThaiTimViec;
+    }
+    if (data.gioiThieu !== undefined) {
+      updatePayload.gioiThieu = data.gioiThieu;
+      createPayload.gioiThieu = data.gioiThieu;
     }
 
-    if (data.skills !== undefined) {
-      const normalizedSkills = normalizeSkillList(data.skills);
+    if (data.kyNang !== undefined) {
+      const normalizedSkills = normalizeSkillList(data.kyNang);
 
       return this.prisma.$transaction(async (tx) => {
         const profile = await tx.studentProfile.upsert({
-          where: { userId },
+          where: { maTaiKhoan },
           update: updatePayload,
           create: createPayload,
         });
@@ -165,41 +170,41 @@ export class PrismaStudentProfileRepository
         const skillIds: string[] = [];
         for (const item of normalizedSkills) {
           const record = await tx.skill.upsert({
-            where: { normalizedName: item.normalizedName },
+            where: { tenChuanHoa: item.tenChuanHoa },
             update: {},
             create: {
-              name: item.displayName,
-              normalizedName: item.normalizedName,
+              tenKyNang: item.displayName,
+              tenChuanHoa: item.tenChuanHoa,
             },
           });
-          skillIds.push(record.id);
+          skillIds.push(record.maKyNang);
         }
 
         await tx.studentSkill.deleteMany({
           where: {
-            studentProfileId: profile.id,
-            skillId: { notIn: skillIds },
+            maHoSo: profile.maHoSo,
+            maKyNang: { notIn: skillIds },
           },
         });
 
-        for (const skillId of skillIds) {
+        for (const maKyNang of skillIds) {
           await tx.studentSkill.upsert({
             where: {
-              studentProfileId_skillId: {
-                studentProfileId: profile.id,
-                skillId,
+              maHoSo_maKyNang: {
+                maHoSo: profile.maHoSo,
+                maKyNang,
               },
             },
             update: {},
             create: {
-              studentProfileId: profile.id,
-              skillId,
+              maHoSo: profile.maHoSo,
+              maKyNang,
             },
           });
         }
 
         const fresh = await tx.studentProfile.findUnique({
-          where: { id: profile.id },
+          where: { maHoSo: profile.maHoSo },
           include: STUDENT_PROFILE_INCLUDE,
         });
 
@@ -211,7 +216,7 @@ export class PrismaStudentProfileRepository
     }
 
     const raw = await this.prisma.studentProfile.upsert({
-      where: { userId },
+      where: { maTaiKhoan },
       update: updatePayload,
       create: createPayload,
       include: STUDENT_PROFILE_INCLUDE,
@@ -220,28 +225,28 @@ export class PrismaStudentProfileRepository
   }
 
   async updateAvatarByUserId(
-    userId: string,
-    avatarFileAssetId: string | null,
+    maTaiKhoan: string,
+    maTepAnhDaiDien: string | null,
   ): Promise<AvatarUpdateResult> {
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.studentProfile.findUnique({
-        where: { userId },
-        select: { id: true, avatarFileAssetId: true },
+        where: { maTaiKhoan },
+        select: { maTaiKhoan: true, maTepAnhDaiDien: true },
       });
 
-      const previousAvatarFileAssetId = existing?.avatarFileAssetId ?? null;
+      const previousAvatarFileAssetId = existing?.maTepAnhDaiDien ?? null;
 
       const updated = existing
         ? await tx.studentProfile.update({
-            where: { userId },
-            data: { avatarFileAssetId },
+            where: { maTaiKhoan },
+            data: { maTepAnhDaiDien },
             include: STUDENT_PROFILE_INCLUDE,
           })
         : await tx.studentProfile.create({
             data: {
-              userId,
-              jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-              avatarFileAssetId,
+              maTaiKhoan,
+              trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+              maTepAnhDaiDien,
             },
             include: STUDENT_PROFILE_INCLUDE,
           });

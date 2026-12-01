@@ -73,23 +73,23 @@ describe('R-M05-03: Email Retry Scheduler & Mailpit/SMTP Integration', () => {
     const user = await prisma.user.create({
       data: {
         email: testUserEmail,
-        fullName: 'Test Recipient R-M05-03',
-        passwordHash: 'dummy_hash_for_scheduler_test',
-        role: UserRole.STUDENT,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
+        hoTen: 'Test Recipient R-M05-03',
+        matKhauBam: 'dummy_hash_for_scheduler_test',
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.ACTIVE,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
-    testUserId = user.id;
+    testUserId = user.maTaiKhoan;
   });
 
   afterAll(async () => {
     if (prisma && testUserId) {
       await prisma.notification.deleteMany({
-        where: { recipientId: testUserId },
+        where: { maNguoiNhan: testUserId },
       });
       await prisma.user.deleteMany({
-        where: { id: testUserId },
+        where: { maTaiKhoan: testUserId },
       });
     }
     await app?.close();
@@ -105,28 +105,28 @@ describe('R-M05-03: Email Retry Scheduler & Mailpit/SMTP Integration', () => {
     // Tạo notification yêu cầu gửi email
     const notification = await prisma.notification.create({
       data: {
-        recipientId: testUserId,
-        eventType: NotificationEventType.JOB_APPROVED,
-        title: 'Tin tuyển dụng đã được phê duyệt',
-        body: 'Tin tuyển dụng của bạn đã được duyệt và công khai.',
-        emailStatus: NotificationEmailStatus.PENDING,
+        maNguoiNhan: testUserId,
+        loaiSuKien: NotificationEventType.JOB_APPROVED,
+        tieuDe: 'Tin tuyển dụng đã được phê duyệt',
+        noiDung: 'Tin tuyển dụng của bạn đã được duyệt và công khai.',
+        trangThaiEmail: NotificationEmailStatus.PENDING,
       },
     });
 
     const now = new Date();
-    const outcome = await dispatchUseCase.execute(notification.id, now);
+    const outcome = await dispatchUseCase.execute(notification.maThongBao, now);
     expect(outcome).toBe('FAILED');
 
     // Kiểm tra DB: thông báo in-app còn nguyên vẹn
     const updated = await prisma.notification.findUniqueOrThrow({
-      where: { id: notification.id },
+      where: { maThongBao: notification.maThongBao },
     });
-    expect(updated.emailStatus).toBe(NotificationEmailStatus.FAILED);
-    expect(updated.emailAttempts).toBe(1);
-    expect(updated.emailLastError).toContain('ECONNREFUSED');
-    expect(updated.emailNextRetryAt).toBeInstanceOf(Date);
+    expect(updated.trangThaiEmail).toBe(NotificationEmailStatus.FAILED);
+    expect(updated.soLanGuiEmail).toBe(1);
+    expect(updated.loiGuiEmailGanNhat).toContain('ECONNREFUSED');
+    expect(updated.thoiDiemThuLaiEmail).toBeInstanceOf(Date);
     // Lần 1: retry sau 1 phút
-    expect(updated.emailNextRetryAt!.getTime()).toBeGreaterThan(now.getTime());
+    expect(updated.thoiDiemThuLaiEmail!.getTime()).toBeGreaterThan(now.getTime());
     expect(emailSender.sentMessages).toHaveLength(0);
   });
 
@@ -136,24 +136,24 @@ describe('R-M05-03: Email Retry Scheduler & Mailpit/SMTP Integration', () => {
     const futureRetryAt = new Date(now.getTime() + 10 * 60 * 1000);
     const notification = await prisma.notification.create({
       data: {
-        recipientId: testUserId,
-        eventType: NotificationEventType.JOB_APPROVED,
-        title: 'Tin tuyển dụng chờ retry',
-        body: 'Nội dung thông báo',
-        emailStatus: NotificationEmailStatus.FAILED,
-        emailAttempts: 1,
-        emailNextRetryAt: futureRetryAt,
+        maNguoiNhan: testUserId,
+        loaiSuKien: NotificationEventType.JOB_APPROVED,
+        tieuDe: 'Tin tuyển dụng chờ retry',
+        noiDung: 'Nội dung thông báo',
+        trangThaiEmail: NotificationEmailStatus.FAILED,
+        soLanGuiEmail: 1,
+        thoiDiemThuLaiEmail: futureRetryAt,
       },
     });
 
     // Kích hoạt scheduler tại thời điểm `now`
-    const summary = await retryUseCase.execute(50, now);
+    const tomTat = await retryUseCase.execute(50, now);
     // Candidate này chưa đến hạn nên không được pick
     const foundInBatch = await prisma.notification.findUniqueOrThrow({
-      where: { id: notification.id },
+      where: { maThongBao: notification.maThongBao },
     });
-    expect(foundInBatch.emailStatus).toBe(NotificationEmailStatus.FAILED);
-    expect(foundInBatch.emailAttempts).toBe(1);
+    expect(foundInBatch.trangThaiEmail).toBe(NotificationEmailStatus.FAILED);
+    expect(foundInBatch.soLanGuiEmail).toBe(1);
   });
 
   it('3. SMTP Recovery: Khi SMTP hoạt động lại và tới hạn retryAt, scheduler gửi thành công sang SENT', async () => {
@@ -163,13 +163,13 @@ describe('R-M05-03: Email Retry Scheduler & Mailpit/SMTP Integration', () => {
     const pastRetryAt = new Date(now.getTime() - 1000); // Đã tới hạn
     const notification = await prisma.notification.create({
       data: {
-        recipientId: testUserId,
-        eventType: NotificationEventType.JOB_APPROVED,
-        title: 'Tin đã phục hồi SMTP',
-        body: 'Nội dung gửi sau phục hồi',
-        emailStatus: NotificationEmailStatus.FAILED,
-        emailAttempts: 1,
-        emailNextRetryAt: pastRetryAt,
+        maNguoiNhan: testUserId,
+        loaiSuKien: NotificationEventType.JOB_APPROVED,
+        tieuDe: 'Tin đã phục hồi SMTP',
+        noiDung: 'Nội dung gửi sau phục hồi',
+        trangThaiEmail: NotificationEmailStatus.FAILED,
+        soLanGuiEmail: 1,
+        thoiDiemThuLaiEmail: pastRetryAt,
       },
     });
 
@@ -179,13 +179,13 @@ describe('R-M05-03: Email Retry Scheduler & Mailpit/SMTP Integration', () => {
     expect(result.sent).toBeGreaterThanOrEqual(1);
 
     const sent = await prisma.notification.findUniqueOrThrow({
-      where: { id: notification.id },
+      where: { maThongBao: notification.maThongBao },
     });
-    expect(sent.emailStatus).toBe(NotificationEmailStatus.SENT);
-    expect(sent.emailAttempts).toBe(2);
-    expect(sent.emailSentAt).toBeInstanceOf(Date);
-    expect(sent.emailNextRetryAt).toBeNull();
-    expect(sent.emailLastError).toBeNull();
+    expect(sent.trangThaiEmail).toBe(NotificationEmailStatus.SENT);
+    expect(sent.soLanGuiEmail).toBe(2);
+    expect(sent.thoiDiemGuiEmail).toBeInstanceOf(Date);
+    expect(sent.thoiDiemThuLaiEmail).toBeNull();
+    expect(sent.loiGuiEmailGanNhat).toBeNull();
   });
 
   it('4. Dead-letter: Khi đạt MAX_EMAIL_ATTEMPTS (5), emailNextRetryAt chuyển null (FAILED vĩnh viễn)', async () => {
@@ -195,24 +195,24 @@ describe('R-M05-03: Email Retry Scheduler & Mailpit/SMTP Integration', () => {
     // Tạo notification đã thất bại 4 lần (attempt 5 là lần cuối)
     const notification = await prisma.notification.create({
       data: {
-        recipientId: testUserId,
-        eventType: NotificationEventType.APPLICATION_STATUS_CHANGED,
-        title: 'Trạng thái ứng tuyển thay đổi',
-        body: 'Thông báo lần thử thứ 5',
-        emailStatus: NotificationEmailStatus.FAILED,
-        emailAttempts: 4,
-        emailNextRetryAt: new Date(now.getTime() - 1000),
+        maNguoiNhan: testUserId,
+        loaiSuKien: NotificationEventType.APPLICATION_STATUS_CHANGED,
+        tieuDe: 'Trạng thái ứng tuyển thay đổi',
+        noiDung: 'Thông báo lần thử thứ 5',
+        trangThaiEmail: NotificationEmailStatus.FAILED,
+        soLanGuiEmail: 4,
+        thoiDiemThuLaiEmail: new Date(now.getTime() - 1000),
       },
     });
 
-    await dispatchUseCase.execute(notification.id, now);
+    await dispatchUseCase.execute(notification.maThongBao, now);
 
     const exhausted = await prisma.notification.findUniqueOrThrow({
-      where: { id: notification.id },
+      where: { maThongBao: notification.maThongBao },
     });
-    expect(exhausted.emailAttempts).toBe(MAX_EMAIL_ATTEMPTS);
-    expect(exhausted.emailStatus).toBe(NotificationEmailStatus.FAILED);
-    expect(exhausted.emailNextRetryAt).toBeNull(); // Không còn lịch thử lại
+    expect(exhausted.soLanGuiEmail).toBe(MAX_EMAIL_ATTEMPTS);
+    expect(exhausted.trangThaiEmail).toBe(NotificationEmailStatus.FAILED);
+    expect(exhausted.thoiDiemThuLaiEmail).toBeNull(); // Không còn lịch thử lại
   });
 
   it('5. Chống chạy đè: Hai lượt scheduler chạy đồng thời thì lượt thứ hai trả SKIPPED_OVERLAPPING', async () => {

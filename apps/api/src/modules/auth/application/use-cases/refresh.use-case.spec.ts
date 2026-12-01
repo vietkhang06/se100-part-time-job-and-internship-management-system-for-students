@@ -86,13 +86,13 @@ describe('RefreshUseCase', () => {
 
     expect(result).toHaveProperty('accessToken', 'mock.rotated.jwt.token');
     expect(result).toHaveProperty('refreshToken');
-    expect(result.user.id).toBe('user-1');
+    expect(result.user.maTaiKhoan).toBe('user-1');
 
     expect(authSessionRepository.rotateSession).toHaveBeenCalledWith(
       'session-1',
       expect.objectContaining({
-        userId: 'user-1',
-        tokenFamily: 'family-1',
+        maTaiKhoan: 'user-1',
+        nhomToken: 'family-1',
       }),
     );
   });

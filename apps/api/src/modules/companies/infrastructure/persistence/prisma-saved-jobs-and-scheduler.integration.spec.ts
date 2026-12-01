@@ -54,9 +54,9 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
   const testRunId = Date.now().toString(36);
   let studentAId: string;
   let studentBId: string;
-  let ownerUserId: string;
-  let companyId: string;
-  let branchId: string;
+  let maChuSoHuu: string;
+  let maDoanhNghiep: string;
+  let maChiNhanh: string;
 
   let publicJobId: string;
   let expiredJobId: string;
@@ -101,69 +101,69 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
     // 1. Create Users
     studentAId = `user-std-a-${testRunId}`;
     studentBId = `user-std-b-${testRunId}`;
-    ownerUserId = `user-emp-owner-${testRunId}`;
+    maChuSoHuu = `user-emp-owner-${testRunId}`;
 
     await prisma.user.createMany({
       data: [
         {
-          id: studentAId,
+          maTaiKhoan: studentAId,
           email: `stda-${testRunId}@example.com`,
-          fullName: 'Student A',
-          passwordHash: 'hash',
-          role: UserRole.STUDENT,
-          status: UserStatus.ACTIVE,
+          hoTen: 'Student A',
+          matKhauBam: 'hash',
+          vaiTro: UserRole.STUDENT,
+          trangThai: UserStatus.ACTIVE,
         },
         {
-          id: studentBId,
+          maTaiKhoan: studentBId,
           email: `stdb-${testRunId}@example.com`,
-          fullName: 'Student B',
-          passwordHash: 'hash',
-          role: UserRole.STUDENT,
-          status: UserStatus.ACTIVE,
+          hoTen: 'Student B',
+          matKhauBam: 'hash',
+          vaiTro: UserRole.STUDENT,
+          trangThai: UserStatus.ACTIVE,
         },
         {
-          id: ownerUserId,
+          maTaiKhoan: maChuSoHuu,
           email: `owner-${testRunId}@company.com`,
-          fullName: 'Company Owner',
-          passwordHash: 'hash',
-          role: UserRole.EMPLOYER,
-          status: UserStatus.ACTIVE,
+          hoTen: 'Company Owner',
+          matKhauBam: 'hash',
+          vaiTro: UserRole.EMPLOYER,
+          trangThai: UserStatus.ACTIVE,
         },
       ],
     });
 
     // 2. Create Company & Branch
-    companyId = `comp-${testRunId}`;
-    branchId = `branch-${testRunId}`;
+    maDoanhNghiep = `comp-${testRunId}`;
+    maChiNhanh = `branch-${testRunId}`;
 
     await prisma.company.create({
       data: {
-        id: companyId,
-        name: `Integration Test Co ${testRunId}`,
-        taxId: `TAX-S4-${testRunId}`,
-        verificationStatus: CompanyVerificationStatus.VERIFIED,
+        maDoanhNghiep: maDoanhNghiep,
+        tenDoanhNghiep: `Integration Test Co ${testRunId}`,
+        maSoThue: `TAX-S4-${testRunId}`,
+        trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
       },
     });
 
     await prisma.companyMember.create({
       data: {
-        id: `cm-${testRunId}`,
-        companyId,
-        userId: ownerUserId,
-        role: CompanyMemberRole.OWNER,
-        status: CompanyMemberStatus.ACTIVE,
+        maThanhVien: `cm-${testRunId}`,
+        maDoanhNghiep,
+        maTaiKhoan: maChuSoHuu,
+        vaiTro: CompanyMemberRole.OWNER,
+        trangThai: CompanyMemberStatus.ACTIVE,
       },
     });
 
     await prisma.companyBranch.create({
       data: {
-        id: branchId,
-        companyId,
-        branchName: 'Headquarter',
-        addressLine: '123 Street',
-        city: 'Ho Chi Minh',
-        country: 'Vietnam',
-        isHeadquarter: true,
+        maChiNhanh: maChiNhanh,
+        maDoanhNghiep,
+        tenChiNhanh: 'Headquarter',
+        diaChi: '123 Street',
+        thanhPho: 'Ho Chi Minh',
+        quocGia: 'Vietnam',
+        laTruSoChinh: true,
       },
     });
 
@@ -180,64 +180,64 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
     await prisma.jobPosting.createMany({
       data: [
         {
-          id: publicJobId,
-          companyId,
-          branchId,
-          title: 'Full Stack Engineer',
-          description: 'Great job',
-          industry: 'IT',
-          type: JobType.FULL_TIME,
-          skills: ['Node', 'React'],
-          quantity: 2,
-          isSalaryNegotiable: true,
-          deadline: futureDate,
-          status: JobStatus.OPEN,
-          viewCount: 0,
+          maTin: publicJobId,
+          maDoanhNghiep,
+          maChiNhanh,
+          tieuDe: 'Full Stack Engineer',
+          moTa: 'Great job',
+          nganhNghe: 'IT',
+          loaiCongViec: JobType.FULL_TIME,
+          kyNangYeuCau: ['Node', 'React'],
+          soLuongTuyen: 2,
+          luongThoaThuan: true,
+          hanNop: futureDate,
+          trangThai: JobStatus.OPEN,
+          soLuotXem: 0,
         },
         {
-          id: expiredJobId,
-          companyId,
-          branchId,
-          title: 'Past Expired Job',
-          description: 'Expired position',
-          industry: 'IT',
-          type: JobType.PART_TIME,
-          skills: ['JS'],
-          quantity: 1,
-          isSalaryNegotiable: true,
-          deadline: pastDate,
-          status: JobStatus.OPEN, // Still OPEN in DB, scheduler should close it!
-          viewCount: 0,
+          maTin: expiredJobId,
+          maDoanhNghiep,
+          maChiNhanh,
+          tieuDe: 'Past Expired Job',
+          moTa: 'Expired position',
+          nganhNghe: 'IT',
+          loaiCongViec: JobType.PART_TIME,
+          kyNangYeuCau: ['JS'],
+          soLuongTuyen: 1,
+          luongThoaThuan: true,
+          hanNop: pastDate,
+          trangThai: JobStatus.OPEN, // Still OPEN in DB, scheduler should close it!
+          soLuotXem: 0,
         },
         {
-          id: closedJobId,
-          companyId,
-          branchId,
-          title: 'Manually Closed Job',
-          description: 'Closed',
-          industry: 'IT',
-          type: JobType.PART_TIME,
-          skills: ['JS'],
-          quantity: 1,
-          isSalaryNegotiable: true,
-          deadline: futureDate,
-          status: JobStatus.CLOSED,
-          viewCount: 0,
+          maTin: closedJobId,
+          maDoanhNghiep,
+          maChiNhanh,
+          tieuDe: 'Manually Closed Job',
+          moTa: 'Closed',
+          nganhNghe: 'IT',
+          loaiCongViec: JobType.PART_TIME,
+          kyNangYeuCau: ['JS'],
+          soLuongTuyen: 1,
+          luongThoaThuan: true,
+          hanNop: futureDate,
+          trangThai: JobStatus.CLOSED,
+          soLuotXem: 0,
         },
         {
-          id: expiringSoonJobId,
-          companyId,
-          branchId,
-          title: 'Expiring Soon Job',
-          description: 'Expiring within 3 days',
-          industry: 'IT',
-          type: JobType.FULL_TIME,
-          skills: ['TS'],
-          quantity: 1,
-          isSalaryNegotiable: true,
-          deadline: soonDate,
-          status: JobStatus.OPEN,
-          viewCount: 0,
+          maTin: expiringSoonJobId,
+          maDoanhNghiep,
+          maChiNhanh,
+          tieuDe: 'Expiring Soon Job',
+          moTa: 'Expiring within 3 days',
+          nganhNghe: 'IT',
+          loaiCongViec: JobType.FULL_TIME,
+          kyNangYeuCau: ['TS'],
+          soLuongTuyen: 1,
+          luongThoaThuan: true,
+          hanNop: soonDate,
+          trangThai: JobStatus.OPEN,
+          soLuotXem: 0,
         },
       ],
     });
@@ -247,28 +247,28 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
     if (!isDbAvailable) return;
     try {
       await prisma.jobViewLog.deleteMany({
-        where: { jobId: { in: [publicJobId, expiredJobId, closedJobId, expiringSoonJobId] } },
+        where: { maTin: { in: [publicJobId, expiredJobId, closedJobId, expiringSoonJobId] } },
       });
       await prisma.jobExpiryReminderLog.deleteMany({
-        where: { jobId: { in: [publicJobId, expiredJobId, closedJobId, expiringSoonJobId] } },
+        where: { maTin: { in: [publicJobId, expiredJobId, closedJobId, expiringSoonJobId] } },
       });
       await prisma.savedJob.deleteMany({
-        where: { studentId: { in: [studentAId, studentBId] } },
+        where: { maTaiKhoanSinhVien: { in: [studentAId, studentBId] } },
       });
       await prisma.jobPosting.deleteMany({
-        where: { companyId },
+        where: { maDoanhNghiep },
       });
       await prisma.companyBranch.deleteMany({
-        where: { companyId },
+        where: { maDoanhNghiep },
       });
       await prisma.companyMember.deleteMany({
-        where: { companyId },
+        where: { maDoanhNghiep },
       });
       await prisma.company.deleteMany({
-        where: { id: companyId },
+        where: { maDoanhNghiep: maDoanhNghiep },
       });
       await prisma.user.deleteMany({
-        where: { id: { in: [studentAId, studentBId, ownerUserId] } },
+        where: { maTaiKhoan: { in: [studentAId, studentBId, maChuSoHuu] } },
       });
     } catch (e) {
       console.warn('Cleanup error:', e);
@@ -288,7 +288,7 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
       expect(res2.saved).toBe(true);
 
       const count = await prisma.savedJob.count({
-        where: { studentId: studentAId, jobId: publicJobId },
+        where: { maTaiKhoanSinhVien: studentAId, maTin: publicJobId },
       });
       expect(count).toBe(1);
     });
@@ -305,13 +305,13 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
 
       // Sinh viên A không còn lưu
       const countA = await prisma.savedJob.count({
-        where: { studentId: studentAId, jobId: publicJobId },
+        where: { maTaiKhoanSinhVien: studentAId, maTin: publicJobId },
       });
       expect(countA).toBe(0);
 
       // Sinh viên B vẫn còn lưu
       const countB = await prisma.savedJob.count({
-        where: { studentId: studentBId, jobId: publicJobId },
+        where: { maTaiKhoanSinhVien: studentBId, maTin: publicJobId },
       });
       expect(countB).toBe(1);
     });
@@ -330,11 +330,11 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
       await saveJobUseCase.execute(studentAId, publicJobId);
 
       const ids = await getSavedJobIdsUseCase.execute(studentAId);
-      expect(ids.jobIds).toContain(publicJobId);
+      expect(ids.danhSachMaTin).toContain(publicJobId);
 
       const list = await listSavedJobsUseCase.execute(studentAId, { page: 1, limit: 10 });
       expect(list.total).toBeGreaterThanOrEqual(1);
-      expect(list.savedJobs[0].job?.id).toBe(publicJobId);
+      expect(list.savedJobs[0].job?.maTinDaLuu).toBe(publicJobId);
       expect(list.savedJobs[0].isAvailable).toBe(true);
     });
   });
@@ -343,17 +343,17 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
     it('lần xem đầu tiên tăng viewCount; refresh trong cùng ngày không tăng tiếp (dedupe theo calendar day)', async () => {
       if (!isDbAvailable) return;
 
-      const viewerKey = `anon:test-visitor-${testRunId}`;
+      const khoaNguoiXem = `anon:test-visitor-${testRunId}`;
 
       // View 1
-      await getPublicJobDetailUseCase.execute(publicJobId, { viewerKey });
-      const jobAfter1 = await prisma.jobPosting.findUnique({ where: { id: publicJobId } });
-      const views1 = jobAfter1?.viewCount ?? 0;
+      await getPublicJobDetailUseCase.execute(publicJobId, { khoaNguoiXem });
+      const jobAfter1 = await prisma.jobPosting.findUnique({ where: { maTin: publicJobId } });
+      const views1 = jobAfter1?.soLuotXem ?? 0;
 
       // Refresh (View 2 cùng ngày)
-      await getPublicJobDetailUseCase.execute(publicJobId, { viewerKey });
-      const jobAfter2 = await prisma.jobPosting.findUnique({ where: { id: publicJobId } });
-      const views2 = jobAfter2?.viewCount ?? 0;
+      await getPublicJobDetailUseCase.execute(publicJobId, { khoaNguoiXem });
+      const jobAfter2 = await prisma.jobPosting.findUnique({ where: { maTin: publicJobId } });
+      const views2 = jobAfter2?.soLuotXem ?? 0;
 
       expect(views2).toBe(views1);
     });
@@ -364,46 +364,46 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
       const viewerKey1 = `anon:visitor-x-${testRunId}`;
       const viewerKey2 = `anon:visitor-y-${testRunId}`;
 
-      const jobBefore = await prisma.jobPosting.findUnique({ where: { id: publicJobId } });
-      const initialViews = jobBefore?.viewCount ?? 0;
+      const jobBefore = await prisma.jobPosting.findUnique({ where: { maTin: publicJobId } });
+      const initialViews = jobBefore?.soLuotXem ?? 0;
 
-      await getPublicJobDetailUseCase.execute(publicJobId, { viewerKey: viewerKey1 });
-      await getPublicJobDetailUseCase.execute(publicJobId, { viewerKey: viewerKey2 });
+      await getPublicJobDetailUseCase.execute(publicJobId, { khoaNguoiXem: viewerKey1 });
+      await getPublicJobDetailUseCase.execute(publicJobId, { khoaNguoiXem: viewerKey2 });
 
-      const jobAfter = await prisma.jobPosting.findUnique({ where: { id: publicJobId } });
-      expect(jobAfter?.viewCount).toBe(initialViews + 2);
+      const jobAfter = await prisma.jobPosting.findUnique({ where: { maTin: publicJobId } });
+      expect(jobAfter?.soLuotXem).toBe(initialViews + 2);
     });
 
     it('lượt xem từ Owner của doanh nghiệp không bao giờ được tính (Owner view exclusion)', async () => {
       if (!isDbAvailable) return;
 
-      const jobBefore = await prisma.jobPosting.findUnique({ where: { id: publicJobId } });
-      const initialViews = jobBefore?.viewCount ?? 0;
+      const jobBefore = await prisma.jobPosting.findUnique({ where: { maTin: publicJobId } });
+      const initialViews = jobBefore?.soLuotXem ?? 0;
 
       // Owner xem tin của công ty mình
       await getPublicJobDetailUseCase.execute(publicJobId, {
-        userId: ownerUserId,
-        viewerKey: `user:${ownerUserId}`,
+        maTaiKhoan: maChuSoHuu,
+        khoaNguoiXem: `user:${maChuSoHuu}`,
       });
 
-      const jobAfter = await prisma.jobPosting.findUnique({ where: { id: publicJobId } });
-      expect(jobAfter?.viewCount).toBe(initialViews);
+      const jobAfter = await prisma.jobPosting.findUnique({ where: { maTin: publicJobId } });
+      expect(jobAfter?.soLuotXem).toBe(initialViews);
     });
 
     it('PublicJobPostingDto không chứa viewCount hay saveCount; Admin metrics trả về đúng', async () => {
       if (!isDbAvailable) return;
 
       const publicDto = await getPublicJobDetailUseCase.execute(publicJobId, {
-        viewerKey: `anon:public-check-${testRunId}`,
+        khoaNguoiXem: `anon:public-check-${testRunId}`,
       });
 
-      expect((publicDto.job as any).viewCount).toBeUndefined();
-      expect((publicDto.job as any).saveCount).toBeUndefined();
+      expect((publicDto.job as any).soLuotXem).toBeUndefined();
+      expect((publicDto.job as any).soLuotLuu).toBeUndefined();
 
       const adminMetrics = await getAdminJobMetricsUseCase.executeSingle(publicJobId);
-      expect(adminMetrics.jobId).toBe(publicJobId);
-      expect(adminMetrics.viewCount).toBeGreaterThanOrEqual(1);
-      expect(adminMetrics.saveCount).toBeGreaterThanOrEqual(1);
+      expect(adminMetrics.maTin).toBe(publicJobId);
+      expect(adminMetrics.soLuotXem).toBeGreaterThanOrEqual(1);
+      expect(adminMetrics.soLuotLuu).toBeGreaterThanOrEqual(1);
     });
   });
 
@@ -414,39 +414,39 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
       const freshExpiredId = `job-fresh-exp-${testRunId}`;
       await prisma.jobPosting.create({
         data: {
-          id: freshExpiredId,
-          companyId,
-          branchId,
-          title: 'Fresh Expired Job',
-          description: 'Expired position created right before scheduler',
-          industry: 'IT',
-          type: JobType.PART_TIME,
-          skills: ['JS'],
-          quantity: 1,
-          isSalaryNegotiable: true,
-          deadline: new Date(Date.now() - 3600 * 1000),
-          status: JobStatus.OPEN,
-          viewCount: 0,
+          maTin: freshExpiredId,
+          maDoanhNghiep,
+          maChiNhanh,
+          tieuDe: 'Fresh Expired Job',
+          moTa: 'Expired position created right before scheduler',
+          nganhNghe: 'IT',
+          loaiCongViec: JobType.PART_TIME,
+          kyNangYeuCau: ['JS'],
+          soLuongTuyen: 1,
+          luongThoaThuan: true,
+          hanNop: new Date(Date.now() - 3600 * 1000),
+          trangThai: JobStatus.OPEN,
+          soLuotXem: 0,
         },
       });
 
       // Trước khi chạy: freshExpiredId đang là OPEN
-      const before = await prisma.jobPosting.findUnique({ where: { id: freshExpiredId } });
-      expect(before?.status).toBe(JobStatus.OPEN);
+      const before = await prisma.jobPosting.findUnique({ where: { maTin: freshExpiredId } });
+      expect(before?.trangThai).toBe(JobStatus.OPEN);
 
       const runResult = await schedulerService.runJobExpiryCheck();
       expect(runResult.closedCount).toBeGreaterThanOrEqual(1);
 
       // Sau khi chạy: freshExpiredId đã chuyển sang CLOSED
-      const afterExpired = await prisma.jobPosting.findUnique({ where: { id: freshExpiredId } });
-      expect(afterExpired?.status).toBe(JobStatus.CLOSED);
+      const afterExpired = await prisma.jobPosting.findUnique({ where: { maTin: freshExpiredId } });
+      expect(afterExpired?.trangThai).toBe(JobStatus.CLOSED);
 
       // Tin publicJobId (chưa hết hạn) vẫn OPEN
-      const afterPublic = await prisma.jobPosting.findUnique({ where: { id: publicJobId } });
-      expect(afterPublic?.status).toBe(JobStatus.OPEN);
+      const afterPublic = await prisma.jobPosting.findUnique({ where: { maTin: publicJobId } });
+      expect(afterPublic?.trangThai).toBe(JobStatus.OPEN);
 
       // Cleanup
-      await prisma.jobPosting.delete({ where: { id: freshExpiredId } });
+      await prisma.jobPosting.delete({ where: { maTin: freshExpiredId } });
     });
 
     it('Step 2: gửi email nhắc nhở cho tin sắp hết hạn trong 3 ngày, lần 2 không gửi lại (dedupe)', async () => {
@@ -455,19 +455,19 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
       const freshSoonId = `job-fresh-soon-${testRunId}`;
       await prisma.jobPosting.create({
         data: {
-          id: freshSoonId,
-          companyId,
-          branchId,
-          title: 'Fresh Soon Job',
-          description: 'Expiring in 2 days',
-          industry: 'IT',
-          type: JobType.FULL_TIME,
-          skills: ['TS'],
-          quantity: 1,
-          isSalaryNegotiable: true,
-          deadline: new Date(Date.now() + 2 * 24 * 3600 * 1000),
-          status: JobStatus.OPEN,
-          viewCount: 0,
+          maTin: freshSoonId,
+          maDoanhNghiep,
+          maChiNhanh,
+          tieuDe: 'Fresh Soon Job',
+          moTa: 'Expiring in 2 days',
+          nganhNghe: 'IT',
+          loaiCongViec: JobType.FULL_TIME,
+          kyNangYeuCau: ['TS'],
+          soLuongTuyen: 1,
+          luongThoaThuan: true,
+          hanNop: new Date(Date.now() + 2 * 24 * 3600 * 1000),
+          trangThai: JobStatus.OPEN,
+          soLuotXem: 0,
         },
       });
 
@@ -479,8 +479,8 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
       expect(run2.remindersSent).toBe(0);
 
       // Cleanup
-      await prisma.jobExpiryReminderLog.deleteMany({ where: { jobId: freshSoonId } });
-      await prisma.jobPosting.delete({ where: { id: freshSoonId } });
+      await prisma.jobExpiryReminderLog.deleteMany({ where: { maTin: freshSoonId } });
+      await prisma.jobPosting.delete({ where: { maTin: freshSoonId } });
     });
   });
 });

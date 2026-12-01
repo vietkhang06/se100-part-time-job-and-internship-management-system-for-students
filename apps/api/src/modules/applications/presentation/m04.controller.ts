@@ -18,94 +18,94 @@ import { M04ExceptionFilter } from './m04-exception.filter';
 export class M04Controller {
   constructor(private readonly workflow: M04Workflow) {}
 
-  @Post('jobs/:jobId/apply')
+  @Post('jobs/:maTin/apply')
   @Roles(UserRole.STUDENT)
-  submit(@CurrentUser('id') studentId: string, @Param('jobId') jobId: string, @Body() dto: SubmitApplicationDto) {
-    return this.workflow.submit(studentId, jobId, dto.cvId, dto.coverLetter);
+  submit(@CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string, @Param('maTin') maTin: string, @Body() dto: SubmitApplicationDto) {
+    return this.workflow.submit(maTaiKhoanSinhVien, maTin, dto.maCV, dto.thuGioiThieu);
   }
 
   @Get('applications/me')
   @Roles(UserRole.STUDENT)
-  mine(@CurrentUser('id') studentId: string) { return this.workflow.listMine(studentId); }
+  mine(@CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string) { return this.workflow.listMine(maTaiKhoanSinhVien); }
 
   @Get('applications/me/:id')
   @Roles(UserRole.STUDENT)
-  detail(@CurrentUser('id') studentId: string, @Param('id') id: string) {
-    return this.workflow.getMineDetail(studentId, id);
+  detail(@CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string, @Param('id') id: string) {
+    return this.workflow.getMineDetail(maTaiKhoanSinhVien, id);
   }
 
   @Patch('applications/me/:id/withdraw')
   @Roles(UserRole.STUDENT)
-  withdraw(@CurrentUser('id') studentId: string, @Param('id') id: string) { return this.workflow.withdraw(studentId, id); }
+  withdraw(@CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string, @Param('id') id: string) { return this.workflow.withdraw(maTaiKhoanSinhVien, id); }
 
-  @Get('employer/jobs/:jobId/applications')
+  @Get('employer/jobs/:maTin/applications')
   @Roles(UserRole.EMPLOYER)
   candidates(
-    @CurrentUser('id') employerId: string,
-    @Param('jobId') jobId: string,
+    @CurrentUser('maTaiKhoan') maNhaTuyenDung: string,
+    @Param('maTin') maTin: string,
     @Query() query: CandidateListQueryDto,
   ) {
-    return this.workflow.listCandidates(employerId, jobId, query);
+    return this.workflow.listCandidates(maNhaTuyenDung, maTin, query);
   }
 
   @Get('employer/applications/:id')
   @Roles(UserRole.EMPLOYER)
-  candidate(@CurrentUser('id') employerId: string, @Param('id') id: string) {
-    return this.workflow.getCandidateDetail(employerId, id);
+  candidate(@CurrentUser('maTaiKhoan') maNhaTuyenDung: string, @Param('id') id: string) {
+    return this.workflow.getCandidateDetail(maNhaTuyenDung, id);
   }
 
   @Patch('employer/applications/:id/viewed')
   @Roles(UserRole.EMPLOYER)
-  markViewed(@CurrentUser('id') employerId: string, @Param('id') id: string) {
-    return this.workflow.markViewed(employerId, id);
+  markViewed(@CurrentUser('maTaiKhoan') maNhaTuyenDung: string, @Param('id') id: string) {
+    return this.workflow.markViewed(maNhaTuyenDung, id);
   }
 
   @Patch('employer/applications/:id/reject')
   @Roles(UserRole.EMPLOYER)
-  reject(@CurrentUser('id') employerId: string, @Param('id') id: string, @Body() dto: RejectApplicationDto) {
-    return this.workflow.reject(employerId, id, dto.reason);
+  reject(@CurrentUser('maTaiKhoan') maNhaTuyenDung: string, @Param('id') id: string, @Body() dto: RejectApplicationDto) {
+    return this.workflow.reject(maNhaTuyenDung, id, dto.lyDo);
   }
 
   @Post('employer/applications/:id/interviews')
   @Roles(UserRole.EMPLOYER)
-  invite(@CurrentUser('id') employerId: string, @Param('id') id: string, @Body() dto: InviteInterviewDto) {
-    return this.workflow.invite(employerId, id, { ...dto, scheduledAt: new Date(dto.scheduledAt) });
+  invite(@CurrentUser('maTaiKhoan') maNhaTuyenDung: string, @Param('id') id: string, @Body() dto: InviteInterviewDto) {
+    return this.workflow.invite(maNhaTuyenDung, id, { ...dto, thoiGian: new Date(dto.thoiGian) });
   }
 
   @Get('interviews/me')
   @Roles(UserRole.STUDENT)
-  myInterviews(@CurrentUser('id') studentId: string) { return this.workflow.listMyInterviews(studentId); }
+  myInterviews(@CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string) { return this.workflow.listMyInterviews(maTaiKhoanSinhVien); }
 
-  @Get('employer/jobs/:jobId/interviews')
+  @Get('employer/jobs/:maTin/interviews')
   @Roles(UserRole.EMPLOYER)
   employerInterviews(
-    @CurrentUser('id') employerId: string,
-    @Param('jobId') jobId: string,
+    @CurrentUser('maTaiKhoan') maNhaTuyenDung: string,
+    @Param('maTin') maTin: string,
   ) {
-    return this.workflow.listEmployerInterviews(employerId, jobId);
+    return this.workflow.listEmployerInterviews(maNhaTuyenDung, maTin);
   }
 
   @Post('interviews/:id/confirm')
   @Roles(UserRole.STUDENT)
-  confirm(@CurrentUser('id') studentId: string, @Param('id') id: string) {
-    return this.workflow.confirmInterview(studentId, id);
+  confirm(@CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string, @Param('id') id: string) {
+    return this.workflow.confirmInterview(maTaiKhoanSinhVien, id);
   }
 
   @Post('interviews/:id/change-request')
   @Roles(UserRole.STUDENT)
-  requestChange(@CurrentUser('id') studentId: string, @Param('id') id: string, @Body() dto: RequestRescheduleDto) {
-    return this.workflow.requestReschedule(studentId, id, new Date(dto.proposedAt), dto.message);
+  requestChange(@CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string, @Param('id') id: string, @Body() dto: RequestRescheduleDto) {
+    return this.workflow.requestReschedule(maTaiKhoanSinhVien, id, new Date(dto.thoiDiemDeXuatDoiLich), dto.loiNhan);
   }
 
   @Patch('employer/interviews/:id/change-request')
   @Roles(UserRole.EMPLOYER)
-  decideChange(@CurrentUser('id') employerId: string, @Param('id') id: string, @Body() dto: DecideRescheduleDto) {
-    return this.workflow.decideReschedule(employerId, id, dto.decision);
+  decideChange(@CurrentUser('maTaiKhoan') maNhaTuyenDung: string, @Param('id') id: string, @Body() dto: DecideRescheduleDto) {
+    return this.workflow.decideReschedule(maNhaTuyenDung, id, dto.ketQua);
   }
 
   @Patch('employer/interviews/:id/result')
   @Roles(UserRole.EMPLOYER)
-  result(@CurrentUser('id') employerId: string, @Param('id') id: string, @Body() dto: RecordInterviewResultDto) {
-    return this.workflow.recordResult(employerId, id, dto.result, dto.reason);
+  result(@CurrentUser('maTaiKhoan') maNhaTuyenDung: string, @Param('id') id: string, @Body() dto: RecordInterviewResultDto) {
+    return this.workflow.recordResult(maNhaTuyenDung, id, dto.ketQua, dto.lyDo);
   }
 }

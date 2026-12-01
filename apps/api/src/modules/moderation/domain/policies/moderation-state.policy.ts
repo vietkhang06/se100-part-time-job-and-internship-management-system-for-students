@@ -32,14 +32,14 @@ const DECISION_TO_STATUS: Record<D, S> = {
 /** Quyết định phải kèm lý do (người bị ảnh hưởng cần biết vì sao). APPROVE/RESTORE thì không bắt buộc. */
 const REASON_REQUIRED = new Set<D>([D.REJECT, D.HIDE, D.SUBSTANTIATE, D.DISMISS]);
 
-export function isDecisionAllowed(targetType: T, decision: D): boolean {
-  return ALLOWED_DECISIONS[targetType].includes(decision);
+export function isDecisionAllowed(loaiDoiTuong: T, ketQua: D): boolean {
+  return ALLOWED_DECISIONS[loaiDoiTuong].includes(ketQua);
 }
 
-export function statusForDecision(decision: D): S {
-  return DECISION_TO_STATUS[decision];
+export function statusForDecision(ketQua: D): S {
+  return DECISION_TO_STATUS[ketQua];
 }
 
-export function isReasonRequired(decision: D): boolean {
-  return REASON_REQUIRED.has(decision);
+export function isReasonRequired(ketQua: D): boolean {
+  return REASON_REQUIRED.has(ketQua);
 }

@@ -13,18 +13,18 @@ import {
 export class PrismaReviewRepository implements IReviewRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private toDomain(raw: Prisma.ReviewGetPayload<{ include: { reply: true } }>): ReviewEntity {
+  private toDomain(raw: Prisma.ReviewGetPayload<{ include: { phanHoiDoanhNghiep: true } }>): ReviewEntity {
     return new ReviewEntity({
-      id: raw.id,
-      applicationId: raw.applicationId,
-      studentId: raw.studentId,
-      companyId: raw.companyId,
-      rating: raw.rating,
-      comment: raw.comment ?? null,
-      visibility: raw.visibility as ReviewVisibility,
-      createdAt: raw.createdAt,
-      reply: raw.reply
-        ? { employerId: raw.reply.employerId, content: raw.reply.content, createdAt: raw.reply.createdAt }
+      maDanhGia: raw.maDanhGia,
+      maPhieu: raw.maPhieu,
+      maTaiKhoanSinhVien: raw.maTaiKhoanSinhVien,
+      maDoanhNghiep: raw.maDoanhNghiep,
+      soSao: raw.soSao,
+      noiDung: raw.noiDung ?? null,
+      cheDoHienThi: raw.cheDoHienThi as ReviewVisibility,
+      thoiDiemTao: raw.thoiDiemTao,
+      phanHoiDoanhNghiep: raw.phanHoiDoanhNghiep
+        ? { maNhaTuyenDung: raw.phanHoiDoanhNghiep.maNhaTuyenDung, noiDung: raw.phanHoiDoanhNghiep.noiDung, thoiDiemTao: raw.phanHoiDoanhNghiep.thoiDiemTao }
         : null,
     });
   }
@@ -33,13 +33,13 @@ export class PrismaReviewRepository implements IReviewRepository {
     try {
       const raw = await this.prisma.review.create({
         data: {
-          applicationId: data.applicationId,
-          studentId: data.studentId,
-          companyId: data.companyId,
-          rating: data.rating,
-          comment: data.comment,
+          maPhieu: data.maPhieu,
+          maTaiKhoanSinhVien: data.maTaiKhoanSinhVien,
+          maDoanhNghiep: data.maDoanhNghiep,
+          soSao: data.soSao,
+          noiDung: data.noiDung,
         },
-        include: { reply: true },
+        include: { phanHoiDoanhNghiep: true },
       });
       return { review: this.toDomain(raw), duplicate: false };
     } catch (err: unknown) {
@@ -52,21 +52,21 @@ export class PrismaReviewRepository implements IReviewRepository {
   }
 
   async findById(id: string): Promise<ReviewEntity | null> {
-    const raw = await this.prisma.review.findUnique({ where: { id }, include: { reply: true } });
+    const raw = await this.prisma.review.findUnique({ where: { maDanhGia: id }, include: { phanHoiDoanhNghiep: true } });
     return raw ? this.toDomain(raw) : null;
   }
 
   async listByStudent(
-    studentId: string,
+    maTaiKhoanSinhVien: string,
     page: number,
     limit: number,
   ): Promise<{ items: ReviewEntity[]; total: number }> {
-    const where = { studentId };
+    const where = { maTaiKhoanSinhVien };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.review.findMany({
         where,
-        include: { reply: true },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        include: { phanHoiDoanhNghiep: true },
+        orderBy: [{ thoiDiemTao: 'desc' }, { maDanhGia: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -76,16 +76,16 @@ export class PrismaReviewRepository implements IReviewRepository {
   }
 
   async listVisibleByCompany(
-    companyId: string,
+    maDoanhNghiep: string,
     page: number,
     limit: number,
   ): Promise<{ items: ReviewEntity[]; total: number }> {
-    const where = { companyId, visibility: ReviewVisibility.VISIBLE };
+    const where = { maDoanhNghiep, cheDoHienThi: ReviewVisibility.VISIBLE };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.review.findMany({
         where,
-        include: { reply: true },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        include: { phanHoiDoanhNghiep: true },
+        orderBy: [{ thoiDiemTao: 'desc' }, { maDoanhNghiep: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -94,10 +94,10 @@ export class PrismaReviewRepository implements IReviewRepository {
     return { items: rows.map((r) => this.toDomain(r)), total };
   }
 
-  async summarizeVisibleByCompany(companyId: string): Promise<ReviewSummary> {
-    const where = { companyId, visibility: ReviewVisibility.VISIBLE };
+  async summarizeVisibleByCompany(maDoanhNghiep: string): Promise<ReviewSummary> {
+    const where = { maDoanhNghiep, cheDoHienThi: ReviewVisibility.VISIBLE };
     const grouped = await this.prisma.review.groupBy({
-      by: ['rating'],
+      by: ['soSao'],
       where,
       _count: { _all: true },
     });
@@ -106,22 +106,22 @@ export class PrismaReviewRepository implements IReviewRepository {
     let total = 0;
     let sum = 0;
     for (const row of grouped) {
-      const key = String(row.rating) as keyof ReviewSummary['distribution'];
+      const key = String(row.soSao) as keyof ReviewSummary['distribution'];
       if (key in distribution) distribution[key] = row._count._all;
       total += row._count._all;
-      sum += row.rating * row._count._all;
+      sum += row.soSao * row._count._all;
     }
     return { averageRating: total === 0 ? null : sum / total, totalReviews: total, distribution };
   }
 
   async createReply(data: {
-    reviewId: string;
-    employerId: string;
-    content: string;
+    maDanhGia: string;
+    maNhaTuyenDung: string;
+    noiDung: string;
   }): Promise<{ created: boolean }> {
     try {
       await this.prisma.reviewReply.create({
-        data: { reviewId: data.reviewId, employerId: data.employerId, content: data.content },
+        data: { maDanhGia: data.maDanhGia, maNhaTuyenDung: data.maNhaTuyenDung, noiDung: data.noiDung },
       });
       return { created: true };
     } catch (err: unknown) {
@@ -133,8 +133,8 @@ export class PrismaReviewRepository implements IReviewRepository {
     }
   }
 
-  async setVisibility(id: string, visibility: ReviewVisibility): Promise<boolean> {
-    const result = await this.prisma.review.updateMany({ where: { id }, data: { visibility } });
+  async setVisibility(id: string, cheDoHienThi: ReviewVisibility): Promise<boolean> {
+    const result = await this.prisma.review.updateMany({ where: { maDanhGia: id }, data: { cheDoHienThi: cheDoHienThi } });
     return result.count === 1;
   }
 }

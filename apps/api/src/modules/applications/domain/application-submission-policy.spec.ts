@@ -7,7 +7,7 @@ import {
   PriorApplication,
 } from './application-submission-policy';
 
-const prior = (jobId: string, status: S): PriorApplication => ({ jobId, status });
+const prior = (maTin: string, status: S): PriorApplication => ({ maTin, trangThai: status });
 
 describe('Application submission policy (M04-01/M04-02/S3-M04-03)', () => {
   it('allows a first application for a job', () => {

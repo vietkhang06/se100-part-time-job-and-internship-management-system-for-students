@@ -33,7 +33,7 @@ export class InMemoryCvRepository implements ICvRepository {
         [
           {
             school: 'Đại học Bách Khoa TP.HCM',
-            major: 'Khoa học Máy tính',
+            chuyenNganh: 'Khoa học Máy tính',
             startDate: '2021-09',
             endDate: '2025-06',
             gpa: '3.6/4.0',
@@ -51,7 +51,7 @@ export class InMemoryCvRepository implements ICvRepository {
         [
           {
             name: 'CampusJob System',
-            role: 'Backend Developer',
+            vaiTro: 'Backend Developer',
             startDate: '2024-01',
             endDate: '2024-05',
             description: 'Hệ thống việc làm thêm sinh viên',
@@ -91,21 +91,21 @@ export class InMemoryCvRepository implements ICvRepository {
       this.store.set(
         'cv-sample-test',
         new CvEntity(
-          existing.id,
+          existing.maCV,
           profileId,
-          existing.userId,
-          existing.title,
-          existing.summary,
-          existing.isDefault,
-          existing.fileUrl,
-          existing.skills,
-          existing.educations,
-          existing.experiences,
-          existing.projects,
-          existing.certifications,
-          existing.createdAt,
-          existing.updatedAt,
-          existing.fileAssetId ?? null,
+          existing.maTaiKhoan,
+          existing.tenCV,
+          existing.tomTat,
+          existing.macDinh,
+          existing.duongDanTep,
+          existing.kyNang,
+          existing.hocVan,
+          existing.kinhNghiem,
+          existing.duAn,
+          existing.chungChi,
+          existing.thoiDiemTao,
+          existing.thoiDiemCapNhat,
+          existing.maTep ?? null,
         ),
       );
     }
@@ -115,35 +115,35 @@ export class InMemoryCvRepository implements ICvRepository {
     return this.store.get(id) ?? null;
   }
 
-  async findByStudentProfileId(studentProfileId: string): Promise<CvEntity[]> {
+  async findByStudentProfileId(maHoSo: string): Promise<CvEntity[]> {
     return Array.from(this.store.values()).filter(
-      (cv) => cv.studentProfileId === studentProfileId,
+      (cv) => cv.maHoSo === maHoSo,
     );
   }
 
-  async countByStudentProfileId(studentProfileId: string): Promise<number> {
-    return (await this.findByStudentProfileId(studentProfileId)).length;
+  async countByStudentProfileId(maHoSo: string): Promise<number> {
+    return (await this.findByStudentProfileId(maHoSo)).length;
   }
 
   async create(data: CreateCvData): Promise<CvEntity> {
     const cv = new CvEntity(
       `cv-${Date.now()}`,
-      data.studentProfileId,
+      data.maHoSo,
       'user-id',
-      data.title,
-      data.summary,
-      data.isDefault ?? false,
-      data.fileUrl,
-      data.skills ?? [],
-      data.educations ?? [],
-      data.experiences ?? [],
-      data.projects ?? [],
-      data.certifications ?? [],
+      data.tenCV,
+      data.tomTat,
+      data.macDinh ?? false,
+      data.duongDanTep,
+      data.kyNang ?? [],
+      data.hocVan ?? [],
+      data.kinhNghiem ?? [],
+      data.duAn ?? [],
+      data.chungChi ?? [],
       new Date(),
       new Date(),
-      data.fileAssetId ?? null,
+      data.maTep ?? null,
     );
-    this.store.set(cv.id, cv);
+    this.store.set(cv.maCV, cv);
     return cv;
   }
 
@@ -151,47 +151,47 @@ export class InMemoryCvRepository implements ICvRepository {
     const existing = await this.findById(id);
     if (!existing) throw new Error('CV not found');
     const updated = new CvEntity(
-      existing.id,
-      existing.studentProfileId,
-      existing.userId,
-      data.title ?? existing.title,
-      data.summary ?? existing.summary,
-      data.isDefault ?? existing.isDefault,
-      data.fileUrl ?? existing.fileUrl,
-      data.skills ?? existing.skills,
-      data.educations ?? existing.educations,
-      data.experiences ?? existing.experiences,
-      data.projects ?? existing.projects,
-      data.certifications ?? existing.certifications,
-      existing.createdAt,
+      existing.maCV,
+      existing.maHoSo,
+      existing.maTaiKhoan,
+      data.tenCV ?? existing.tenCV,
+      data.tomTat ?? existing.tomTat,
+      data.macDinh ?? existing.macDinh,
+      data.duongDanTep ?? existing.duongDanTep,
+      data.kyNang ?? existing.kyNang,
+      data.hocVan ?? existing.hocVan,
+      data.kinhNghiem ?? existing.kinhNghiem,
+      data.duAn ?? existing.duAn,
+      data.chungChi ?? existing.chungChi,
+      existing.thoiDiemTao,
       new Date(),
-      data.fileAssetId !== undefined ? data.fileAssetId : (existing.fileAssetId ?? null),
+      data.maTep !== undefined ? data.maTep : (existing.maTep ?? null),
     );
     this.store.set(id, updated);
     return updated;
   }
 
-  async setDefault(studentProfileId: string, cvId: string): Promise<void> {
+  async setDefault(maHoSo: string, maCV: string): Promise<void> {
     for (const [id, cv] of this.store.entries()) {
-      if (cv.studentProfileId === studentProfileId) {
+      if (cv.maHoSo === maHoSo) {
         this.store.set(
           id,
           new CvEntity(
-            cv.id,
-            cv.studentProfileId,
-            cv.userId,
-            cv.title,
-            cv.summary,
-            cv.id === cvId,
-            cv.fileUrl,
-            cv.skills,
-            cv.educations,
-            cv.experiences,
-            cv.projects,
-            cv.certifications,
-            cv.createdAt,
-            cv.updatedAt,
-            cv.fileAssetId ?? null,
+            cv.maCV,
+            cv.maHoSo,
+            cv.maTaiKhoan,
+            cv.tenCV,
+            cv.tomTat,
+            cv.maCV === maCV,
+            cv.duongDanTep,
+            cv.kyNang,
+            cv.hocVan,
+            cv.kinhNghiem,
+            cv.duAn,
+            cv.chungChi,
+            cv.thoiDiemTao,
+            cv.thoiDiemCapNhat,
+            cv.maTep ?? null,
           ),
         );
       }
@@ -202,31 +202,31 @@ export class InMemoryCvRepository implements ICvRepository {
     this.store.delete(id);
   }
 
-  async findDefaultByStudentProfileId(studentProfileId: string): Promise<CvEntity | null> {
+  async findDefaultByStudentProfileId(maHoSo: string): Promise<CvEntity | null> {
     return (
       Array.from(this.store.values()).find(
-        (cv) => cv.studentProfileId === studentProfileId && cv.isDefault,
+        (cv) => cv.maHoSo === maHoSo && cv.macDinh,
       ) ?? null
     );
   }
 
   async findLatestByStudentProfileId(
-    studentProfileId: string,
+    maHoSo: string,
     excludeId?: string,
   ): Promise<CvEntity | null> {
     const list = Array.from(this.store.values())
-      .filter((cv) => cv.studentProfileId === studentProfileId && cv.id !== excludeId)
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+      .filter((cv) => cv.maHoSo === maHoSo && cv.maCV !== excludeId)
+      .sort((a, b) => b.thoiDiemCapNhat.getTime() - a.thoiDiemCapNhat.getTime());
     return list[0] ?? null;
   }
 
-  async isCvInUse(cvId: string): Promise<boolean> {
-    void cvId;
+  async isCvInUse(maCV: string): Promise<boolean> {
+    void maCV;
     return false;
   }
 
   save(cv: CvEntity): void {
-    this.store.set(cv.id, cv);
+    this.store.set(cv.maCV, cv);
   }
 
   clear(): void {

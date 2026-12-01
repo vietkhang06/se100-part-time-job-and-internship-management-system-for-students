@@ -36,8 +36,8 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
   let isDbAvailable = false;
   const testRunId = Date.now().toString(36);
 
-  let userA: { id: string };
-  let adminUser: { id: string };
+  let userA: { maTaiKhoan: string };
+  let adminUser: { maTaiKhoan: string };
 
   beforeAll(async () => {
     prisma = new PrismaService({
@@ -64,23 +64,23 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
     // Create test users for relations
     userA = await prisma.user.create({
       data: {
-        id: `user-m03-${testRunId}-a`,
+        maTaiKhoan: `user-m03-${testRunId}-a`,
         email: `employer-${testRunId}@example.com`,
-        passwordHash: 'dummy-hash',
-        fullName: 'Employer Integration',
-        role: UserRole.EMPLOYER,
-        status: UserStatus.ACTIVE,
+        matKhauBam: 'dummy-hash',
+        hoTen: 'Employer Integration',
+        vaiTro: UserRole.EMPLOYER,
+        trangThai: UserStatus.ACTIVE,
       },
     });
 
     adminUser = await prisma.user.create({
       data: {
-        id: `admin-m03-${testRunId}`,
+        maTaiKhoan: `admin-m03-${testRunId}`,
         email: `admin-${testRunId}@example.com`,
-        passwordHash: 'dummy-hash',
-        fullName: 'Admin Integration',
-        role: UserRole.ADMIN,
-        status: UserStatus.ACTIVE,
+        matKhauBam: 'dummy-hash',
+        hoTen: 'Admin Integration',
+        vaiTro: UserRole.ADMIN,
+        trangThai: UserStatus.ACTIVE,
       },
     });
   });
@@ -91,31 +91,31 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
     try {
       // Clean up test data
       await prisma.savedJob.deleteMany({
-        where: { job: { company: { taxId: { contains: testRunId } } } },
+        where: { job: { company: { maSoThue: { contains: testRunId } } } },
       });
       await prisma.jobPosting.deleteMany({
-        where: { company: { taxId: { contains: testRunId } } },
+        where: { company: { maSoThue: { contains: testRunId } } },
       });
       await prisma.companyVerificationDocument.deleteMany({
-        where: { verification: { company: { taxId: { contains: testRunId } } } },
+        where: { verification: { company: { maSoThue: { contains: testRunId } } } },
       });
       await prisma.companyVerification.deleteMany({
-        where: { company: { taxId: { contains: testRunId } } },
+        where: { company: { maSoThue: { contains: testRunId } } },
       });
       await prisma.companyMember.deleteMany({
-        where: { company: { taxId: { contains: testRunId } } },
+        where: { company: { maSoThue: { contains: testRunId } } },
       });
       await prisma.companyBranch.deleteMany({
-        where: { company: { taxId: { contains: testRunId } } },
+        where: { company: { maSoThue: { contains: testRunId } } },
       });
       await prisma.company.deleteMany({
-        where: { taxId: { contains: testRunId } },
+        where: { maSoThue: { contains: testRunId } },
       });
       await prisma.fileAsset.deleteMany({
-        where: { ownerUserId: { in: [userA.id, adminUser.id] } },
+        where: { maChuSoHuu: { in: [userA.maTaiKhoan, adminUser.maTaiKhoan] } },
       });
       await prisma.user.deleteMany({
-        where: { id: { in: [userA.id, adminUser.id] } },
+        where: { maTaiKhoan: { in: [userA.maTaiKhoan, adminUser.maTaiKhoan] } },
       });
     } finally {
       await prisma.$disconnect();
@@ -129,122 +129,122 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
     }
 
     const created = await companyRepo.create({
-      name: `Acme Integration ${testRunId}`,
-      taxId: `TAX-${testRunId}-1`,
-      representativeName: 'Nguyen Van Represent',
-      verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+      tenDoanhNghiep: `Acme Integration ${testRunId}`,
+      maSoThue: `TAX-${testRunId}-1`,
+      tenNguoiDaiDien: 'Nguyen Van Represent',
+      trangThaiXacThuc: CompanyVerificationStatus.PENDING_REVIEW,
     });
 
-    expect(created.id).toBeDefined();
-    expect(created.name).toBe(`Acme Integration ${testRunId}`);
-    expect(created.representativeName).toBe('Nguyen Van Represent');
+    expect(created.maDoanhNghiep).toBeDefined();
+    expect(created.tenDoanhNghiep).toBe(`Acme Integration ${testRunId}`);
+    expect(created.tenNguoiDaiDien).toBe('Nguyen Van Represent');
 
-    const byId = await companyRepo.findById(created.id);
+    const byId = await companyRepo.findById(created.maDoanhNghiep);
     expect(byId).not.toBeNull();
-    expect(byId?.id).toBe(created.id);
-    expect(byId?.representativeName).toBe('Nguyen Van Represent');
+    expect(byId?.maDoanhNghiep).toBe(created.maDoanhNghiep);
+    expect(byId?.tenNguoiDaiDien).toBe('Nguyen Van Represent');
 
     const byTax = await companyRepo.findByTaxId(`TAX-${testRunId}-1`);
     expect(byTax).not.toBeNull();
-    expect(byTax?.id).toBe(created.id);
+    expect(byTax?.maDoanhNghiep).toBe(created.maDoanhNghiep);
 
     // Save update
     created.updateProfile({
-      name: `Acme Renamed ${testRunId}`,
-      representativeName: 'Nguyen Van Renamed',
+      tenDoanhNghiep: `Acme Renamed ${testRunId}`,
+      tenNguoiDaiDien: 'Nguyen Van Renamed',
     });
     const saved = await companyRepo.save(created);
-    expect(saved.name).toBe(`Acme Renamed ${testRunId}`);
-    expect(saved.representativeName).toBe('Nguyen Van Renamed');
+    expect(saved.tenDoanhNghiep).toBe(`Acme Renamed ${testRunId}`);
+    expect(saved.tenNguoiDaiDien).toBe('Nguyen Van Renamed');
   });
 
   it('2. PrismaCompanyMemberRepository: create, findByCompanyAndUser, findActiveByUserId, and save', async () => {
     if (!isDbAvailable) return;
 
     const company = await companyRepo.create({
-      name: `Member Test Corp ${testRunId}`,
-      taxId: `TAX-${testRunId}-2`,
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      tenDoanhNghiep: `Member Test Corp ${testRunId}`,
+      maSoThue: `TAX-${testRunId}-2`,
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
 
     const member = await memberRepo.create({
-      companyId: company.id,
-      userId: userA.id,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: company.maDoanhNghiep,
+      maTaiKhoan: userA.maTaiKhoan,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
-    expect(member.id).toBeDefined();
-    expect(member.role).toBe(CompanyMemberRole.OWNER);
+    expect(member.maThanhVien).toBeDefined();
+    expect(member.vaiTro).toBe(CompanyMemberRole.OWNER);
 
-    const found = await memberRepo.findByCompanyAndUser(company.id, userA.id);
+    const found = await memberRepo.findByCompanyAndUser(company.maDoanhNghiep, userA.maTaiKhoan);
     expect(found).not.toBeNull();
-    expect(found?.role).toBe(CompanyMemberRole.OWNER);
+    expect(found?.vaiTro).toBe(CompanyMemberRole.OWNER);
 
-    const active = await memberRepo.findActiveByUserId(userA.id);
+    const active = await memberRepo.findActiveByUserId(userA.maTaiKhoan);
     expect(active).not.toBeNull();
-    expect(active?.companyId).toBe(company.id);
+    expect(active?.maDoanhNghiep).toBe(company.maDoanhNghiep);
 
     // Update status to SUSPENDED via new entity instance
     const updatedMember = new CompanyMemberEntity({
-      id: member.id,
-      companyId: member.companyId,
-      userId: member.userId,
-      role: CompanyMemberRole.ADMIN,
-      status: CompanyMemberStatus.SUSPENDED,
-      joinedAt: member.joinedAt,
-      createdAt: member.createdAt,
+      maThanhVien: member.maThanhVien,
+      maDoanhNghiep: member.maDoanhNghiep,
+      maTaiKhoan: member.maTaiKhoan,
+      vaiTro: CompanyMemberRole.ADMIN,
+      trangThai: CompanyMemberStatus.SUSPENDED,
+      thoiDiemThamGia: member.thoiDiemThamGia,
+      thoiDiemTao: member.thoiDiemTao,
     });
     const saved = await memberRepo.save(updatedMember);
-    expect(saved.status).toBe(CompanyMemberStatus.SUSPENDED);
-    expect(saved.role).toBe(CompanyMemberRole.ADMIN);
+    expect(saved.trangThai).toBe(CompanyMemberStatus.SUSPENDED);
+    expect(saved.vaiTro).toBe(CompanyMemberRole.ADMIN);
   });
 
   it('3. PrismaCompanyBranchRepository: create, findById, findByCompanyId, save, unsetHeadquarter, delete', async () => {
     if (!isDbAvailable) return;
 
     const company = await companyRepo.create({
-      name: `Branch Corp ${testRunId}`,
-      taxId: `TAX-${testRunId}-3`,
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      tenDoanhNghiep: `Branch Corp ${testRunId}`,
+      maSoThue: `TAX-${testRunId}-3`,
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
 
     const b1 = await branchRepo.create({
-      companyId: company.id,
-      branchName: 'Headquarters',
-      addressLine: '123 Nguyen Hue',
-      city: 'Ho Chi Minh',
-      latitude: 10.7769,
-      longitude: 106.7009,
-      isHeadquarter: true,
+      maDoanhNghiep: company.maDoanhNghiep,
+      tenChiNhanh: 'Headquarters',
+      diaChi: '123 Nguyen Hue',
+      thanhPho: 'Ho Chi Minh',
+      viDo: 10.7769,
+      kinhDo: 106.7009,
+      laTruSoChinh: true,
     });
 
-    expect(b1.id).toBeDefined();
-    expect(b1.latitude).toBe(10.7769);
-    expect(b1.longitude).toBe(106.7009);
-    expect(b1.isHeadquarter).toBe(true);
+    expect(b1.maChiNhanh).toBeDefined();
+    expect(b1.viDo).toBe(10.7769);
+    expect(b1.kinhDo).toBe(106.7009);
+    expect(b1.laTruSoChinh).toBe(true);
 
     const b2 = await branchRepo.create({
-      companyId: company.id,
-      branchName: 'Branch 2',
-      addressLine: '456 Le Loi',
-      city: 'Da Nang',
-      latitude: 16.0544,
-      longitude: 108.2022,
-      isHeadquarter: false,
+      maDoanhNghiep: company.maDoanhNghiep,
+      tenChiNhanh: 'Branch 2',
+      diaChi: '456 Le Loi',
+      thanhPho: 'Da Nang',
+      viDo: 16.0544,
+      kinhDo: 108.2022,
+      laTruSoChinh: false,
     });
 
-    const branches = await branchRepo.findByCompanyId(company.id);
+    const branches = await branchRepo.findByCompanyId(company.maDoanhNghiep);
     expect(branches.length).toBe(2);
 
     // Unset headquarter
-    await branchRepo.unsetHeadquarter(company.id);
-    const refreshedB1 = await branchRepo.findById(b1.id);
-    expect(refreshedB1?.isHeadquarter).toBe(false);
+    await branchRepo.unsetHeadquarter(company.maDoanhNghiep);
+    const refreshedB1 = await branchRepo.findById(b1.maChiNhanh);
+    expect(refreshedB1?.laTruSoChinh).toBe(false);
 
     // Delete b2
-    await branchRepo.delete(b2.id);
-    const deletedB2 = await branchRepo.findById(b2.id);
+    await branchRepo.delete(b2.maChiNhanh);
+    const deletedB2 = await branchRepo.findById(b2.maChiNhanh);
     expect(deletedB2).toBeNull();
   });
 
@@ -252,54 +252,54 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
     if (!isDbAvailable) return;
 
     const company = await companyRepo.create({
-      name: `Verif Corp ${testRunId}`,
-      taxId: `TAX-${testRunId}-4`,
-      verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+      tenDoanhNghiep: `Verif Corp ${testRunId}`,
+      maSoThue: `TAX-${testRunId}-4`,
+      trangThaiXacThuc: CompanyVerificationStatus.PENDING_REVIEW,
     });
 
     const fileAsset = await prisma.fileAsset.create({
       data: {
-        id: `fa-${testRunId}-1`,
-        ownerUserId: userA.id,
-        storageKey: `companies/docs/${testRunId}.pdf`,
-        originalName: 'license.pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: 2048,
-        checksumSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-        status: 'PERMANENT',
+        maTep: `fa-${testRunId}-1`,
+        maChuSoHuu: userA.maTaiKhoan,
+        khoaLuuTru: `companies/docs/${testRunId}.pdf`,
+        tenGoc: 'license.pdf',
+        loaiMime: 'application/pdf',
+        kichThuocByte: 2048,
+        maBamSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        trangThai: 'PERMANENT',
       },
     });
 
     const record = await verificationRepo.createVerification({
-      companyId: company.id,
-      status: CompanyVerificationStatus.PENDING_REVIEW,
+      maDoanhNghiep: company.maDoanhNghiep,
+      trangThai: CompanyVerificationStatus.PENDING_REVIEW,
       documents: [
         {
-          fileAssetId: fileAsset.id,
-          documentType: DocumentType.BUSINESS_LICENSE,
+          maTep: fileAsset.maTep,
+          loaiTaiLieu: DocumentType.BUSINESS_LICENSE,
         },
       ],
     });
 
-    expect(record.id).toBeDefined();
+    expect(record.maHoSoXacThuc).toBeDefined();
     expect(record.documents.length).toBe(1);
-    expect(record.documents[0].fileAssetId).toBe(fileAsset.id);
+    expect(record.documents[0].maTep).toBe(fileAsset.maTep);
 
-    const latest = await verificationRepo.findLatestByCompanyId(company.id);
-    expect(latest?.id).toBe(record.id);
+    const latest = await verificationRepo.findLatestByCompanyId(company.maDoanhNghiep);
+    expect(latest?.maHoSoXacThuc).toBe(record.maHoSoXacThuc);
 
     // Record decision: REJECTED with reason and reviewer
     const decided = await verificationRepo.recordDecision({
-      verificationId: record.id,
-      reviewerId: adminUser.id,
-      status: CompanyVerificationStatus.REJECTED,
-      rejectionReason: 'Invalid seal',
+      maHoSoXacThuc: record.maHoSoXacThuc,
+      maNguoiDuyet: adminUser.maTaiKhoan,
+      trangThai: CompanyVerificationStatus.REJECTED,
+      lyDoTuChoi: 'Invalid seal',
     });
 
-    expect(decided.status).toBe(CompanyVerificationStatus.REJECTED);
-    expect(decided.reviewerId).toBe(adminUser.id);
-    expect(decided.rejectionReason).toBe('Invalid seal');
-    expect(decided.reviewedAt).toBeDefined();
+    expect(decided.trangThai).toBe(CompanyVerificationStatus.REJECTED);
+    expect(decided.maNguoiDuyet).toBe(adminUser.maTaiKhoan);
+    expect(decided.lyDoTuChoi).toBe('Invalid seal');
+    expect(decided.thoiDiemDuyet).toBeDefined();
   });
 
   it('5. Composite FK: rejecting a job pointing to another company branch, and branch deletion guard', async () => {
@@ -307,28 +307,28 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
 
     // Company A and Branch A
     const companyA = await companyRepo.create({
-      name: `Company A ${testRunId}`,
-      taxId: `TAX-${testRunId}-A`,
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      tenDoanhNghiep: `Company A ${testRunId}`,
+      maSoThue: `TAX-${testRunId}-A`,
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
     const branchA = await branchRepo.create({
-      companyId: companyA.id,
-      branchName: 'Branch A',
-      addressLine: 'A Street',
-      city: 'Hanoi',
+      maDoanhNghiep: companyA.maDoanhNghiep,
+      tenChiNhanh: 'Branch A',
+      diaChi: 'A Street',
+      thanhPho: 'Hanoi',
     });
 
     // Company B and Branch B
     const companyB = await companyRepo.create({
-      name: `Company B ${testRunId}`,
-      taxId: `TAX-${testRunId}-B`,
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      tenDoanhNghiep: `Company B ${testRunId}`,
+      maSoThue: `TAX-${testRunId}-B`,
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
     const branchB = await branchRepo.create({
-      companyId: companyB.id,
-      branchName: 'Branch B',
-      addressLine: 'B Street',
-      city: 'HCMC',
+      maDoanhNghiep: companyB.maDoanhNghiep,
+      tenChiNhanh: 'Branch B',
+      diaChi: 'B Street',
+      thanhPho: 'HCMC',
     });
 
     // Cross-company Job insertion: Job points to Company A, but branchId = branchB.id
@@ -337,18 +337,18 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
     await expect(
       prisma.jobPosting.create({
         data: {
-          id: `job-cross-${testRunId}`,
-          companyId: companyA.id,
-          branchId: branchB.id, // Belonging to Company B!
-          title: 'Cross-Company Illegal Job',
-          description: 'Should fail at DB level',
-          industry: 'IT',
-          type: JobType.PART_TIME,
-          quantity: 1,
-          deadline: new Date(Date.now() + 86400000),
-          status: JobStatus.PENDING_APPROVAL,
-          salaryMin: new Prisma.Decimal(5000000),
-          salaryMax: new Prisma.Decimal(10000000),
+          maTin: `job-cross-${testRunId}`,
+          maDoanhNghiep: companyA.maDoanhNghiep,
+          maChiNhanh: branchB.maChiNhanh, // Belonging to Company B!
+          tieuDe: 'Cross-Company Illegal Job',
+          moTa: 'Should fail at DB level',
+          nganhNghe: 'IT',
+          loaiCongViec: JobType.PART_TIME,
+          soLuongTuyen: 1,
+          hanNop: new Date(Date.now() + 86400000),
+          trangThai: JobStatus.PENDING_APPROVAL,
+          luongToiThieu: new Prisma.Decimal(5000000),
+          luongToiDa: new Prisma.Decimal(10000000),
         },
       }),
     ).rejects.toThrow();
@@ -356,116 +356,116 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
     // Valid Job insertion: Job points to Company A and branchA.id (same company)
     const validJob = await prisma.jobPosting.create({
       data: {
-        id: `job-valid-${testRunId}`,
-        companyId: companyA.id,
-        branchId: branchA.id,
-        title: 'Valid Job Same Company Branch',
-        description: 'Should succeed',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        quantity: 2,
-        deadline: new Date(Date.now() + 86400000),
-        status: JobStatus.PENDING_APPROVAL,
-        salaryMin: new Prisma.Decimal(5000000),
-        salaryMax: new Prisma.Decimal(10000000),
+        maTin: `job-valid-${testRunId}`,
+        maDoanhNghiep: companyA.maDoanhNghiep,
+        maChiNhanh: branchA.maChiNhanh,
+        tieuDe: 'Valid Job Same Company Branch',
+        moTa: 'Should succeed',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        soLuongTuyen: 2,
+        hanNop: new Date(Date.now() + 86400000),
+        trangThai: JobStatus.PENDING_APPROVAL,
+        luongToiThieu: new Prisma.Decimal(5000000),
+        luongToiDa: new Prisma.Decimal(10000000),
       },
     });
 
-    expect(validJob.id).toBe(`job-valid-${testRunId}`);
-    expect(Number(validJob.salaryMin)).toBe(5000000);
-    expect(Number(validJob.salaryMax)).toBe(10000000);
+    expect(validJob.maTin).toBe(`job-valid-${testRunId}`);
+    expect(Number(validJob.luongToiThieu)).toBe(5000000);
+    expect(Number(validJob.luongToiDa)).toBe(10000000);
 
     // Verify branch usage checker
-    const isBranchAInUse = await branchRepo.isBranchInUse(branchA.id);
+    const isBranchAInUse = await branchRepo.isBranchInUse(branchA.maChiNhanh);
     expect(isBranchAInUse).toBe(true);
 
-    const isBranchBInUse = await branchRepo.isBranchInUse(branchB.id);
+    const isBranchBInUse = await branchRepo.isBranchInUse(branchB.maChiNhanh);
     expect(isBranchBInUse).toBe(false);
 
     // Attempt to delete branchA should fail at DB level due to ON DELETE RESTRICT on composite FK
-    await expect(branchRepo.delete(branchA.id)).rejects.toThrow();
+    await expect(branchRepo.delete(branchA.maChiNhanh)).rejects.toThrow();
 
     // Clean up validJob so afterAll cascades cleanly
-    await prisma.jobPosting.delete({ where: { id: validJob.id } });
+    await prisma.jobPosting.delete({ where: { maTin: validJob.maTin } });
   });
 
   it('6. PrismaJobPostingRepository: durable rejection, hiddenByModeration flag, and persisted auto-close on expired job', async () => {
     if (!isDbAvailable) return;
 
     const company = await companyRepo.create({
-      name: `Job Repo Corp ${testRunId}`,
-      taxId: `TAX-${testRunId}-J`,
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      tenDoanhNghiep: `Job Repo Corp ${testRunId}`,
+      maSoThue: `TAX-${testRunId}-J`,
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
 
     await memberRepo.create({
-      companyId: company.id,
-      userId: userA.id,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: company.maDoanhNghiep,
+      maTaiKhoan: userA.maTaiKhoan,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
     const branch = await branchRepo.create({
-      companyId: company.id,
-      branchName: 'Job Branch',
-      addressLine: '789 Le Duan',
-      city: 'Da Nang',
+      maDoanhNghiep: company.maDoanhNghiep,
+      tenChiNhanh: 'Job Branch',
+      diaChi: '789 Le Duan',
+      thanhPho: 'Da Nang',
     });
 
     // 1. Create job with durable rejection fields
     const createdJob = await jobPostingRepo.create({
-      companyId: company.id,
-      branchId: branch.id,
-      title: 'DevOps Engineer',
-      description: 'CI/CD pipeline lead',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['Docker', 'Kubernetes'],
-      quantity: 1,
-      deadline: new Date(Date.now() + 7 * 86400000),
-      status: JobStatus.PENDING_APPROVAL,
-      rejectionReason: 'Thiếu thông tin chứng chỉ.',
-      rejectedAt: new Date(),
+      maDoanhNghiep: company.maDoanhNghiep,
+      maChiNhanh: branch.maChiNhanh,
+      tieuDe: 'DevOps Engineer',
+      moTa: 'CI/CD pipeline lead',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['Docker', 'Kubernetes'],
+      soLuongTuyen: 1,
+      hanNop: new Date(Date.now() + 7 * 86400000),
+      trangThai: JobStatus.PENDING_APPROVAL,
+      lyDoTuChoi: 'Thiếu thông tin chứng chỉ.',
+      thoiDiemTuChoi: new Date(),
     });
 
-    expect(createdJob.rejectionReason).toBe('Thiếu thông tin chứng chỉ.');
-    expect(createdJob.rejectedAt).toBeDefined();
-    expect(createdJob.hiddenByModeration).toBe(false);
+    expect(createdJob.lyDoTuChoi).toBe('Thiếu thông tin chứng chỉ.');
+    expect(createdJob.thoiDiemTuChoi).toBeDefined();
+    expect(createdJob.biAnKiemDuyet).toBe(false);
 
     // Verify DB direct persistence
     const dbRow1 = await prisma.jobPosting.findUnique({
-      where: { id: createdJob.id },
+      where: { maTin: createdJob.maTin },
     });
-    expect(dbRow1?.rejectionReason).toBe('Thiếu thông tin chứng chỉ.');
-    expect(dbRow1?.rejectedAt).not.toBeNull();
-    expect(dbRow1?.hiddenByModeration).toBe(false);
+    expect(dbRow1?.lyDoTuChoi).toBe('Thiếu thông tin chứng chỉ.');
+    expect(dbRow1?.thoiDiemTuChoi).not.toBeNull();
+    expect(dbRow1?.biAnKiemDuyet).toBe(false);
 
     // 2. Update with hiddenByModeration: true
-    const updatedJob = await jobPostingRepo.update(createdJob.id, {
-      status: JobStatus.PAUSED,
-      hiddenByModeration: true,
+    const updatedJob = await jobPostingRepo.update(createdJob.maTin, {
+      trangThai: JobStatus.PAUSED,
+      biAnKiemDuyet: true,
     });
-    expect(updatedJob.status).toBe(JobStatus.PAUSED);
-    expect(updatedJob.hiddenByModeration).toBe(true);
+    expect(updatedJob.trangThai).toBe(JobStatus.PAUSED);
+    expect(updatedJob.biAnKiemDuyet).toBe(true);
 
     const dbRow2 = await prisma.jobPosting.findUnique({
-      where: { id: createdJob.id },
+      where: { maTin: createdJob.maTin },
     });
-    expect(dbRow2?.status).toBe('PAUSED');
-    expect(dbRow2?.hiddenByModeration).toBe(true);
+    expect(dbRow2?.trangThai).toBe('PAUSED');
+    expect(dbRow2?.biAnKiemDuyet).toBe(true);
 
     // 3. Persisted auto-close on expired job (no rollback of close)
     const expiredJob = await jobPostingRepo.create({
-      companyId: company.id,
-      branchId: branch.id,
-      title: 'Expired Java Job',
-      description: 'Legacy stack',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['Java'],
-      quantity: 1,
-      deadline: new Date(Date.now() - 3600000), // Expired 1 hour ago
-      status: JobStatus.PAUSED,
+      maDoanhNghiep: company.maDoanhNghiep,
+      maChiNhanh: branch.maChiNhanh,
+      tieuDe: 'Expired Java Job',
+      moTa: 'Legacy stack',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['Java'],
+      soLuongTuyen: 1,
+      hanNop: new Date(Date.now() - 3600000), // Expired 1 hour ago
+      trangThai: JobStatus.PAUSED,
     });
 
     const resumeUseCase = new ResumeJobPostingUseCase(
@@ -476,13 +476,13 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
 
     // Calling resume on expired job must throw BadRequestException
     await expect(
-      resumeUseCase.execute(userA.id, expiredJob.id),
+      resumeUseCase.execute(userA.maTaiKhoan, expiredJob.maTin),
     ).rejects.toThrow(BadRequestException);
 
     // CRITICAL: The status change to CLOSED must persist in PostgreSQL (no transaction rollback)
     const dbRowExpired = await prisma.jobPosting.findUnique({
-      where: { id: expiredJob.id },
+      where: { maTin: expiredJob.maTin },
     });
-    expect(dbRowExpired?.status).toBe('CLOSED');
+    expect(dbRowExpired?.trangThai).toBe('CLOSED');
   });
 });

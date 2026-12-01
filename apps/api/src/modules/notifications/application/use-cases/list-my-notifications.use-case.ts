@@ -14,11 +14,11 @@ export class ListMyNotificationsUseCase {
   ) {}
 
   async execute(
-    recipientId: string,
+    maNguoiNhan: string,
     query: { page: number; limit: number; unreadOnly: boolean },
   ): Promise<PaginatedResponse<NotificationDto>> {
     const { items, total } = await this.notificationRepository.list({
-      recipientId,
+      maNguoiNhan,
       unreadOnly: query.unreadOnly,
       page: query.page,
       limit: query.limit,

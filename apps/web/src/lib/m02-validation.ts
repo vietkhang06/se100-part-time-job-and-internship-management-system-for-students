@@ -99,11 +99,11 @@ export function isValidHttpUrl(value: string): boolean {
   }
 }
 
-export function normalizeSkillList(skills: readonly string[]): string[] {
+export function normalizeSkillList(kyNang: readonly string[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
 
-  for (const raw of skills) {
+  for (const raw of kyNang) {
     const trimmed = typeof raw === 'string' ? raw.trim() : '';
     if (!trimmed) continue;
     const key = trimmed.toLowerCase();
@@ -159,13 +159,14 @@ export function validateSkillAddition(
 }
 
 export interface StudentProfileFormValues {
-  studentCode: string;
-  university: string;
-  major: string;
-  graduationYear: string;
-  jobSeekingStatus: JobSeekingStatus;
-  bio: string;
-  skills: string[];
+  maSinhVien: string;
+  truong: string;
+  chuyenNganh: string;
+  namTotNghiep: string;
+  namHoc?: string;
+  trangThaiTimViec: JobSeekingStatus;
+  gioiThieu: string;
+  kyNang: string[];
 }
 
 export function validateStudentProfileForm(
@@ -173,37 +174,41 @@ export function validateStudentProfileForm(
 ): Record<string, string> {
   const errors: Record<string, string> = {};
 
-  const studentCode = form.studentCode.trim().toUpperCase();
-  if (studentCode) {
+  const maSinhVien = form.maSinhVien.trim().toUpperCase();
+  if (maSinhVien) {
     if (
-      studentCode.length < PROFILE_LIMITS.STUDENT_CODE_MIN ||
-      studentCode.length > PROFILE_LIMITS.STUDENT_CODE_MAX
+      maSinhVien.length < PROFILE_LIMITS.STUDENT_CODE_MIN ||
+      maSinhVien.length > PROFILE_LIMITS.STUDENT_CODE_MAX
     ) {
-      errors.studentCode = `Mã số sinh viên phải từ ${PROFILE_LIMITS.STUDENT_CODE_MIN} đến ${PROFILE_LIMITS.STUDENT_CODE_MAX} ký tự.`;
-    } else if (!PROFILE_LIMITS.STUDENT_CODE_REGEX.test(studentCode)) {
-      errors.studentCode =
+      errors.maSinhVien = `Mã số sinh viên phải từ ${PROFILE_LIMITS.STUDENT_CODE_MIN} đến ${PROFILE_LIMITS.STUDENT_CODE_MAX} ký tự.`;
+    } else if (!PROFILE_LIMITS.STUDENT_CODE_REGEX.test(maSinhVien)) {
+      errors.maSinhVien =
         'Mã số sinh viên chỉ được chứa chữ cái, chữ số và ký tự ., _, -.';
     }
   }
 
-  const university = form.university.trim();
+  const truong = form.truong.trim();
   if (
-    university &&
-    (university.length < PROFILE_LIMITS.UNIVERSITY_MIN ||
-      university.length > PROFILE_LIMITS.UNIVERSITY_MAX)
+    truong &&
+    (truong.length < PROFILE_LIMITS.UNIVERSITY_MIN ||
+      truong.length > PROFILE_LIMITS.UNIVERSITY_MAX)
   ) {
-    errors.university = 'Tên trường đại học phải từ 2 đến 150 ký tự.';
+    errors.truong = 'Tên trường đại học phải từ 2 đến 150 ký tự.';
   }
 
-  const major = form.major.trim();
+  const chuyenNganh = form.chuyenNganh.trim();
   if (
-    major &&
-    (major.length < PROFILE_LIMITS.MAJOR_MIN || major.length > PROFILE_LIMITS.MAJOR_MAX)
+    chuyenNganh &&
+    (chuyenNganh.length < PROFILE_LIMITS.MAJOR_MIN || chuyenNganh.length > PROFILE_LIMITS.MAJOR_MAX)
   ) {
-    errors.major = 'Chuyên ngành đào tạo phải từ 2 đến 100 ký tự.';
+    errors.chuyenNganh = 'Chuyên ngành đào tạo phải từ 2 đến 100 ký tự.';
   }
 
-  const gradYearStr = form.graduationYear.trim();
+  const gradYearStr = form.namTotNghiep.trim();
+  const namHoc = form.namHoc?.trim();
+  if (namHoc && (!Number.isInteger(Number(namHoc)) || Number(namHoc) < 1 || Number(namHoc) > 32767)) {
+    errors.namHoc = 'Năm học phải là số nguyên dương trong phạm vi smallint.';
+  }
   if (gradYearStr) {
     const gradYear = Number(gradYearStr);
     if (
@@ -211,23 +216,23 @@ export function validateStudentProfileForm(
       gradYear < PROFILE_LIMITS.GRADUATION_YEAR_MIN ||
       gradYear > PROFILE_LIMITS.GRADUATION_YEAR_MAX
     ) {
-      errors.graduationYear = 'Năm tốt nghiệp phải là số nguyên trong khoảng 2000 đến 2035.';
+      errors.namTotNghiep = 'Năm tốt nghiệp phải là số nguyên trong khoảng 2000 đến 2035.';
     }
   }
 
   const validStatuses = Object.values(JobSeekingStatus);
-  if (!validStatuses.includes(form.jobSeekingStatus)) {
-    errors.jobSeekingStatus = 'Trạng thái tìm việc không hợp lệ.';
+  if (!validStatuses.includes(form.trangThaiTimViec)) {
+    errors.trangThaiTimViec = 'Trạng thái tìm việc không hợp lệ.';
   }
 
-  if (form.bio.length > PROFILE_LIMITS.BIO_MAX) {
-    errors.bio = 'Tiểu sử giới thiệu không được vượt quá 500 ký tự.';
+  if (form.gioiThieu.length > PROFILE_LIMITS.BIO_MAX) {
+    errors.gioiThieu = 'Tiểu sử giới thiệu không được vượt quá 500 ký tự.';
   }
 
-  if (form.skills.length > PROFILE_LIMITS.MAX_SKILLS) {
-    errors.skills = `Danh sách kỹ năng tối đa ${PROFILE_LIMITS.MAX_SKILLS} mục.`;
-  } else if (form.skills.some((s) => !s.trim() || s.trim().length > PROFILE_LIMITS.SKILL_MAX_LENGTH)) {
-    errors.skills = `Mỗi kỹ năng phải từ 1 đến ${PROFILE_LIMITS.SKILL_MAX_LENGTH} ký tự.`;
+  if (form.kyNang.length > PROFILE_LIMITS.MAX_SKILLS) {
+    errors.kyNang = `Danh sách kỹ năng tối đa ${PROFILE_LIMITS.MAX_SKILLS} mục.`;
+  } else if (form.kyNang.some((s) => !s.trim() || s.trim().length > PROFILE_LIMITS.SKILL_MAX_LENGTH)) {
+    errors.kyNang = `Mỗi kỹ năng phải từ 1 đến ${PROFILE_LIMITS.SKILL_MAX_LENGTH} ký tự.`;
   }
 
   return errors;
@@ -322,8 +327,8 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function getMimeTypeLabel(mimeType?: string | null): string {
-  const mime = (mimeType || '').toLowerCase();
+export function getMimeTypeLabel(loaiMime?: string | null): string {
+  const mime = (loaiMime || '').toLowerCase();
   if (mime === 'application/pdf') return 'PDF';
   if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
     return 'DOCX';
@@ -333,92 +338,92 @@ export function getMimeTypeLabel(mimeType?: string | null): string {
 }
 
 export interface CvFormValues {
-  title: string;
-  summary: string;
-  isDefault: boolean;
-  fileUrl?: string;
-  fileAssetId?: string | null;
-  skills: string[];
-  educations: EducationItemDto[];
-  experiences: ExperienceItemDto[];
-  projects: ProjectItemDto[];
-  certifications: CertificationItemDto[];
+  tenCV: string;
+  tomTat: string;
+  macDinh: boolean;
+  duongDanTep?: string;
+  maTep?: string | null;
+  kyNang: string[];
+  hocVan: EducationItemDto[];
+  kinhNghiem: ExperienceItemDto[];
+  duAn: ProjectItemDto[];
+  chungChi: CertificationItemDto[];
 }
 
 export function validateCvForm(form: CvFormValues): Record<string, string> {
   const errors: Record<string, string> = {};
 
-  const title = form.title.trim();
+  const title = form.tenCV.trim();
   if (!title) {
-    errors.title = 'Tiêu đề CV không được để trống.';
+    errors.tenCV = 'Tiêu đề CV không được để trống.';
   } else if (title.length < CV_LIMITS.TITLE_MIN || title.length > CV_LIMITS.TITLE_MAX) {
-    errors.title = 'Tiêu đề CV phải từ 2 đến 100 ký tự.';
+    errors.tenCV = 'Tiêu đề CV phải từ 2 đến 100 ký tự.';
   }
 
-  if (form.summary.length > CV_LIMITS.SUMMARY_MAX) {
-    errors.summary = 'Tóm tắt mục tiêu nghề nghiệp không được vượt quá 1000 ký tự.';
+  if (form.tomTat.length > CV_LIMITS.SUMMARY_MAX) {
+    errors.tomTat = 'Tóm tắt mục tiêu nghề nghiệp không được vượt quá 1000 ký tự.';
   }
 
-  const fileUrl = form.fileUrl?.trim() || '';
-  if (fileUrl) {
-    if (fileUrl.length > CV_LIMITS.FILE_URL_MAX || !isValidHttpUrl(fileUrl)) {
-      errors.fileUrl = 'Đường dẫn tệp CV phải là URL hợp lệ và không quá 500 ký tự.';
+  const duongDanTep = form.duongDanTep?.trim() || '';
+  if (duongDanTep) {
+    if (duongDanTep.length > CV_LIMITS.FILE_URL_MAX || !isValidHttpUrl(duongDanTep)) {
+      errors.duongDanTep = 'Đường dẫn tệp CV phải là URL hợp lệ và không quá 500 ký tự.';
     }
   }
 
-  if (form.skills.length > CV_LIMITS.MAX_SKILLS) {
-    errors.skills = `Danh sách kỹ năng tối đa ${CV_LIMITS.MAX_SKILLS} mục.`;
-  } else if (form.skills.some((s) => !s.trim() || s.trim().length > CV_LIMITS.SKILL_MAX_LENGTH)) {
-    errors.skills = `Mỗi kỹ năng không được vượt quá ${CV_LIMITS.SKILL_MAX_LENGTH} ký tự.`;
+  if (form.kyNang.length > CV_LIMITS.MAX_SKILLS) {
+    errors.kyNang = `Danh sách kỹ năng tối đa ${CV_LIMITS.MAX_SKILLS} mục.`;
+  } else if (form.kyNang.some((s) => !s.trim() || s.trim().length > CV_LIMITS.SKILL_MAX_LENGTH)) {
+    errors.kyNang = `Mỗi kỹ năng không được vượt quá ${CV_LIMITS.SKILL_MAX_LENGTH} ký tự.`;
   }
 
-  if (form.educations.length > CV_LIMITS.MAX_SUB_ITEMS) {
-    errors.educations = 'Danh sách học vấn tối đa 10 mục.';
+  if (form.hocVan.length > CV_LIMITS.MAX_SUB_ITEMS) {
+    errors.hocVan = 'Danh sách học vấn tối đa 10 mục.';
   } else {
-    for (let i = 0; i < form.educations.length; i++) {
-      const edu = form.educations[i];
+    for (let i = 0; i < form.hocVan.length; i++) {
+      const edu = form.hocVan[i];
       const idx = i + 1;
       if (!edu.school?.trim() || edu.school.trim().length < 2 || edu.school.trim().length > 150) {
-        errors.educations = `Học vấn #${idx}: Tên trường học phải từ 2 đến 150 ký tự.`;
+        errors.hocVan = `Học vấn #${idx}: Tên trường học phải từ 2 đến 150 ký tự.`;
         break;
       }
-      if (!edu.major?.trim() || edu.major.trim().length < 2 || edu.major.trim().length > 100) {
-        errors.educations = `Học vấn #${idx}: Chuyên ngành đào tạo phải từ 2 đến 100 ký tự.`;
+      if (!edu.chuyenNganh?.trim() || edu.chuyenNganh.trim().length < 2 || edu.chuyenNganh.trim().length > 100) {
+        errors.hocVan = `Học vấn #${idx}: Chuyên ngành đào tạo phải từ 2 đến 100 ký tự.`;
         break;
       }
       const start = edu.startDate?.trim() || '';
       if (!start || !YEAR_MONTH_REGEX.test(start)) {
-        errors.educations = `Học vấn #${idx}: Thời gian bắt đầu học phải theo định dạng YYYY-MM (ví dụ 2021-09).`;
+        errors.hocVan = `Học vấn #${idx}: Thời gian bắt đầu học phải theo định dạng YYYY-MM (ví dụ 2021-09).`;
         break;
       }
       const end = edu.isCurrent ? '' : edu.endDate?.trim() || '';
       if (end && !YEAR_MONTH_REGEX.test(end)) {
-        errors.educations = `Học vấn #${idx}: Thời gian kết thúc học phải theo định dạng YYYY-MM.`;
+        errors.hocVan = `Học vấn #${idx}: Thời gian kết thúc học phải theo định dạng YYYY-MM.`;
         break;
       }
       if (end && end < start) {
-        errors.educations = `Học vấn #${idx}: Thời gian kết thúc không được nhỏ hơn thời gian bắt đầu.`;
+        errors.hocVan = `Học vấn #${idx}: Thời gian kết thúc không được nhỏ hơn thời gian bắt đầu.`;
         break;
       }
       if (edu.gpa && edu.gpa.length > 20) {
-        errors.educations = `Học vấn #${idx}: Điểm GPA không được vượt quá 20 ký tự.`;
+        errors.hocVan = `Học vấn #${idx}: Điểm GPA không được vượt quá 20 ký tự.`;
         break;
       }
       if (edu.description && edu.description.length > 500) {
-        errors.educations = `Học vấn #${idx}: Mô tả học vấn không được vượt quá 500 ký tự.`;
+        errors.hocVan = `Học vấn #${idx}: Mô tả học vấn không được vượt quá 500 ký tự.`;
         break;
       }
     }
   }
 
-  if (form.experiences.length > CV_LIMITS.MAX_SUB_ITEMS) {
-    errors.experiences = 'Danh sách kinh nghiệm tối đa 10 mục.';
+  if (form.kinhNghiem.length > CV_LIMITS.MAX_SUB_ITEMS) {
+    errors.kinhNghiem = 'Danh sách kinh nghiệm tối đa 10 mục.';
   } else {
-    for (let i = 0; i < form.experiences.length; i++) {
-      const exp = form.experiences[i];
+    for (let i = 0; i < form.kinhNghiem.length; i++) {
+      const exp = form.kinhNghiem[i];
       const idx = i + 1;
       if (!exp.company?.trim() || exp.company.trim().length < 2 || exp.company.trim().length > 150) {
-        errors.experiences = `Kinh nghiệm #${idx}: Tên công ty phải từ 2 đến 150 ký tự.`;
+        errors.kinhNghiem = `Kinh nghiệm #${idx}: Tên công ty phải từ 2 đến 150 ký tự.`;
         break;
       }
       if (
@@ -426,77 +431,77 @@ export function validateCvForm(form: CvFormValues): Record<string, string> {
         exp.position.trim().length < 2 ||
         exp.position.trim().length > 100
       ) {
-        errors.experiences = `Kinh nghiệm #${idx}: Vị trí làm việc phải từ 2 đến 100 ký tự.`;
+        errors.kinhNghiem = `Kinh nghiệm #${idx}: Vị trí làm việc phải từ 2 đến 100 ký tự.`;
         break;
       }
       const start = exp.startDate?.trim() || '';
       if (!start || !YEAR_MONTH_REGEX.test(start)) {
-        errors.experiences = `Kinh nghiệm #${idx}: Thời gian bắt đầu làm việc phải theo định dạng YYYY-MM.`;
+        errors.kinhNghiem = `Kinh nghiệm #${idx}: Thời gian bắt đầu làm việc phải theo định dạng YYYY-MM.`;
         break;
       }
       const end = exp.isCurrent ? '' : exp.endDate?.trim() || '';
       if (end && !YEAR_MONTH_REGEX.test(end)) {
-        errors.experiences = `Kinh nghiệm #${idx}: Thời gian kết thúc làm việc phải theo định dạng YYYY-MM.`;
+        errors.kinhNghiem = `Kinh nghiệm #${idx}: Thời gian kết thúc làm việc phải theo định dạng YYYY-MM.`;
         break;
       }
       if (end && end < start) {
-        errors.experiences = `Kinh nghiệm #${idx}: Thời gian kết thúc không được nhỏ hơn thời gian bắt đầu.`;
+        errors.kinhNghiem = `Kinh nghiệm #${idx}: Thời gian kết thúc không được nhỏ hơn thời gian bắt đầu.`;
         break;
       }
       if (exp.description && exp.description.length > 1000) {
-        errors.experiences = `Kinh nghiệm #${idx}: Mô tả kinh nghiệm tối đa 1000 ký tự.`;
+        errors.kinhNghiem = `Kinh nghiệm #${idx}: Mô tả kinh nghiệm tối đa 1000 ký tự.`;
         break;
       }
     }
   }
 
-  if (form.projects.length > CV_LIMITS.MAX_SUB_ITEMS) {
-    errors.projects = 'Danh sách dự án tối đa 10 mục.';
+  if (form.duAn.length > CV_LIMITS.MAX_SUB_ITEMS) {
+    errors.duAn = 'Danh sách dự án tối đa 10 mục.';
   } else {
-    for (let i = 0; i < form.projects.length; i++) {
-      const proj = form.projects[i];
+    for (let i = 0; i < form.duAn.length; i++) {
+      const proj = form.duAn[i];
       const idx = i + 1;
       if (!proj.name?.trim() || proj.name.trim().length < 2 || proj.name.trim().length > 150) {
-        errors.projects = `Dự án #${idx}: Tên dự án phải từ 2 đến 150 ký tự.`;
+        errors.duAn = `Dự án #${idx}: Tên dự án phải từ 2 đến 150 ký tự.`;
         break;
       }
-      if (proj.role && proj.role.length > 100) {
-        errors.projects = `Dự án #${idx}: Vai trò trong dự án tối đa 100 ký tự.`;
+      if (proj.vaiTro && proj.vaiTro.length > 100) {
+        errors.duAn = `Dự án #${idx}: Vai trò trong dự án tối đa 100 ký tự.`;
         break;
       }
       const start = proj.startDate?.trim() || '';
       const end = proj.endDate?.trim() || '';
       if (start && !YEAR_MONTH_REGEX.test(start)) {
-        errors.projects = `Dự án #${idx}: Thời gian bắt đầu dự án phải theo định dạng YYYY-MM.`;
+        errors.duAn = `Dự án #${idx}: Thời gian bắt đầu dự án phải theo định dạng YYYY-MM.`;
         break;
       }
       if (end && !YEAR_MONTH_REGEX.test(end)) {
-        errors.projects = `Dự án #${idx}: Thời gian kết thúc dự án phải theo định dạng YYYY-MM.`;
+        errors.duAn = `Dự án #${idx}: Thời gian kết thúc dự án phải theo định dạng YYYY-MM.`;
         break;
       }
       if (start && end && end < start) {
-        errors.projects = `Dự án #${idx}: Thời gian kết thúc không được nhỏ hơn thời gian bắt đầu.`;
+        errors.duAn = `Dự án #${idx}: Thời gian kết thúc không được nhỏ hơn thời gian bắt đầu.`;
         break;
       }
       if (proj.url?.trim() && (proj.url.trim().length > 500 || !isValidHttpUrl(proj.url.trim()))) {
-        errors.projects = `Dự án #${idx}: Đường dẫn dự án phải là URL hợp lệ và không quá 500 ký tự.`;
+        errors.duAn = `Dự án #${idx}: Đường dẫn dự án phải là URL hợp lệ và không quá 500 ký tự.`;
         break;
       }
       if (proj.description && proj.description.length > 1000) {
-        errors.projects = `Dự án #${idx}: Mô tả dự án tối đa 1000 ký tự.`;
+        errors.duAn = `Dự án #${idx}: Mô tả dự án tối đa 1000 ký tự.`;
         break;
       }
     }
   }
 
-  if (form.certifications.length > CV_LIMITS.MAX_SUB_ITEMS) {
-    errors.certifications = 'Danh sách chứng chỉ tối đa 10 mục.';
+  if (form.chungChi.length > CV_LIMITS.MAX_SUB_ITEMS) {
+    errors.chungChi = 'Danh sách chứng chỉ tối đa 10 mục.';
   } else {
-    for (let i = 0; i < form.certifications.length; i++) {
-      const cert = form.certifications[i];
+    for (let i = 0; i < form.chungChi.length; i++) {
+      const cert = form.chungChi[i];
       const idx = i + 1;
       if (!cert.name?.trim() || cert.name.trim().length < 2 || cert.name.trim().length > 150) {
-        errors.certifications = `Chứng chỉ #${idx}: Tên chứng chỉ phải từ 2 đến 150 ký tự.`;
+        errors.chungChi = `Chứng chỉ #${idx}: Tên chứng chỉ phải từ 2 đến 150 ký tự.`;
         break;
       }
       if (
@@ -504,15 +509,15 @@ export function validateCvForm(form: CvFormValues): Record<string, string> {
         cert.issuer.trim().length < 2 ||
         cert.issuer.trim().length > 150
       ) {
-        errors.certifications = `Chứng chỉ #${idx}: Đơn vị cấp chứng chỉ phải từ 2 đến 150 ký tự.`;
+        errors.chungChi = `Chứng chỉ #${idx}: Đơn vị cấp chứng chỉ phải từ 2 đến 150 ký tự.`;
         break;
       }
       if (cert.issueDate?.trim() && !YEAR_MONTH_REGEX.test(cert.issueDate.trim())) {
-        errors.certifications = `Chứng chỉ #${idx}: Thời gian cấp chứng chỉ phải theo định dạng YYYY-MM.`;
+        errors.chungChi = `Chứng chỉ #${idx}: Thời gian cấp chứng chỉ phải theo định dạng YYYY-MM.`;
         break;
       }
       if (cert.url?.trim() && (cert.url.trim().length > 500 || !isValidHttpUrl(cert.url.trim()))) {
-        errors.certifications = `Chứng chỉ #${idx}: Đường dẫn chứng chỉ phải là URL hợp lệ và không quá 500 ký tự.`;
+        errors.chungChi = `Chứng chỉ #${idx}: Đường dẫn chứng chỉ phải là URL hợp lệ và không quá 500 ký tự.`;
         break;
       }
     }

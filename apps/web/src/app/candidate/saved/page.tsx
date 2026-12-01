@@ -14,6 +14,6 @@ export default function SavedJobs() {
     catch(err){setMessage(err instanceof Error ? err.message : 'Không thể bỏ lưu.');}
   }
   return <section><PageHeader title="Tin đã lưu"/><p role="status">{error||message||(!data?'Đang tải…':data.total===0?'Bạn chưa lưu tin tuyển dụng nào.':'')}</p>
-    {data?.savedJobs.map(item=><article className="my-3 space-y-2 rounded-xl border bg-card p-5" key={item.id}><h2 className="font-bold">{item.job?.title || 'Tin không còn công khai'}</h2><p>{item.job?.companyName} · {item.isAvailable?'Đang tuyển':'Đã ngừng tuyển'}</p><Button variant="outline" onClick={()=>remove(item.jobId)}>Bỏ lưu</Button></article>)}
+    {data?.savedJobs.map(item=><article className="my-3 space-y-2 rounded-xl border bg-card p-5" key={item.maTinDaLuu}><h2 className="font-bold">{item.job?.title || 'Tin không còn công khai'}</h2><p>{item.job?.tenDoanhNghiep} · {item.isAvailable?'Đang tuyển':'Đã ngừng tuyển'}</p><Button variant="outline" onClick={()=>remove(item.maTin)}>Bỏ lưu</Button></article>)}
     {data && data.totalPages>1 && <div className="flex gap-2"><Button disabled={page===1} onClick={()=>setPage(page-1)}>Trước</Button><Button disabled={page>=data.totalPages} onClick={()=>setPage(page+1)}>Sau</Button></div>}</section>;
 }

@@ -7,7 +7,7 @@ export type ApprovedMatchingInput = Readonly<{
 }>;
 
 export type ApprovedMatchingResult =
-  | Readonly<{ state: 'UNAVAILABLE'; reason: 'SKILLS_MISSING' | 'NO_REQUIRED_SKILLS' | 'INVALID_SKILL_DATA' }>
+  | Readonly<{ state: 'UNAVAILABLE'; lyDo: 'SKILLS_MISSING' | 'NO_REQUIRED_SKILLS' | 'INVALID_SKILL_DATA' }>
   | Readonly<{
       state: 'AVAILABLE'; value: number; formulaVersion: '1.0.0';
       required: Readonly<{ matched: number; total: number }>;
@@ -19,14 +19,14 @@ export type ApprovedMatchingResult =
 export function calculateApprovedMatchingScore(input: ApprovedMatchingInput): ApprovedMatchingResult {
   const groups = [input.cvSkillIds, input.requiredSkillIds, input.preferredSkillIds];
   if (groups.some((group) => group != null && (!Array.isArray(group) || group.some((id) => typeof id !== 'string' || !id.trim())))) {
-    return { state: 'UNAVAILABLE', reason: 'INVALID_SKILL_DATA' };
+    return { state: 'UNAVAILABLE', lyDo: 'INVALID_SKILL_DATA' };
   }
   if (groups.some((group) => group == null) || (input.cvSkillIds!.length === 0 && !input.cvEmptyConfirmed)) {
-    return { state: 'UNAVAILABLE', reason: 'SKILLS_MISSING' };
+    return { state: 'UNAVAILABLE', lyDo: 'SKILLS_MISSING' };
   }
   const cv = new Set(input.cvSkillIds!);
   const required = new Set(input.requiredSkillIds!);
-  if (required.size === 0) return { state: 'UNAVAILABLE', reason: 'NO_REQUIRED_SKILLS' };
+  if (required.size === 0) return { state: 'UNAVAILABLE', lyDo: 'NO_REQUIRED_SKILLS' };
   const preferred = new Set(input.preferredSkillIds!.filter((id) => !required.has(id)));
   const requiredMatched = [...required].filter((id) => cv.has(id)).length;
   const preferredMatched = [...preferred].filter((id) => cv.has(id)).length;

@@ -17,11 +17,11 @@ export class StudentReportTargetResolver implements IReportTargetResolver {
     private readonly userRepository: IUserRepository,
   ) {}
 
-  async resolve(targetId: string): Promise<ResolvedReportTarget | null> {
-    const user = await this.userRepository.findById(targetId);
-    if (!user || user.role !== UserRole.STUDENT) {
+  async resolve(maDoiTuong: string): Promise<ResolvedReportTarget | null> {
+    const user = await this.userRepository.findById(maDoiTuong);
+    if (!user || user.vaiTro !== UserRole.STUDENT) {
       return null;
     }
-    return { ownerUserId: user.id, label: user.fullName };
+    return { maChuSoHuu: user.maTaiKhoan, label: user.hoTen };
   }
 }

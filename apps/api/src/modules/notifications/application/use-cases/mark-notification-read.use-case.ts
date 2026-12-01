@@ -14,19 +14,19 @@ export class MarkNotificationReadUseCase {
   ) {}
 
   /** Idempotent. Thông báo của người khác trả 404 (không lộ sự tồn tại). */
-  async execute(id: string, recipientId: string): Promise<NotificationDto> {
-    const existing = await this.notificationRepository.findByIdForRecipient(id, recipientId);
+  async execute(id: string, maNguoiNhan: string): Promise<NotificationDto> {
+    const existing = await this.notificationRepository.findByIdForRecipient(id, maNguoiNhan);
     if (!existing) {
       throw new NotFoundException({
         message: 'Không tìm thấy thông báo.',
         code: 'NOTIFICATION_NOT_FOUND',
       });
     }
-    if (existing.isRead()) {
+    if (existing.daDoc()) {
       return toNotificationDto(existing);
     }
 
-    const updated = await this.notificationRepository.markRead(id, recipientId, new Date());
+    const updated = await this.notificationRepository.markRead(id, maNguoiNhan, new Date());
     return toNotificationDto(updated ?? existing);
   }
 }

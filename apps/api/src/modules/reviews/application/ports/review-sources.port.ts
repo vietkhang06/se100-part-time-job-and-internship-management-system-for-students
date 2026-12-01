@@ -1,27 +1,27 @@
 import { Injectable } from '@nestjs/common';
 
 export interface ReviewableApplication {
-  applicationId: string;
-  jobId: string;
+  maPhieu: string;
+  maTin: string;
   /** Trạng thái hồ sơ ứng tuyển (ApplicationStatus của M04), dạng chuỗi. */
-  status: string;
+  trangThai: string;
 }
 
 /** M04 cài đặt: trả hồ sơ ứng tuyển CỦA CHÍNH sinh viên, hoặc null nếu không có/không thuộc về họ. */
 export interface IApplicationReviewSource {
-  getOwnedApplication(studentId: string, applicationId: string): Promise<ReviewableApplication | null>;
+  getOwnedApplication(maTaiKhoanSinhVien: string, maPhieu: string): Promise<ReviewableApplication | null>;
 }
 
 export interface ReviewCompanyInfo {
-  companyId: string;
-  companyName: string;
+  maDoanhNghiep: string;
+  tenDoanhNghiep: string;
   /** User (nhà tuyển dụng) sở hữu doanh nghiệp. */
-  ownerUserId: string;
+  maChuSoHuu: string;
 }
 
 /** M03 cài đặt: ánh xạ tin tuyển dụng/nhà tuyển dụng sang doanh nghiệp. */
 export interface ICompanyDirectory {
-  findByJob(jobId: string): Promise<ReviewCompanyInfo | null>;
+  findByJob(maTin: string): Promise<ReviewCompanyInfo | null>;
   findByEmployer(employerUserId: string): Promise<ReviewCompanyInfo | null>;
 }
 

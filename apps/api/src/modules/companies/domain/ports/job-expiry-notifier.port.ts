@@ -1,14 +1,14 @@
 export const JOB_EXPIRY_NOTIFIER_TOKEN = Symbol('JOB_EXPIRY_NOTIFIER_TOKEN');
 
 export interface JobExpiryReminderData {
-  jobId: string;
-  jobTitle: string;
-  companyId: string;
-  companyName: string;
-  recipientId: string;
+  maTin: string;
+  tieuDeTin: string;
+  maDoanhNghiep: string;
+  tenDoanhNghiep: string;
+  maNguoiNhan: string;
   recipientEmail: string;
   recipientName: string;
-  deadline: Date;
+  hanNop: Date;
   daysRemaining: number;
 }
 

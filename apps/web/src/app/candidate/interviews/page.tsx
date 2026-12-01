@@ -21,7 +21,7 @@ export default function CandidateInterviewsPage() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reschedule, setReschedule] = useState<InterviewView | null>(null);
-  const [proposedAt, setProposedAt] = useState('');
+  const [thoiDiemDeXuatDoiLich, setProposedAt] = useState('');
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
@@ -42,8 +42,8 @@ export default function CandidateInterviewsPage() {
   const submitReschedule = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!reschedule) return;
-    await run(reschedule.interview.id, () => m04Api.requestReschedule(
-      reschedule.interview.id, new Date(proposedAt).toISOString(), message,
+    await run(reschedule.interview.maPhongVan, () => m04Api.requestReschedule(
+      reschedule.interview.maPhongVan, new Date(thoiDiemDeXuatDoiLich).toISOString(), message,
     ));
     setReschedule(null); setProposedAt(''); setMessage('');
   };
@@ -55,26 +55,26 @@ export default function CandidateInterviewsPage() {
       <EmptyState title="Chưa có lịch phỏng vấn" description="Lời mời từ nhà tuyển dụng sẽ xuất hiện tại đây." /> :
       !error && <div className="grid gap-4 md:grid-cols-2">{items.map((item) => {
         const interview = item.interview;
-        const canRespond = !interview.result && new Date(interview.scheduledAt) > new Date();
-        return <Card key={interview.id} className="space-y-4"><CardHeader className="pb-0">
-          <div className="flex items-start justify-between gap-3"><CardTitle>{item.application.cvSnapshot.title}</CardTitle>
-            <Badge variant={interview.result === 'ACCEPTED' ? 'success' : interview.result === 'REJECTED' ? 'destructive' : 'secondary'}>{interview.result || (interview.confirmedAt ? 'Đã xác nhận' : 'Chờ xác nhận')}</Badge></div>
+        const canRespond = !interview.ketQua && new Date(interview.thoiGian) > new Date();
+        return <Card key={interview.maPhongVan} className="space-y-4"><CardHeader className="pb-0">
+          <div className="flex items-start justify-between gap-3"><CardTitle>{item.application.banChupCV.tenCV}</CardTitle>
+            <Badge variant={interview.ketQua === 'ACCEPTED' ? 'success' : interview.ketQua === 'REJECTED' ? 'destructive' : 'secondary'}>{interview.ketQua || (interview.thoiDiemXacNhan ? 'Đã xác nhận' : 'Chờ xác nhận')}</Badge></div>
         </CardHeader><CardContent className="space-y-3 text-sm">
-          <p><strong>{formatDateTime(interview.scheduledAt)}</strong> · {interview.mode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}</p>
-          <p className="break-all text-muted-foreground">{interview.locationOrLink}</p>
-          {interview.message && <p>{interview.message}</p>}
-          {item.changeRequest && <Alert variant={item.changeRequest.decision === 'REJECTED' ? 'destructive' : 'info'}>Đổi lịch: {formatDateTime(item.changeRequest.proposedAt)} · {item.changeRequest.decision}</Alert>}
+          <p><strong>{formatDateTime(interview.thoiGian)}</strong> · {interview.hinhThuc === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}</p>
+          <p className="break-all text-muted-foreground">{interview.diaDiemHoacLienKet}</p>
+          {interview.loiNhan && <p>{interview.loiNhan}</p>}
+          {item.changeRequest && <Alert variant={item.changeRequest.quyetDinh === 'REJECTED' ? 'destructive' : 'info'}>Đổi lịch: {formatDateTime(item.changeRequest.thoiDiemDeXuatDoiLich)} · {item.changeRequest.quyetDinh}</Alert>}
           <div className="flex flex-wrap gap-2">
-            {canRespond && !interview.confirmedAt && <Button size="sm" isLoading={busyId === interview.id} onClick={() => run(interview.id, () => m04Api.confirmInterview(interview.id))}>Xác nhận tham gia</Button>}
+            {canRespond && !interview.thoiDiemXacNhan && <Button size="sm" isLoading={busyId === interview.maPhongVan} onClick={() => run(interview.maPhongVan, () => m04Api.confirmInterview(interview.maPhongVan))}>Xác nhận tham gia</Button>}
             {canRespond && !item.changeRequest && <Button variant="outline" size="sm" onClick={() => setReschedule(item)}>Yêu cầu đổi lịch</Button>}
           </div>
         </CardContent></Card>;
       })}</div>}
     <Dialog isOpen={reschedule !== null} onClose={() => setReschedule(null)} title="Yêu cầu đổi lịch" description="Chỉ được gửi một yêu cầu cho mỗi lịch phỏng vấn.">
       <form onSubmit={submitReschedule} className="space-y-4">
-        <label className="block text-sm font-medium">Thời gian mới (UTC+7)<Input required type="datetime-local" value={proposedAt} onChange={(e) => setProposedAt(e.target.value)} /></label>
+        <label className="block text-sm font-medium">Thời gian mới (UTC+7)<Input required type="datetime-local" value={thoiDiemDeXuatDoiLich} onChange={(e) => setProposedAt(e.target.value)} /></label>
         <label className="block text-sm font-medium">Lý do<Textarea value={message} onChange={(e) => setMessage(e.target.value)} /></label>
-        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setReschedule(null)}>Hủy</Button><Button type="submit" isLoading={busyId === reschedule?.interview.id}>Gửi yêu cầu</Button></div>
+        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setReschedule(null)}>Hủy</Button><Button type="submit" isLoading={busyId === reschedule?.interview.maPhongVan}>Gửi yêu cầu</Button></div>
       </form>
     </Dialog>
   </div>;

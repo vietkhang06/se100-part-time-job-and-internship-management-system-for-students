@@ -22,51 +22,51 @@ describe('PrismaM04EventDispatcher', () => {
 
   it('publishes notification events with the outbox dedupe key', async () => {
     prisma.m04EventOutbox.findMany.mockResolvedValue([{
-      id: 'event-1', eventType: NotificationEventType.INTERVIEW_INVITED,
-      recipientId: 'student-1', payload: { interviewId: 'interview-1' },
-      dedupeKey: 'dedupe-1', attemptCount: 0,
+      maSuKien: 'event-1', loaiSuKien: NotificationEventType.INTERVIEW_INVITED,
+      maNguoiNhan: 'student-1', duLieu: { maPhongVan: 'interview-1' },
+      khoaChongTrung: 'dedupe-1', soLanThu: 0,
     }]);
     notifications.publish.mockResolvedValue({ outcome: 'CREATED' });
 
     await dispatcher.dispatchPending();
 
     expect(notifications.publish).toHaveBeenCalledWith(expect.objectContaining({
-      eventType: NotificationEventType.INTERVIEW_INVITED,
-      recipientId: 'student-1', dedupeKey: 'dedupe-1',
+      loaiSuKien: NotificationEventType.INTERVIEW_INVITED,
+      maNguoiNhan: 'student-1', khoaChongTrung: 'dedupe-1',
     }));
     expect(prisma.m04EventOutbox.update).toHaveBeenLastCalledWith(expect.objectContaining({
-      where: { id: 'event-1' }, data: expect.objectContaining({ publishedAt: expect.any(Date) }),
+      where: { maSuKien: 'event-1' }, data: expect.objectContaining({ thoiDiemPhatHanh: expect.any(Date) }),
     }));
   });
 
   it('routes close suggestions to M03 and does not create an M05 notification', async () => {
     prisma.m04EventOutbox.findMany.mockResolvedValue([{
-      id: 'event-2', eventType: 'JOB_CLOSE_SUGGESTED', recipientId: 'company-1',
-      payload: { jobId: 'job-1', applicationId: 'app-1', acceptedCount: 3 },
-      dedupeKey: 'dedupe-2', attemptCount: 0,
+      maSuKien: 'event-2', loaiSuKien: 'JOB_CLOSE_SUGGESTED', maNguoiNhan: 'company-1',
+      duLieu: { maTin: 'job-1', maPhieu: 'app-1', soLuongTrungTuyen: 3 },
+      khoaChongTrung: 'dedupe-2', soLanThu: 0,
     }]);
     jobs.suggestClosingWhenFilled.mockResolvedValue(true);
 
     await dispatcher.dispatchPending();
 
     expect(jobs.suggestClosingWhenFilled).toHaveBeenCalledWith({
-      jobId: 'job-1', applicationId: 'app-1', acceptedCount: 3,
+      maTin: 'job-1', maPhieu: 'app-1', soLuongTrungTuyen: 3,
     });
     expect(notifications.publish).not.toHaveBeenCalled();
   });
 
   it('keeps a failed publish pending with retry metadata', async () => {
     prisma.m04EventOutbox.findMany.mockResolvedValue([{
-      id: 'event-3', eventType: NotificationEventType.APPLICATION_STATUS_CHANGED,
-      recipientId: 'student-1', payload: {}, dedupeKey: 'dedupe-3', attemptCount: 1,
+      maSuKien: 'event-3', loaiSuKien: NotificationEventType.APPLICATION_STATUS_CHANGED,
+      maNguoiNhan: 'student-1', duLieu: {}, khoaChongTrung: 'dedupe-3', soLanThu: 1,
     }]);
     notifications.publish.mockRejectedValue(new Error('temporary M05 failure'));
 
     await dispatcher.dispatchPending();
 
     expect(prisma.m04EventOutbox.update).toHaveBeenLastCalledWith(expect.objectContaining({
-      where: { id: 'event-3' },
-      data: expect.objectContaining({ lastError: 'temporary M05 failure', availableAt: expect.any(Date) }),
+      where: { maSuKien: 'event-3' },
+      data: expect.objectContaining({ loiGanNhat: 'temporary M05 failure', thoiDiemSanSang: expect.any(Date) }),
     }));
   });
 });

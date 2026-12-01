@@ -22,8 +22,8 @@ export class ReportsOverviewSource implements IOverviewSource {
   constructor(private readonly prisma: PrismaService) {}
 
   async collect(): Promise<OverviewSourceResult> {
-    const rows = await this.prisma.violationReport.groupBy({ by: ['status'], _count: { _all: true } });
-    const counts = new Map<string, number>(rows.map((r) => [String(r.status), r._count._all]));
+    const rows = await this.prisma.violationReport.groupBy({ by: ['trangThai'], _count: { _all: true } });
+    const counts = new Map<string, number>(rows.map((r) => [String(r.trangThai), r._count._all]));
 
     const breakdown = Object.values(ViolationReportStatus).map((status) => ({
       key: status,

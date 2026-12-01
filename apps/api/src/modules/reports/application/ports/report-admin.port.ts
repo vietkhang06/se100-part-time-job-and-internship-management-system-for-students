@@ -20,5 +20,5 @@ export interface IReportAdmin {
    * Id các báo cáo về đối tượng đã được kết luận có căn cứ (SUBSTANTIATED hoặc đã RESOLVED) với thời điểm
    * kết luận `moderatedAt >= since` (tính cả đầu mút). Dùng để đếm "lần vi phạm" (ADR-015).
    */
-  listViolationReportIds(targetType: ViolationTargetType, targetId: string, since: Date): Promise<string[]>;
+  listViolationReportIds(loaiDoiTuong: ViolationTargetType, maDoiTuong: string, since: Date): Promise<string[]>;
 }

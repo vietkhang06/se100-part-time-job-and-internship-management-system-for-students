@@ -3,8 +3,8 @@ import { JobPostingEntity } from '../entities/job-posting.entity';
 export const JOB_MODERATION_QUEUE_PORT_TOKEN = Symbol('JOB_MODERATION_QUEUE_PORT_TOKEN');
 
 export interface JobModerationEnqueueResult {
-  itemId: string;
-  round: number;
+  maMucKiemDuyet: string;
+  vongDuyet: number;
   outcome: 'CREATED' | 'ALREADY_PENDING';
 }
 
@@ -15,6 +15,6 @@ export interface JobModerationEnqueueResult {
 export interface IJobModerationQueuePort {
   enqueueJob(
     job: JobPostingEntity,
-    submitterId: string,
+    maNguoiGui: string,
   ): Promise<JobModerationEnqueueResult>;
 }

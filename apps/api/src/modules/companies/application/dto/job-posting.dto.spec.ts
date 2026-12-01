@@ -14,20 +14,20 @@ describe('F3 & FR-08: Job Posting DTO Validation Tests', () => {
   }
 
   const validPayload = {
-    branchId: 'branch-uuid-1',
-    title: 'Thực tập sinh Lập trình Web Fullstack',
-    description: 'Tham gia phát triển hệ thống quản lý tin tuyển dụng với NestJS và React.',
-    industry: 'Công nghệ thông tin',
-    type: JobType.INTERNSHIP,
-    skills: ['TypeScript', 'NestJS', 'React', 'PostgreSQL'],
-    quantity: 3,
-    salary: '5.000.000 - 8.000.000 VND',
-    salaryMin: 5000000,
-    salaryMax: 8000000,
-    isSalaryNegotiable: false,
-    schedule: 'Thứ 2 đến Thứ 6 (Linh hoạt theo lịch học)',
-    benefits: 'Hỗ trợ dấu thực tập, phụ cấp ăn trưa và gửi xe.',
-    deadline: new Date(Date.now() + 30 * 86400000).toISOString(),
+    maChiNhanh: 'branch-uuid-1',
+    tieuDe: 'Thực tập sinh Lập trình Web Fullstack',
+    moTa: 'Tham gia phát triển hệ thống quản lý tin tuyển dụng với NestJS và React.',
+    nganhNghe: 'Công nghệ thông tin',
+    loaiCongViec: JobType.INTERNSHIP,
+    kyNangYeuCau: ['TypeScript', 'NestJS', 'React', 'PostgreSQL'],
+    soLuongTuyen: 3,
+    mucLuongHienThi: '5.000.000 - 8.000.000 VND',
+    luongToiThieu: 5000000,
+    luongToiDa: 8000000,
+    luongThoaThuan: false,
+    lichLamViec: 'Thứ 2 đến Thứ 6 (Linh hoạt theo lịch học)',
+    quyenLoi: 'Hỗ trợ dấu thực tập, phụ cấp ăn trưa và gửi xe.',
+    hanNop: new Date(Date.now() + 30 * 86400000).toISOString(),
   };
 
   describe('CreateJobPostingDto (FR-08 field by field validation)', () => {
@@ -38,123 +38,123 @@ describe('F3 & FR-08: Job Posting DTO Validation Tests', () => {
     });
 
     it('FR-08 branch: từ chối nếu branchId rỗng hoặc không phải chuỗi', async () => {
-      const dtoMissing = toCreateDto({ ...validPayload, branchId: undefined });
+      const dtoMissing = toCreateDto({ ...validPayload, maChiNhanh: undefined });
       const errorsMissing = await validate(dtoMissing);
-      expect(errorsMissing.some((e) => e.property === 'branchId')).toBe(true);
+      expect(errorsMissing.some((e) => e.property === 'maChiNhanh')).toBe(true);
 
-      const dtoEmpty = toCreateDto({ ...validPayload, branchId: '' });
+      const dtoEmpty = toCreateDto({ ...validPayload, maChiNhanh: '' });
       const errorsEmpty = await validate(dtoEmpty);
-      expect(errorsEmpty.some((e) => e.property === 'branchId')).toBe(true);
+      expect(errorsEmpty.some((e) => e.property === 'maChiNhanh')).toBe(true);
     });
 
     it('FR-08 title: từ chối nếu title rỗng, quá ngắn (<3) hoặc vượt quá 255 ký tự', async () => {
-      const dtoShort = toCreateDto({ ...validPayload, title: 'AB' });
+      const dtoShort = toCreateDto({ ...validPayload, tieuDe: 'AB' });
       const errorsShort = await validate(dtoShort);
-      expect(errorsShort.some((e) => e.property === 'title')).toBe(true);
+      expect(errorsShort.some((e) => e.property === 'tieuDe')).toBe(true);
 
-      const dtoLong = toCreateDto({ ...validPayload, title: 'A'.repeat(256) });
+      const dtoLong = toCreateDto({ ...validPayload, tieuDe: 'A'.repeat(256) });
       const errorsLong = await validate(dtoLong);
-      expect(errorsLong.some((e) => e.property === 'title')).toBe(true);
+      expect(errorsLong.some((e) => e.property === 'tieuDe')).toBe(true);
 
-      const dtoMissing = toCreateDto({ ...validPayload, title: undefined });
+      const dtoMissing = toCreateDto({ ...validPayload, tieuDe: undefined });
       const errorsMissing = await validate(dtoMissing);
-      expect(errorsMissing.some((e) => e.property === 'title')).toBe(true);
+      expect(errorsMissing.some((e) => e.property === 'tieuDe')).toBe(true);
     });
 
     it('FR-08 description: từ chối nếu description rỗng hoặc quá ngắn (<10)', async () => {
-      const dtoShort = toCreateDto({ ...validPayload, description: 'Ngắn' });
+      const dtoShort = toCreateDto({ ...validPayload, moTa: 'Ngắn' });
       const errorsShort = await validate(dtoShort);
-      expect(errorsShort.some((e) => e.property === 'description')).toBe(true);
+      expect(errorsShort.some((e) => e.property === 'moTa')).toBe(true);
 
-      const dtoMissing = toCreateDto({ ...validPayload, description: undefined });
+      const dtoMissing = toCreateDto({ ...validPayload, moTa: undefined });
       const errorsMissing = await validate(dtoMissing);
-      expect(errorsMissing.some((e) => e.property === 'description')).toBe(true);
+      expect(errorsMissing.some((e) => e.property === 'moTa')).toBe(true);
     });
 
     it('FR-08 industry: từ chối nếu industry rỗng', async () => {
-      const dtoMissing = toCreateDto({ ...validPayload, industry: undefined });
+      const dtoMissing = toCreateDto({ ...validPayload, nganhNghe: undefined });
       const errorsMissing = await validate(dtoMissing);
-      expect(errorsMissing.some((e) => e.property === 'industry')).toBe(true);
+      expect(errorsMissing.some((e) => e.property === 'nganhNghe')).toBe(true);
 
-      const dtoEmpty = toCreateDto({ ...validPayload, industry: '' });
+      const dtoEmpty = toCreateDto({ ...validPayload, nganhNghe: '' });
       const errorsEmpty = await validate(dtoEmpty);
-      expect(errorsEmpty.some((e) => e.property === 'industry')).toBe(true);
+      expect(errorsEmpty.some((e) => e.property === 'nganhNghe')).toBe(true);
     });
 
     it('FR-08 type: từ chối nếu type không thuộc JobType enum (PART_TIME, INTERNSHIP, FULL_TIME)', async () => {
-      const dtoInvalid = toCreateDto({ ...validPayload, type: 'FREELANCE' });
+      const dtoInvalid = toCreateDto({ ...validPayload, loaiCongViec: 'FREELANCE' });
       const errorsInvalid = await validate(dtoInvalid);
-      expect(errorsInvalid.some((e) => e.property === 'type')).toBe(true);
+      expect(errorsInvalid.some((e) => e.property === 'loaiCongViec')).toBe(true);
 
-      const dtoMissing = toCreateDto({ ...validPayload, type: undefined });
+      const dtoMissing = toCreateDto({ ...validPayload, loaiCongViec: undefined });
       const errorsMissing = await validate(dtoMissing);
-      expect(errorsMissing.some((e) => e.property === 'type')).toBe(true);
+      expect(errorsMissing.some((e) => e.property === 'loaiCongViec')).toBe(true);
     });
 
     it('FR-08 skills: từ chối nếu skills không phải danh sách hoặc chứa phần tử không phải chuỗi', async () => {
-      const dtoInvalid = toCreateDto({ ...validPayload, skills: 'TypeScript' as any });
+      const dtoInvalid = toCreateDto({ ...validPayload, kyNangYeuCau: 'TypeScript' as any });
       const errorsInvalid = await validate(dtoInvalid);
-      expect(errorsInvalid.some((e) => e.property === 'skills')).toBe(true);
+      expect(errorsInvalid.some((e) => e.property === 'kyNangYeuCau')).toBe(true);
 
-      const dtoNonString = toCreateDto({ ...validPayload, skills: [123, 456] as any });
+      const dtoNonString = toCreateDto({ ...validPayload, kyNangYeuCau: [123, 456] as any });
       const errorsNonString = await validate(dtoNonString);
-      expect(errorsNonString.some((e) => e.property === 'skills')).toBe(true);
+      expect(errorsNonString.some((e) => e.property === 'kyNangYeuCau')).toBe(true);
     });
 
     it('FR-08 quantity: từ chối nếu quantity không phải số nguyên hoặc nhỏ hơn 1', async () => {
-      const dtoZero = toCreateDto({ ...validPayload, quantity: 0 });
+      const dtoZero = toCreateDto({ ...validPayload, soLuongTuyen: 0 });
       const errorsZero = await validate(dtoZero);
-      expect(errorsZero.some((e) => e.property === 'quantity')).toBe(true);
+      expect(errorsZero.some((e) => e.property === 'soLuongTuyen')).toBe(true);
 
-      const dtoNegative = toCreateDto({ ...validPayload, quantity: -2 });
+      const dtoNegative = toCreateDto({ ...validPayload, soLuongTuyen: -2 });
       const errorsNegative = await validate(dtoNegative);
-      expect(errorsNegative.some((e) => e.property === 'quantity')).toBe(true);
+      expect(errorsNegative.some((e) => e.property === 'soLuongTuyen')).toBe(true);
 
-      const dtoFloat = toCreateDto({ ...validPayload, quantity: 1.5 });
+      const dtoFloat = toCreateDto({ ...validPayload, soLuongTuyen: 1.5 });
       const errorsFloat = await validate(dtoFloat);
-      expect(errorsFloat.some((e) => e.property === 'quantity')).toBe(true);
+      expect(errorsFloat.some((e) => e.property === 'soLuongTuyen')).toBe(true);
     });
 
     it('FR-08 salary: chấp nhận salary text hợp lệ hoặc null/undefined', async () => {
-      const dtoNull = toCreateDto({ ...validPayload, salary: null });
+      const dtoNull = toCreateDto({ ...validPayload, mucLuongHienThi: null });
       const errorsNull = await validate(dtoNull);
       expect(errorsNull.length).toBe(0);
 
-      const dtoUndefined = toCreateDto({ ...validPayload, salary: undefined });
+      const dtoUndefined = toCreateDto({ ...validPayload, mucLuongHienThi: undefined });
       const errorsUndefined = await validate(dtoUndefined);
       expect(errorsUndefined.length).toBe(0);
     });
 
     it('FR-08 salaryMin/Max: từ chối nếu âm hoặc không phải số', async () => {
-      const dtoNegativeMin = toCreateDto({ ...validPayload, salaryMin: -1000 });
+      const dtoNegativeMin = toCreateDto({ ...validPayload, luongToiThieu: -1000 });
       const errorsNegativeMin = await validate(dtoNegativeMin);
-      expect(errorsNegativeMin.some((e) => e.property === 'salaryMin')).toBe(true);
+      expect(errorsNegativeMin.some((e) => e.property === 'luongToiThieu')).toBe(true);
 
-      const dtoNegativeMax = toCreateDto({ ...validPayload, salaryMax: -5000 });
+      const dtoNegativeMax = toCreateDto({ ...validPayload, luongToiDa: -5000 });
       const errorsNegativeMax = await validate(dtoNegativeMax);
-      expect(errorsNegativeMax.some((e) => e.property === 'salaryMax')).toBe(true);
+      expect(errorsNegativeMax.some((e) => e.property === 'luongToiDa')).toBe(true);
     });
 
     it('FR-08 schedule: chấp nhận schedule chuỗi hoặc optional', async () => {
-      const dtoNull = toCreateDto({ ...validPayload, schedule: null });
+      const dtoNull = toCreateDto({ ...validPayload, lichLamViec: null });
       const errorsNull = await validate(dtoNull);
       expect(errorsNull.length).toBe(0);
     });
 
     it('FR-08 benefits: chấp nhận benefits chuỗi hoặc optional', async () => {
-      const dtoNull = toCreateDto({ ...validPayload, benefits: null });
+      const dtoNull = toCreateDto({ ...validPayload, quyenLoi: null });
       const errorsNull = await validate(dtoNull);
       expect(errorsNull.length).toBe(0);
     });
 
     it('FR-08 deadline: từ chối nếu deadline rỗng hoặc không phải định dạng ISO-8601', async () => {
-      const dtoInvalid = toCreateDto({ ...validPayload, deadline: 'not-a-date' });
+      const dtoInvalid = toCreateDto({ ...validPayload, hanNop: 'not-a-date' });
       const errorsInvalid = await validate(dtoInvalid);
-      expect(errorsInvalid.some((e) => e.property === 'deadline')).toBe(true);
+      expect(errorsInvalid.some((e) => e.property === 'hanNop')).toBe(true);
 
-      const dtoMissing = toCreateDto({ ...validPayload, deadline: undefined });
+      const dtoMissing = toCreateDto({ ...validPayload, hanNop: undefined });
       const errorsMissing = await validate(dtoMissing);
-      expect(errorsMissing.some((e) => e.property === 'deadline')).toBe(true);
+      expect(errorsMissing.some((e) => e.property === 'hanNop')).toBe(true);
     });
   });
 
@@ -167,16 +167,16 @@ describe('F3 & FR-08: Job Posting DTO Validation Tests', () => {
 
     it('từ chối nếu các trường cung cấp vi phạm ràng buộc định dạng', async () => {
       const dtoInvalid = toUpdateDto({
-        title: 'X', // quá ngắn
-        quantity: -1, // âm
-        type: 'INVALID_TYPE' as any,
-        deadline: '2026-99-99',
+        tieuDe: 'X', // quá ngắn
+        soLuongTuyen: -1, // âm
+        loaiCongViec: 'INVALID_TYPE' as any,
+        hanNop: '2026-99-99',
       });
       const errors = await validate(dtoInvalid);
-      expect(errors.some((e) => e.property === 'title')).toBe(true);
-      expect(errors.some((e) => e.property === 'quantity')).toBe(true);
-      expect(errors.some((e) => e.property === 'type')).toBe(true);
-      expect(errors.some((e) => e.property === 'deadline')).toBe(true);
+      expect(errors.some((e) => e.property === 'tieuDe')).toBe(true);
+      expect(errors.some((e) => e.property === 'soLuongTuyen')).toBe(true);
+      expect(errors.some((e) => e.property === 'loaiCongViec')).toBe(true);
+      expect(errors.some((e) => e.property === 'hanNop')).toBe(true);
     });
   });
 });

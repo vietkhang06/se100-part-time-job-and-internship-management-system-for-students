@@ -39,27 +39,27 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
   ) {}
 
   async applyDecision(context: ModerationDecisionContext): Promise<void> {
-    if (context.targetType !== ModerationTargetType.JOB) {
+    if (context.loaiDoiTuong !== ModerationTargetType.JOB) {
       return;
     }
 
-    const job = await this.jobRepo.findById(context.targetId);
+    const job = await this.jobRepo.findById(context.maDoiTuong);
     if (!job) {
-      throw new NotFoundException(`Không tìm thấy tin tuyển dụng ID: ${context.targetId}`);
+      throw new NotFoundException(`Không tìm thấy tin tuyển dụng ID: ${context.maDoiTuong}`);
     }
 
-    switch (context.decision) {
+    switch (context.ketQua) {
       case ModerationDecisionType.APPROVE: {
         // Idempotency: nếu tin đã ở trạng thái OPEN và không bị ẩn, kết thúc thành công
-        if (job.status === JobStatus.OPEN && !job.hiddenByModeration) {
-          this.logger.log(`Job ${job.id} is already OPEN, skipping duplicate approve`);
+        if (job.trangThai === JobStatus.OPEN && !job.biAnKiemDuyet) {
+          this.logger.log(`Job ${job.maTin} is already OPEN, skipping duplicate approve`);
           return;
         }
 
         // F6: Kiểm tra hạn nộp. Nếu deadline < now trên tin chưa CLOSED, chuyển sang CLOSED thay vì chỉ throw
         if (job.isExpired()) {
-          await this.jobRepo.update(job.id, { status: JobStatus.CLOSED });
-          this.logger.warn(`Job ${job.id} expired at approve time, transitioned to CLOSED instead of OPEN`);
+          await this.jobRepo.update(job.maTin, { trangThai: JobStatus.CLOSED });
+          this.logger.warn(`Job ${job.maTin} expired at approve time, transitioned to CLOSED instead of OPEN`);
           throw new BadRequestException({
             statusCode: 400,
             message: 'Tin tuyển dụng đã quá hạn nộp hồ sơ và đã được chuyển sang trạng thái ĐÃ ĐÓNG (CLOSED). Không thể duyệt mở.',
@@ -68,8 +68,8 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
         }
 
         // Cổng kiểm tra doanh nghiệp phải đang ở trạng thái Hoạt động / Xác thực
-        const company = await this.companyRepo.findById(job.companyId);
-        if (!company || company.verificationStatus !== 'VERIFIED') {
+        const company = await this.companyRepo.findById(job.maDoanhNghiep);
+        if (!company || company.trangThaiXacThuc !== 'VERIFIED') {
           throw new BadRequestException({
             statusCode: 400,
             message: 'Doanh nghiệp chưa được xác thực, không thể duyệt tin tuyển dụng.',
@@ -77,19 +77,19 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
           });
         }
 
-        await this.jobRepo.update(job.id, {
-          status: JobStatus.OPEN,
-          hiddenByModeration: false,
-          rejectionReason: null,
-          rejectedAt: null,
+        await this.jobRepo.update(job.maTin, {
+          trangThai: JobStatus.OPEN,
+          biAnKiemDuyet: false,
+          lyDoTuChoi: null,
+          thoiDiemTuChoi: null,
         });
-        this.logger.log(`Job ${job.id} approved and moved to OPEN`);
+        this.logger.log(`Job ${job.maTin} approved and moved to OPEN`);
         break;
       }
 
       case ModerationDecisionType.REJECT: {
         // Từ chối kiểm duyệt bắt buộc phải có lý do
-        if (!context.reason || context.reason.trim().length === 0) {
+        if (!context.lyDo || context.lyDo.trim().length === 0) {
           throw new BadRequestException({
             statusCode: 400,
             message: 'Quyết định từ chối kiểm duyệt tin tuyển dụng bắt buộc phải có lý do.',
@@ -98,20 +98,20 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
         }
 
         // Bền vững: lưu rejectionReason và rejectedAt, duy trì PENDING_APPROVAL / non-public
-        await this.jobRepo.update(job.id, {
-          status: JobStatus.PENDING_APPROVAL,
-          rejectionReason: context.reason.trim(),
-          rejectedAt: new Date(),
+        await this.jobRepo.update(job.maTin, {
+          trangThai: JobStatus.PENDING_APPROVAL,
+          lyDoTuChoi: context.lyDo.trim(),
+          thoiDiemTuChoi: new Date(),
         });
 
         this.logger.warn(
-          `Job ${job.id} rejected by moderator ${context.reviewerId}. Reason: ${context.reason}`,
+          `Job ${job.maTin} rejected by moderator ${context.maNguoiDuyet}. Reason: ${context.lyDo}`,
         );
         break;
       }
 
       case ModerationDecisionType.HIDE: {
-        if (!context.reason || context.reason.trim().length === 0) {
+        if (!context.lyDo || context.lyDo.trim().length === 0) {
           throw new BadRequestException({
             statusCode: 400,
             message: 'Quyết định ẩn tin tuyển dụng bắt buộc phải có lý do.',
@@ -120,16 +120,16 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
         }
 
         // Moderator HIDE sets PAUSED + hiddenByModeration=true
-        await this.jobRepo.update(job.id, {
-          status: JobStatus.PAUSED,
-          hiddenByModeration: true,
+        await this.jobRepo.update(job.maTin, {
+          trangThai: JobStatus.PAUSED,
+          biAnKiemDuyet: true,
         });
-        this.logger.log(`Job ${job.id} hidden by moderator, transitioned to PAUSED with hiddenByModeration=true`);
+        this.logger.log(`Job ${job.maTin} hidden by moderator, transitioned to PAUSED with hiddenByModeration=true`);
         break;
       }
 
       default:
-        this.logger.warn(`Unhandled moderation decision for JOB: ${context.decision}`);
+        this.logger.warn(`Unhandled moderation decision for JOB: ${context.ketQua}`);
         break;
     }
   }

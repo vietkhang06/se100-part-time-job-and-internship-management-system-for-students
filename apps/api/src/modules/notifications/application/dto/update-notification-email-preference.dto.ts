@@ -11,7 +11,7 @@ export class UpdateNotificationEmailPreferenceDto {
   @IsEnum(NotificationEventType, {
     message: 'Loại sự kiện thông báo không hợp lệ',
   })
-  eventType: NotificationEventType;
+  loaiSuKien: NotificationEventType;
 
   @ApiProperty({
     description: 'Bật (true) hoặc tắt (false) nhận email cho loại thông báo này',
@@ -20,5 +20,5 @@ export class UpdateNotificationEmailPreferenceDto {
   @IsBoolean({
     message: 'emailEnabled phải là giá trị boolean',
   })
-  emailEnabled: boolean;
+  batEmail: boolean;
 }

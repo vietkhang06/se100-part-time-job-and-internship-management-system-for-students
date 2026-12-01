@@ -12,32 +12,32 @@ import {
 export class PrismaViolationReportRepository implements IViolationReportRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private toDomain(raw: Prisma.ViolationReportGetPayload<{ include: { evidence: true } }>): ViolationReportEntity {
+  private toDomain(raw: Prisma.ViolationReportGetPayload<{ include: { minhChung: true } }>): ViolationReportEntity {
     return new ViolationReportEntity({
-      id: raw.id,
-      reporterId: raw.reporterId,
-      targetType: raw.targetType as ViolationReportEntity['targetType'],
-      targetId: raw.targetId,
-      targetLabel: raw.targetLabel ?? null,
-      reason: raw.reason as ViolationReportEntity['reason'],
-      description: raw.description,
-      status: raw.status as ViolationReportEntity['status'],
-      evidence: raw.evidence.map((e) => ({
-        id: e.id,
-        kind: e.kind,
-        url: e.url ?? null,
-        note: e.note ?? null,
+      maBaoCao: raw.maBaoCao,
+      maNguoiBaoCao: raw.maNguoiBaoCao,
+      loaiDoiTuong: raw.loaiDoiTuong as ViolationReportEntity['loaiDoiTuong'],
+      maDoiTuong: raw.maDoiTuong,
+      tenDoiTuong: raw.tenDoiTuong ?? null,
+      loaiViPham: raw.loaiViPham as ViolationReportEntity['loaiViPham'],
+      noiDung: raw.noiDung,
+      trangThai: raw.trangThai as ViolationReportEntity['trangThai'],
+      minhChung: raw.minhChung.map((e) => ({
+        maMinhChung: e.maMinhChung,
+        loaiMinhChung: e.loaiMinhChung,
+        duongDanThamChieu: e.duongDanThamChieu ?? null,
+        ghiChu: e.ghiChu ?? null,
       })),
-      moderatedAt: raw.moderatedAt ?? null,
-      resolvedAt: raw.resolvedAt ?? null,
-      createdAt: raw.createdAt,
+      thoiDiemKiemDuyet: raw.thoiDiemKiemDuyet ?? null,
+      thoiDiemXuLy: raw.thoiDiemXuLy ?? null,
+      thoiDiemGui: raw.thoiDiemGui,
     });
   }
 
   async create(
     data: CreateReportData,
   ): Promise<{ report: ViolationReportEntity | null; duplicate: boolean }> {
-    const existing = await this.prisma.violationReport.findUnique({ where: { openKey: data.openKey } });
+    const existing = await this.prisma.violationReport.findUnique({ where: { khoaBaoCaoMo: data.khoaBaoCaoMo } });
     if (existing) {
       return { report: null, duplicate: true };
     }
@@ -45,18 +45,18 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
     try {
       const raw = await this.prisma.violationReport.create({
         data: {
-          reporterId: data.reporterId,
-          targetType: data.targetType,
-          targetId: data.targetId,
-          targetLabel: data.targetLabel,
-          reason: data.reason,
-          description: data.description,
-          openKey: data.openKey,
-          evidence: {
-            create: data.evidence.map((e) => ({ kind: 'URL' as const, url: e.url, note: e.note })),
+          maNguoiBaoCao: data.maNguoiBaoCao,
+          loaiDoiTuong: data.loaiDoiTuong,
+          maDoiTuong: data.maDoiTuong,
+          tenDoiTuong: data.tenDoiTuong,
+          loaiViPham: data.loaiViPham,
+          noiDung: data.noiDung,
+          khoaBaoCaoMo: data.khoaBaoCaoMo,
+          minhChung: {
+            create: data.minhChung.map((e) => ({ loaiMinhChung: 'URL' as const, duongDanThamChieu: e.duongDanThamChieu, ghiChu: e.ghiChu })),
           },
         },
-        include: { evidence: true },
+        include: { minhChung: true },
       });
       return { report: this.toDomain(raw), duplicate: false };
     } catch (err: unknown) {
@@ -70,23 +70,23 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
 
   async findById(id: string): Promise<ViolationReportEntity | null> {
     const raw = await this.prisma.violationReport.findUnique({
-      where: { id },
-      include: { evidence: { orderBy: { createdAt: 'asc' } } },
+      where: { maBaoCao: id },
+      include: { minhChung: { orderBy: { thoiDiemTao: 'asc' } } },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
   async listByReporter(
-    reporterId: string,
+    maNguoiBaoCao: string,
     page: number,
     limit: number,
   ): Promise<{ items: ViolationReportEntity[]; total: number }> {
-    const where = { reporterId };
+    const where = { maNguoiBaoCao };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.violationReport.findMany({
         where,
-        include: { evidence: { orderBy: { createdAt: 'asc' } } },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        include: { minhChung: { orderBy: { thoiDiemTao: 'asc' } } },
+        orderBy: [{ thoiDiemGui: 'desc' }, { maBaoCao: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -97,8 +97,8 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
 
   async markUnderReview(id: string): Promise<void> {
     await this.prisma.violationReport.updateMany({
-      where: { id, status: ViolationReportStatus.SUBMITTED },
-      data: { status: ViolationReportStatus.UNDER_REVIEW },
+      where: { maBaoCao: id, trangThai: ViolationReportStatus.SUBMITTED },
+      data: { trangThai: ViolationReportStatus.UNDER_REVIEW },
     });
   }
 
@@ -107,14 +107,14 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
     status: ViolationReportStatus.SUBSTANTIATED | ViolationReportStatus.DISMISSED,
     at: Date,
   ): Promise<boolean> {
-    const existing = await this.prisma.violationReport.findUnique({ where: { id } });
+    const existing = await this.prisma.violationReport.findUnique({ where: { maBaoCao: id } });
     if (!existing) return false;
     // Idempotent; và không bao giờ hạ báo cáo đã phán quyết cuối (RESOLVED) về trạng thái sơ bộ.
-    if (existing.status === status || existing.status === ViolationReportStatus.RESOLVED) return true;
+    if (existing.trangThai === status || existing.trangThai === ViolationReportStatus.RESOLVED) return true;
 
     await this.prisma.violationReport.update({
-      where: { id },
-      data: { status, moderatedAt: at, openKey: null },
+      where: { maBaoCao: id },
+      data: { trangThai: status, thoiDiemKiemDuyet: at, khoaBaoCaoMo: null },
     });
     return true;
   }
@@ -124,12 +124,12 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
     page: number,
     limit: number,
   ): Promise<{ items: ViolationReportEntity[]; total: number }> {
-    const where = { status };
+    const where = { trangThai: status };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.violationReport.findMany({
         where,
-        include: { evidence: { orderBy: { createdAt: 'asc' } } },
-        orderBy: [{ moderatedAt: 'asc' }, { id: 'asc' }],
+        include: { minhChung: { orderBy: { thoiDiemTao: 'asc' } } },
+        orderBy: [{ thoiDiemKiemDuyet: 'asc' }, { maBaoCao: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -140,22 +140,22 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
 
   async markResolved(id: string, at: Date): Promise<boolean> {
     const result = await this.prisma.violationReport.updateMany({
-      where: { id, status: ViolationReportStatus.SUBSTANTIATED },
-      data: { status: ViolationReportStatus.RESOLVED, resolvedAt: at, openKey: null },
+      where: { maBaoCao: id, trangThai: ViolationReportStatus.SUBSTANTIATED },
+      data: { trangThai: ViolationReportStatus.RESOLVED, thoiDiemXuLy: at, khoaBaoCaoMo: null },
     });
     return result.count === 1;
   }
 
-  async listViolationReportIds(targetType: ViolationTargetType, targetId: string, since: Date): Promise<string[]> {
+  async listViolationReportIds(loaiDoiTuong: ViolationTargetType, maDoiTuong: string, since: Date): Promise<string[]> {
     const rows = await this.prisma.violationReport.findMany({
       where: {
-        targetType,
-        targetId,
-        status: { in: [ViolationReportStatus.SUBSTANTIATED, ViolationReportStatus.RESOLVED] },
-        moderatedAt: { gte: since },
+        loaiDoiTuong,
+        maDoiTuong,
+        trangThai: { in: [ViolationReportStatus.SUBSTANTIATED, ViolationReportStatus.RESOLVED] },
+        thoiDiemKiemDuyet: { gte: since },
       },
-      select: { id: true },
+      select: { maBaoCao: true },
     });
-    return rows.map((r) => r.id);
+    return rows.map((r) => r.maBaoCao);
   }
 }

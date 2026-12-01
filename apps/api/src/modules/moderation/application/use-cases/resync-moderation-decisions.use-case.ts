@@ -27,32 +27,32 @@ export class ResyncModerationDecisionsUseCase {
 
   async execute(limit = 50): Promise<ResyncSummary> {
     const pending = await this.repository.findUnsyncedDecisions(limit);
-    const summary: ResyncSummary = { picked: pending.length, synced: 0, failed: 0 };
+    const tomTat: ResyncSummary = { picked: pending.length, synced: 0, failed: 0 };
 
-    for (const { decision, item } of pending) {
-      const handler = this.handlers.get(item.targetType);
+    for (const { ketQua, item } of pending) {
+      const handler = this.handlers.get(item.loaiDoiTuong);
       try {
         if (!handler) throw new Error('NO_HANDLER_REGISTERED');
         await handler.applyDecision({
-          itemId: item.id,
-          decisionId: decision.id,
-          targetType: item.targetType,
-          targetId: item.targetId,
-          decision: decision.decision,
-          newStatus: item.status,
-          reason: decision.reason,
-          proposedAction: decision.proposedAction,
-          reviewerId: decision.reviewerId,
+          maMucKiemDuyet: item.maMucKiemDuyet,
+          maLuotDuyet: ketQua.maLuotDuyet,
+          loaiDoiTuong: item.loaiDoiTuong,
+          maDoiTuong: item.maDoiTuong,
+          ketQua: ketQua.ketQua,
+          trangThaiMoi: item.trangThai,
+          lyDo: ketQua.lyDo,
+          hanhDongDeXuat: ketQua.hanhDongDeXuat,
+          maNguoiDuyet: ketQua.maNguoiDuyet,
         });
-        await this.repository.markDecisionSynced(decision.id, new Date());
-        summary.synced++;
+        await this.repository.markDecisionSynced(ketQua.maLuotDuyet, new Date());
+        tomTat.synced++;
       } catch (err: unknown) {
         const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
-        this.logger.warn(`Resync decision ${decision.id} failed: ${message}`);
-        await this.repository.markDecisionSyncFailed(decision.id, message);
-        summary.failed++;
+        this.logger.warn(`Resync decision ${ketQua.maLuotDuyet} failed: ${message}`);
+        await this.repository.markDecisionSyncFailed(ketQua.maLuotDuyet, message);
+        tomTat.failed++;
       }
     }
-    return summary;
+    return tomTat;
   }
 }

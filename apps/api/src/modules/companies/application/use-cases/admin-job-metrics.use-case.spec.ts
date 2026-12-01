@@ -16,36 +16,36 @@ describe('GetAdminJobMetricsUseCase (S6-M03-01)', () => {
     useCase = new GetAdminJobMetricsUseCase(jobRepo);
 
     job1 = await jobRepo.create({
-      companyId: 'comp-1',
-      branchId: 'branch-1',
-      title: 'Dev 1',
-      description: 'Desc 1',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['JS'],
-      quantity: 1,
-      isSalaryNegotiable: true,
-      deadline: new Date(Date.now() + 86400000),
-      status: JobStatus.OPEN,
+      maDoanhNghiep: 'comp-1',
+      maChiNhanh: 'branch-1',
+      tieuDe: 'Dev 1',
+      moTa: 'Desc 1',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['JS'],
+      soLuongTuyen: 1,
+      luongThoaThuan: true,
+      hanNop: new Date(Date.now() + 86400000),
+      trangThai: JobStatus.OPEN,
     });
 
     job2 = await jobRepo.create({
-      companyId: 'comp-2',
-      branchId: 'branch-2',
-      title: 'Dev 2',
-      description: 'Desc 2',
-      industry: 'IT',
-      type: JobType.PART_TIME,
-      skills: ['TS'],
-      quantity: 2,
-      isSalaryNegotiable: true,
-      deadline: new Date(Date.now() + 86400000),
-      status: JobStatus.CLOSED,
+      maDoanhNghiep: 'comp-2',
+      maChiNhanh: 'branch-2',
+      tieuDe: 'Dev 2',
+      moTa: 'Desc 2',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.PART_TIME,
+      kyNangYeuCau: ['TS'],
+      soLuongTuyen: 2,
+      luongThoaThuan: true,
+      hanNop: new Date(Date.now() + 86400000),
+      trangThai: JobStatus.CLOSED,
     });
 
     // Record some views
-    await jobRepo.recordPublicView(job1.id, 'user:1');
-    await jobRepo.recordPublicView(job1.id, 'anon:hash1');
+    await jobRepo.recordPublicView(job1.maTin, 'user:1');
+    await jobRepo.recordPublicView(job1.maTin, 'anon:hash1');
   });
 
   it('trả về toàn bộ số liệu tổng hợp của hệ thống qua executeAggregate()', async () => {
@@ -56,16 +56,16 @@ describe('GetAdminJobMetricsUseCase (S6-M03-01)', () => {
     expect(res.totalSaves).toBe(0);
     expect(res.jobs).toHaveLength(2);
 
-    const job1Metrics = res.jobs.find((j: any) => j.jobId === job1.id);
-    expect(job1Metrics?.viewCount).toBe(2);
+    const job1Metrics = res.jobs.find((j: any) => j.maTin === job1.maTin);
+    expect(job1Metrics?.soLuotXem).toBe(2);
   });
 
   it('trả về số liệu chi tiết của 1 tin qua executeSingle() khi truyền jobId hợp lệ', async () => {
-    const res = await useCase.executeSingle(job1.id);
+    const res = await useCase.executeSingle(job1.maTin);
 
-    expect(res.jobId).toBe(job1.id);
-    expect(res.viewCount).toBe(2);
-    expect(res.saveCount).toBe(0);
+    expect(res.maTin).toBe(job1.maTin);
+    expect(res.soLuotXem).toBe(2);
+    expect(res.soLuotLuu).toBe(0);
   });
 
   it('ném NotFoundException khi truyền jobId không tồn tại', async () => {

@@ -35,7 +35,7 @@ import { ModerationDecisionEntity, ModerationItemEntity } from '../../domain/ent
 
 export interface DecideResult {
   item: ModerationItemDto;
-  decision: ModerationDecisionDto;
+  ketQua: ModerationDecisionDto;
 }
 
 const JOB_DECISION_EVENT: Partial<Record<ModerationDecisionType, NotificationEventType>> = {
@@ -58,11 +58,11 @@ export class DecideModerationItemUseCase {
 
   /** UC51 (tin), UC52 (báo cáo — kết luận sơ bộ), UC53 (đánh giá). */
   async execute(
-    itemId: string,
-    actor: { id: string; role: UserRole },
+    maMucKiemDuyet: string,
+    actor: { maTaiKhoan: string; vaiTro: UserRole },
     input: DecideModerationItemDto,
   ): Promise<DecideResult> {
-    const found = await this.repository.findById(itemId);
+    const found = await this.repository.findById(maMucKiemDuyet);
     if (!found) {
       throw new NotFoundException({
         message: 'Không tìm thấy mục kiểm duyệt.',
@@ -78,23 +78,23 @@ export class DecideModerationItemUseCase {
       });
     }
 
-    if (!isDecisionAllowed(item.targetType, input.decision)) {
+    if (!isDecisionAllowed(item.loaiDoiTuong, input.ketQua)) {
       throw new BadRequestException({
-        message: `Quyết định ${input.decision} không áp dụng cho nội dung loại ${item.targetType}.`,
+        message: `Quyết định ${input.ketQua} không áp dụng cho nội dung loại ${item.loaiDoiTuong}.`,
         code: 'MODERATION_DECISION_NOT_ALLOWED',
       });
     }
 
-    const reason = input.reason?.trim() ? input.reason.trim() : null;
-    if (isReasonRequired(input.decision) && !reason) {
+    const lyDo = input.lyDo?.trim() ? input.lyDo.trim() : null;
+    if (isReasonRequired(input.ketQua) && !lyDo) {
       throw new BadRequestException({
         message: 'Cần nhập lý do cho quyết định này.',
         code: 'MODERATION_REASON_REQUIRED',
       });
     }
 
-    const proposedAction = input.proposedAction?.trim() ? input.proposedAction.trim() : null;
-    if (proposedAction && item.targetType !== ModerationTargetType.REPORT) {
+    const hanhDongDeXuat = input.hanhDongDeXuat?.trim() ? input.hanhDongDeXuat.trim() : null;
+    if (hanhDongDeXuat && item.loaiDoiTuong !== ModerationTargetType.REPORT) {
       throw new BadRequestException({
         message: 'Chỉ báo cáo vi phạm mới có đề xuất biện pháp xử lý.',
         code: 'MODERATION_PROPOSED_ACTION_NOT_ALLOWED',
@@ -102,7 +102,7 @@ export class DecideModerationItemUseCase {
     }
 
     // "Chỉ xử lý đúng nội dung được phân quyền": mục đã giao cho người khác thì chỉ Admin được can thiệp.
-    if (item.assigneeId && item.assigneeId !== actor.id && actor.role !== UserRole.ADMIN) {
+    if (item.maNguoiPhuTrach && item.maNguoiPhuTrach !== actor.maTaiKhoan && actor.vaiTro !== UserRole.ADMIN) {
       throw new ForbiddenException({
         message: 'Mục này đang được giao cho người kiểm duyệt khác.',
         code: 'MODERATION_NOT_ASSIGNED',
@@ -110,12 +110,12 @@ export class DecideModerationItemUseCase {
     }
 
     const saved = await this.repository.decide({
-      itemId,
-      decision: input.decision,
-      newStatus: statusForDecision(input.decision),
-      reason,
-      proposedAction,
-      reviewerId: actor.id,
+      maMucKiemDuyet,
+      ketQua: input.ketQua,
+      trangThaiMoi: statusForDecision(input.ketQua),
+      lyDo,
+      hanhDongDeXuat,
+      maNguoiDuyet: actor.maTaiKhoan,
       now: new Date(),
     });
     if (!saved) {
@@ -125,78 +125,78 @@ export class DecideModerationItemUseCase {
       });
     }
 
-    const synced = await this.syncToTarget(saved.item, saved.decision);
-    await this.notifySubmitter(saved.item, saved.decision);
+    const synced = await this.syncToTarget(saved.item, saved.ketQua);
+    await this.notifySubmitter(saved.item, saved.ketQua);
 
     return {
       item: toItemDto(saved.item),
-      decision: toDecisionDto(synced),
+      ketQua: toDecisionDto(synced),
     };
   }
 
   /** Áp quyết định lên module sở hữu đối tượng. Lỗi không làm mất quyết định, chỉ đánh dấu chưa đồng bộ. */
   private async syncToTarget(
     item: ModerationItemEntity,
-    decision: ModerationDecisionEntity,
+    ketQua: ModerationDecisionEntity,
   ): Promise<ModerationDecisionEntity> {
-    const handler = this.handlers.get(item.targetType);
+    const handler = this.handlers.get(item.loaiDoiTuong);
     try {
       if (!handler) {
         throw new Error('NO_HANDLER_REGISTERED');
       }
       await handler.applyDecision({
-        itemId: item.id,
-        decisionId: decision.id,
-        targetType: item.targetType,
-        targetId: item.targetId,
-        decision: decision.decision,
-        newStatus: item.status,
-        reason: decision.reason,
-        proposedAction: decision.proposedAction,
-        reviewerId: decision.reviewerId,
+        maMucKiemDuyet: item.maMucKiemDuyet,
+        maLuotDuyet: ketQua.maLuotDuyet,
+        loaiDoiTuong: item.loaiDoiTuong,
+        maDoiTuong: item.maDoiTuong,
+        ketQua: ketQua.ketQua,
+        trangThaiMoi: item.trangThai,
+        lyDo: ketQua.lyDo,
+        hanhDongDeXuat: ketQua.hanhDongDeXuat,
+        maNguoiDuyet: ketQua.maNguoiDuyet,
       });
       const at = new Date();
-      await this.repository.markDecisionSynced(decision.id, at);
-      return new ModerationDecisionEntity({ ...decision, targetSyncedAt: at, targetSyncError: null });
+      await this.repository.markDecisionSynced(ketQua.maLuotDuyet, at);
+      return new ModerationDecisionEntity({ ...ketQua, thoiDiemDongBoDoiTuong: at, loiDongBoDoiTuong: null });
     } catch (err: unknown) {
       const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
-      this.logger.error(`Sync decision ${decision.id} to ${item.targetType}:${item.targetId} failed: ${message}`);
+      this.logger.error(`Sync decision ${ketQua.maLuotDuyet} to ${item.loaiDoiTuong}:${item.maDoiTuong} failed: ${message}`);
       try {
-        await this.repository.markDecisionSyncFailed(decision.id, message);
+        await this.repository.markDecisionSyncFailed(ketQua.maLuotDuyet, message);
       } catch (inner: unknown) {
         const message = inner instanceof Error ? inner.message : String(inner);
-        this.logger.error(`Could not record sync failure for ${decision.id}: ${message}`);
+        this.logger.error(`Could not record sync failure for ${ketQua.maLuotDuyet}: ${message}`);
       }
-      return decision;
+      return ketQua;
     }
   }
 
   private async notifySubmitter(
     item: ModerationItemEntity,
-    decision: ModerationDecisionEntity,
+    ketQua: ModerationDecisionEntity,
   ): Promise<void> {
-    if (item.targetType !== ModerationTargetType.JOB || !item.submitterId) {
+    if (item.loaiDoiTuong !== ModerationTargetType.JOB || !item.maNguoiGui) {
       return;
     }
-    const eventType = JOB_DECISION_EVENT[decision.decision];
-    if (!eventType) {
+    const loaiSuKien = JOB_DECISION_EVENT[ketQua.ketQua];
+    if (!loaiSuKien) {
       return;
     }
     try {
       await this.notifications.publish({
-        eventType,
-        recipientId: item.submitterId,
-        payload: {
-          jobTitle: item.summary ?? undefined,
-          jobId: item.targetId,
-          moderationItemId: item.id,
-          reason: decision.reason ?? undefined,
+        loaiSuKien,
+        maNguoiNhan: item.maNguoiGui,
+        duLieu: {
+          tieuDeTin: item.tomTat ?? undefined,
+          maTin: item.maDoiTuong,
+          maMucKiemDuyet: item.maMucKiemDuyet,
+          lyDo: ketQua.lyDo ?? undefined,
         },
-        dedupeKey: `${eventType}:${item.targetId}:${decision.id}`,
+        khoaChongTrung: `${loaiSuKien}:${item.maDoiTuong}:${ketQua.maLuotDuyet}`,
       });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Notify submitter for decision ${decision.id} failed: ${message}`);
+      this.logger.error(`Notify submitter for decision ${ketQua.maLuotDuyet} failed: ${message}`);
     }
   }
 }

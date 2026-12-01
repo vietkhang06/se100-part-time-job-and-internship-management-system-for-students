@@ -5,12 +5,12 @@ export const USER_REPOSITORY_TOKEN = Symbol('USER_REPOSITORY_TOKEN');
 
 export interface CreateUserData {
   email: string;
-  passwordHash: string;
-  fullName: string;
-  phone?: string | null;
-  role: UserRole;
-  status: UserStatus;
-  emailVerifiedAt?: Date | null;
+  matKhauBam: string;
+  hoTen: string;
+  soDienThoai?: string | null;
+  vaiTro: UserRole;
+  trangThai: UserStatus;
+  thoiDiemXacMinhEmail?: Date | null;
 }
 
 export interface IUserRepository {
@@ -19,10 +19,10 @@ export interface IUserRepository {
   create(user: CreateUserData): Promise<UserEntity>;
   createWithVerificationToken(
     user: CreateUserData,
-    tokenHash: string,
-    expiresAt: Date,
+    maBamToken: string,
+    thoiDiemHetHan: Date,
   ): Promise<{ user: UserEntity; tokenId: string }>;
-  updateStatus(id: string, status: UserEntity['status']): Promise<UserEntity>;
-  updatePassword(id: string, passwordHash: string): Promise<UserEntity>;
-  changePasswordAndRevokeSessions(userId: string, newPasswordHash: string): Promise<void>;
+  updateStatus(id: string, status: UserEntity['trangThai']): Promise<UserEntity>;
+  updatePassword(id: string, matKhauBam: string): Promise<UserEntity>;
+  changePasswordAndRevokeSessions(maTaiKhoan: string, newPasswordHash: string): Promise<void>;
 }

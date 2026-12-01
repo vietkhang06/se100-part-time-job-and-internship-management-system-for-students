@@ -74,38 +74,38 @@ describe('RBAC Authorization (e2e)', () => {
   const users = {
     student: {
       email: 'rbac-student@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     employer: {
       email: 'rbac-employer@campusjob.local',
-      role: UserRole.EMPLOYER,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.EMPLOYER,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     moderator: {
       email: 'rbac-moderator@campusjob.local',
-      role: UserRole.MODERATOR,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.MODERATOR,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     admin: {
       email: 'rbac-admin@campusjob.local',
-      role: UserRole.ADMIN,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.ADMIN,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     suspended: {
       email: 'rbac-suspended@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.SUSPENDED,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.SUSPENDED,
       token: '',
     },
     locked: {
       email: 'rbac-locked@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.LOCKED,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.LOCKED,
       token: '',
     },
   };
@@ -135,17 +135,17 @@ describe('RBAC Authorization (e2e)', () => {
     await cleanupDatabase();
 
     // Create test accounts with hashed passwords
-    const passwordHash = await PasswordHasher.hash(testPassword);
+    const matKhauBam = await PasswordHasher.hash(testPassword);
     for (const key of Object.keys(users) as (keyof typeof users)[]) {
       const u = users[key];
       await prisma.user.create({
         data: {
           email: u.email,
-          fullName: `RBAC ${key.toUpperCase()}`,
-          passwordHash,
-          role: u.role,
-          status: u.status,
-          emailVerifiedAt: new Date(),
+          hoTen: `RBAC ${key.toUpperCase()}`,
+          matKhauBam,
+          vaiTro: u.vaiTro,
+          trangThai: u.trangThai,
+          thoiDiemXacMinhEmail: new Date(),
         },
       });
     }
@@ -394,8 +394,8 @@ describe('RBAC Authorization (e2e)', () => {
         .set('Authorization', `Bearer ${users.student.token}`)
         .set('x-role', 'ADMIN')
         .set('x-user-role', 'ADMIN')
-        .query({ role: 'ADMIN' })
-        .send({ role: 'ADMIN' })
+        .query({ vaiTro: 'ADMIN' })
+        .send({ vaiTro: 'ADMIN' })
         .expect(403);
 
       expect(res.body.code).toBe(AuthErrorCode.FORBIDDEN);
@@ -403,14 +403,14 @@ describe('RBAC Authorization (e2e)', () => {
   });
 
   describe('Production user lookup authorization', () => {
-    async function userId(key: keyof typeof users): Promise<string> {
-      const user = await prisma.user.findUnique({ where: { email: users[key].email }, select: { id: true } });
+    async function maTaiKhoan(key: keyof typeof users): Promise<string> {
+      const user = await prisma.user.findUnique({ where: { email: users[key].email }, select: { maTaiKhoan: true } });
       if (!user) throw new Error(`Missing seeded user ${key}`);
-      return user.id;
+      return user.maTaiKhoan;
     }
 
     it('rejects anonymous and invalid JWT requests', async () => {
-      const id = await userId('student');
+      const id = await maTaiKhoan('student');
       await request(app.getHttpServer()).get(`/api/v1/users/${id}`).expect(401);
       const invalid = await request(app.getHttpServer())
         .get(`/api/v1/users/${id}`)
@@ -420,44 +420,44 @@ describe('RBAC Authorization (e2e)', () => {
     });
 
     it('allows a user to view their own public profile', async () => {
-      const id = await userId('student');
+      const id = await maTaiKhoan('student');
       const response = await request(app.getHttpServer())
         .get(`/api/v1/users/${id}`)
         .set('Authorization', `Bearer ${users.student.token}`)
         .expect(200);
       expect(response.body).toEqual({
-        id,
+        maTaiKhoan: id,
         email: users.student.email,
-        fullName: 'RBAC STUDENT',
-        role: UserRole.STUDENT,
-        status: UserStatus.ACTIVE,
-        emailVerified: true,
+        hoTen: 'RBAC STUDENT',
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.ACTIVE,
+        daXacMinhEmail: true,
       });
     });
 
     it.each(['student', 'employer', 'moderator'] as const)(
       'denies %s from viewing another account without trusting client role fields',
       async (key) => {
-        const targetId = await userId(key === 'employer' ? 'student' : 'employer');
+        const maDoiTuong = await maTaiKhoan(key === 'employer' ? 'student' : 'employer');
         const response = await request(app.getHttpServer())
-          .get(`/api/v1/users/${targetId}`)
+          .get(`/api/v1/users/${maDoiTuong}`)
           .set('Authorization', `Bearer ${users[key].token}`)
           .set('x-role', 'ADMIN')
           .set('x-user-role', 'ADMIN')
-          .query({ role: 'ADMIN' })
+          .query({ vaiTro: 'ADMIN' })
           .expect(403);
         expect(response.body.code).toBe(AuthErrorCode.FORBIDDEN);
       },
     );
 
     it('allows ADMIN to view another account and returns only the public DTO', async () => {
-      const targetId = await userId('student');
+      const maDoiTuong = await maTaiKhoan('student');
       const response = await request(app.getHttpServer())
-        .get(`/api/v1/users/${targetId}`)
+        .get(`/api/v1/users/${maDoiTuong}`)
         .set('Authorization', `Bearer ${users.admin.token}`)
         .expect(200);
       expect(Object.keys(response.body).sort()).toEqual(
-        ['email', 'emailVerified', 'fullName', 'id', 'role', 'status'].sort(),
+        ['email', 'daXacMinhEmail', 'hoTen', 'maTaiKhoan', 'vaiTro', 'trangThai'].sort(),
       );
     });
 
@@ -478,8 +478,8 @@ describe('RBAC Authorization (e2e)', () => {
         where: { email: users.suspended.email },
       });
       await prisma.user.update({
-        where: { id: suspendedUser!.id },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: suspendedUser!.maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
 
       const loginRes = await request(app.getHttpServer())
@@ -491,8 +491,8 @@ describe('RBAC Authorization (e2e)', () => {
 
       // Re-suspend
       await prisma.user.update({
-        where: { id: suspendedUser!.id },
-        data: { status: UserStatus.SUSPENDED },
+        where: { maTaiKhoan: suspendedUser!.maTaiKhoan },
+        data: { trangThai: UserStatus.SUSPENDED },
       });
 
       const res = await request(app.getHttpServer())

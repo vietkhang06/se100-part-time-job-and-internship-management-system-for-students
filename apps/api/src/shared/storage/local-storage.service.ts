@@ -79,32 +79,32 @@ export class LocalStorageService implements IStorageService, OnModuleInit {
   /**
    * Validates storage key and resolves canonical path, strictly preventing path traversal.
    */
-  private resolveSafePath(storageKey: string): string {
-    if (!storageKey || typeof storageKey !== 'string') {
+  private resolveSafePath(khoaLuuTru: string): string {
+    if (!khoaLuuTru || typeof khoaLuuTru !== 'string') {
       throw new InvalidStorageKeyException('Storage key must be a non-empty string');
     }
 
     // Explicitly reject common traversal patterns before regex
     if (
-      storageKey.includes('..') ||
-      storageKey.includes('/') ||
-      storageKey.includes('\\') ||
-      storageKey.includes(':') ||
-      storageKey.includes('\0')
+      khoaLuuTru.includes('..') ||
+      khoaLuuTru.includes('/') ||
+      khoaLuuTru.includes('\\') ||
+      khoaLuuTru.includes(':') ||
+      khoaLuuTru.includes('\0')
     ) {
       throw new StoragePathTraversalException(
-        `Storage key contains illegal path traversal characters: ${storageKey}`,
+        `Storage key contains illegal path traversal characters: ${khoaLuuTru}`,
       );
     }
 
     // Enforce strict key naming format
-    if (!STORAGE_KEY_REGEX.test(storageKey)) {
+    if (!STORAGE_KEY_REGEX.test(khoaLuuTru)) {
       throw new InvalidStorageKeyException(
-        `Storage key does not match required format: ${storageKey}`,
+        `Storage key does not match required format: ${khoaLuuTru}`,
       );
     }
 
-    const resolved = path.resolve(this.storageRoot, storageKey);
+    const resolved = path.resolve(this.storageRoot, khoaLuuTru);
     const relative = path.relative(this.storageRoot, resolved);
 
     if (relative.startsWith('..') || path.isAbsolute(relative)) {
@@ -140,12 +140,12 @@ export class LocalStorageService implements IStorageService, OnModuleInit {
   /**
    * Generates a collision-resistant, unpredictable storage key independently of user filenames.
    */
-  private generateStorageKey(originalFilename?: string): string {
+  private generateStorageKey(tenGoc?: string): string {
     const uuid = crypto.randomUUID();
     let ext = '';
 
-    if (originalFilename) {
-      const rawExt = path.extname(originalFilename).toLowerCase();
+    if (tenGoc) {
+      const rawExt = path.extname(tenGoc).toLowerCase();
       // Only keep alphanumeric characters in extension (max 10 chars)
       const sanitizedExt = rawExt.replace(/[^a-z0-9]/g, '').slice(0, 10);
       if (sanitizedExt.length > 0) {
@@ -163,15 +163,15 @@ export class LocalStorageService implements IStorageService, OnModuleInit {
 
     this.ensureDirectoryExists(this.storageRoot);
 
-    const storageKey = this.generateStorageKey(options.originalFilename);
-    const targetPath = this.resolveSafePath(storageKey);
+    const khoaLuuTru = this.generateStorageKey(options.tenGoc);
+    const targetPath = this.resolveSafePath(khoaLuuTru);
     const tempPath = `${targetPath}.tmp.${Date.now()}.${crypto.randomBytes(4).toString('hex')}`;
 
     try {
       // Calculate SHA-256 checksum and size
       const hash = crypto.createHash('sha256');
       hash.update(options.buffer);
-      const checksumSha256 = hash.digest('hex');
+      const maBamSha256 = hash.digest('hex');
       const byteSize = options.buffer.length;
 
       // Write to temporary file first to guarantee atomic persistence
@@ -181,9 +181,9 @@ export class LocalStorageService implements IStorageService, OnModuleInit {
       await fs.promises.rename(tempPath, targetPath);
 
       return {
-        storageKey,
+        khoaLuuTru,
         byteSize,
-        checksumSha256,
+        maBamSha256,
       };
     } catch (err: unknown) {
       // Clean up temporary file if write or rename failed
@@ -195,42 +195,42 @@ export class LocalStorageService implements IStorageService, OnModuleInit {
         // Suppress secondary cleanup error
       }
 
-      throw new StorageException(`Failed to store file [${storageKey}]: ${errorMessage(err)}`);
+      throw new StorageException(`Failed to store file [${khoaLuuTru}]: ${errorMessage(err)}`);
     }
   }
 
-  async read(storageKey: string): Promise<Buffer> {
-    const filePath = this.resolveSafePath(storageKey);
+  async read(khoaLuuTru: string): Promise<Buffer> {
+    const filePath = this.resolveSafePath(khoaLuuTru);
 
     try {
       return await fs.promises.readFile(filePath);
     } catch (err: unknown) {
       if (isMissingFileError(err)) {
-        throw new FileNotFoundException(`File not found with key [${storageKey}]`);
+        throw new FileNotFoundException(`File not found with key [${khoaLuuTru}]`);
       }
-      throw new StorageException(`Failed to read file [${storageKey}]: ${errorMessage(err)}`);
+      throw new StorageException(`Failed to read file [${khoaLuuTru}]: ${errorMessage(err)}`);
     }
   }
 
-  async delete(storageKey: string): Promise<void> {
-    const filePath = this.resolveSafePath(storageKey);
+  async delete(khoaLuuTru: string): Promise<void> {
+    const filePath = this.resolveSafePath(khoaLuuTru);
 
     try {
       await fs.promises.unlink(filePath);
-      this.logger.log(`Deleted stored file [${storageKey}]`);
+      this.logger.log(`Deleted stored file [${khoaLuuTru}]`);
     } catch (err: unknown) {
       if (isMissingFileError(err)) {
         // Idempotent deletion: already absent is considered success
-        this.logger.debug(`File [${storageKey}] already absent during delete operation`);
+        this.logger.debug(`File [${khoaLuuTru}] already absent during delete operation`);
         return;
       }
-      throw new StorageException(`Failed to delete file [${storageKey}]: ${errorMessage(err)}`);
+      throw new StorageException(`Failed to delete file [${khoaLuuTru}]: ${errorMessage(err)}`);
     }
   }
 
-  async exists(storageKey: string): Promise<boolean> {
+  async exists(khoaLuuTru: string): Promise<boolean> {
     try {
-      const filePath = this.resolveSafePath(storageKey);
+      const filePath = this.resolveSafePath(khoaLuuTru);
       await fs.promises.access(filePath, fs.constants.F_OK);
       return true;
     } catch {

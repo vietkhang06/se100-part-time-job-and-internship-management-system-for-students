@@ -52,9 +52,9 @@ export class ForgotPasswordUseCase {
     }
 
     // Cooldown check on latest token
-    const latestToken = await this.tokenRepository.findLatestByUserId(user.id);
-    if (latestToken && latestToken.createdAt) {
-      const elapsed = Date.now() - latestToken.createdAt.getTime();
+    const latestToken = await this.tokenRepository.findLatestByUserId(user.maTaiKhoan);
+    if (latestToken && latestToken.thoiDiemTao) {
+      const elapsed = Date.now() - latestToken.thoiDiemTao.getTime();
       if (elapsed < FORGOT_PASSWORD_COOLDOWN_MS) {
         const remainingSec = Math.ceil((FORGOT_PASSWORD_COOLDOWN_MS - elapsed) / 1000);
         throw new HttpException(
@@ -65,23 +65,23 @@ export class ForgotPasswordUseCase {
     }
 
     // Invalidate existing pending reset tokens for this user
-    await this.tokenRepository.invalidatePendingTokensForUser(user.id);
+    await this.tokenRepository.invalidatePendingTokensForUser(user.maTaiKhoan);
 
     // Generate token
     const rawToken = TokenUtils.generateRandomToken(32);
-    const tokenHash = TokenUtils.hashToken(rawToken);
-    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+    const maBamToken = TokenUtils.hashToken(rawToken);
+    const thoiDiemHetHan = new Date(Date.now() + RESET_TOKEN_TTL_MS);
 
     await this.tokenRepository.create({
-      userId: user.id,
-      tokenHash,
-      expiresAt,
+      maTaiKhoan: user.maTaiKhoan,
+      maBamToken,
+      thoiDiemHetHan,
     });
 
     // Send email with raw token
     await this.mailService.sendPasswordResetEmail(user.email, rawToken);
 
-    this.logger.log(`Password reset email dispatched for user ${user.id}`);
+    this.logger.log(`Password reset email dispatched for user ${user.maTaiKhoan}`);
 
     return neutralResponse;
   }

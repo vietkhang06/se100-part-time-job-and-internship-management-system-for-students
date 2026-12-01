@@ -37,44 +37,44 @@ describe('LocalStorageService (W2-DO-01 Unit Tests)', () => {
 
   describe('Store, Read, and Exists Operations', () => {
     it('should store file contents and return correct size and sha256 checksum', async () => {
-      const content = Buffer.from('Hello CampusJob Storage Engine! Sample CV Document Content');
-      const expectedChecksum = crypto.createHash('sha256').update(content).digest('hex');
+      const noiDung = Buffer.from('Hello CampusJob Storage Engine! Sample CV Document Content');
+      const expectedChecksum = crypto.createHash('sha256').update(noiDung).digest('hex');
 
       const result = await service.store({
-        buffer: content,
-        originalFilename: 'my-resume.pdf',
-        mimeType: 'application/pdf',
+        buffer: noiDung,
+        tenGoc: 'my-resume.pdf',
+        loaiMime: 'application/pdf',
       });
 
-      expect(result.storageKey).toBeDefined();
-      expect(result.storageKey.endsWith('.pdf')).toBe(true);
-      expect(result.byteSize).toBe(content.length);
-      expect(result.checksumSha256).toBe(expectedChecksum);
+      expect(result.khoaLuuTru).toBeDefined();
+      expect(result.khoaLuuTru.endsWith('.pdf')).toBe(true);
+      expect(result.byteSize).toBe(noiDung.length);
+      expect(result.maBamSha256).toBe(expectedChecksum);
 
       // Verify file actually exists on disk
-      const exists = await service.exists(result.storageKey);
+      const exists = await service.exists(result.khoaLuuTru);
       expect(exists).toBe(true);
 
       // Read content back and verify
-      const readBuffer = await service.read(result.storageKey);
-      expect(readBuffer.toString('utf-8')).toBe(content.toString('utf-8'));
+      const readBuffer = await service.read(result.khoaLuuTru);
+      expect(readBuffer.toString('utf-8')).toBe(noiDung.toString('utf-8'));
     });
 
     it('should generate unpredictable UUID-based keys independently of user filenames', async () => {
       const buffer = Buffer.from('Identical content test');
-      const result1 = await service.store({ buffer, originalFilename: 'same-name.pdf' });
-      const result2 = await service.store({ buffer, originalFilename: 'same-name.pdf' });
+      const result1 = await service.store({ buffer, tenGoc: 'same-name.pdf' });
+      const result2 = await service.store({ buffer, tenGoc: 'same-name.pdf' });
 
-      expect(result1.storageKey).not.toBe(result2.storageKey);
-      expect(result1.storageKey).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.pdf$/);
-      expect(result2.storageKey).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.pdf$/);
+      expect(result1.khoaLuuTru).not.toBe(result2.khoaLuuTru);
+      expect(result1.khoaLuuTru).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.pdf$/);
+      expect(result2.khoaLuuTru).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.pdf$/);
     });
 
     it('should handle original filenames without extension safely', async () => {
       const buffer = Buffer.from('No extension file');
-      const result = await service.store({ buffer, originalFilename: 'raw-file' });
+      const result = await service.store({ buffer, tenGoc: 'raw-file' });
 
-      expect(result.storageKey).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
+      expect(result.khoaLuuTru).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
     });
 
     it('should throw FileNotFoundException when reading a nonexistent file', async () => {
@@ -86,14 +86,14 @@ describe('LocalStorageService (W2-DO-01 Unit Tests)', () => {
   describe('Delete Operations & Idempotency', () => {
     it('should delete an existing stored file and make it inaccessible', async () => {
       const buffer = Buffer.from('To be deleted');
-      const { storageKey } = await service.store({ buffer });
+      const { khoaLuuTru } = await service.store({ buffer });
 
-      expect(await service.exists(storageKey)).toBe(true);
+      expect(await service.exists(khoaLuuTru)).toBe(true);
 
-      await service.delete(storageKey);
+      await service.delete(khoaLuuTru);
 
-      expect(await service.exists(storageKey)).toBe(false);
-      await expect(service.read(storageKey)).rejects.toThrow(FileNotFoundException);
+      expect(await service.exists(khoaLuuTru)).toBe(false);
+      await expect(service.read(khoaLuuTru)).rejects.toThrow(FileNotFoundException);
     });
 
     it('should succeed idempotently when deleting an already absent file', async () => {

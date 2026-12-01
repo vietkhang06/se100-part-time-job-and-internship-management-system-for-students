@@ -6,12 +6,12 @@ import { IModerationRepository } from '../../domain/repositories/moderation.repo
 
 const pair = (type: T) => ({
   item: new ModerationItemEntity({
-    id: 'i1', targetType: type, targetId: 't1', round: 1, status: S.APPROVED, summary: null,
-    submitterId: null, assigneeId: null, assignedAt: null, enqueuedAt: new Date(), decidedAt: new Date(),
+    maMucKiemDuyet: 'i1', loaiDoiTuong: type, maDoiTuong: 't1', vongDuyet: 1, trangThai: S.APPROVED, tomTat: null,
+    maNguoiGui: null, maNguoiPhuTrach: null, thoiDiemPhanCong: null, thoiDiemXepHang: new Date(), thoiDiemQuyetDinh: new Date(),
   }),
-  decision: new ModerationDecisionEntity({
-    id: 'd1', itemId: 'i1', decision: D.APPROVE, reason: null, proposedAction: null, reviewerId: 'm',
-    targetSyncedAt: null, targetSyncError: 'NO_HANDLER_REGISTERED', createdAt: new Date(),
+  ketQua: new ModerationDecisionEntity({
+    maLuotDuyet: 'd1', maMucKiemDuyet: 'i1', ketQua: D.APPROVE, lyDo: null, hanhDongDeXuat: null, maNguoiDuyet: 'm',
+    thoiDiemDongBoDoiTuong: null, loiDongBoDoiTuong: 'NO_HANDLER_REGISTERED', thoiDiem: new Date(),
   }),
 });
 
@@ -27,8 +27,8 @@ describe('ResyncModerationDecisionsUseCase', () => {
     const handler = { applyDecision: jest.fn().mockResolvedValue(undefined) };
     registry.register(T.JOB, handler);
 
-    const summary = await new ResyncModerationDecisionsUseCase(repo, registry).execute();
-    expect(summary).toEqual({ picked: 1, synced: 1, failed: 0 });
+    const tomTat = await new ResyncModerationDecisionsUseCase(repo, registry).execute();
+    expect(tomTat).toEqual({ picked: 1, synced: 1, failed: 0 });
     expect(repo.markDecisionSynced).toHaveBeenCalledWith('d1', expect.any(Date));
   });
 
@@ -39,8 +39,8 @@ describe('ResyncModerationDecisionsUseCase', () => {
       markDecisionSynced: jest.fn(),
       markDecisionSyncFailed: jest.fn(),
     };
-    const summary = await new ResyncModerationDecisionsUseCase(repo, new ModerationTargetHandlerRegistry()).execute();
-    expect(summary).toEqual({ picked: 1, synced: 0, failed: 1 });
+    const tomTat = await new ResyncModerationDecisionsUseCase(repo, new ModerationTargetHandlerRegistry()).execute();
+    expect(tomTat).toEqual({ picked: 1, synced: 0, failed: 1 });
     expect(repo.markDecisionSynced).not.toHaveBeenCalled();
   });
 });

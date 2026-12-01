@@ -6,16 +6,16 @@ import type {
 import { buildQuery, request } from '@/lib/m05-request';
 
 export interface CreateReportBody {
-  targetType: string;
-  targetId: string;
-  reason: string;
-  description: string;
-  evidence?: { url: string; note?: string }[];
+  loaiDoiTuong: string;
+  maDoiTuong: string;
+  loaiViPham: string;
+  noiDung: string;
+  minhChung?: { duongDanThamChieu: string; ghiChu?: string }[];
 }
 
 /** UC49 — gửi báo cáo vi phạm. */
-export function createReport(body: CreateReportBody) {
-  return request<ViolationReportDto>('/reports', { method: 'POST', body: JSON.stringify(body) });
+export function createReport(noiDung: CreateReportBody) {
+  return request<ViolationReportDto>('/reports', { method: 'POST', body: JSON.stringify(noiDung) });
 }
 
 /** UC48 — báo cáo tôi đã gửi. */

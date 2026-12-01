@@ -29,9 +29,9 @@ type CvCreationFlowMode = 'quick_upload' | 'detailed_builder';
 type BuilderStep = 1 | 2 | 3;
 
 const STEP_FIELDS: Record<BuilderStep, ReadonlyArray<keyof CvFormValues>> = {
-  1: ['title', 'summary'],
-  2: ['skills', 'educations'],
-  3: ['experiences', 'projects', 'certifications', 'fileUrl'],
+  1: ['tenCV', 'tomTat'],
+  2: ['kyNang', 'hocVan'],
+  3: ['kinhNghiem', 'duAn', 'chungChi', 'duongDanTep'],
 };
 
 const BUILDER_STEPS: Array<{ step: BuilderStep; title: string; shortLabel: string }> = [
@@ -111,34 +111,34 @@ export function CvFormModal({
       setShowOptionalSkills(false);
     } else if (mode === 'edit') {
       const hasStructured =
-        Boolean(current.summary?.trim()) ||
-        current.educations.length > 0 ||
-        current.experiences.length > 0 ||
-        current.projects.length > 0 ||
-        current.certifications.length > 0;
+        Boolean(current.tomTat?.trim()) ||
+        current.hocVan.length > 0 ||
+        current.kinhNghiem.length > 0 ||
+        current.duAn.length > 0 ||
+        current.chungChi.length > 0;
       const isUploadOnlyCv =
-        !hasStructured && (Boolean(current.fileAssetId) || Boolean(current.fileUrl?.trim()));
+        !hasStructured && (Boolean(current.maTep) || Boolean(current.duongDanTep?.trim()));
       setFlowMode(isUploadOnlyCv ? 'quick_upload' : 'detailed_builder');
       setBuilderStep(1);
-      setShowOptionalSkills(current.skills.length > 0);
+      setShowOptionalSkills(current.kyNang.length > 0);
     }
   }, [mode, editingCvId, loading]);
 
   React.useEffect(() => {
-    if (fieldErrors.skills && flowMode === 'quick_upload') {
+    if (fieldErrors.kyNang && flowMode === 'quick_upload') {
       setShowOptionalSkills(true);
     }
-  }, [fieldErrors.skills, flowMode]);
+  }, [fieldErrors.kyNang, flowMode]);
 
   const stepHasError = React.useMemo<Record<BuilderStep, boolean>>(
     () => ({
-      1: Boolean(fieldErrors.title || fieldErrors.summary),
-      2: Boolean(fieldErrors.skills || fieldErrors.educations),
+      1: Boolean(fieldErrors.tenCV || fieldErrors.tomTat),
+      2: Boolean(fieldErrors.kyNang || fieldErrors.hocVan),
       3: Boolean(
-        fieldErrors.experiences ||
-          fieldErrors.projects ||
-          fieldErrors.certifications ||
-          fieldErrors.fileUrl,
+        fieldErrors.kinhNghiem ||
+          fieldErrors.duAn ||
+          fieldErrors.chungChi ||
+          fieldErrors.duongDanTep,
       ),
     }),
     [fieldErrors],
@@ -147,17 +147,17 @@ export function CvFormModal({
   React.useEffect(() => {
     if (Object.keys(fieldErrors).length === 0) return;
     if (flowMode === 'quick_upload') {
-      if (stepHasError[2] && !fieldErrors.skills) {
+      if (stepHasError[2] && !fieldErrors.kyNang) {
         setFlowMode('detailed_builder');
         setBuilderStep(2);
       } else if (
-        fieldErrors.experiences ||
-        fieldErrors.projects ||
-        fieldErrors.certifications ||
-        fieldErrors.summary
+        fieldErrors.kinhNghiem ||
+        fieldErrors.duAn ||
+        fieldErrors.chungChi ||
+        fieldErrors.tomTat
       ) {
         setFlowMode('detailed_builder');
-        setBuilderStep(fieldErrors.summary ? 1 : 3);
+        setBuilderStep(fieldErrors.tomTat ? 1 : 3);
       }
       return;
     }
@@ -172,14 +172,14 @@ export function CvFormModal({
   }, [fieldErrors, flowMode, builderStep, stepHasError]);
 
   const addEducation = () => {
-    if (form.educations.length >= CV_LIMITS.MAX_SUB_ITEMS) return;
+    if (form.hocVan.length >= CV_LIMITS.MAX_SUB_ITEMS) return;
     onChangeForm((prev) => ({
       ...prev,
-      educations: [
-        ...prev.educations,
+      hocVan: [
+        ...prev.hocVan,
         {
           school: '',
-          major: '',
+          chuyenNganh: '',
           startDate: '',
           endDate: '',
           isCurrent: false,
@@ -191,101 +191,101 @@ export function CvFormModal({
   };
 
   const updateEducation = (idx: number, patch: Partial<EducationItemDto>) => {
-    onClearFieldError('educations');
+    onClearFieldError('hocVan');
     onChangeForm((prev) => ({
       ...prev,
-      educations: prev.educations.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+      hocVan: prev.hocVan.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
     }));
   };
 
   const removeEducation = (idx: number) => {
-    onClearFieldError('educations');
+    onClearFieldError('hocVan');
     onChangeForm((prev) => ({
       ...prev,
-      educations: prev.educations.filter((_, i) => i !== idx),
+      hocVan: prev.hocVan.filter((_, i) => i !== idx),
     }));
   };
 
   const addExperience = () => {
-    if (form.experiences.length >= CV_LIMITS.MAX_SUB_ITEMS) return;
+    if (form.kinhNghiem.length >= CV_LIMITS.MAX_SUB_ITEMS) return;
     onChangeForm((prev) => ({
       ...prev,
-      experiences: [
-        ...prev.experiences,
+      kinhNghiem: [
+        ...prev.kinhNghiem,
         { company: '', position: '', startDate: '', endDate: '', isCurrent: false, description: '' },
       ],
     }));
   };
 
   const updateExperience = (idx: number, patch: Partial<ExperienceItemDto>) => {
-    onClearFieldError('experiences');
+    onClearFieldError('kinhNghiem');
     onChangeForm((prev) => ({
       ...prev,
-      experiences: prev.experiences.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+      kinhNghiem: prev.kinhNghiem.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
     }));
   };
 
   const removeExperience = (idx: number) => {
-    onClearFieldError('experiences');
+    onClearFieldError('kinhNghiem');
     onChangeForm((prev) => ({
       ...prev,
-      experiences: prev.experiences.filter((_, i) => i !== idx),
+      kinhNghiem: prev.kinhNghiem.filter((_, i) => i !== idx),
     }));
   };
 
   const addProject = () => {
-    if (form.projects.length >= CV_LIMITS.MAX_SUB_ITEMS) return;
+    if (form.duAn.length >= CV_LIMITS.MAX_SUB_ITEMS) return;
     onChangeForm((prev) => ({
       ...prev,
-      projects: [
-        ...prev.projects,
-        { name: '', role: '', startDate: '', endDate: '', url: '', description: '' },
+      duAn: [
+        ...prev.duAn,
+        { name: '', vaiTro: '', startDate: '', endDate: '', url: '', description: '' },
       ],
     }));
   };
 
   const updateProject = (idx: number, patch: Partial<ProjectItemDto>) => {
-    onClearFieldError('projects');
+    onClearFieldError('duAn');
     onChangeForm((prev) => ({
       ...prev,
-      projects: prev.projects.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+      duAn: prev.duAn.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
     }));
   };
 
   const removeProject = (idx: number) => {
-    onClearFieldError('projects');
+    onClearFieldError('duAn');
     onChangeForm((prev) => ({
       ...prev,
-      projects: prev.projects.filter((_, i) => i !== idx),
+      duAn: prev.duAn.filter((_, i) => i !== idx),
     }));
   };
 
   const addCertification = () => {
-    if (form.certifications.length >= CV_LIMITS.MAX_SUB_ITEMS) return;
+    if (form.chungChi.length >= CV_LIMITS.MAX_SUB_ITEMS) return;
     onChangeForm((prev) => ({
       ...prev,
-      certifications: [
-        ...prev.certifications,
+      chungChi: [
+        ...prev.chungChi,
         { name: '', issuer: '', issueDate: '', url: '' },
       ],
     }));
   };
 
   const updateCertification = (idx: number, patch: Partial<CertificationItemDto>) => {
-    onClearFieldError('certifications');
+    onClearFieldError('chungChi');
     onChangeForm((prev) => ({
       ...prev,
-      certifications: prev.certifications.map((item, i) =>
+      chungChi: prev.chungChi.map((item, i) =>
         i === idx ? { ...item, ...patch } : item,
       ),
     }));
   };
 
   const removeCertification = (idx: number) => {
-    onClearFieldError('certifications');
+    onClearFieldError('chungChi');
     onChangeForm((prev) => ({
       ...prev,
-      certifications: prev.certifications.filter((_, i) => i !== idx),
+      chungChi: prev.chungChi.filter((_, i) => i !== idx),
     }));
   };
 
@@ -322,10 +322,10 @@ export function CvFormModal({
           type="checkbox"
           id="cv-is-default-checkbox"
           className="rounded border-border text-primary focus:ring-primary h-4 w-4 shrink-0"
-          checked={form.isDefault}
+          checked={form.macDinh}
           disabled={submitting}
           onChange={(e) =>
-            onChangeForm((prev) => ({ ...prev, isDefault: e.target.checked }))
+            onChangeForm((prev) => ({ ...prev, macDinh: e.target.checked }))
           }
         />
         <span>Đặt làm CV mặc định khi ứng tuyển</span>
@@ -388,16 +388,16 @@ export function CvFormModal({
 
   const dropzoneNode = (title: string, subtitle: string) => (
     <CvFileDropzone
-      title={title}
+      tenCV={title}
       subtitle={subtitle}
       fileInputRef={fileInputRef}
-      fileAssetId={form.fileAssetId}
+      maTep={form.maTep}
       attachedFileMeta={attachedFileMeta}
       uploadingFile={uploadingFile}
       uploadError={uploadError}
       canRetryUpload={canRetryUpload}
-      fileUrl={form.fileUrl || ''}
-      fileUrlError={fieldErrors.fileUrl}
+      duongDanTep={form.duongDanTep || ''}
+      fileUrlError={fieldErrors.duongDanTep}
       mode={mode}
       editingCvId={editingCvId}
       downloadingCurrent={downloadingCurrent}
@@ -408,8 +408,8 @@ export function CvFormModal({
       onRemoveAttachment={onRemoveAttachment}
       onDownloadCurrent={onDownloadCurrent}
       onChangeFileUrl={(val) => {
-        onChangeForm((prev) => ({ ...prev, fileUrl: val }));
-        onClearFieldError('fileUrl');
+        onChangeForm((prev) => ({ ...prev, duongDanTep: val }));
+        onClearFieldError('duongDanTep');
       }}
     />
   );
@@ -527,12 +527,12 @@ export function CvFormModal({
                 required
                 maxLength={CV_LIMITS.TITLE_MAX}
                 placeholder="VD: CV Lập trình viên Backend NestJS"
-                value={form.title}
-                error={fieldErrors.title}
+                value={form.tenCV}
+                error={fieldErrors.tenCV}
                 disabled={submitting}
                 onChange={(e) => {
-                  onChangeForm((prev) => ({ ...prev, title: e.target.value }));
-                  onClearFieldError('title');
+                  onChangeForm((prev) => ({ ...prev, tenCV: e.target.value }));
+                  onClearFieldError('tenCV');
                 }}
               />
 
@@ -546,7 +546,7 @@ export function CvFormModal({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-xs font-semibold text-foreground">
-                      Kỹ năng nổi bật ({form.skills.length}/{CV_LIMITS.MAX_SKILLS})
+                      Kỹ năng nổi bật ({form.kyNang.length}/{CV_LIMITS.MAX_SKILLS})
                     </span>
                     <p className="text-[11px] text-muted-foreground">
                       Tùy chọn: giúp nhà tuyển dụng nhận diện nhanh thế mạnh của bạn.
@@ -567,14 +567,14 @@ export function CvFormModal({
                   <SkillEditor
                     label="Kỹ năng trên CV (Tối đa 30 kỹ năng)"
                     inputId="cv-quick-skill-input"
-                    skills={form.skills}
+                    kyNang={form.kyNang}
                     onChange={(nextSkills) => {
-                      onChangeForm((prev) => ({ ...prev, skills: nextSkills }));
-                      onClearFieldError('skills');
+                      onChangeForm((prev) => ({ ...prev, kyNang: nextSkills }));
+                      onClearFieldError('kyNang');
                     }}
                     maxSkills={CV_LIMITS.MAX_SKILLS}
                     maxSkillLength={CV_LIMITS.SKILL_MAX_LENGTH}
-                    error={fieldErrors.skills}
+                    error={fieldErrors.kyNang}
                     disabled={submitting}
                   />
                 )}
@@ -697,12 +697,12 @@ export function CvFormModal({
                     required
                     maxLength={CV_LIMITS.TITLE_MAX}
                     placeholder="VD: CV Lập trình viên Backend NestJS"
-                    value={form.title}
-                    error={fieldErrors.title}
+                    value={form.tenCV}
+                    error={fieldErrors.tenCV}
                     disabled={submitting}
                     onChange={(e) => {
-                      onChangeForm((prev) => ({ ...prev, title: e.target.value }));
-                      onClearFieldError('title');
+                      onChangeForm((prev) => ({ ...prev, tenCV: e.target.value }));
+                      onClearFieldError('tenCV');
                     }}
                   />
 
@@ -715,7 +715,7 @@ export function CvFormModal({
                         Tóm tắt mục tiêu nghề nghiệp (Tùy chọn)
                       </label>
                       <span className="text-xs text-muted-foreground">
-                        {form.summary.length}/{CV_LIMITS.SUMMARY_MAX} ký tự
+                        {form.tomTat.length}/{CV_LIMITS.SUMMARY_MAX} ký tự
                       </span>
                     </div>
                     <Textarea
@@ -724,12 +724,12 @@ export function CvFormModal({
                       rows={4}
                       maxLength={CV_LIMITS.SUMMARY_MAX}
                       placeholder="Giới thiệu bản thân, thế mạnh và định hướng nghề nghiệp..."
-                      value={form.summary}
-                      error={fieldErrors.summary}
+                      value={form.tomTat}
+                      error={fieldErrors.tomTat}
                       disabled={submitting}
                       onChange={(e) => {
-                        onChangeForm((prev) => ({ ...prev, summary: e.target.value }));
-                        onClearFieldError('summary');
+                        onChangeForm((prev) => ({ ...prev, tomTat: e.target.value }));
+                        onClearFieldError('tomTat');
                       }}
                     />
                   </div>
@@ -742,14 +742,14 @@ export function CvFormModal({
                   <SkillEditor
                     label="Kỹ năng trên CV (Tối đa 30 kỹ năng)"
                     inputId="cv-skill-input"
-                    skills={form.skills}
+                    kyNang={form.kyNang}
                     onChange={(nextSkills) => {
-                      onChangeForm((prev) => ({ ...prev, skills: nextSkills }));
-                      onClearFieldError('skills');
+                      onChangeForm((prev) => ({ ...prev, kyNang: nextSkills }));
+                      onClearFieldError('kyNang');
                     }}
                     maxSkills={CV_LIMITS.MAX_SKILLS}
                     maxSkillLength={CV_LIMITS.SKILL_MAX_LENGTH}
-                    error={fieldErrors.skills}
+                    error={fieldErrors.kyNang}
                     disabled={submitting}
                   />
 
@@ -757,11 +757,11 @@ export function CvFormModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-semibold text-foreground">
-                          Học vấn ({form.educations.length}/{CV_LIMITS.MAX_SUB_ITEMS})
+                          Học vấn ({form.hocVan.length}/{CV_LIMITS.MAX_SUB_ITEMS})
                         </h3>
-                        {fieldErrors.educations && (
+                        {fieldErrors.hocVan && (
                           <p className="text-xs text-destructive mt-0.5" role="alert">
-                            {fieldErrors.educations}
+                            {fieldErrors.hocVan}
                           </p>
                         )}
                       </div>
@@ -769,20 +769,20 @@ export function CvFormModal({
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={submitting || form.educations.length >= CV_LIMITS.MAX_SUB_ITEMS}
+                        disabled={submitting || form.hocVan.length >= CV_LIMITS.MAX_SUB_ITEMS}
                         onClick={addEducation}
                       >
                         + Thêm học vấn
                       </Button>
                     </div>
 
-                    {form.educations.length === 0 ? (
+                    {form.hocVan.length === 0 ? (
                       <p className="text-xs italic text-muted-foreground">
                         Chưa có mục học vấn nào. Nhấn &ldquo;+ Thêm học vấn&rdquo; nếu muốn bổ
                         sung vào bản xem trước CV.
                       </p>
                     ) : (
-                      form.educations.map((edu, idx) => (
+                      form.hocVan.map((edu, idx) => (
                         <div
                           key={edu.id || `edu-${idx}`}
                           className="rounded-lg border border-border bg-muted/10 p-3 space-y-3"
@@ -813,9 +813,9 @@ export function CvFormModal({
                             <Input
                               label="Chuyên ngành * (2 – 100 ký tự)"
                               placeholder="VD: Kỹ thuật Phần mềm"
-                              value={edu.major}
+                              value={edu.chuyenNganh}
                               disabled={submitting}
-                              onChange={(e) => updateEducation(idx, { major: e.target.value })}
+                              onChange={(e) => updateEducation(idx, { chuyenNganh: e.target.value })}
                             />
                           </div>
 
@@ -882,11 +882,11 @@ export function CvFormModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-semibold text-foreground">
-                          Kinh nghiệm làm việc ({form.experiences.length}/{CV_LIMITS.MAX_SUB_ITEMS})
+                          Kinh nghiệm làm việc ({form.kinhNghiem.length}/{CV_LIMITS.MAX_SUB_ITEMS})
                         </h3>
-                        {fieldErrors.experiences && (
+                        {fieldErrors.kinhNghiem && (
                           <p className="text-xs text-destructive mt-0.5" role="alert">
-                            {fieldErrors.experiences}
+                            {fieldErrors.kinhNghiem}
                           </p>
                         )}
                       </div>
@@ -894,19 +894,19 @@ export function CvFormModal({
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={submitting || form.experiences.length >= CV_LIMITS.MAX_SUB_ITEMS}
+                        disabled={submitting || form.kinhNghiem.length >= CV_LIMITS.MAX_SUB_ITEMS}
                         onClick={addExperience}
                       >
                         + Thêm kinh nghiệm
                       </Button>
                     </div>
 
-                    {form.experiences.length === 0 ? (
+                    {form.kinhNghiem.length === 0 ? (
                       <p className="text-xs italic text-muted-foreground">
                         Chưa có kinh nghiệm nào được thêm.
                       </p>
                     ) : (
-                      form.experiences.map((exp, idx) => (
+                      form.kinhNghiem.map((exp, idx) => (
                         <div
                           key={exp.id || `exp-${idx}`}
                           className="rounded-lg border border-border bg-muted/10 p-3 space-y-3"
@@ -994,11 +994,11 @@ export function CvFormModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-semibold text-foreground">
-                          Dự án tiêu biểu ({form.projects.length}/{CV_LIMITS.MAX_SUB_ITEMS})
+                          Dự án tiêu biểu ({form.duAn.length}/{CV_LIMITS.MAX_SUB_ITEMS})
                         </h3>
-                        {fieldErrors.projects && (
+                        {fieldErrors.duAn && (
                           <p className="text-xs text-destructive mt-0.5" role="alert">
-                            {fieldErrors.projects}
+                            {fieldErrors.duAn}
                           </p>
                         )}
                       </div>
@@ -1006,19 +1006,19 @@ export function CvFormModal({
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={submitting || form.projects.length >= CV_LIMITS.MAX_SUB_ITEMS}
+                        disabled={submitting || form.duAn.length >= CV_LIMITS.MAX_SUB_ITEMS}
                         onClick={addProject}
                       >
                         + Thêm dự án
                       </Button>
                     </div>
 
-                    {form.projects.length === 0 ? (
+                    {form.duAn.length === 0 ? (
                       <p className="text-xs italic text-muted-foreground">
                         Chưa có dự án nào được thêm.
                       </p>
                     ) : (
-                      form.projects.map((proj, idx) => (
+                      form.duAn.map((proj, idx) => (
                         <div
                           key={proj.id || `proj-${idx}`}
                           className="rounded-lg border border-border bg-muted/10 p-3 space-y-3"
@@ -1049,9 +1049,9 @@ export function CvFormModal({
                             <Input
                               label="Vai trò (Tùy chọn)"
                               placeholder="VD: Backend Developer"
-                              value={proj.role || ''}
+                              value={proj.vaiTro || ''}
                               disabled={submitting}
-                              onChange={(e) => updateProject(idx, { role: e.target.value })}
+                              onChange={(e) => updateProject(idx, { vaiTro: e.target.value })}
                             />
                           </div>
 
@@ -1097,11 +1097,11 @@ export function CvFormModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-semibold text-foreground">
-                          Chứng chỉ ({form.certifications.length}/{CV_LIMITS.MAX_SUB_ITEMS})
+                          Chứng chỉ ({form.chungChi.length}/{CV_LIMITS.MAX_SUB_ITEMS})
                         </h3>
-                        {fieldErrors.certifications && (
+                        {fieldErrors.chungChi && (
                           <p className="text-xs text-destructive mt-0.5" role="alert">
-                            {fieldErrors.certifications}
+                            {fieldErrors.chungChi}
                           </p>
                         )}
                       </div>
@@ -1110,7 +1110,7 @@ export function CvFormModal({
                         variant="outline"
                         size="sm"
                         disabled={
-                          submitting || form.certifications.length >= CV_LIMITS.MAX_SUB_ITEMS
+                          submitting || form.chungChi.length >= CV_LIMITS.MAX_SUB_ITEMS
                         }
                         onClick={addCertification}
                       >
@@ -1118,12 +1118,12 @@ export function CvFormModal({
                       </Button>
                     </div>
 
-                    {form.certifications.length === 0 ? (
+                    {form.chungChi.length === 0 ? (
                       <p className="text-xs italic text-muted-foreground">
                         Chưa có chứng chỉ nào được thêm.
                       </p>
                     ) : (
-                      form.certifications.map((cert, idx) => (
+                      form.chungChi.map((cert, idx) => (
                         <div
                           key={cert.id || `cert-${idx}`}
                           className="rounded-lg border border-border bg-muted/10 p-3 space-y-3"

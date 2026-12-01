@@ -1,228 +1,228 @@
 import { CompanyDto, CompanyVerificationStatus, PublicCompanyDto } from '@campusjob/contracts';
 
 export interface CompanyProps {
-  id: string;
-  name: string;
-  legalName?: string | null;
-  representativeName?: string | null;
-  taxId: string;
-  website?: string | null;
-  industry?: string | null;
-  companySize?: string | null;
-  description?: string | null;
-  logoUrl?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  address?: string | null;
-  verificationStatus: CompanyVerificationStatus;
-  createdAt?: Date;
-  updatedAt?: Date;
+  maDoanhNghiep: string;
+  tenDoanhNghiep: string;
+  tenPhapLy?: string | null;
+  tenNguoiDaiDien?: string | null;
+  maSoThue: string;
+  trangWeb?: string | null;
+  linhVuc?: string | null;
+  quyMoNhanSu?: string | null;
+  moTa?: string | null;
+  duongDanLogo?: string | null;
+  emailLienHe?: string | null;
+  dienThoaiLienHe?: string | null;
+  diaChi?: string | null;
+  trangThaiXacThuc: CompanyVerificationStatus;
+  thoiDiemTao?: Date;
+  thoiDiemCapNhat?: Date;
 }
 
 export class CompanyEntity {
-  private readonly _id: string;
-  private _name: string;
-  private _legalName: string | null;
-  private _representativeName: string | null;
-  private readonly _taxId: string;
-  private _website: string | null;
-  private _industry: string | null;
-  private _companySize: string | null;
-  private _description: string | null;
-  private _logoUrl: string | null;
-  private _email: string | null;
-  private _phone: string | null;
-  private _address: string | null;
-  private _verificationStatus: CompanyVerificationStatus;
-  private readonly _createdAt: Date;
-  private _updatedAt: Date;
+  private readonly _maDoanhNghiep: string;
+  private _tenDoanhNghiep: string;
+  private _tenPhapLy: string | null;
+  private _tenNguoiDaiDien: string | null;
+  private readonly _maSoThue: string;
+  private _trangWeb: string | null;
+  private _linhVuc: string | null;
+  private _quyMoNhanSu: string | null;
+  private _moTa: string | null;
+  private _duongDanLogo: string | null;
+  private _emailLienHe: string | null;
+  private _dienThoaiLienHe: string | null;
+  private _diaChi: string | null;
+  private _trangThaiXacThuc: CompanyVerificationStatus;
+  private readonly _thoiDiemTao: Date;
+  private _thoiDiemCapNhat: Date;
 
   constructor(props: CompanyProps) {
-    this._id = props.id;
-    this._name = props.name;
-    this._legalName = props.legalName ?? null;
-    this._representativeName = props.representativeName ?? null;
-    this._taxId = props.taxId;
-    this._website = props.website ?? null;
-    this._industry = props.industry ?? null;
-    this._companySize = props.companySize ?? null;
-    this._description = props.description ?? null;
-    this._logoUrl = props.logoUrl ?? null;
-    this._email = props.email ?? null;
-    this._phone = props.phone ?? null;
-    this._address = props.address ?? null;
-    this._verificationStatus = props.verificationStatus;
-    this._createdAt = props.createdAt ?? new Date();
-    this._updatedAt = props.updatedAt ?? new Date();
+    this._maDoanhNghiep = props.maDoanhNghiep;
+    this._tenDoanhNghiep = props.tenDoanhNghiep;
+    this._tenPhapLy = props.tenPhapLy ?? null;
+    this._tenNguoiDaiDien = props.tenNguoiDaiDien ?? null;
+    this._maSoThue = props.maSoThue;
+    this._trangWeb = props.trangWeb ?? null;
+    this._linhVuc = props.linhVuc ?? null;
+    this._quyMoNhanSu = props.quyMoNhanSu ?? null;
+    this._moTa = props.moTa ?? null;
+    this._duongDanLogo = props.duongDanLogo ?? null;
+    this._emailLienHe = props.emailLienHe ?? null;
+    this._dienThoaiLienHe = props.dienThoaiLienHe ?? null;
+    this._diaChi = props.diaChi ?? null;
+    this._trangThaiXacThuc = props.trangThaiXacThuc;
+    this._thoiDiemTao = props.thoiDiemTao ?? new Date();
+    this._thoiDiemCapNhat = props.thoiDiemCapNhat ?? new Date();
   }
 
-  get id(): string {
-    return this._id;
+  get maDoanhNghiep(): string {
+    return this._maDoanhNghiep;
   }
 
-  get name(): string {
-    return this._name;
+  get tenDoanhNghiep(): string {
+    return this._tenDoanhNghiep;
   }
 
-  get legalName(): string | null {
-    return this._legalName;
+  get tenPhapLy(): string | null {
+    return this._tenPhapLy;
   }
 
-  get representativeName(): string | null {
-    return this._representativeName;
+  get tenNguoiDaiDien(): string | null {
+    return this._tenNguoiDaiDien;
   }
 
-  get taxId(): string {
-    return this._taxId;
+  get maSoThue(): string {
+    return this._maSoThue;
   }
 
-  get website(): string | null {
-    return this._website;
+  get trangWeb(): string | null {
+    return this._trangWeb;
   }
 
-  get industry(): string | null {
-    return this._industry;
+  get linhVuc(): string | null {
+    return this._linhVuc;
   }
 
-  get companySize(): string | null {
-    return this._companySize;
+  get quyMoNhanSu(): string | null {
+    return this._quyMoNhanSu;
   }
 
-  get description(): string | null {
-    return this._description;
+  get moTa(): string | null {
+    return this._moTa;
   }
 
-  get logoUrl(): string | null {
-    return this._logoUrl;
+  get duongDanLogo(): string | null {
+    return this._duongDanLogo;
   }
 
-  get email(): string | null {
-    return this._email;
+  get emailLienHe(): string | null {
+    return this._emailLienHe;
   }
 
-  get phone(): string | null {
-    return this._phone;
+  get dienThoaiLienHe(): string | null {
+    return this._dienThoaiLienHe;
   }
 
-  get address(): string | null {
-    return this._address;
+  get diaChi(): string | null {
+    return this._diaChi;
   }
 
-  get verificationStatus(): CompanyVerificationStatus {
-    return this._verificationStatus;
+  get trangThaiXacThuc(): CompanyVerificationStatus {
+    return this._trangThaiXacThuc;
   }
 
-  get createdAt(): Date {
-    return this._createdAt;
+  get thoiDiemTao(): Date {
+    return this._thoiDiemTao;
   }
 
-  get updatedAt(): Date {
-    return this._updatedAt;
+  get thoiDiemCapNhat(): Date {
+    return this._thoiDiemCapNhat;
   }
 
   /**
    * Acceptance Criterion: "hồ sơ chưa duyệt không được đăng tin công khai"
    */
   canPublishJob(): boolean {
-    return this._verificationStatus === CompanyVerificationStatus.VERIFIED;
+    return this._trangThaiXacThuc === CompanyVerificationStatus.VERIFIED;
   }
 
   updateProfile(data: {
-    name?: string;
-    legalName?: string | null;
-    representativeName?: string | null;
-    website?: string | null;
-    industry?: string | null;
-    companySize?: string | null;
-    description?: string | null;
-    logoUrl?: string | null;
-    email?: string | null;
-    phone?: string | null;
-    address?: string | null;
+    tenDoanhNghiep?: string;
+    tenPhapLy?: string | null;
+    tenNguoiDaiDien?: string | null;
+    trangWeb?: string | null;
+    linhVuc?: string | null;
+    quyMoNhanSu?: string | null;
+    moTa?: string | null;
+    duongDanLogo?: string | null;
+    emailLienHe?: string | null;
+    dienThoaiLienHe?: string | null;
+    diaChi?: string | null;
   }): void {
-    if (data.name !== undefined) this._name = data.name;
-    if (data.legalName !== undefined) this._legalName = data.legalName;
-    if (data.representativeName !== undefined) this._representativeName = data.representativeName;
-    if (data.website !== undefined) this._website = data.website;
-    if (data.industry !== undefined) this._industry = data.industry;
-    if (data.companySize !== undefined) this._companySize = data.companySize;
-    if (data.description !== undefined) this._description = data.description;
-    if (data.logoUrl !== undefined) this._logoUrl = data.logoUrl;
-    if (data.email !== undefined) this._email = data.email;
-    if (data.phone !== undefined) this._phone = data.phone;
-    if (data.address !== undefined) this._address = data.address;
+    if (data.tenDoanhNghiep !== undefined) this._tenDoanhNghiep = data.tenDoanhNghiep;
+    if (data.tenPhapLy !== undefined) this._tenPhapLy = data.tenPhapLy;
+    if (data.tenNguoiDaiDien !== undefined) this._tenNguoiDaiDien = data.tenNguoiDaiDien;
+    if (data.trangWeb !== undefined) this._trangWeb = data.trangWeb;
+    if (data.linhVuc !== undefined) this._linhVuc = data.linhVuc;
+    if (data.quyMoNhanSu !== undefined) this._quyMoNhanSu = data.quyMoNhanSu;
+    if (data.moTa !== undefined) this._moTa = data.moTa;
+    if (data.duongDanLogo !== undefined) this._duongDanLogo = data.duongDanLogo;
+    if (data.emailLienHe !== undefined) this._emailLienHe = data.emailLienHe;
+    if (data.dienThoaiLienHe !== undefined) this._dienThoaiLienHe = data.dienThoaiLienHe;
+    if (data.diaChi !== undefined) this._diaChi = data.diaChi;
 
-    this._updatedAt = new Date();
+    this._thoiDiemCapNhat = new Date();
   }
 
-  canTransitionTo(newStatus: CompanyVerificationStatus): boolean {
-    if (this._verificationStatus === newStatus) {
+  canTransitionTo(trangThaiMoi: CompanyVerificationStatus): boolean {
+    if (this._trangThaiXacThuc === trangThaiMoi) {
       return false;
     }
 
-    switch (this._verificationStatus) {
+    switch (this._trangThaiXacThuc) {
       case CompanyVerificationStatus.UNVERIFIED:
         return (
-          newStatus === CompanyVerificationStatus.PENDING_REVIEW ||
-          newStatus === CompanyVerificationStatus.VERIFIED ||
-          newStatus === CompanyVerificationStatus.REJECTED
+          trangThaiMoi === CompanyVerificationStatus.PENDING_REVIEW ||
+          trangThaiMoi === CompanyVerificationStatus.VERIFIED ||
+          trangThaiMoi === CompanyVerificationStatus.REJECTED
         );
       case CompanyVerificationStatus.PENDING_REVIEW:
         return (
-          newStatus === CompanyVerificationStatus.VERIFIED ||
-          newStatus === CompanyVerificationStatus.REJECTED
+          trangThaiMoi === CompanyVerificationStatus.VERIFIED ||
+          trangThaiMoi === CompanyVerificationStatus.REJECTED
         );
       case CompanyVerificationStatus.REJECTED:
         return (
-          newStatus === CompanyVerificationStatus.PENDING_REVIEW ||
-          newStatus === CompanyVerificationStatus.VERIFIED
+          trangThaiMoi === CompanyVerificationStatus.PENDING_REVIEW ||
+          trangThaiMoi === CompanyVerificationStatus.VERIFIED
         );
       case CompanyVerificationStatus.VERIFIED:
-        return newStatus === CompanyVerificationStatus.REJECTED;
+        return trangThaiMoi === CompanyVerificationStatus.REJECTED;
       default:
         return false;
     }
   }
 
-  setVerificationStatus(newStatus: CompanyVerificationStatus): void {
-    this._verificationStatus = newStatus;
-    this._updatedAt = new Date();
+  setVerificationStatus(trangThaiMoi: CompanyVerificationStatus): void {
+    this._trangThaiXacThuc = trangThaiMoi;
+    this._thoiDiemCapNhat = new Date();
   }
 
   toDto(): CompanyDto {
     return {
-      id: this._id,
-      name: this._name,
-      legalName: this._legalName,
-      representativeName: this._representativeName,
-      taxId: this._taxId,
-      website: this._website,
-      industry: this._industry,
-      companySize: this._companySize,
-      description: this._description,
-      logoUrl: this._logoUrl,
-      email: this._email,
-      phone: this._phone,
-      address: this._address,
-      verificationStatus: this._verificationStatus,
-      createdAt: this._createdAt.toISOString(),
-      updatedAt: this._updatedAt.toISOString(),
+      maDoanhNghiep: this._maDoanhNghiep,
+      tenDoanhNghiep: this._tenDoanhNghiep,
+      tenPhapLy: this._tenPhapLy,
+      tenNguoiDaiDien: this._tenNguoiDaiDien,
+      maSoThue: this._maSoThue,
+      trangWeb: this._trangWeb,
+      linhVuc: this._linhVuc,
+      quyMoNhanSu: this._quyMoNhanSu,
+      moTa: this._moTa,
+      duongDanLogo: this._duongDanLogo,
+      emailLienHe: this._emailLienHe,
+      dienThoaiLienHe: this._dienThoaiLienHe,
+      diaChi: this._diaChi,
+      trangThaiXacThuc: this._trangThaiXacThuc,
+      thoiDiemTao: this._thoiDiemTao.toISOString(),
+      thoiDiemCapNhat: this._thoiDiemCapNhat.toISOString(),
     };
   }
   toPublicDto(): PublicCompanyDto {
     return {
-      id: this._id,
-      name: this._name,
-      legalName: this._legalName,
-      representativeName: this._representativeName,
-      website: this._website,
-      industry: this._industry,
-      companySize: this._companySize,
-      description: this._description,
-      logoUrl: this._logoUrl,
-      address: this._address,
-      createdAt: this._createdAt.toISOString(),
-      updatedAt: this._updatedAt.toISOString(),
+      maDoanhNghiep: this._maDoanhNghiep,
+      tenDoanhNghiep: this._tenDoanhNghiep,
+      tenPhapLy: this._tenPhapLy,
+      tenNguoiDaiDien: this._tenNguoiDaiDien,
+      trangWeb: this._trangWeb,
+      linhVuc: this._linhVuc,
+      quyMoNhanSu: this._quyMoNhanSu,
+      moTa: this._moTa,
+      duongDanLogo: this._duongDanLogo,
+      diaChi: this._diaChi,
+      thoiDiemTao: this._thoiDiemTao.toISOString(),
+      thoiDiemCapNhat: this._thoiDiemCapNhat.toISOString(),
     };
   }
 }

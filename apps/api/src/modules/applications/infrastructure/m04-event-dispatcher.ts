@@ -48,51 +48,51 @@ export class PrismaM04EventDispatcher implements M04EventDispatcher, OnModuleIni
   async dispatchPending(): Promise<void> {
     const now = new Date();
     const pending = await this.prisma.m04EventOutbox.findMany({
-      where: { publishedAt: null, availableAt: { lte: now } },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      where: { thoiDiemPhatHanh: null, thoiDiemSanSang: { lte: now } },
+      orderBy: [{ thoiDiemTao: 'asc' }, { maSuKien: 'asc' }],
       take: 50,
     });
 
     for (const event of pending) {
-      const retryAt = new Date(Date.now() + Math.min(15 * 60_000, 30_000 * 2 ** event.attemptCount));
+      const retryAt = new Date(Date.now() + Math.min(15 * 60_000, 30_000 * 2 ** event.soLanThu));
       const claimed = await this.prisma.m04EventOutbox.updateMany({
-        where: { id: event.id, publishedAt: null, availableAt: { lte: now } },
-        data: { attemptCount: { increment: 1 }, availableAt: retryAt },
+        where: { maSuKien: event.maSuKien, thoiDiemPhatHanh: null, thoiDiemSanSang: { lte: now } },
+        data: { soLanThu: { increment: 1 }, thoiDiemSanSang: retryAt },
       });
       if (claimed.count !== 1) continue;
 
       try {
-        const payload = event.payload as Record<string, unknown>;
-        if (event.eventType === 'JOB_CLOSE_SUGGESTED') {
+        const duLieu = event.duLieu as Record<string, unknown>;
+        if (event.loaiSuKien === 'JOB_CLOSE_SUGGESTED') {
           if (
-            typeof payload['jobId'] !== 'string' ||
-            typeof payload['applicationId'] !== 'string' ||
-            typeof payload['acceptedCount'] !== 'number'
+            typeof duLieu['maTin'] !== 'string' ||
+            typeof duLieu['maPhieu'] !== 'string' ||
+            typeof duLieu['soLuongTrungTuyen'] !== 'number'
           ) throw new TypeError('Invalid JOB_CLOSE_SUGGESTED payload.');
           await this.jobs.suggestClosingWhenFilled({
-            jobId: payload['jobId'],
-            applicationId: payload['applicationId'],
-            acceptedCount: payload['acceptedCount'],
+            maTin: duLieu['maTin'],
+            maPhieu: duLieu['maPhieu'],
+            soLuongTrungTuyen: duLieu['soLuongTrungTuyen'],
           });
         } else {
           await this.notifications.publish({
-            eventType: event.eventType as NotificationEventType,
-            recipientId: event.recipientId,
-            payload,
-            dedupeKey: event.dedupeKey,
+            loaiSuKien: event.loaiSuKien as NotificationEventType,
+            maNguoiNhan: event.maNguoiNhan,
+            duLieu,
+            khoaChongTrung: event.khoaChongTrung,
           });
         }
         await this.prisma.m04EventOutbox.update({
-          where: { id: event.id },
-          data: { publishedAt: new Date(), lastError: null },
+          where: { maSuKien: event.maSuKien },
+          data: { thoiDiemPhatHanh: new Date(), loiGanNhat: null },
         });
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         await this.prisma.m04EventOutbox.update({
-          where: { id: event.id },
-          data: { lastError: message.slice(0, 500), availableAt: retryAt },
+          where: { maSuKien: event.maSuKien },
+          data: { loiGanNhat: message.slice(0, 500), thoiDiemSanSang: retryAt },
         });
-        this.logger.warn(`M04 event ${event.id} queued for retry: ${message}`);
+        this.logger.warn(`M04 event ${event.maSuKien} queued for retry: ${message}`);
       }
     }
   }

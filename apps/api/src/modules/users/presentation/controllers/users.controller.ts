@@ -14,7 +14,7 @@ export class UsersController {
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get user profile by user UUID' })
-  @ApiParam({ name: 'id', description: 'User UUID', type: 'string' })
+  @ApiParam({ name: 'maTaiKhoan', description: 'User UUID', type: 'string' })
   @ApiResponse({ status: 200, description: 'User profile retrieved successfully', type: UserResponseDto })
   @ApiResponse({ status: 404, description: 'User not found' })
   async getUserById(

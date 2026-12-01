@@ -16,6 +16,6 @@ export function isFinalApplicationStatus(status: string): boolean {
   return FINAL_APPLICATION_STATUSES.includes(status);
 }
 
-export function isValidRating(rating: number): boolean {
-  return Number.isInteger(rating) && rating >= MIN_RATING && rating <= MAX_RATING;
+export function isValidRating(soSao: number): boolean {
+  return Number.isInteger(soSao) && soSao >= MIN_RATING && soSao <= MAX_RATING;
 }

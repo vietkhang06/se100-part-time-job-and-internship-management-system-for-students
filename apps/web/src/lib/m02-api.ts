@@ -72,10 +72,10 @@ export const m02Api = {
   getProfile: () => request<StudentProfileResponseDto>('/students/profile'),
 
   /** UC12: Cập nhật hồ sơ sinh viên đang đăng nhập */
-  updateProfile: (payload: UpdateStudentProfileRequestDto) =>
+  updateProfile: (duLieu: UpdateStudentProfileRequestDto) =>
     request<StudentProfileResponseDto>('/students/profile', {
       method: 'PATCH',
-      body: JSON.stringify(payload),
+      body: JSON.stringify(duLieu),
     }),
 
   /** R-M02-02: Tải lên hoặc thay thế ảnh đại diện sinh viên (PNG/JPEG/WEBP <= 2MB) */
@@ -105,8 +105,8 @@ export const m02Api = {
   },
 
   /** R-M02-02: Đọc dữ liệu nhị phân ảnh đại diện qua endpoint API bảo mật JWT (không lộ storageKey) */
-  fetchProfileAvatarBlob: async (avatarUrl?: string | null): Promise<Blob> => {
-    const endpoint = resolveStudentApiEndpoint(avatarUrl);
+  fetchProfileAvatarBlob: async (duongDanAnhDaiDien?: string | null): Promise<Blob> => {
+    const endpoint = resolveStudentApiEndpoint(duongDanAnhDaiDien);
     const response = await fetchWithAuthRetry(endpoint, (token) => {
       const headers: Record<string, string> = {};
       if (token) {
@@ -134,22 +134,22 @@ export const m02Api = {
     }),
 
   /** COND-M02-01 / FR-06: Gửi hoặc gửi lại mã OTP xác thực email trường */
-  requestCampusVerification: (payload: RequestCampusVerificationRequestDto) =>
+  requestCampusVerification: (duLieu: RequestCampusVerificationRequestDto) =>
     request<RequestCampusVerificationResponseDto>(
       '/students/campus-verification/request',
       {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify(duLieu),
       },
     ),
 
   /** COND-M02-01 / FR-06: Xác nhận mã OTP email trường */
-  confirmCampusVerification: (payload: ConfirmCampusVerificationRequestDto) =>
+  confirmCampusVerification: (duLieu: ConfirmCampusVerificationRequestDto) =>
     request<ConfirmCampusVerificationResponseDto>(
       '/students/campus-verification/confirm',
       {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify(duLieu),
       },
     ),
 
@@ -157,32 +157,32 @@ export const m02Api = {
   listCvs: () => request<CvListResponseDto>('/students/cvs'),
 
   /** UC32: Xem chi tiết nội dung một CV */
-  getCvDetail: (cvId: string) =>
-    request<CvDetailResponseDto>(`/students/cvs/${cvId}`),
+  getCvDetail: (maCV: string) =>
+    request<CvDetailResponseDto>(`/students/cvs/${maCV}`),
 
   /** UC33: Tạo CV mới */
-  createCv: (payload: CreateCvRequestDto) =>
+  createCv: (duLieu: CreateCvRequestDto) =>
     request<CvResponseDto>('/students/cvs', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify(duLieu),
     }),
 
   /** UC34: Cập nhật nội dung CV */
-  updateCv: (cvId: string, payload: UpdateCvRequestDto) =>
-    request<CvResponseDto>(`/students/cvs/${cvId}`, {
+  updateCv: (maCV: string, duLieu: UpdateCvRequestDto) =>
+    request<CvResponseDto>(`/students/cvs/${maCV}`, {
       method: 'PATCH',
-      body: JSON.stringify(payload),
+      body: JSON.stringify(duLieu),
     }),
 
   /** UC34: Đặt nhanh một CV làm mặc định */
-  setDefaultCv: (cvId: string) =>
-    request<SetDefaultCvResponseDto>(`/students/cvs/${cvId}/default`, {
+  setDefaultCv: (maCV: string) =>
+    request<SetDefaultCvResponseDto>(`/students/cvs/${maCV}/default`, {
       method: 'PATCH',
     }),
 
   /** UC35: Xóa CV */
-  deleteCv: (cvId: string) =>
-    request<DeleteCvResponseDto>(`/students/cvs/${cvId}`, {
+  deleteCv: (maCV: string) =>
+    request<DeleteCvResponseDto>(`/students/cvs/${maCV}`, {
       method: 'DELETE',
     }),
 
@@ -214,10 +214,10 @@ export const m02Api = {
 
   /** UC32b: Tải xuống tệp CV đính kèm */
   downloadCvFile: async (
-    cvId: string,
+    maCV: string,
     fallbackFileName = 'cv-campusjob.pdf',
   ): Promise<void> => {
-    const endpoint = `/students/cvs/${cvId}/download`;
+    const endpoint = `/students/cvs/${maCV}/download`;
     const response = await fetchWithAuthRetry(endpoint, (token) => {
       const headers: Record<string, string> = {};
       if (token) {

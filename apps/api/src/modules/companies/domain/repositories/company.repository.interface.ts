@@ -7,7 +7,7 @@ export const COMPANY_REPOSITORY_TOKEN = Symbol('COMPANY_REPOSITORY_TOKEN');
 export interface SearchPublicCompaniesOptions {
   keyword?: string;
   industry?: string;
-  city?: string;
+  thanhPho?: string;
   page?: number;
   limit?: number;
 }
@@ -20,13 +20,13 @@ export interface PublicCompanyWithDetails {
 
 export interface ICompanyRepository {
   findById(id: string): Promise<CompanyEntity | null>;
-  findByTaxId(taxId: string): Promise<CompanyEntity | null>;
+  findByTaxId(maSoThue: string): Promise<CompanyEntity | null>;
   save(company: CompanyEntity): Promise<CompanyEntity>;
   create(company: Partial<CompanyEntity> & {
-    name: string;
-    taxId: string;
-    representativeName?: string | null;
-    verificationStatus: string;
+    tenDoanhNghiep: string;
+    maSoThue: string;
+    tenNguoiDaiDien?: string | null;
+    trangThaiXacThuc: string;
   }): Promise<CompanyEntity>;
   searchPublic(
     options: SearchPublicCompaniesOptions,

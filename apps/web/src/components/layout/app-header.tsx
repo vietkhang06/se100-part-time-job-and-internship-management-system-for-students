@@ -25,8 +25,8 @@ export function AppHeader({ userRole: fallbackRole, userName: fallbackName }: Ap
   const { user, isLoading, logout } = useAuth();
   const [loggingOut, setLoggingOut] = React.useState(false);
 
-  const effectiveRole = user?.role ?? (!isLoading ? undefined : fallbackRole);
-  const effectiveName = user?.fullName ?? (!isLoading ? undefined : fallbackName);
+  const effectiveRole = user?.vaiTro ?? (!isLoading ? undefined : fallbackRole);
+  const effectiveName = user?.hoTen ?? (!isLoading ? undefined : fallbackName);
   const dashboardHref = effectiveRole ? getDashboardPath(effectiveRole as UserRole) : '/';
 
   const handleLogout = async () => {

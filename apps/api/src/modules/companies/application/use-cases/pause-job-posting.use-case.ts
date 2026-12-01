@@ -29,8 +29,8 @@ export class PauseJobPostingUseCase {
     private readonly memberRepo: ICompanyMemberRepository,
   ) {}
 
-  async execute(userId: string, jobId: string): Promise<JobPostingResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+  async execute(maTaiKhoan: string, maTin: string): Promise<JobPostingResponseDto> {
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -49,7 +49,7 @@ export class PauseJobPostingUseCase {
       });
     }
 
-    const job = await this.jobRepo.findById(jobId);
+    const job = await this.jobRepo.findById(maTin);
     if (!job) {
       throw new NotFoundException({
         statusCode: 404,
@@ -59,7 +59,7 @@ export class PauseJobPostingUseCase {
       });
     }
 
-    if (job.companyId !== membership.companyId) {
+    if (job.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền thao tác trên tin tuyển dụng của doanh nghiệp khác.',
@@ -68,13 +68,13 @@ export class PauseJobPostingUseCase {
       });
     }
 
-    if (job.status === JobStatus.PAUSED) {
+    if (job.trangThai === JobStatus.PAUSED) {
       return { job: job.toDto() }; // Idempotent
     }
 
     // F6: Khi phát hiện deadline < now trên tin chưa CLOSED, tự động chuyển sang CLOSED
     if (job.isExpired()) {
-      await this.jobRepo.update(jobId, { status: JobStatus.CLOSED });
+      await this.jobRepo.update(maTin, { trangThai: JobStatus.CLOSED });
       throw new BadRequestException({
         statusCode: 400,
         message: 'Tin tuyển dụng đã quá hạn nộp hồ sơ và đã được chuyển sang trạng thái ĐÃ ĐÓNG (CLOSED).',
@@ -83,16 +83,16 @@ export class PauseJobPostingUseCase {
       });
     }
 
-    if (job.status !== JobStatus.OPEN) {
+    if (job.trangThai !== JobStatus.OPEN) {
       throw new BadRequestException({
         statusCode: 400,
-        message: `Chỉ có thể tạm dừng tin đang tuyển dụng (OPEN). Trạng thái hiện tại: ${job.status}.`,
+        message: `Chỉ có thể tạm dừng tin đang tuyển dụng (OPEN). Trạng thái hiện tại: ${job.trangThai}.`,
         error: 'Bad Request',
         code: JobErrorCode.JOB_INVALID_STATE_TRANSITION,
       });
     }
 
-    const updated = await this.jobRepo.update(jobId, { status: JobStatus.PAUSED });
+    const updated = await this.jobRepo.update(maTin, { trangThai: JobStatus.PAUSED });
     return { job: updated.toDto() };
   }
 }

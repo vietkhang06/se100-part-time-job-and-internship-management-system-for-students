@@ -15,10 +15,10 @@ describe('RolesGuard', () => {
   });
 
   function createMockExecutionContext(options: {
-    user?: { id?: string; role?: UserRole };
+    user?: { id?: string; vaiTro?: UserRole };
     headers?: Record<string, unknown>;
     query?: Record<string, unknown>;
-    body?: Record<string, unknown>;
+    noiDung?: Record<string, unknown>;
     isPublic?: boolean;
     requiredRoles?: UserRole[];
   }): ExecutionContext {
@@ -39,7 +39,7 @@ describe('RolesGuard', () => {
       user: options.user,
       headers: options.headers || {},
       query: options.query || {},
-      body: options.body || {},
+      noiDung: options.noiDung || {},
     };
 
     return {
@@ -69,7 +69,7 @@ describe('RolesGuard', () => {
     it('should allow access if no role metadata is present on route or class', () => {
       const context = createMockExecutionContext({
         requiredRoles: undefined,
-        user: { id: 'u1', role: UserRole.STUDENT },
+        user: { id: 'u1', vaiTro: UserRole.STUDENT },
       });
 
       expect(guard.canActivate(context)).toBe(true);
@@ -78,7 +78,7 @@ describe('RolesGuard', () => {
     it('should allow access if requiredRoles is an empty array', () => {
       const context = createMockExecutionContext({
         requiredRoles: [],
-        user: { id: 'u1', role: UserRole.STUDENT },
+        user: { id: 'u1', vaiTro: UserRole.STUDENT },
       });
 
       expect(guard.canActivate(context)).toBe(true);
@@ -125,7 +125,7 @@ describe('RolesGuard', () => {
     it('should allow access when user role exactly matches the required role', () => {
       const context = createMockExecutionContext({
         requiredRoles: [UserRole.ADMIN],
-        user: { id: 'u-admin', role: UserRole.ADMIN },
+        user: { id: 'u-admin', vaiTro: UserRole.ADMIN },
       });
 
       expect(guard.canActivate(context)).toBe(true);
@@ -134,7 +134,7 @@ describe('RolesGuard', () => {
     it('should throw ForbiddenException when user role does not match single required role', () => {
       const context = createMockExecutionContext({
         requiredRoles: [UserRole.ADMIN],
-        user: { id: 'u-student', role: UserRole.STUDENT },
+        user: { id: 'u-student', vaiTro: UserRole.STUDENT },
       });
 
       expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
@@ -152,11 +152,11 @@ describe('RolesGuard', () => {
     it('should allow access when user role is in multiple allowed roles', () => {
       const contextStudent = createMockExecutionContext({
         requiredRoles: [UserRole.STUDENT, UserRole.EMPLOYER],
-        user: { id: 'u-student', role: UserRole.STUDENT },
+        user: { id: 'u-student', vaiTro: UserRole.STUDENT },
       });
       const contextEmployer = createMockExecutionContext({
         requiredRoles: [UserRole.STUDENT, UserRole.EMPLOYER],
-        user: { id: 'u-employer', role: UserRole.EMPLOYER },
+        user: { id: 'u-employer', vaiTro: UserRole.EMPLOYER },
       });
 
       expect(guard.canActivate(contextStudent)).toBe(true);
@@ -166,7 +166,7 @@ describe('RolesGuard', () => {
     it('should reject when user role is not in multiple allowed roles', () => {
       const contextModerator = createMockExecutionContext({
         requiredRoles: [UserRole.STUDENT, UserRole.EMPLOYER],
-        user: { id: 'u-mod', role: UserRole.MODERATOR },
+        user: { id: 'u-mod', vaiTro: UserRole.MODERATOR },
       });
 
       expect(() => guard.canActivate(contextModerator)).toThrow(ForbiddenException);
@@ -186,10 +186,10 @@ describe('RolesGuard', () => {
       // User is verified as STUDENT in req.user, but client sent headers/body trying to forge ADMIN
       const context = createMockExecutionContext({
         requiredRoles: [UserRole.ADMIN],
-        user: { id: 'u-student', role: UserRole.STUDENT },
-        headers: { 'x-user-role': 'ADMIN', role: 'ADMIN' },
-        query: { role: 'ADMIN' },
-        body: { role: 'ADMIN' },
+        user: { id: 'u-student', vaiTro: UserRole.STUDENT },
+        headers: { 'x-user-role': 'ADMIN', vaiTro: 'ADMIN' },
+        query: { vaiTro: 'ADMIN' },
+        noiDung: { vaiTro: 'ADMIN' },
       });
 
       expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
@@ -214,7 +214,7 @@ describe('RolesGuard', () => {
         getClass: () => BaseController,
         switchToHttp: () => ({
           getRequest: () => ({
-            user: { id: 'u1', role: UserRole.STUDENT },
+            user: { id: 'u1', vaiTro: UserRole.STUDENT },
           }),
         }),
       } as unknown as ExecutionContext;
@@ -227,7 +227,7 @@ describe('RolesGuard', () => {
         getClass: () => BaseController,
         switchToHttp: () => ({
           getRequest: () => ({
-            user: { id: 'u-admin', role: UserRole.ADMIN },
+            user: { id: 'u-admin', vaiTro: UserRole.ADMIN },
           }),
         }),
       } as unknown as ExecutionContext;

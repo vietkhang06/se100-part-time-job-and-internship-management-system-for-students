@@ -13,9 +13,9 @@ import { getAccessTokenSecret } from '../config/access-token-secret';
 export interface JwtPayload {
   sub: string;
   email: string;
-  role: string;
+  vaiTro: string;
   sessionId?: string;
-  accessTokenVersion?: number;
+  phienBanToken?: number;
 }
 
 @Injectable()
@@ -32,8 +32,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload): Promise<AuthContext> {
-    const user = await this.userRepository.findById(payload.sub);
+  async validate(duLieu: JwtPayload): Promise<AuthContext> {
+    const user = await this.userRepository.findById(duLieu.sub);
 
     if (!user) {
       throw new UnauthorizedException({
@@ -42,21 +42,21 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       });
     }
 
-    if (user.status === UserStatus.SUSPENDED) {
+    if (user.trangThai === UserStatus.SUSPENDED) {
       throw new ForbiddenException({
         message: 'Tài khoản đã bị đình chỉ hoạt động.',
         code: AuthErrorCode.ACCOUNT_SUSPENDED,
       });
     }
 
-    if (user.status === UserStatus.LOCKED) {
+    if (user.trangThai === UserStatus.LOCKED) {
       throw new ForbiddenException({
         message: 'Tài khoản đang bị khóa tạm thời. Vui lòng liên hệ quản trị viên.',
         code: AuthErrorCode.ACCOUNT_LOCKED,
       });
     }
 
-    if (user.status === UserStatus.PENDING_VERIFICATION) {
+    if (user.trangThai === UserStatus.PENDING_VERIFICATION) {
       throw new ForbiddenException({
         message:
           'Tài khoản chưa được xác minh email. Vui lòng kiểm tra email để kích hoạt hoặc yêu cầu gửi lại mã.',
@@ -64,7 +64,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       });
     }
 
-    if ((payload.accessTokenVersion ?? 0) !== user.accessTokenVersion) {
+    if ((duLieu.phienBanToken ?? 0) !== user.phienBanToken) {
       throw new UnauthorizedException({
         message: 'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.',
         code: AuthErrorCode.UNAUTHORIZED,
@@ -72,14 +72,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     return {
-      id: user.id,
+      maTaiKhoan: user.maTaiKhoan,
       email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      status: user.status,
-      phone: user.phone,
-      emailVerified: user.isVerified(),
-      sessionId: payload.sessionId,
+      hoTen: user.hoTen,
+      vaiTro: user.vaiTro,
+      trangThai: user.trangThai,
+      soDienThoai: user.soDienThoai,
+      daXacMinhEmail: user.isVerified(),
+      sessionId: duLieu.sessionId,
     };
   }
 }

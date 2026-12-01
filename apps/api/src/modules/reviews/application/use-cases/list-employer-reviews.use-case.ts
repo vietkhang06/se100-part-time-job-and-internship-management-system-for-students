@@ -26,6 +26,6 @@ export class ListEmployerReviewsUseCase {
         code: 'REVIEW_COMPANY_NOT_FOUND',
       });
     }
-    return this.listCompanyReviews.execute(company.companyId, page, limit);
+    return this.listCompanyReviews.execute(company.maDoanhNghiep, page, limit);
   }
 }

@@ -48,17 +48,17 @@ export class AdminJobsController {
     return this.getAdminJobMetricsUseCase.executeAggregate();
   }
 
-  @Get(':jobId/metrics')
+  @Get(':maTin/metrics')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'S6-M03-01 — Thống kê chi tiết lượt xem/lưu của một tin cho Quản trị viên',
   })
-  @ApiParam({ name: 'jobId', description: 'ID tin tuyển dụng' })
+  @ApiParam({ name: 'maTin', description: 'ID tin tuyển dụng' })
   @ApiResponse({ status: 200, description: 'Dữ liệu thống kê tin' })
   @ApiResponse({ status: 404, description: 'Tin không tồn tại' })
   async getSingleMetrics(
-    @Param('jobId') jobId: string,
+    @Param('maTin') maTin: string,
   ): Promise<JobMetricsDto> {
-    return this.getAdminJobMetricsUseCase.executeSingle(jobId);
+    return this.getAdminJobMetricsUseCase.executeSingle(maTin);
   }
 }

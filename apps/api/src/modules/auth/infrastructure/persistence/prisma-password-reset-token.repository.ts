@@ -10,73 +10,73 @@ export class PrismaPasswordResetTokenRepository implements IPasswordResetTokenRe
 
   private toDomain(raw: PasswordResetToken): PasswordResetTokenEntity {
     return new PasswordResetTokenEntity(
-      raw.id,
-      raw.userId,
-      raw.tokenHash,
-      raw.expiresAt,
-      raw.usedAt,
-      raw.createdAt,
+      raw.maToken,
+      raw.maTaiKhoan,
+      raw.maBamToken,
+      raw.thoiDiemHetHan,
+      raw.thoiDiemSuDung,
+      raw.thoiDiemTao,
     );
   }
 
   async create(data: {
-    userId: string;
-    tokenHash: string;
-    expiresAt: Date;
+    maTaiKhoan: string;
+    maBamToken: string;
+    thoiDiemHetHan: Date;
   }): Promise<PasswordResetTokenEntity> {
     const raw = await this.prisma.passwordResetToken.create({
       data: {
-        userId: data.userId,
-        tokenHash: data.tokenHash,
-        expiresAt: data.expiresAt,
+        maTaiKhoan: data.maTaiKhoan,
+        maBamToken: data.maBamToken,
+        thoiDiemHetHan: data.thoiDiemHetHan,
       },
     });
     return this.toDomain(raw);
   }
 
-  async findByTokenHash(tokenHash: string): Promise<PasswordResetTokenEntity | null> {
+  async findByTokenHash(maBamToken: string): Promise<PasswordResetTokenEntity | null> {
     const raw = await this.prisma.passwordResetToken.findUnique({
-      where: { tokenHash },
+      where: { maBamToken },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
-  async findLatestByUserId(userId: string): Promise<PasswordResetTokenEntity | null> {
+  async findLatestByUserId(maTaiKhoan: string): Promise<PasswordResetTokenEntity | null> {
     const raw = await this.prisma.passwordResetToken.findFirst({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
+      where: { maTaiKhoan },
+      orderBy: { thoiDiemTao: 'desc' },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
-  async invalidatePendingTokensForUser(userId: string): Promise<void> {
+  async invalidatePendingTokensForUser(maTaiKhoan: string): Promise<void> {
     await this.prisma.passwordResetToken.updateMany({
       where: {
-        userId,
-        usedAt: null,
+        maTaiKhoan,
+        thoiDiemSuDung: null,
       },
       data: {
-        usedAt: new Date(),
+        thoiDiemSuDung: new Date(),
       },
     });
   }
 
   async resetPasswordAndRevokeSessions(
-    tokenHash: string,
-    userId: string,
+    maBamToken: string,
+    maTaiKhoan: string,
     newPasswordHash: string,
   ): Promise<boolean> {
     const now = new Date();
     return await this.prisma.$transaction(async (tx) => {
       const updateResult = await tx.passwordResetToken.updateMany({
         where: {
-          tokenHash,
-          userId,
-          usedAt: null,
-          expiresAt: { gt: now },
+          maBamToken,
+          maTaiKhoan,
+          thoiDiemSuDung: null,
+          thoiDiemHetHan: { gt: now },
         },
         data: {
-          usedAt: now,
+          thoiDiemSuDung: now,
         },
       });
 
@@ -87,41 +87,41 @@ export class PrismaPasswordResetTokenRepository implements IPasswordResetTokenRe
       // Invalidate any other pending reset tokens for this user
       await tx.passwordResetToken.updateMany({
         where: {
-          userId,
-          usedAt: null,
+          maTaiKhoan,
+          thoiDiemSuDung: null,
         },
         data: {
-          usedAt: now,
+          thoiDiemSuDung: now,
         },
       });
 
       // Update user password
       await tx.user.update({
-        where: { id: userId },
+        where: { maTaiKhoan: maTaiKhoan },
         data: {
-          passwordHash: newPasswordHash,
+          matKhauBam: newPasswordHash,
         },
       });
 
       // Revoke all existing sessions for this user
       await tx.authSession.updateMany({
         where: {
-          userId,
-          revokedAt: null,
+          maTaiKhoan,
+          thoiDiemThuHoi: null,
         },
         data: {
-          revokedAt: now,
+          thoiDiemThuHoi: now,
         },
       });
 
       // Audit log
       await tx.auditLog.create({
         data: {
-          actorId: userId,
-          action: 'PASSWORD_RESET',
-          entityType: 'User',
-          entityId: userId,
-          metadata: { note: 'Password reset completed and existing sessions revoked' },
+          maNguoiThucHien: maTaiKhoan,
+          hanhDong: 'PASSWORD_RESET',
+          loaiThucThe: 'User',
+          maThucThe: maTaiKhoan,
+          duLieuBoSung: { ghiChu: 'Password reset completed and existing sessions revoked' },
         },
       });
 

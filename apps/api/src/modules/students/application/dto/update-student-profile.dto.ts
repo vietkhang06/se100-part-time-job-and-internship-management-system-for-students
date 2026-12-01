@@ -57,7 +57,7 @@ export class UpdateStudentProfileDto implements UpdateStudentProfileRequestDto {
   @Matches(STUDENT_CODE_REGEX, {
     message: 'Mã số sinh viên chỉ được chứa chữ cái, chữ số và ký tự ., _, -.',
   })
-  studentCode?: string | null;
+  maSinhVien?: string | null;
 
   @ApiPropertyOptional({
     example: 'Đại học Công nghệ Thông tin - ĐHQG TP.HCM',
@@ -70,7 +70,7 @@ export class UpdateStudentProfileDto implements UpdateStudentProfileRequestDto {
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsString({ message: 'Tên trường đại học phải là chuỗi ký tự.' })
   @Length(2, 150, { message: 'Tên trường đại học phải từ 2 đến 150 ký tự.' })
-  university?: string | null;
+  truong?: string | null;
 
   @ApiPropertyOptional({
     example: 'Kỹ thuật Phần mềm',
@@ -83,7 +83,7 @@ export class UpdateStudentProfileDto implements UpdateStudentProfileRequestDto {
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsString({ message: 'Chuyên ngành đào tạo phải là chuỗi ký tự.' })
   @Length(2, 100, { message: 'Chuyên ngành đào tạo phải từ 2 đến 100 ký tự.' })
-  major?: string | null;
+  chuyenNganh?: string | null;
 
   @ApiPropertyOptional({
     example: 2025,
@@ -95,7 +95,15 @@ export class UpdateStudentProfileDto implements UpdateStudentProfileRequestDto {
   @IsInt({ message: 'Năm tốt nghiệp phải là số nguyên.' })
   @Min(2000, { message: 'Năm tốt nghiệp không thể nhỏ hơn năm 2000.' })
   @Max(2035, { message: 'Năm tốt nghiệp không thể vượt quá năm 2035.' })
-  graduationYear?: number | null;
+  namTotNghiep?: number | null;
+
+  @ApiPropertyOptional({ description: 'Năm học hiện tại, tách biệt với năm tốt nghiệp', nullable: true })
+  @Transform(({ value }) => (value === '' ? null : value))
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsInt()
+  @Min(1)
+  @Max(32767)
+  namHoc?: number | null;
 
   @ApiPropertyOptional({
     enum: JobSeekingStatus,
@@ -107,7 +115,7 @@ export class UpdateStudentProfileDto implements UpdateStudentProfileRequestDto {
     message:
       'Trạng thái tìm việc không hợp lệ. Chỉ chấp nhận: ACTIVELY_LOOKING, OPEN_FOR_OPPORTUNITIES, NOT_LOOKING.',
   })
-  jobSeekingStatus?: JobSeekingStatus;
+  trangThaiTimViec?: JobSeekingStatus;
 
   @ApiPropertyOptional({
     example: 'Sinh viên năm cuối đam mê phát triển hệ thống web backend.',
@@ -119,7 +127,7 @@ export class UpdateStudentProfileDto implements UpdateStudentProfileRequestDto {
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsString({ message: 'Tiểu sử phải là chuỗi ký tự.' })
   @MaxLength(500, { message: 'Tiểu sử giới thiệu không được vượt quá 500 ký tự.' })
-  bio?: string | null;
+  gioiThieu?: string | null;
 
   @ApiPropertyOptional({
     example: ['TypeScript', 'NestJS', 'React', 'PostgreSQL'],
@@ -133,5 +141,5 @@ export class UpdateStudentProfileDto implements UpdateStudentProfileRequestDto {
   })
   @IsString({ each: true, message: 'Mỗi kỹ năng phải là một chuỗi ký tự.' })
   @MaxLength(50, { each: true, message: 'Mỗi kỹ năng không được vượt quá 50 ký tự.' })
-  skills?: string[];
+  kyNang?: string[];
 }

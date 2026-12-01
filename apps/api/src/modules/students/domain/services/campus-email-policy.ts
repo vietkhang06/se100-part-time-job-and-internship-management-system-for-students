@@ -79,26 +79,26 @@ export function generateNumericOtp(length: number = CAMPUS_OTP_LENGTH): string {
 }
 
 export function hashCampusOtp(params: {
-  studentProfileId: string;
-  campusEmail: string;
+  maHoSo: string;
+  emailTruong: string;
   otp: string;
   secret?: string;
 }): string {
   const pepper = params.secret?.trim() || DEFAULT_OTP_HMAC_PEPPER;
-  const payload = `${params.studentProfileId}:${normalizeCampusEmail(params.campusEmail)}:${params.otp.trim()}`;
-  return crypto.createHmac('sha256', pepper).update(payload).digest('hex');
+  const duLieu = `${params.maHoSo}:${normalizeCampusEmail(params.emailTruong)}:${params.otp.trim()}`;
+  return crypto.createHmac('sha256', pepper).update(duLieu).digest('hex');
 }
 
 export function verifyCampusOtpHash(params: {
-  studentProfileId: string;
-  campusEmail: string;
+  maHoSo: string;
+  emailTruong: string;
   otp: string;
   expectedHash: string;
   secret?: string;
 }): boolean {
   const candidateHash = hashCampusOtp({
-    studentProfileId: params.studentProfileId,
-    campusEmail: params.campusEmail,
+    maHoSo: params.maHoSo,
+    emailTruong: params.emailTruong,
     otp: params.otp,
     secret: params.secret,
   });

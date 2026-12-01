@@ -49,10 +49,10 @@ export class ModerationController {
   @Get('queue')
   @ApiOperation({ summary: 'UC50 — Xem hàng đợi kiểm duyệt (tin, báo cáo, đánh giá)' })
   async queue(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Query() query: ListModerationQueueQueryDto,
   ): Promise<PaginatedResponse<ModerationItemDto>> {
-    return this.listQueue.execute(userId, query);
+    return this.listQueue.execute(maTaiKhoan, query);
   }
 
   @Get('items/:id')
@@ -68,7 +68,7 @@ export class ModerationController {
   @ApiResponse({ status: 409, description: 'MODERATION_ALREADY_ASSIGNED | MODERATION_ALREADY_DECIDED' })
   async claim(
     @Param('id', new ParseUUIDPipe()) id: string,
-    @CurrentUser() user: { id: string; role: UserRole },
+    @CurrentUser() user: { maTaiKhoan: string; vaiTro: UserRole },
   ): Promise<ModerationItemDto> {
     return this.claimItem.execute(id, user);
   }
@@ -81,9 +81,9 @@ export class ModerationController {
   @ApiResponse({ status: 409, description: 'MODERATION_ALREADY_DECIDED' })
   async decide(
     @Param('id', new ParseUUIDPipe()) id: string,
-    @CurrentUser() user: { id: string; role: UserRole },
-    @Body() body: DecideModerationItemDto,
+    @CurrentUser() user: { maTaiKhoan: string; vaiTro: UserRole },
+    @Body() noiDung: DecideModerationItemDto,
   ): Promise<DecideResult> {
-    return this.decideItem.execute(id, user, body);
+    return this.decideItem.execute(id, user, noiDung);
   }
 }

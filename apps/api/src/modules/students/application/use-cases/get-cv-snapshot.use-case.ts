@@ -51,18 +51,18 @@ export class GetCvSnapshotUseCase implements CvSnapshotSource {
    * Cung cấp cổng tích hợp chuẩn Contract C-03 cho Module M04
    */
   async getOwnedSnapshot(
-    studentId: string,
-    cvId: string,
+    maTaiKhoanSinhVien: string,
+    maCV: string,
   ): Promise<CvSnapshotDto> {
-    return this.execute(studentId, cvId);
+    return this.execute(maTaiKhoanSinhVien, maCV);
   }
 
   /**
    * Thực thi trích xuất bản chụp CV bất biến thuộc đúng sinh viên sở hữu
    */
-  async execute(studentId: string, cvId: string): Promise<CvSnapshotDto> {
-    const normalizedStudentId = typeof studentId === 'string' ? studentId.trim() : '';
-    const normalizedCvId = typeof cvId === 'string' ? cvId.trim() : '';
+  async execute(maTaiKhoanSinhVien: string, maCV: string): Promise<CvSnapshotDto> {
+    const normalizedStudentId = typeof maTaiKhoanSinhVien === 'string' ? maTaiKhoanSinhVien.trim() : '';
+    const normalizedCvId = typeof maCV === 'string' ? maCV.trim() : '';
 
     if (!normalizedStudentId || !normalizedCvId) {
       throw new BadRequestException({
@@ -91,8 +91,8 @@ export class GetCvSnapshotUseCase implements CvSnapshotSource {
     // CV phải tồn tại và thuộc về đúng StudentProfile (và User) của sinh viên đang yêu cầu
     if (
       !cv ||
-      cv.studentProfileId !== profile.id ||
-      (Boolean(cv.userId) && cv.userId !== profile.userId)
+      cv.maHoSo !== profile.maHoSo ||
+      (Boolean(cv.maTaiKhoan) && cv.maTaiKhoan !== profile.maTaiKhoan)
     ) {
       throw new NotFoundException({
         statusCode: 404,
@@ -103,7 +103,7 @@ export class GetCvSnapshotUseCase implements CvSnapshotSource {
     }
 
     // 4. Kiểm tra tính toàn vẹn tối thiểu của CV nguồn (Contract C-03 §4.2)
-    if (!cv.title || !cv.title.trim()) {
+    if (!cv.tenCV || !cv.tenCV.trim()) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'CV thiếu tiêu đề hoặc thông tin tối thiểu để nộp hồ sơ ứng tuyển.',
@@ -114,22 +114,22 @@ export class GetCvSnapshotUseCase implements CvSnapshotSource {
 
     // 5. Đóng gói bản chụp snapshot CV bất biến (Deep Clone + Deep Freeze đầy đủ 16 trường theo C-03)
     const snapshot: CvSnapshotDto = {
-      snapshotId: randomUUID(),
-      originalCvId: cv.id,
-      studentId: profile.userId,
-      fullName: profile.fullName?.trim() || 'Sinh viên CampusJob',
+      maBanChup: randomUUID(),
+      maCV: cv.maCV,
+      maTaiKhoanSinhVien: profile.maTaiKhoan,
+      hoTen: profile.hoTen?.trim() || 'Sinh viên CampusJob',
       email: profile.email?.trim() || '',
-      phone: profile.phone ?? null,
-      title: cv.title.trim(),
-      summary: cv.summary ?? null,
-      educations: cloneAndFreezeItems<EducationItemDto>(cv.educations),
-      experiences: cloneAndFreezeItems<ExperienceItemDto>(cv.experiences),
-      skills: Object.freeze([...(cv.skills ?? [])]) as unknown as string[],
-      projects: cloneAndFreezeItems<ProjectItemDto>(cv.projects),
-      certifications: cloneAndFreezeItems<CertificationItemDto>(cv.certifications),
-      fileUrl: cv.fileUrl ?? null,
-      fileAssetId: cv.fileAssetId ?? null,
-      capturedAt: new Date().toISOString(),
+      soDienThoai: profile.soDienThoai ?? null,
+      tenCV: cv.tenCV.trim(),
+      tomTat: cv.tomTat ?? null,
+      hocVan: cloneAndFreezeItems<EducationItemDto>(cv.hocVan),
+      kinhNghiem: cloneAndFreezeItems<ExperienceItemDto>(cv.kinhNghiem),
+      kyNang: Object.freeze([...(cv.kyNang ?? [])]) as unknown as string[],
+      duAn: cloneAndFreezeItems<ProjectItemDto>(cv.duAn),
+      chungChi: cloneAndFreezeItems<CertificationItemDto>(cv.chungChi),
+      duongDanTep: cv.duongDanTep ?? null,
+      maTep: cv.maTep ?? null,
+      thoiDiemTao: new Date().toISOString(),
     };
 
     return Object.freeze(snapshot);

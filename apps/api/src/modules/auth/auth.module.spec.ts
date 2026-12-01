@@ -12,8 +12,8 @@ describe('parseJwtExpiration', () => {
         expiresIn: parseJwtExpiration(value),
       },
     );
-    const payload = jwt.decode<{ iat: number; exp: number }>(token);
-    return payload.exp - payload.iat;
+    const duLieu = jwt.decode<{ iat: number; exp: number }>(token);
+    return duLieu.exp - duLieu.iat;
   };
 
   it('keeps the default 15 minute duration behavior', () => {

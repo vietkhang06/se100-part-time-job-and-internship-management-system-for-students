@@ -28,10 +28,10 @@ export class CreateBranchUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     dto: CreateCompanyBranchDto,
   ): Promise<CompanyBranchResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -52,23 +52,23 @@ export class CreateBranchUseCase {
     }
 
     // Single headquarter policy
-    if (dto.isHeadquarter) {
-      await this.branchRepo.unsetHeadquarter(membership.companyId);
+    if (dto.laTruSoChinh) {
+      await this.branchRepo.unsetHeadquarter(membership.maDoanhNghiep);
     }
 
     const created = await this.branchRepo.create({
-      companyId: membership.companyId,
-      branchName: dto.branchName,
-      addressLine: dto.addressLine,
-      ward: dto.ward,
-      district: dto.district,
-      city: dto.city,
-      country: dto.country,
-      phone: dto.phone,
+      maDoanhNghiep: membership.maDoanhNghiep,
+      tenChiNhanh: dto.tenChiNhanh,
+      diaChi: dto.diaChi,
+      phuongXa: dto.phuongXa,
+      quanHuyen: dto.quanHuyen,
+      thanhPho: dto.thanhPho,
+      quocGia: dto.quocGia,
+      soDienThoai: dto.soDienThoai,
       email: dto.email,
-      latitude: dto.latitude,
-      longitude: dto.longitude,
-      isHeadquarter: dto.isHeadquarter,
+      viDo: dto.viDo,
+      kinhDo: dto.kinhDo,
+      laTruSoChinh: dto.laTruSoChinh,
     });
 
     return {

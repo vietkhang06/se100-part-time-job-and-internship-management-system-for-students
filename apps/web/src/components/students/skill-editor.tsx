@@ -8,7 +8,7 @@ import { PROFILE_LIMITS, validateSkillAddition } from '@/lib/m02-validation';
 
 export interface SkillEditorProps {
   label?: string;
-  skills: string[];
+  kyNang: string[];
   onChange: (nextSkills: string[]) => void;
   maxSkills?: number;
   maxSkillLength?: number;
@@ -21,7 +21,7 @@ export interface SkillEditorProps {
 
 export function SkillEditor({
   label = 'Kỹ năng chuyên môn',
-  skills,
+  kyNang,
   onChange,
   maxSkills = PROFILE_LIMITS.MAX_SKILLS,
   maxSkillLength = PROFILE_LIMITS.SKILL_MAX_LENGTH,
@@ -43,7 +43,7 @@ export function SkillEditor({
       return;
     }
 
-    const result = validateSkillAddition(skills, draft, maxSkills, maxSkillLength);
+    const result = validateSkillAddition(kyNang, draft, maxSkills, maxSkillLength);
     if (result.error) {
       setLocalError(result.error);
       return;
@@ -63,7 +63,7 @@ export function SkillEditor({
 
   const handleRemove = (indexToRemove: number) => {
     setLocalError(null);
-    onChange(skills.filter((_, idx) => idx !== indexToRemove));
+    onChange(kyNang.filter((_, idx) => idx !== indexToRemove));
   };
 
   const handleClearAll = () => {
@@ -80,7 +80,7 @@ export function SkillEditor({
           {label}
         </label>
         <span className="text-xs text-muted-foreground">
-          Đã thêm <strong className="text-foreground">{skills.length}</strong>/{maxSkills} kỹ năng
+          Đã thêm <strong className="text-foreground">{kyNang.length}</strong>/{maxSkills} kỹ năng
         </span>
       </div>
 
@@ -89,11 +89,11 @@ export function SkillEditor({
           <Input
             id={resolvedInputId}
             value={draft}
-            disabled={disabled || skills.length >= maxSkills}
+            disabled={disabled || kyNang.length >= maxSkills}
             aria-invalid={displayedError ? true : undefined}
             aria-describedby={displayedError ? errorId : undefined}
             placeholder={
-              skills.length >= maxSkills
+              kyNang.length >= maxSkills
                 ? `Đã đạt giới hạn tối đa ${maxSkills} kỹ năng`
                 : placeholder
             }
@@ -107,7 +107,7 @@ export function SkillEditor({
         <Button
           type="button"
           variant="outline"
-          disabled={disabled || !draft.trim() || skills.length >= maxSkills}
+          disabled={disabled || !draft.trim() || kyNang.length >= maxSkills}
           onClick={handleAdd}
           className="shrink-0"
         >
@@ -125,10 +125,10 @@ export function SkillEditor({
         </p>
       )}
 
-      {skills.length > 0 ? (
+      {kyNang.length > 0 ? (
         <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
           <div className="flex flex-wrap gap-1.5">
-            {skills.map((skill, idx) => (
+            {kyNang.map((skill, idx) => (
               <Badge
                 key={`${skill}-${idx}`}
                 variant="secondary"
@@ -149,7 +149,7 @@ export function SkillEditor({
             ))}
           </div>
 
-          {!disabled && skills.length > 1 && (
+          {!disabled && kyNang.length > 1 && (
             <div className="flex justify-end pt-1">
               <button
                 type="button"

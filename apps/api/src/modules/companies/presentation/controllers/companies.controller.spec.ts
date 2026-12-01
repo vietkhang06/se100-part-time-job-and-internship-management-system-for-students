@@ -28,7 +28,7 @@ describe('CompaniesController', () => {
 
   const employerUserId = 'user-emp-controller-1';
   const adminUserId = 'user-admin-1';
-  let companyId: string;
+  let maDoanhNghiep: string;
 
   beforeEach(async () => {
     companyRepo = new InMemoryCompanyRepository();
@@ -36,7 +36,7 @@ describe('CompaniesController', () => {
     verificationRepo = new InMemoryCompanyVerificationRepository();
 
     const mockFileAssetService = {
-      verifyOwnership: jest.fn().mockResolvedValue({ id: 'file-1' }),
+      verifyOwnership: jest.fn().mockResolvedValue({ maTep: 'file-1' }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -71,59 +71,59 @@ describe('CompaniesController', () => {
 
     // Seed company & verification record with documents
     const company = await companyRepo.create({
-      name: 'Controller Test Corp',
-      taxId: '0123456789',
-      representativeName: 'Nguyen Van Controller',
-      verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+      tenDoanhNghiep: 'Controller Test Corp',
+      maSoThue: '0123456789',
+      tenNguoiDaiDien: 'Nguyen Van Controller',
+      trangThaiXacThuc: CompanyVerificationStatus.PENDING_REVIEW,
     });
-    companyId = company.id;
+    maDoanhNghiep = company.maDoanhNghiep;
 
     await verificationRepo.createVerification({
-      companyId,
-      status: CompanyVerificationStatus.PENDING_REVIEW,
-      documents: [{ fileAssetId: 'license-asset-1' }],
+      maDoanhNghiep,
+      trangThai: CompanyVerificationStatus.PENDING_REVIEW,
+      documents: [{ maTep: 'license-asset-1' }],
     });
 
     await memberRepo.create({
-      companyId,
-      userId: employerUserId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep,
+      maTaiKhoan: employerUserId,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
   });
 
   it('should get profile for employer', async () => {
     const res = await controller.getProfile(employerUserId);
     expect(res.company).toBeDefined();
-    expect(res.company.name).toBe('Controller Test Corp');
-    expect(res.company.representativeName).toBe('Nguyen Van Controller');
+    expect(res.company.tenDoanhNghiep).toBe('Controller Test Corp');
+    expect(res.company.tenNguoiDaiDien).toBe('Nguyen Van Controller');
   });
 
   it('should update profile for employer', async () => {
     const res = await controller.updateProfile(employerUserId, {
-      name: 'Updated Controller Corp',
-      representativeName: 'Nguyen Van Updated',
+      tenDoanhNghiep: 'Updated Controller Corp',
+      tenNguoiDaiDien: 'Nguyen Van Updated',
     });
-    expect(res.company.name).toBe('Updated Controller Corp');
-    expect(res.company.representativeName).toBe('Nguyen Van Updated');
+    expect(res.company.tenDoanhNghiep).toBe('Updated Controller Corp');
+    expect(res.company.tenNguoiDaiDien).toBe('Nguyen Van Updated');
   });
 
   it('should get company by ID without exposing private document details', async () => {
-    const res = await controller.getById(companyId);
-    expect(res.company.id).toBe(companyId);
-    expect('storageKey' in res.company).toBe(false);
+    const res = await controller.getById(maDoanhNghiep);
+    expect(res.company.maDoanhNghiep).toBe(maDoanhNghiep);
+    expect('khoaLuuTru' in res.company).toBe(false);
     expect('fileBuffer' in res.company).toBe(false);
   });
 
   it('should allow Admin to decide verification status', async () => {
     const res = await controller.updateVerificationStatus(
       adminUserId,
-      companyId,
+      maDoanhNghiep,
       {
-        status: CompanyVerificationStatus.VERIFIED,
+        trangThai: CompanyVerificationStatus.VERIFIED,
       },
     );
-    expect(res.company.verificationStatus).toBe(
+    expect(res.company.trangThaiXacThuc).toBe(
       CompanyVerificationStatus.VERIFIED,
     );
   });
@@ -131,9 +131,9 @@ describe('CompaniesController', () => {
   it('should resubmit verification and retrieve verification history', async () => {
     // 1. Resubmit
     const resubmitRes = await controller.resubmitVerification(employerUserId, {
-      documents: [{ fileAssetId: 'license-asset-2' }],
+      documents: [{ maTep: 'license-asset-2' }],
     });
-    expect(resubmitRes.company.verificationStatus).toBe(
+    expect(resubmitRes.company.trangThaiXacThuc).toBe(
       CompanyVerificationStatus.PENDING_REVIEW,
     );
 

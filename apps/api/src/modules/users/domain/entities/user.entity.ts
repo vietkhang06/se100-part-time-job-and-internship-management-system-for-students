@@ -2,24 +2,24 @@ import { UserRole, UserStatus } from '@campusjob/contracts';
 
 export class UserEntity {
   constructor(
-    public readonly id: string,
+    public readonly maTaiKhoan: string,
     public readonly email: string,
-    public readonly passwordHash: string,
-    public readonly fullName: string,
-    public readonly role: UserRole,
-    public readonly status: UserStatus,
-    public readonly phone?: string | null,
-    public readonly emailVerifiedAt?: Date | null,
-    public readonly createdAt?: Date,
-    public readonly updatedAt?: Date,
-    public readonly accessTokenVersion = 0,
+    public readonly matKhauBam: string,
+    public readonly hoTen: string,
+    public readonly vaiTro: UserRole,
+    public readonly trangThai: UserStatus,
+    public readonly soDienThoai?: string | null,
+    public readonly thoiDiemXacMinhEmail?: Date | null,
+    public readonly thoiDiemTao?: Date,
+    public readonly thoiDiemCapNhat?: Date,
+    public readonly phienBanToken = 0,
   ) {}
 
   isActive(): boolean {
-    return this.status === UserStatus.ACTIVE;
+    return this.trangThai === UserStatus.ACTIVE;
   }
 
   isVerified(): boolean {
-    return this.emailVerifiedAt !== null && this.emailVerifiedAt !== undefined;
+    return this.thoiDiemXacMinhEmail !== null && this.thoiDiemXacMinhEmail !== undefined;
   }
 }

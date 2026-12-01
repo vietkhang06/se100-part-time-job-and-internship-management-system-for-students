@@ -13,14 +13,14 @@ export class ListSavedJobsUseCase {
   ) {}
 
   async execute(
-    studentId: string,
+    maTaiKhoanSinhVien: string,
     query?: { page?: number; limit?: number },
   ): Promise<SavedJobListResponseDto> {
     const page = Math.max(1, query?.page ?? 1);
     const limit = Math.min(Math.max(1, query?.limit ?? 10), 50);
 
     const { items, total } = await this.savedJobRepo.findByStudentId(
-      studentId,
+      maTaiKhoanSinhVien,
       { page, limit },
     );
 
@@ -30,10 +30,10 @@ export class ListSavedJobsUseCase {
       savedJobs: items.map((item) =>
         item.savedJob.toItemDto({
           isAvailable: item.isAvailable,
-          companyName: item.companyName,
-          companyLogoUrl: item.companyLogoUrl,
-          branchCity: item.branchCity,
-          branchName: item.branchName,
+          tenDoanhNghiep: item.tenDoanhNghiep,
+          duongDanLogoDoanhNghiep: item.duongDanLogoDoanhNghiep,
+          thanhPhoChiNhanh: item.thanhPhoChiNhanh,
+          tenChiNhanh: item.tenChiNhanh,
         }),
       ),
       total,

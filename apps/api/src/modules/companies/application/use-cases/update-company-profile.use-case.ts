@@ -36,11 +36,11 @@ export class UpdateCompanyProfileUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     targetCompanyId: string | undefined,
     dto: UpdateCompanyProfileDto,
   ): Promise<CompanyProfileResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -61,8 +61,8 @@ export class UpdateCompanyProfileUseCase {
     }
 
     // Tenant isolation: Cannot edit another company
-    const companyIdToUpdate = targetCompanyId ?? membership.companyId;
-    if (companyIdToUpdate !== membership.companyId) {
+    const companyIdToUpdate = targetCompanyId ?? membership.maDoanhNghiep;
+    if (companyIdToUpdate !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền chỉnh sửa thông tin của doanh nghiệp khác.',
@@ -84,23 +84,23 @@ export class UpdateCompanyProfileUseCase {
     // If documents are attached, verify ownership via FileAssetService
     if (dto.documents && dto.documents.length > 0) {
       for (const doc of dto.documents) {
-        await this.fileAssetService.verifyOwnership(doc.fileAssetId, userId);
+        await this.fileAssetService.verifyOwnership(doc.maTep, maTaiKhoan);
       }
     }
 
     // Update allowed fields
     company.updateProfile({
-      name: dto.name,
-      legalName: dto.legalName,
-      representativeName: dto.representativeName,
-      website: dto.website,
-      industry: dto.industry,
-      companySize: dto.companySize,
-      description: dto.description,
-      logoUrl: dto.logoUrl,
-      email: dto.email,
-      phone: dto.phone,
-      address: dto.address,
+      tenDoanhNghiep: dto.tenDoanhNghiep,
+      tenPhapLy: dto.tenPhapLy,
+      tenNguoiDaiDien: dto.tenNguoiDaiDien,
+      trangWeb: dto.trangWeb,
+      linhVuc: dto.linhVuc,
+      quyMoNhanSu: dto.quyMoNhanSu,
+      moTa: dto.moTa,
+      duongDanLogo: dto.duongDanLogo,
+      emailLienHe: dto.emailLienHe,
+      dienThoaiLienHe: dto.dienThoaiLienHe,
+      diaChi: dto.diaChi,
     });
 
     const updated = await this.companyRepo.save(company);

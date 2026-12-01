@@ -27,14 +27,14 @@ export class GetCompanyVerificationHistoryUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     isAdmin = false,
-    companyId?: string,
+    maDoanhNghiep?: string,
   ): Promise<{ data: CompanyVerificationDto[] }> {
-    let resolvedCompanyId = companyId;
+    let resolvedCompanyId = maDoanhNghiep;
 
     if (!isAdmin) {
-      const membership = await this.memberRepo.findActiveByUserId(userId);
+      const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
       if (!membership) {
         throw new NotFoundException({
           statusCode: 404,
@@ -43,7 +43,7 @@ export class GetCompanyVerificationHistoryUseCase {
           code: CompanyErrorCode.EMPLOYER_HAS_NO_COMPANY,
         });
       }
-      resolvedCompanyId = membership.companyId;
+      resolvedCompanyId = membership.maDoanhNghiep;
     }
 
     if (!resolvedCompanyId) {
@@ -61,33 +61,33 @@ export class GetCompanyVerificationHistoryUseCase {
 
     return {
       data: records.map((r) => ({
-        id: r.id,
-        companyId: r.companyId,
-        reviewerId: r.reviewerId,
-        status: r.status,
-        rejectionReason: r.rejectionReason,
-        submittedAt: r.submittedAt.toISOString(),
-        reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
-        createdAt: r.createdAt.toISOString(),
-        updatedAt: r.updatedAt.toISOString(),
+        maHoSoXacThuc: r.maHoSoXacThuc,
+        maDoanhNghiep: r.maDoanhNghiep,
+        maNguoiDuyet: r.maNguoiDuyet,
+        trangThai: r.trangThai,
+        lyDoTuChoi: r.lyDoTuChoi,
+        thoiDiemGuiDuyet: r.thoiDiemGuiDuyet.toISOString(),
+        thoiDiemDuyet: r.thoiDiemDuyet ? r.thoiDiemDuyet.toISOString() : null,
+        thoiDiemTao: r.thoiDiemTao.toISOString(),
+        thoiDiemCapNhat: r.thoiDiemCapNhat.toISOString(),
         documents: r.documents.map((d) => ({
-          id: d.id,
-          verificationId: d.verificationId,
-          fileAssetId: d.fileAssetId,
-          documentType: d.documentType,
-          createdAt: d.createdAt.toISOString(),
+          maTaiLieu: d.maTaiLieu,
+          maHoSoXacThuc: d.maHoSoXacThuc,
+          maTep: d.maTep,
+          loaiTaiLieu: d.loaiTaiLieu,
+          thoiDiemTao: d.thoiDiemTao.toISOString(),
           fileAsset: d.fileAsset
             ? {
-                id: d.fileAsset.id,
-                ownerUserId: '', // sanitize
-                originalName: d.fileAsset.originalName,
-                mimeType: d.fileAsset.mimeType,
-                sizeBytes: d.fileAsset.sizeBytes,
-                checksumSha256: '', // sanitize
-                storageKey: '', // sanitize: never expose storage keys
-                status: FileAssetStatus.PERMANENT,
-                uploadedAt: d.fileAsset.uploadedAt.toISOString(),
-                updatedAt: d.fileAsset.uploadedAt.toISOString(),
+                maTep: d.fileAsset.maTep,
+                maChuSoHuu: '', // sanitize
+                tenGoc: d.fileAsset.tenGoc,
+                loaiMime: d.fileAsset.loaiMime,
+                kichThuocByte: d.fileAsset.kichThuocByte,
+                maBamSha256: '', // sanitize
+                khoaLuuTru: '', // sanitize: never expose storage keys
+                trangThai: FileAssetStatus.PERMANENT,
+                thoiDiemTaiLen: d.fileAsset.thoiDiemTaiLen.toISOString(),
+                thoiDiemCapNhat: d.fileAsset.thoiDiemTaiLen.toISOString(),
               }
             : null,
         })),

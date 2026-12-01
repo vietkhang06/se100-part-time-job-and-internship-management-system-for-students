@@ -9,7 +9,7 @@ describe('SkillNormalizer (W2-DB-01 Skill Normalization Rules)', () => {
       const result = normalizeSkillName('  TypeScript  ');
       expect(result).not.toBeNull();
       expect(result!.displayName).toBe('TypeScript');
-      expect(result!.normalizedName).toBe('typescript');
+      expect(result!.tenChuanHoa).toBe('typescript');
     });
 
     it('should return null for empty or whitespace-only inputs', () => {
@@ -20,9 +20,9 @@ describe('SkillNormalizer (W2-DB-01 Skill Normalization Rules)', () => {
     });
 
     it('should handle uppercase, lowercase, and mixed-case inputs consistently', () => {
-      expect(normalizeSkillName('REACT')!.normalizedName).toBe('react');
-      expect(normalizeSkillName('react')!.normalizedName).toBe('react');
-      expect(normalizeSkillName('React')!.normalizedName).toBe('react');
+      expect(normalizeSkillName('REACT')!.tenChuanHoa).toBe('react');
+      expect(normalizeSkillName('react')!.tenChuanHoa).toBe('react');
+      expect(normalizeSkillName('React')!.tenChuanHoa).toBe('react');
     });
   });
 
@@ -44,17 +44,17 @@ describe('SkillNormalizer (W2-DB-01 Skill Normalization Rules)', () => {
 
       expect(results[0]).toEqual({
         displayName: 'React',
-        normalizedName: 'react',
+        tenChuanHoa: 'react',
       });
 
       expect(results[1]).toEqual({
         displayName: 'NestJS',
-        normalizedName: 'nestjs',
+        tenChuanHoa: 'nestjs',
       });
 
       expect(results[2]).toEqual({
         displayName: 'PostgreSQL',
-        normalizedName: 'postgresql',
+        tenChuanHoa: 'postgresql',
       });
     });
 
@@ -68,7 +68,7 @@ describe('SkillNormalizer (W2-DB-01 Skill Normalization Rules)', () => {
       const results = normalizeSkillList(['Node.js', 'NODE.JS', 'node.js']);
       expect(results).toHaveLength(1);
       expect(results[0].displayName).toBe('Node.js');
-      expect(results[0].normalizedName).toBe('node.js');
+      expect(results[0].tenChuanHoa).toBe('node.js');
     });
   });
 });

@@ -6,20 +6,20 @@ export const PASSWORD_RESET_TOKEN_REPOSITORY_TOKEN = Symbol(
 
 export interface IPasswordResetTokenRepository {
   create(data: {
-    userId: string;
-    tokenHash: string;
-    expiresAt: Date;
+    maTaiKhoan: string;
+    maBamToken: string;
+    thoiDiemHetHan: Date;
   }): Promise<PasswordResetTokenEntity>;
 
-  findByTokenHash(tokenHash: string): Promise<PasswordResetTokenEntity | null>;
+  findByTokenHash(maBamToken: string): Promise<PasswordResetTokenEntity | null>;
 
-  findLatestByUserId(userId: string): Promise<PasswordResetTokenEntity | null>;
+  findLatestByUserId(maTaiKhoan: string): Promise<PasswordResetTokenEntity | null>;
 
-  invalidatePendingTokensForUser(userId: string): Promise<void>;
+  invalidatePendingTokensForUser(maTaiKhoan: string): Promise<void>;
 
   resetPasswordAndRevokeSessions(
-    tokenHash: string,
-    userId: string,
+    maBamToken: string,
+    maTaiKhoan: string,
     newPasswordHash: string,
   ): Promise<boolean>;
 }

@@ -140,15 +140,15 @@ export class JobExpirySchedulerService
 
       for (const job of expiringJobs) {
         try {
-          const company = await this.companyRepo.findById(job.companyId);
-          const companyName = company?.name ?? 'Doanh nghiệp';
+          const company = await this.companyRepo.findById(job.maDoanhNghiep);
+          const tenDoanhNghiep = company?.tenDoanhNghiep ?? 'Doanh nghiệp';
 
           // Quyết định: gửi cho thành viên OWNER; nếu không có, gửi cho mọi thành viên active
           const activeMembers =
-            await this.memberRepo.findActiveMembersByCompanyId(job.companyId);
+            await this.memberRepo.findActiveMembersByCompanyId(job.maDoanhNghiep);
 
           let recipients = activeMembers.filter(
-            (m) => m.member.role === CompanyMemberRole.OWNER,
+            (m) => m.member.vaiTro === CompanyMemberRole.OWNER,
           );
           if (recipients.length === 0) {
             recipients = activeMembers;
@@ -156,24 +156,24 @@ export class JobExpirySchedulerService
 
           if (recipients.length === 0) {
             this.logger.warn(
-              `[JobExpiryScheduler] [${correlationId}] Job ${job.id} has no active recipients. Skipping reminder.`,
+              `[JobExpiryScheduler] [${correlationId}] Job ${job.maTin} has no active recipients. Skipping reminder.`,
             );
             continue;
           }
 
-          const deadlineDate = job.deadline.toISOString().slice(0, 10);
+          const ngayHetHan = job.hanNop.toISOString().slice(0, 10);
           const daysRemaining = Math.max(
             1,
             Math.ceil(
-              (job.deadline.getTime() - now.getTime()) / (24 * 3600 * 1000),
+              (job.hanNop.getTime() - now.getTime()) / (24 * 3600 * 1000),
             ),
           );
 
           for (const recipient of recipients) {
             const hasReminded = await this.reminderLogRepo.hasBeenReminded(
-              job.id,
-              recipient.member.userId,
-              deadlineDate,
+              job.maTin,
+              recipient.member.maTaiKhoan,
+              ngayHetHan,
             );
 
             if (hasReminded) {
@@ -182,30 +182,30 @@ export class JobExpirySchedulerService
 
             try {
               await this.notifier.sendExpiryReminder({
-                jobId: job.id,
-                jobTitle: job.title,
-                companyId: job.companyId,
-                companyName,
-                recipientId: recipient.member.userId,
+                maTin: job.maTin,
+                tieuDeTin: job.tieuDe,
+                maDoanhNghiep: job.maDoanhNghiep,
+                tenDoanhNghiep,
+                maNguoiNhan: recipient.member.maTaiKhoan,
                 recipientEmail: recipient.user.email,
-                recipientName: recipient.user.fullName,
-                deadline: job.deadline,
+                recipientName: recipient.user.hoTen,
+                hanNop: job.hanNop,
                 daysRemaining,
               });
 
               // Ghi dedupe row sau khi gửi thành công
               await this.reminderLogRepo.recordReminder(
-                job.id,
-                recipient.member.userId,
-                deadlineDate,
+                job.maTin,
+                recipient.member.maTaiKhoan,
+                ngayHetHan,
               );
               remindersSent++;
 
               this.logger.log(
-                `[JobExpiryScheduler] [${correlationId}] Successfully sent reminder for job ${job.id} to ${recipient.user.email}.`,
+                `[JobExpiryScheduler] [${correlationId}] Successfully sent reminder for job ${job.maTin} to ${recipient.user.email}.`,
               );
             } catch (err: any) {
-              const errMsg = `Failed sending reminder for job ${job.id} to ${recipient.user.email}: ${err.message}`;
+              const errMsg = `Failed sending reminder for job ${job.maTin} to ${recipient.user.email}: ${err.message}`;
               this.logger.error(
                 `[JobExpiryScheduler] [${correlationId}] ${errMsg}`,
               );
@@ -215,7 +215,7 @@ export class JobExpirySchedulerService
             }
           }
         } catch (jobErr: any) {
-          const errMsg = `Error processing reminders for job ${job.id}: ${jobErr.message}`;
+          const errMsg = `Error processing reminders for job ${job.maTin}: ${jobErr.message}`;
           this.logger.error(
             `[JobExpiryScheduler] [${correlationId}] ${errMsg}`,
           );

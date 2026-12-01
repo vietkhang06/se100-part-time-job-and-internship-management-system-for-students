@@ -1,6 +1,6 @@
 /** M04-04: GL-18 defines the concept, but no approved numeric formula exists. */
 export type MatchingScore =
-  | Readonly<{ state: 'UNAVAILABLE'; reason: 'SKILLS_MISSING' | 'FORMULA_UNAPPROVED' }>
+  | Readonly<{ state: 'UNAVAILABLE'; lyDo: 'SKILLS_MISSING' | 'FORMULA_UNAPPROVED' }>
   | Readonly<{ state: 'AVAILABLE'; value: number; formulaVersion: string }>;
 
 /**
@@ -9,10 +9,10 @@ export type MatchingScore =
  */
 export function assessMatchingScore(input: {
   cvSkills?: readonly string[] | null;
-  requiredSkills?: readonly string[] | null;
+  kyNangYeuCau?: readonly string[] | null;
 }): MatchingScore {
-  if (!input.cvSkills?.length || !input.requiredSkills?.length) {
-    return { state: 'UNAVAILABLE', reason: 'SKILLS_MISSING' };
+  if (!input.cvSkills?.length || !input.kyNangYeuCau?.length) {
+    return { state: 'UNAVAILABLE', lyDo: 'SKILLS_MISSING' };
   }
-  return { state: 'UNAVAILABLE', reason: 'FORMULA_UNAPPROVED' };
+  return { state: 'UNAVAILABLE', lyDo: 'FORMULA_UNAPPROVED' };
 }

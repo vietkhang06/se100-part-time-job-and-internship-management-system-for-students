@@ -9,11 +9,14 @@ import { CompaniesController } from './modules/companies/presentation/controller
 import { CompanyBranchesController } from './modules/companies/presentation/controllers/company-branches.controller';
 import { CompanyDirectoryAdapter } from './modules/companies/infrastructure/adapters/company-directory.adapter';
 import { MODULE_METADATA } from '@nestjs/common/constants';
+import { randomBytes } from 'crypto';
 
 describe('AppModule Bootstrap & M04 DynamicModule Binding (S5-M03-02)', () => {
   let moduleRef: TestingModule;
+  const previousSecret = process.env.JWT_ACCESS_SECRET;
 
   beforeAll(async () => {
+    process.env.JWT_ACCESS_SECRET = randomBytes(48).toString('hex');
     moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -23,6 +26,8 @@ describe('AppModule Bootstrap & M04 DynamicModule Binding (S5-M03-02)', () => {
     if (moduleRef) {
       await moduleRef.close();
     }
+    if (previousSecret === undefined) delete process.env.JWT_ACCESS_SECRET;
+    else process.env.JWT_ACCESS_SECRET = previousSecret;
   });
 
   it('phải compile thành công toàn bộ AppModule tích hợp M04Module an toàn', () => {

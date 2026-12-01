@@ -34,7 +34,7 @@ export class RegisterUseCase {
 
   async execute(dto: RegisterDto): Promise<RegisterResponseDto> {
     // 1. Role Authorization enforcement
-    if (dto.role !== UserRole.STUDENT && dto.role !== UserRole.EMPLOYER) {
+    if (dto.vaiTro !== UserRole.STUDENT && dto.vaiTro !== UserRole.EMPLOYER) {
       throw new BadRequestException({
         message: 'Only STUDENT and EMPLOYER roles are permitted for self-registration',
         code: AuthErrorCode.ROLE_DISALLOWED,
@@ -63,12 +63,12 @@ export class RegisterUseCase {
     }
 
     // 5. Hash password
-    const passwordHash = await PasswordHasher.hash(dto.password);
+    const matKhauBam = await PasswordHasher.hash(dto.password);
 
     // 6. Generate verification token
     const rawToken = TokenUtils.generateRandomToken(32);
-    const tokenHash = TokenUtils.hashToken(rawToken);
-    const expiresAt = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
+    const maBamToken = TokenUtils.hashToken(rawToken);
+    const thoiDiemHetHan = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
 
     // 7. Persist user and token atomically
     let createdUserResult;
@@ -76,15 +76,15 @@ export class RegisterUseCase {
       createdUserResult = await this.userRepository.createWithVerificationToken(
         {
           email: normalizedEmail,
-          passwordHash,
-          fullName: dto.fullName.trim(),
-          phone: dto.phone?.trim() ?? null,
-          role: dto.role,
-          status: UserStatus.PENDING_VERIFICATION,
-          emailVerifiedAt: null,
+          matKhauBam,
+          hoTen: dto.hoTen.trim(),
+          soDienThoai: dto.soDienThoai?.trim() ?? null,
+          vaiTro: dto.vaiTro,
+          trangThai: UserStatus.PENDING_VERIFICATION,
+          thoiDiemXacMinhEmail: null,
         },
-        tokenHash,
-        expiresAt,
+        maBamToken,
+        thoiDiemHetHan,
       );
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
@@ -105,18 +105,18 @@ export class RegisterUseCase {
     // 8. Dispatch verification email (raw token sent, hash stored)
     await this.mailService.sendVerificationEmail(normalizedEmail, rawToken);
 
-    this.logger.log(`User registered successfully: ${user.id} (${normalizedEmail})`);
+    this.logger.log(`User registered successfully: ${user.maTaiKhoan} (${normalizedEmail})`);
 
     return {
       message:
         'Registration successful. Please check your email to verify your account.',
       user: {
-        id: user.id,
+        maTaiKhoan: user.maTaiKhoan,
         email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        status: user.status,
-        emailVerified: false,
+        hoTen: user.hoTen,
+        vaiTro: user.vaiTro,
+        trangThai: user.trangThai,
+        daXacMinhEmail: false,
       },
     };
   }

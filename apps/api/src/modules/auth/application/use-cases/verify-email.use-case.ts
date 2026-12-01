@@ -33,10 +33,10 @@ export class VerifyEmailUseCase {
       throw new BadRequestException('Verification token is required');
     }
 
-    const tokenHash = TokenUtils.hashToken(dto.token.trim());
+    const maBamToken = TokenUtils.hashToken(dto.token.trim());
 
     // 1. Find token
-    const token = await this.tokenRepository.findByTokenHash(tokenHash);
+    const token = await this.tokenRepository.findByTokenHash(maBamToken);
     if (!token) {
       throw new BadRequestException('Invalid or expired verification token');
     }
@@ -52,8 +52,8 @@ export class VerifyEmailUseCase {
 
     // 3. Concurrency-safe atomic token consumption
     const success = await this.tokenRepository.consumeTokenAndVerifyUser(
-      tokenHash,
-      token.userId,
+      maBamToken,
+      token.maTaiKhoan,
     );
 
     if (!success) {
@@ -62,12 +62,12 @@ export class VerifyEmailUseCase {
       );
     }
 
-    const user = await this.userRepository.findById(token.userId);
+    const user = await this.userRepository.findById(token.maTaiKhoan);
     if (!user) {
       throw new NotFoundException('Associated user account was not found');
     }
 
-    this.logger.log(`Email successfully verified for user ${user.id} (${user.email})`);
+    this.logger.log(`Email successfully verified for user ${user.maTaiKhoan} (${user.email})`);
 
     return {
       message: 'Email verified successfully. Your account is now active.',

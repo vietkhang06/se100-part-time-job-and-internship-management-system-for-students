@@ -13,14 +13,14 @@ import {
 } from '@/lib/m02-validation';
 
 export interface StudentAvatarUploadProps {
-  fullName: string;
-  avatarUrl?: string | null;
+  hoTen: string;
+  duongDanAnhDaiDien?: string | null;
   disabled?: boolean;
   onProfileUpdated: (profile: StudentProfileDto, feedbackMessage: string) => void;
 }
 
-function getNameInitials(fullName: string): string {
-  const parts = fullName
+function getNameInitials(hoTen: string): string {
+  const parts = hoTen
     .trim()
     .split(/\s+/)
     .filter(Boolean);
@@ -30,8 +30,8 @@ function getNameInitials(fullName: string): string {
 }
 
 export function StudentAvatarUpload({
-  fullName,
-  avatarUrl,
+  hoTen,
+  duongDanAnhDaiDien,
   disabled = false,
   onProfileUpdated,
 }: StudentAvatarUploadProps) {
@@ -48,7 +48,7 @@ export function StudentAvatarUpload({
   const [pendingRetryFile, setPendingRetryFile] = React.useState<File | null>(null);
 
   React.useEffect(() => {
-    if (!avatarUrl) {
+    if (!duongDanAnhDaiDien) {
       setBlobUrl(null);
       setLoadingImage(false);
       setImageLoadError(null);
@@ -62,7 +62,7 @@ export function StudentAvatarUpload({
     setImageLoadError(null);
 
     void m02Api
-      .fetchProfileAvatarBlob(avatarUrl)
+      .fetchProfileAvatarBlob(duongDanAnhDaiDien)
       .then((blob) => {
         if (cancelled) return;
         objectUrl = window.URL.createObjectURL(blob);
@@ -91,10 +91,10 @@ export function StudentAvatarUpload({
         window.URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [avatarUrl, reloadNonce]);
+  }, [duongDanAnhDaiDien, reloadNonce]);
 
   const busy = disabled || uploading || deleting;
-  const initials = getNameInitials(fullName);
+  const initials = getNameInitials(hoTen);
 
   const uploadFile = async (file: File) => {
     setActionError(null);
@@ -136,7 +136,7 @@ export function StudentAvatarUpload({
   };
 
   const handleDeleteAvatar = async () => {
-    if (!avatarUrl || busy) return;
+    if (!duongDanAnhDaiDien || busy) return;
     setActionError(null);
     setActionSuccess(null);
     setPendingRetryFile(null);
@@ -165,7 +165,7 @@ export function StudentAvatarUpload({
         <div className="relative h-20 w-20 shrink-0">
           <div
             className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-primary/20 bg-primary/10 text-lg font-bold text-primary"
-            aria-label={avatarUrl ? `Ảnh đại diện của ${fullName}` : 'Chưa có ảnh đại diện'}
+            aria-label={duongDanAnhDaiDien ? `Ảnh đại diện của ${hoTen}` : 'Chưa có ảnh đại diện'}
           >
             {loadingImage ? (
               <Spinner />
@@ -173,7 +173,7 @@ export function StudentAvatarUpload({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={blobUrl}
-                alt={`Ảnh đại diện của ${fullName}`}
+                alt={`Ảnh đại diện của ${hoTen}`}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -183,8 +183,8 @@ export function StudentAvatarUpload({
           <button
             type="button"
             disabled={busy}
-            aria-label={avatarUrl ? 'Thay ảnh đại diện' : 'Tải ảnh đại diện lên'}
-            title={avatarUrl ? 'Thay ảnh đại diện' : 'Tải ảnh đại diện lên'}
+            aria-label={duongDanAnhDaiDien ? 'Thay ảnh đại diện' : 'Tải ảnh đại diện lên'}
+            title={duongDanAnhDaiDien ? 'Thay ảnh đại diện' : 'Tải ảnh đại diện lên'}
             onClick={() => fileInputRef.current?.click()}
             className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-sm transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -223,10 +223,10 @@ export function StudentAvatarUpload({
               onClick={() => fileInputRef.current?.click()}
             >
               <Upload className="mr-1.5 h-3.5 w-3.5" />
-              {avatarUrl ? 'Thay ảnh đại diện' : 'Tải ảnh lên'}
+              {duongDanAnhDaiDien ? 'Thay ảnh đại diện' : 'Tải ảnh lên'}
             </Button>
 
-            {avatarUrl && (
+            {duongDanAnhDaiDien && (
               <Button
                 type="button"
                 variant="outline"
@@ -243,7 +243,7 @@ export function StudentAvatarUpload({
         </div>
       </div>
 
-      {imageLoadError && avatarUrl && (
+      {imageLoadError && duongDanAnhDaiDien && (
         <Alert variant="warning" title="Chưa hiển thị được ảnh đại diện">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>{imageLoadError}</span>

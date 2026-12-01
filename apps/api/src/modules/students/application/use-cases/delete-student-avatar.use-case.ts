@@ -21,13 +21,13 @@ export class DeleteStudentAvatarUseCase {
    * Detaches and deletes the authenticated student's avatar image and removes
    * the underlying FileAsset safely if no longer referenced.
    */
-  async execute(userId: string): Promise<StudentProfileResponseDto> {
+  async execute(maTaiKhoan: string): Promise<StudentProfileResponseDto> {
     const { previousAvatarFileAssetId, profile } =
-      await this.profileRepo.updateAvatarByUserId(userId, null);
+      await this.profileRepo.updateAvatarByUserId(maTaiKhoan, null);
 
     if (previousAvatarFileAssetId) {
       await this.fileAssetService
-        .deleteFileAsset(previousAvatarFileAssetId, userId)
+        .deleteFileAsset(previousAvatarFileAssetId, maTaiKhoan)
         .catch((cleanupErr: unknown) => {
           this.logger.warn(
             `Failed to delete removed avatar FileAsset [${previousAvatarFileAssetId}]: ${

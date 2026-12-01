@@ -44,13 +44,13 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             accessToken: 'mock-student-token',
             user: {
               id: '00000000-0000-0000-0000-000000000001',
               email: 'student@campusjob.local',
-              fullName: 'Nguyen Van Sinh Vien',
-              role: 'STUDENT',
+              hoTen: 'Nguyen Van Sinh Vien',
+              vaiTro: 'STUDENT',
             },
           }),
         });
@@ -75,13 +75,13 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             accessToken: 'mock-moderator-token',
             user: {
               id: '00000000-0000-0000-0000-000000000002',
               email: 'moderator@campusjob.local',
-              fullName: 'Kiem Duyet Vien',
-              role: 'MODERATOR',
+              hoTen: 'Kiem Duyet Vien',
+              vaiTro: 'MODERATOR',
             },
           }),
         });
@@ -92,7 +92,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             data: [],
             meta: { page: 1, limit: 10, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
           }),
@@ -118,13 +118,13 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             accessToken: 'mock-moderator-token',
             user: {
               id: '00000000-0000-0000-0000-000000000002',
               email: 'moderator@campusjob.local',
-              fullName: 'Kiem Duyet Vien',
-              role: 'MODERATOR',
+              hoTen: 'Kiem Duyet Vien',
+              vaiTro: 'MODERATOR',
             },
           }),
         });
@@ -136,7 +136,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             data: [],
             meta: { page: 1, limit: 10, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
           }),
@@ -157,20 +157,20 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             data: [
               {
                 id: reportItemId,
-                targetType: 'REPORT',
-                targetId: reportTargetId,
-                round: 1,
+                loaiDoiTuong: 'REPORT',
+                maDoiTuong: reportTargetId,
+                vongDuyet: 1,
                 status: 'PENDING',
-                summary: 'Báo cáo thông tin sai sự thật về công ty ABC',
-                submitterId: '00000000-0000-0000-0000-000000000003',
-                assigneeId: '00000000-0000-0000-0000-000000000002', // assigned to current user
-                assignedAt: new Date().toISOString(),
-                enqueuedAt: new Date().toISOString(),
-                decidedAt: null,
+                tomTat: 'Báo cáo thông tin sai sự thật về công ty ABC',
+                maNguoiGui: '00000000-0000-0000-0000-000000000003',
+                maNguoiPhuTrach: '00000000-0000-0000-0000-000000000002', // assigned to current user
+                thoiDiemPhanCong: new Date().toISOString(),
+                thoiDiemXepHang: new Date().toISOString(),
+                thoiDiemQuyetDinh: null,
               },
             ],
             meta: { page: 1, limit: 10, totalItems: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false },
@@ -182,18 +182,18 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             id: reportItemId,
-            targetType: 'REPORT',
-            targetId: reportTargetId,
-            round: 1,
+            loaiDoiTuong: 'REPORT',
+            maDoiTuong: reportTargetId,
+            vongDuyet: 1,
             status: 'PENDING',
-            summary: 'Báo cáo thông tin sai sự thật về công ty ABC',
-            submitterId: '00000000-0000-0000-0000-000000000003',
-            assigneeId: '00000000-0000-0000-0000-000000000002',
-            assignedAt: new Date().toISOString(),
-            enqueuedAt: new Date().toISOString(),
-            decidedAt: null,
+            tomTat: 'Báo cáo thông tin sai sự thật về công ty ABC',
+            maNguoiGui: '00000000-0000-0000-0000-000000000003',
+            maNguoiPhuTrach: '00000000-0000-0000-0000-000000000002',
+            thoiDiemPhanCong: new Date().toISOString(),
+            thoiDiemXepHang: new Date().toISOString(),
+            thoiDiemQuyetDinh: null,
             decisions: [],
           }),
         });
@@ -203,27 +203,27 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             id: reportTargetId,
-            targetType: 'COMPANY',
-            targetId: '33333333-3333-4000-8000-000000000003',
-            targetLabel: 'Công ty TNHH ABC',
-            reason: 'FAKE_INFORMATION',
+            loaiDoiTuong: 'COMPANY',
+            maDoiTuong: '33333333-3333-4000-8000-000000000003',
+            tenDoiTuong: 'Công ty TNHH ABC',
+            lyDo: 'FAKE_INFORMATION',
             description: 'Công ty này không có địa chỉ thực tế và thu tiền đặt cọc.',
             status: 'UNDER_REVIEW',
-            evidenceCount: 1,
-            evidence: [
+            soMinhChung: 1,
+            minhChung: [
               {
                 id: 'ev-1',
                 kind: 'URL',
                 url: 'https://storage.campusjob.local/evidence/receipt.pdf',
-                note: 'Biên lai nộp tiền đặt cọc',
+                ghiChu: 'Biên lai nộp tiền đặt cọc',
               },
             ],
-            reporterId: '00000000-0000-0000-0000-000000000003',
-            createdAt: new Date().toISOString(),
-            moderatedAt: null,
-            resolvedAt: null,
+            maNguoiBaoCao: '00000000-0000-0000-0000-000000000003',
+            thoiDiemTao: new Date().toISOString(),
+            thoiDiemKiemDuyet: null,
+            thoiDiemXuLy: null,
           }),
         });
       });
@@ -258,13 +258,13 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             accessToken: 'mock-admin-token',
             user: {
               id: '00000000-0000-0000-0000-000000000099',
               email: 'admin@campusjob.local',
-              fullName: 'Quan Tri Vien',
-              role: 'ADMIN',
+              hoTen: 'Quan Tri Vien',
+              vaiTro: 'ADMIN',
             },
           }),
         });
@@ -272,29 +272,29 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
     });
 
     test('admin can view reports awaiting verdict and apply company suspension', async ({ page }) => {
-      const reportId = '44444444-4444-4000-8000-000000000004';
-      const companyId = '55555555-5555-4000-8000-000000000005';
+      const maBaoCao = '44444444-4444-4000-8000-000000000004';
+      const maDoanhNghiep = '55555555-5555-4000-8000-000000000005';
 
       await page.route('**/api/v1/sanctions/reports*', async (route) => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             data: [
               {
-                id: reportId,
-                targetType: 'COMPANY',
-                targetId: companyId,
-                targetLabel: 'Doanh nghiệp Lừa đảo XYZ',
-                reason: 'FRAUD',
+                id: maBaoCao,
+                loaiDoiTuong: 'COMPANY',
+                maDoiTuong: maDoanhNghiep,
+                tenDoiTuong: 'Doanh nghiệp Lừa đảo XYZ',
+                lyDo: 'FRAUD',
                 description: 'Yêu cầu sinh viên đóng tiền cọc trước khi nhận việc.',
                 status: 'SUBSTANTIATED',
-                evidenceCount: 1,
-                evidence: [{ id: 'ev-2', kind: 'URL', url: 'https://evidence.example.com/proof.png', note: 'Ảnh chat' }],
-                reporterId: '00000000-0000-0000-0000-000000000003',
-                createdAt: new Date().toISOString(),
-                moderatedAt: new Date().toISOString(),
-                resolvedAt: null,
+                soMinhChung: 1,
+                minhChung: [{ id: 'ev-2', kind: 'URL', url: 'https://evidence.example.com/proof.png', ghiChu: 'Ảnh chat' }],
+                maNguoiBaoCao: '00000000-0000-0000-0000-000000000003',
+                thoiDiemTao: new Date().toISOString(),
+                thoiDiemKiemDuyet: new Date().toISOString(),
+                thoiDiemXuLy: null,
               },
             ],
             meta: { page: 1, limit: 10, totalItems: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false },
@@ -307,20 +307,20 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
           await route.fulfill({
             status: 201,
             contentType: 'application/json',
-            body: JSON.stringify({
+            noiDung: JSON.stringify({
               id: 'sanction-1',
-              reportId,
-              targetType: 'COMPANY',
-              targetId: companyId,
+              maBaoCao,
+              loaiDoiTuong: 'COMPANY',
+              maDoiTuong: maDoanhNghiep,
               type: 'COMPANY_SUSPENSION',
               status: 'ACTIVE',
-              reason: 'Vi phạm nghiêm trọng chính sách thu phí',
-              startsAt: new Date().toISOString(),
-              endsAt: null,
-              imposedBy: '00000000-0000-0000-0000-000000000099',
-              liftedAt: null,
-              liftReason: null,
-              createdAt: new Date().toISOString(),
+              lyDo: 'Vi phạm nghiêm trọng chính sách thu phí',
+              thoiGianApDung: new Date().toISOString(),
+              thoiDiemHetHan: null,
+              maNguoiQuyetDinh: '00000000-0000-0000-0000-000000000099',
+              thoiDiemThuHoi: null,
+              lyDoThuHoi: null,
+              thoiDiemTao: new Date().toISOString(),
               events: [],
             }),
           });
@@ -328,7 +328,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
           await route.fulfill({
             status: 200,
             contentType: 'application/json',
-            body: JSON.stringify({
+            noiDung: JSON.stringify({
               data: [],
               meta: { page: 1, limit: 10, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
             }),
@@ -357,7 +357,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             data: [],
             meta: { page: 1, limit: 10, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
           }),

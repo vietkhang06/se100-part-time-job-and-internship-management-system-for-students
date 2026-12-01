@@ -26,10 +26,10 @@ describe('JwtStrategy', () => {
     strategy = new JwtStrategy(configService, userRepository);
   });
 
-  const payload: JwtPayload = {
+  const duLieu: JwtPayload = {
     sub: 'user-1',
     email: 'user@campusjob.local',
-    role: UserRole.STUDENT,
+    vaiTro: UserRole.STUDENT,
     sessionId: 'session-123',
   };
 
@@ -46,16 +46,16 @@ describe('JwtStrategy', () => {
     );
     userRepository.findById.mockResolvedValue(activeUser);
 
-    const result = await strategy.validate(payload);
+    const result = await strategy.validate(duLieu);
 
     expect(result).toEqual({
-      id: 'user-1',
+      maTaiKhoan: 'user-1',
       email: 'user@campusjob.local',
-      fullName: 'Nguyen Van A',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
-      phone: '0912345678',
-      emailVerified: true,
+      hoTen: 'Nguyen Van A',
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
+      soDienThoai: '0912345678',
+      daXacMinhEmail: true,
       sessionId: 'session-123',
     });
   });
@@ -63,7 +63,7 @@ describe('JwtStrategy', () => {
   it('should throw UnauthorizedException when user does not exist in database', async () => {
     userRepository.findById.mockResolvedValue(null);
 
-    await expect(strategy.validate(payload)).rejects.toThrow(
+    await expect(strategy.validate(duLieu)).rejects.toThrow(
       UnauthorizedException,
     );
   });
@@ -82,7 +82,7 @@ describe('JwtStrategy', () => {
     userRepository.findById.mockResolvedValue(suspendedUser);
 
     try {
-      await strategy.validate(payload);
+      await strategy.validate(duLieu);
       fail('Expected ForbiddenException');
     } catch (err: unknown) {
       if (!(err instanceof ForbiddenException)) throw err;
@@ -104,7 +104,7 @@ describe('JwtStrategy', () => {
     userRepository.findById.mockResolvedValue(lockedUser);
 
     try {
-      await strategy.validate(payload);
+      await strategy.validate(duLieu);
       fail('Expected ForbiddenException');
     } catch (err: unknown) {
       if (!(err instanceof ForbiddenException)) throw err;
@@ -126,7 +126,7 @@ describe('JwtStrategy', () => {
     userRepository.findById.mockResolvedValue(pendingUser);
 
     try {
-      await strategy.validate(payload);
+      await strategy.validate(duLieu);
       fail('Expected ForbiddenException');
     } catch (err: unknown) {
       if (!(err instanceof ForbiddenException)) throw err;

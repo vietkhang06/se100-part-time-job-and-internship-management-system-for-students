@@ -19,8 +19,8 @@ function Inbox() {
   }
   return <><PageHeader title="Thông báo" action={<div className="flex items-center gap-2"><Link href="/candidate/settings"><Button variant="outline">Cài đặt thông báo</Button></Link><Button variant="outline" onClick={()=>mark('read-all')}>Đánh dấu tất cả đã đọc</Button></div>}/>
     <p role="status">{error || message || (!data?'Đang tải…':data.data.length===0?'Bạn chưa có thông báo.':'')}</p>
-    {data?.data.map(n=><article key={n.id} className="mb-3 space-y-2 rounded-xl border bg-card p-5"><h2 className="font-semibold">{n.title}</h2><p>{n.body}</p><p className="text-sm text-muted-foreground">{new Date(n.createdAt).toLocaleString('vi-VN')}</p>
-    {!n.isRead && <Button variant="outline" onClick={()=>mark(n.id+'/read')}>Đánh dấu đã đọc</Button>}</article>)}
+    {data?.data.map(n=><article key={n.maThongBao} className="mb-3 space-y-2 rounded-xl border bg-card p-5"><h2 className="font-semibold">{n.tieuDe}</h2><p>{n.noiDung}</p><p className="text-sm text-muted-foreground">{new Date(n.thoiDiemTao).toLocaleString('vi-VN')}</p>
+    {!n.daDoc && <Button variant="outline" onClick={()=>mark(n.maThongBao+'/read')}>Đánh dấu đã đọc</Button>}</article>)}
     {data && data.meta.totalPages>1 && <div className="flex gap-2"><Button disabled={page===1} onClick={()=>setPage(page-1)}>Trước</Button><Button disabled={page>=data.meta.totalPages} onClick={()=>setPage(page+1)}>Sau</Button></div>}</>;
 }
 export default function Notifications() {

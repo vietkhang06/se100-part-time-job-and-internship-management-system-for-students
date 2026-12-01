@@ -29,12 +29,12 @@ describe('JobExpirySchedulerService (S6-M03-02)', () => {
     sentReminders = new Set();
 
     reminderLogRepo = {
-      hasBeenReminded: jest.fn().mockImplementation(async (jobId, recipientId, deadlineDate) => {
-        const key = `${jobId}:${recipientId}:${deadlineDate}`;
+      hasBeenReminded: jest.fn().mockImplementation(async (maTin, maNguoiNhan, ngayHetHan) => {
+        const key = `${maTin}:${maNguoiNhan}:${ngayHetHan}`;
         return sentReminders.has(key);
       }),
-      recordReminder: jest.fn().mockImplementation(async (jobId, recipientId, deadlineDate) => {
-        const key = `${jobId}:${recipientId}:${deadlineDate}`;
+      recordReminder: jest.fn().mockImplementation(async (maTin, maNguoiNhan, ngayHetHan) => {
+        const key = `${maTin}:${maNguoiNhan}:${ngayHetHan}`;
         sentReminders.add(key);
       }),
     };
@@ -60,56 +60,56 @@ describe('JobExpirySchedulerService (S6-M03-02)', () => {
   it('Step 1: tự động đóng các tin tuyển dụng đã qua hạn (deadline < now)', async () => {
     const past = new Date(Date.now() - 3600 * 1000);
     const expiredJob = await jobRepo.create({
-      companyId: 'comp-1',
-      branchId: 'branch-1',
-      title: 'Expired Job',
-      description: 'Desc',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['JS'],
-      quantity: 1,
-      isSalaryNegotiable: true,
-      deadline: past,
-      status: JobStatus.OPEN,
+      maDoanhNghiep: 'comp-1',
+      maChiNhanh: 'branch-1',
+      tieuDe: 'Expired Job',
+      moTa: 'Desc',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['JS'],
+      soLuongTuyen: 1,
+      luongThoaThuan: true,
+      hanNop: past,
+      trangThai: JobStatus.OPEN,
     });
 
     const result = await service.runJobExpiryCheck();
 
     expect(result.closedCount).toBe(1);
-    const updated = await jobRepo.findById(expiredJob.id);
-    expect(updated?.status).toBe(JobStatus.CLOSED);
+    const updated = await jobRepo.findById(expiredJob.maTin);
+    expect(updated?.trangThai).toBe(JobStatus.CLOSED);
   });
 
   it('Step 2: gửi email nhắc nhở trước 3 ngày cho Owner của doanh nghiệp', async () => {
     const comp = await companyRepo.create({
-      name: 'Acme Corp',
-      taxId: 'TAX-001',
-      email: 'acme@example.com',
-      phone: '0123456789',
-      address: '123 St',
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      tenDoanhNghiep: 'Acme Corp',
+      maSoThue: 'TAX-001',
+      emailLienHe: 'acme@example.com',
+      dienThoaiLienHe: '0123456789',
+      diaChi: '123 St',
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
 
     await memberRepo.create({
-      companyId: comp.id,
-      userId: 'user-owner',
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: comp.maDoanhNghiep,
+      maTaiKhoan: 'user-owner',
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
-    const deadline = new Date(Date.now() + 2 * 24 * 3600 * 1000);
+    const hanNop = new Date(Date.now() + 2 * 24 * 3600 * 1000);
     const expiringJob = await jobRepo.create({
-      companyId: comp.id,
-      branchId: 'branch-1',
-      title: 'Expiring Soon Job',
-      description: 'Desc',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['NestJS'],
-      quantity: 1,
-      isSalaryNegotiable: true,
-      deadline,
-      status: JobStatus.OPEN,
+      maDoanhNghiep: comp.maDoanhNghiep,
+      maChiNhanh: 'branch-1',
+      tieuDe: 'Expiring Soon Job',
+      moTa: 'Desc',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['NestJS'],
+      soLuongTuyen: 1,
+      luongThoaThuan: true,
+      hanNop,
+      trangThai: JobStatus.OPEN,
     });
 
     const result = await service.runJobExpiryCheck();
@@ -117,7 +117,7 @@ describe('JobExpirySchedulerService (S6-M03-02)', () => {
     expect(result.remindersSent).toBe(1);
     expect(notifier.sendExpiryReminder).toHaveBeenCalledWith(
       expect.objectContaining({
-        jobId: expiringJob.id,
+        maTin: expiringJob.maTin,
         recipientEmail: 'user-user-owner@example.com',
         recipientName: 'Member user-owner',
         daysRemaining: expect.any(Number),
@@ -128,34 +128,34 @@ describe('JobExpirySchedulerService (S6-M03-02)', () => {
 
   it('Step 2 Khử trùng: chạy lần 2 không gửi lại email nếu đã ghi log trước đó', async () => {
     const comp = await companyRepo.create({
-      name: 'Acme Corp',
-      taxId: 'TAX-002',
-      email: 'acme2@example.com',
-      phone: '0123456789',
-      address: '123 St',
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      tenDoanhNghiep: 'Acme Corp',
+      maSoThue: 'TAX-002',
+      emailLienHe: 'acme2@example.com',
+      dienThoaiLienHe: '0123456789',
+      diaChi: '123 St',
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
 
     await memberRepo.create({
-      companyId: comp.id,
-      userId: 'user-owner',
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: comp.maDoanhNghiep,
+      maTaiKhoan: 'user-owner',
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
-    const deadline = new Date(Date.now() + 2 * 24 * 3600 * 1000);
+    const hanNop = new Date(Date.now() + 2 * 24 * 3600 * 1000);
     await jobRepo.create({
-      companyId: comp.id,
-      branchId: 'branch-1',
-      title: 'Expiring Job 2',
-      description: 'Desc',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['NestJS'],
-      quantity: 1,
-      isSalaryNegotiable: true,
-      deadline,
-      status: JobStatus.OPEN,
+      maDoanhNghiep: comp.maDoanhNghiep,
+      maChiNhanh: 'branch-1',
+      tieuDe: 'Expiring Job 2',
+      moTa: 'Desc',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['NestJS'],
+      soLuongTuyen: 1,
+      luongThoaThuan: true,
+      hanNop,
+      trangThai: JobStatus.OPEN,
     });
 
     const run1 = await service.runJobExpiryCheck();
@@ -169,45 +169,45 @@ describe('JobExpirySchedulerService (S6-M03-02)', () => {
   it('overlapping runs do not double-send or double-close (chống chạy chồng chéo)', async () => {
     const past = new Date(Date.now() - 3600 * 1000);
     await jobRepo.create({
-      companyId: 'comp-1',
-      branchId: 'branch-1',
-      title: 'Expired Job Overlap',
-      description: 'Desc',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['JS'],
-      quantity: 1,
-      isSalaryNegotiable: true,
-      deadline: past,
-      status: JobStatus.OPEN,
+      maDoanhNghiep: 'comp-1',
+      maChiNhanh: 'branch-1',
+      tieuDe: 'Expired Job Overlap',
+      moTa: 'Desc',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['JS'],
+      soLuongTuyen: 1,
+      luongThoaThuan: true,
+      hanNop: past,
+      trangThai: JobStatus.OPEN,
     });
 
     const comp = await companyRepo.create({
-      name: 'Overlap Corp',
-      taxId: 'TAX-OVERLAP',
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      tenDoanhNghiep: 'Overlap Corp',
+      maSoThue: 'TAX-OVERLAP',
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
 
     await memberRepo.create({
-      companyId: comp.id,
-      userId: 'user-owner-overlap',
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: comp.maDoanhNghiep,
+      maTaiKhoan: 'user-owner-overlap',
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
-    const deadline = new Date(Date.now() + 2 * 24 * 3600 * 1000);
+    const hanNop = new Date(Date.now() + 2 * 24 * 3600 * 1000);
     await jobRepo.create({
-      companyId: comp.id,
-      branchId: 'branch-1',
-      title: 'Expiring Job Overlap',
-      description: 'Desc',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['NestJS'],
-      quantity: 1,
-      isSalaryNegotiable: true,
-      deadline,
-      status: JobStatus.OPEN,
+      maDoanhNghiep: comp.maDoanhNghiep,
+      maChiNhanh: 'branch-1',
+      tieuDe: 'Expiring Job Overlap',
+      moTa: 'Desc',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['NestJS'],
+      soLuongTuyen: 1,
+      luongThoaThuan: true,
+      hanNop,
+      trangThai: JobStatus.OPEN,
     });
 
     // Giả lập notifier mất 50ms để hoàn thành
@@ -239,45 +239,45 @@ describe('JobExpirySchedulerService (S6-M03-02)', () => {
   it('email failure does not block closing and is retried next run (lỗi email không chặn đóng tin và được retry lần sau)', async () => {
     const past = new Date(Date.now() - 3600 * 1000);
     const expired = await jobRepo.create({
-      companyId: 'comp-retry',
-      branchId: 'branch-1',
-      title: 'Expired Job Retry',
-      description: 'Desc',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['JS'],
-      quantity: 1,
-      isSalaryNegotiable: true,
-      deadline: past,
-      status: JobStatus.OPEN,
+      maDoanhNghiep: 'comp-retry',
+      maChiNhanh: 'branch-1',
+      tieuDe: 'Expired Job Retry',
+      moTa: 'Desc',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['JS'],
+      soLuongTuyen: 1,
+      luongThoaThuan: true,
+      hanNop: past,
+      trangThai: JobStatus.OPEN,
     });
 
     const comp = await companyRepo.create({
-      name: 'Retry Corp',
-      taxId: 'TAX-RETRY',
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      tenDoanhNghiep: 'Retry Corp',
+      maSoThue: 'TAX-RETRY',
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
 
     await memberRepo.create({
-      companyId: comp.id,
-      userId: 'user-owner-retry',
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: comp.maDoanhNghiep,
+      maTaiKhoan: 'user-owner-retry',
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
-    const deadline = new Date(Date.now() + 2 * 24 * 3600 * 1000);
+    const hanNop = new Date(Date.now() + 2 * 24 * 3600 * 1000);
     await jobRepo.create({
-      companyId: comp.id,
-      branchId: 'branch-1',
-      title: 'Expiring Job Retry',
-      description: 'Desc',
-      industry: 'IT',
-      type: JobType.FULL_TIME,
-      skills: ['NestJS'],
-      quantity: 1,
-      isSalaryNegotiable: true,
-      deadline,
-      status: JobStatus.OPEN,
+      maDoanhNghiep: comp.maDoanhNghiep,
+      maChiNhanh: 'branch-1',
+      tieuDe: 'Expiring Job Retry',
+      moTa: 'Desc',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.FULL_TIME,
+      kyNangYeuCau: ['NestJS'],
+      soLuongTuyen: 1,
+      luongThoaThuan: true,
+      hanNop,
+      trangThai: JobStatus.OPEN,
     });
 
     // Lần 1: Email fail
@@ -288,8 +288,8 @@ describe('JobExpirySchedulerService (S6-M03-02)', () => {
     expect(run1.remindersSent).toBe(0);
     expect(run1.errors.length).toBeGreaterThan(0);
 
-    const updatedExpired = await jobRepo.findById(expired.id);
-    expect(updatedExpired?.status).toBe(JobStatus.CLOSED);
+    const updatedExpired = await jobRepo.findById(expired.maTin);
+    expect(updatedExpired?.trangThai).toBe(JobStatus.CLOSED);
 
     // Lần 2: Email hồi phục và gửi thành công (Retry)
     notifier.sendExpiryReminder.mockResolvedValueOnce(undefined);

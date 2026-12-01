@@ -14,7 +14,7 @@ export class ClaimModerationItemUseCase {
   ) {}
 
   /** Nhận xử lý một mục. Admin được nhận lại mục đang giao cho người khác. */
-  async execute(id: string, actor: { id: string; role: UserRole }): Promise<ModerationItemDto> {
+  async execute(id: string, actor: { maTaiKhoan: string; vaiTro: UserRole }): Promise<ModerationItemDto> {
     const found = await this.repository.findById(id);
     if (!found) {
       throw new NotFoundException({
@@ -29,7 +29,7 @@ export class ClaimModerationItemUseCase {
       });
     }
 
-    const claimed = await this.repository.claim(id, actor.id, new Date(), actor.role === UserRole.ADMIN);
+    const claimed = await this.repository.claim(id, actor.maTaiKhoan, new Date(), actor.vaiTro === UserRole.ADMIN);
     if (!claimed) {
       throw new ConflictException({
         message: 'Mục này đã được giao cho người kiểm duyệt khác.',

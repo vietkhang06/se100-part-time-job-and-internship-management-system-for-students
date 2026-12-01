@@ -34,25 +34,25 @@ describe('R-M02-02: Student Avatar Upload / Stream / Delete Use Cases (Unit)', (
 
   const makeProfile = (overrides?: Partial<StudentProfileEntity>) =>
     new StudentProfileEntity(
-      overrides?.id ?? 'profile-1',
-      overrides?.userId ?? 'user-1',
-      overrides?.fullName ?? 'Nguyễn Văn A',
+      overrides?.maHoSo ?? 'profile-1',
+      overrides?.maTaiKhoan ?? 'user-1',
+      overrides?.hoTen ?? 'Nguyễn Văn A',
       overrides?.email ?? 'student@campusjob.local',
-      overrides?.phone ?? '0901234567',
-      overrides?.avatarUrl !== undefined
-        ? overrides.avatarUrl
+      overrides?.soDienThoai ?? '0901234567',
+      overrides?.duongDanAnhDaiDien !== undefined
+        ? overrides.duongDanAnhDaiDien
         : buildStudentAvatarUrl(new Date('2026-11-29T00:00:00.000Z')),
-      overrides?.university ?? 'ĐH CNTT',
-      overrides?.major ?? 'KTPM',
-      overrides?.graduationYear ?? 2026,
-      overrides?.jobSeekingStatus ?? JobSeekingStatus.ACTIVELY_LOOKING,
-      overrides?.bio ?? null,
-      overrides?.skills ?? [],
-      overrides?.isCampusVerified ?? false,
-      overrides?.campusEmail ?? null,
-      overrides?.createdAt ?? new Date('2026-11-29T00:00:00.000Z'),
-      overrides?.updatedAt ?? new Date('2026-11-29T00:00:00.000Z'),
-      overrides?.studentCode ?? '21520001',
+      overrides?.truong ?? 'ĐH CNTT',
+      overrides?.chuyenNganh ?? 'KTPM',
+      overrides?.namTotNghiep ?? 2026,
+      overrides?.trangThaiTimViec ?? JobSeekingStatus.ACTIVELY_LOOKING,
+      overrides?.gioiThieu ?? null,
+      overrides?.kyNang ?? [],
+      overrides?.daXacMinhTruong ?? false,
+      overrides?.emailTruong ?? null,
+      overrides?.thoiDiemTao ?? new Date('2026-11-29T00:00:00.000Z'),
+      overrides?.thoiDiemCapNhat ?? new Date('2026-11-29T00:00:00.000Z'),
+      overrides?.maSinhVien ?? '21520001',
     );
 
   beforeEach(() => {
@@ -72,7 +72,7 @@ describe('R-M02-02: Student Avatar Upload / Stream / Delete Use Cases (Unit)', (
         deleted: true,
         outcome: 'DELETED',
         assetStatus: null,
-        status: 'DELETED',
+        trangThai: 'DELETED',
       }),
       getFile: jest.fn(),
     };
@@ -92,16 +92,16 @@ describe('R-M02-02: Student Avatar Upload / Stream / Delete Use Cases (Unit)', (
       'accepts valid %s image with authentic magic bytes and returns non-storageKey avatarUrl',
       async (filename, expectedMime, buffer) => {
         fileAssetService.storeFileAsset.mockResolvedValue({
-          id: 'avatar-asset-new',
-          ownerUserId: 'user-1',
-          originalName: filename,
-          mimeType: expectedMime,
-          sizeBytes: buffer.length,
-          checksumSha256: 'sha256',
-          storageKey: '550e8400-e29b-41d4-a716-446655440000.png',
-          status: FileAssetStatus.PERMANENT,
-          uploadedAt: new Date('2026-11-29T00:00:00.000Z'),
-          updatedAt: new Date('2026-11-29T00:00:00.000Z'),
+          maTep: 'avatar-asset-new',
+          maChuSoHuu: 'user-1',
+          tenGoc: filename,
+          loaiMime: expectedMime,
+          kichThuocByte: buffer.length,
+          maBamSha256: 'sha256',
+          khoaLuuTru: '550e8400-e29b-41d4-a716-446655440000.png',
+          trangThai: FileAssetStatus.PERMANENT,
+          thoiDiemTaiLen: new Date('2026-11-29T00:00:00.000Z'),
+          thoiDiemCapNhat: new Date('2026-11-29T00:00:00.000Z'),
         });
         profileRepo.updateAvatarByUserId.mockResolvedValue({
           previousAvatarFileAssetId: null,
@@ -117,29 +117,29 @@ describe('R-M02-02: Student Avatar Upload / Stream / Delete Use Cases (Unit)', (
 
         expect(fileAssetService.storeFileAsset).toHaveBeenCalledWith({
           buffer,
-          originalFilename: filename,
-          mimeType: expectedMime,
-          ownerUserId: 'user-1',
-          status: FileAssetStatus.PERMANENT,
+          tenGoc: filename,
+          loaiMime: expectedMime,
+          maChuSoHuu: 'user-1',
+          trangThai: FileAssetStatus.PERMANENT,
         });
-        expect(res.profile.avatarUrl).toMatch(/^\/api\/v1\/students\/profile\/avatar\?v=\d+$/);
-        expect(res.profile.avatarUrl).not.toContain('550e8400-e29b-41d4-a716-446655440000');
+        expect(res.profile.duongDanAnhDaiDien).toMatch(/^\/api\/v1\/students\/profile\/avatar\?v=\d+$/);
+        expect(res.profile.duongDanAnhDaiDien).not.toContain('550e8400-e29b-41d4-a716-446655440000');
         expect(fileAssetService.deleteFileAsset).not.toHaveBeenCalled();
       },
     );
 
     it('replaces existing avatar and safely deletes previous FileAsset', async () => {
       fileAssetService.storeFileAsset.mockResolvedValue({
-        id: 'avatar-asset-2',
-        ownerUserId: 'user-1',
-        originalName: 'new.png',
-        mimeType: 'image/png',
-        sizeBytes: pngBuffer.length,
-        checksumSha256: 'sha256',
-        storageKey: 'uuid-new.png',
-        status: FileAssetStatus.PERMANENT,
-        uploadedAt: new Date(),
-        updatedAt: new Date(),
+        maTep: 'avatar-asset-2',
+        maChuSoHuu: 'user-1',
+        tenGoc: 'new.png',
+        loaiMime: 'image/png',
+        kichThuocByte: pngBuffer.length,
+        maBamSha256: 'sha256',
+        khoaLuuTru: 'uuid-new.png',
+        trangThai: FileAssetStatus.PERMANENT,
+        thoiDiemTaiLen: new Date(),
+        thoiDiemCapNhat: new Date(),
       });
       profileRepo.updateAvatarByUserId.mockResolvedValue({
         previousAvatarFileAssetId: 'avatar-asset-1',
@@ -158,16 +158,16 @@ describe('R-M02-02: Student Avatar Upload / Stream / Delete Use Cases (Unit)', (
 
     it('compensates by deleting newly stored FileAsset if DB update fails', async () => {
       fileAssetService.storeFileAsset.mockResolvedValue({
-        id: 'avatar-asset-fail',
-        ownerUserId: 'user-1',
-        originalName: 'avatar.png',
-        mimeType: 'image/png',
-        sizeBytes: pngBuffer.length,
-        checksumSha256: 'sha256',
-        storageKey: 'uuid-fail.png',
-        status: FileAssetStatus.PERMANENT,
-        uploadedAt: new Date(),
-        updatedAt: new Date(),
+        maTep: 'avatar-asset-fail',
+        maChuSoHuu: 'user-1',
+        tenGoc: 'avatar.png',
+        loaiMime: 'image/png',
+        kichThuocByte: pngBuffer.length,
+        maBamSha256: 'sha256',
+        khoaLuuTru: 'uuid-fail.png',
+        trangThai: FileAssetStatus.PERMANENT,
+        thoiDiemTaiLen: new Date(),
+        thoiDiemCapNhat: new Date(),
       });
       profileRepo.updateAvatarByUserId.mockRejectedValue(new Error('DB write error'));
 
@@ -236,16 +236,16 @@ describe('R-M02-02: Student Avatar Upload / Stream / Delete Use Cases (Unit)', (
       profileRepo.findAvatarFileAssetIdByUserId.mockResolvedValue('avatar-asset-1');
       fileAssetService.getFile.mockResolvedValue({
         fileAsset: {
-          id: 'avatar-asset-1',
-          ownerUserId: 'user-1',
-          originalName: 'me.png',
-          mimeType: 'image/png',
-          sizeBytes: pngBuffer.length,
-          checksumSha256: 'sha',
-          storageKey: 'secret-storage-key.png',
-          status: FileAssetStatus.PERMANENT,
-          uploadedAt: new Date(),
-          updatedAt: new Date(),
+          maTep: 'avatar-asset-1',
+          maChuSoHuu: 'user-1',
+          tenGoc: 'me.png',
+          loaiMime: 'image/png',
+          kichThuocByte: pngBuffer.length,
+          maBamSha256: 'sha',
+          khoaLuuTru: 'secret-storage-key.png',
+          trangThai: FileAssetStatus.PERMANENT,
+          thoiDiemTaiLen: new Date(),
+          thoiDiemCapNhat: new Date(),
         },
         buffer: pngBuffer,
       });
@@ -253,7 +253,7 @@ describe('R-M02-02: Student Avatar Upload / Stream / Delete Use Cases (Unit)', (
       const res = await getUseCase.execute('user-1');
 
       expect(fileAssetService.getFile).toHaveBeenCalledWith('avatar-asset-1', 'user-1');
-      expect(res.mimeType).toBe('image/png');
+      expect(res.loaiMime).toBe('image/png');
       expect(res.buffer.equals(pngBuffer)).toBe(true);
     });
 
@@ -274,16 +274,16 @@ describe('R-M02-02: Student Avatar Upload / Stream / Delete Use Cases (Unit)', (
       profileRepo.findAvatarFileAssetIdByUserId.mockResolvedValue('cv-asset-1');
       fileAssetService.getFile.mockResolvedValue({
         fileAsset: {
-          id: 'cv-asset-1',
-          ownerUserId: 'user-1',
-          originalName: 'cv.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 100,
-          checksumSha256: 'sha',
-          storageKey: 'cv.pdf',
-          status: FileAssetStatus.PERMANENT,
-          uploadedAt: new Date(),
-          updatedAt: new Date(),
+          maTep: 'cv-asset-1',
+          maChuSoHuu: 'user-1',
+          tenGoc: 'cv.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 100,
+          maBamSha256: 'sha',
+          khoaLuuTru: 'cv.pdf',
+          trangThai: FileAssetStatus.PERMANENT,
+          thoiDiemTaiLen: new Date(),
+          thoiDiemCapNhat: new Date(),
         },
         buffer: Buffer.from('%PDF-1.7'),
       });
@@ -296,26 +296,26 @@ describe('R-M02-02: Student Avatar Upload / Stream / Delete Use Cases (Unit)', (
     it('detaches avatar from profile, removes FileAsset, and returns null avatarUrl', async () => {
       profileRepo.updateAvatarByUserId.mockResolvedValue({
         previousAvatarFileAssetId: 'avatar-asset-old',
-        profile: makeProfile({ avatarUrl: null }),
+        profile: makeProfile({ duongDanAnhDaiDien: null }),
       });
 
       const res = await deleteUseCase.execute('user-1');
 
       expect(profileRepo.updateAvatarByUserId).toHaveBeenCalledWith('user-1', null);
       expect(fileAssetService.deleteFileAsset).toHaveBeenCalledWith('avatar-asset-old', 'user-1');
-      expect(res.profile.avatarUrl).toBeNull();
+      expect(res.profile.duongDanAnhDaiDien).toBeNull();
     });
 
     it('is idempotent when student profile has no avatar attached', async () => {
       profileRepo.updateAvatarByUserId.mockResolvedValue({
         previousAvatarFileAssetId: null,
-        profile: makeProfile({ avatarUrl: null }),
+        profile: makeProfile({ duongDanAnhDaiDien: null }),
       });
 
       const res = await deleteUseCase.execute('user-1');
 
       expect(fileAssetService.deleteFileAsset).not.toHaveBeenCalled();
-      expect(res.profile.avatarUrl).toBeNull();
+      expect(res.profile.duongDanAnhDaiDien).toBeNull();
     });
   });
 });

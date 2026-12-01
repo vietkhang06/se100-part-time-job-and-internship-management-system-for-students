@@ -13,8 +13,8 @@ export class ListMyReviewsUseCase {
     private readonly repository: IReviewRepository,
   ) {}
 
-  async execute(studentId: string, page: number, limit: number): Promise<PaginatedResponse<ReviewDto>> {
-    const { items, total } = await this.repository.listByStudent(studentId, page, limit);
+  async execute(maTaiKhoanSinhVien: string, page: number, limit: number): Promise<PaginatedResponse<ReviewDto>> {
+    const { items, total } = await this.repository.listByStudent(maTaiKhoanSinhVien, page, limit);
     const totalPages = Math.max(1, Math.ceil(total / limit));
     return {
       data: items.map(toReviewDto),

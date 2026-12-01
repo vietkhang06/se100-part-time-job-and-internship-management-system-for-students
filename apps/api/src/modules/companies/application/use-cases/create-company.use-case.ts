@@ -38,11 +38,11 @@ export class CreateCompanyUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     dto: CreateCompanyDto,
   ): Promise<CompanyProfileResponseDto> {
     // 1. Verify user does not already have an active company membership
-    const existingMembership = await this.memberRepo.findActiveByUserId(userId);
+    const existingMembership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (existingMembership) {
       throw new ConflictException({
         statusCode: 409,
@@ -53,7 +53,7 @@ export class CreateCompanyUseCase {
     }
 
     // 2. Enforce Tax ID unique at database and application levels (Acceptance criteria)
-    const existingTaxCompany = await this.companyRepo.findByTaxId(dto.taxId);
+    const existingTaxCompany = await this.companyRepo.findByTaxId(dto.maSoThue);
     if (existingTaxCompany) {
       throw new ConflictException({
         statusCode: 409,
@@ -66,42 +66,42 @@ export class CreateCompanyUseCase {
     // 3. Verify ownership of attached legal documents through FileAssetService
     if (dto.documents && dto.documents.length > 0) {
       for (const doc of dto.documents) {
-        await this.fileAssetService.verifyOwnership(doc.fileAssetId, userId);
+        await this.fileAssetService.verifyOwnership(doc.maTep, maTaiKhoan);
       }
     }
 
     // 4. Create company with initial PENDING_REVIEW (Chờ xác thực) status
     const createdCompany = await this.companyRepo.create({
-      name: dto.name,
-      legalName: dto.legalName,
-      representativeName: dto.representativeName,
-      taxId: dto.taxId,
-      website: dto.website,
-      industry: dto.industry,
-      companySize: dto.companySize,
-      description: dto.description,
-      logoUrl: dto.logoUrl,
-      email: dto.email,
-      phone: dto.phone,
-      address: dto.address,
-      verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+      tenDoanhNghiep: dto.tenDoanhNghiep,
+      tenPhapLy: dto.tenPhapLy,
+      tenNguoiDaiDien: dto.tenNguoiDaiDien,
+      maSoThue: dto.maSoThue,
+      trangWeb: dto.trangWeb,
+      linhVuc: dto.linhVuc,
+      quyMoNhanSu: dto.quyMoNhanSu,
+      moTa: dto.moTa,
+      duongDanLogo: dto.duongDanLogo,
+      emailLienHe: dto.emailLienHe,
+      dienThoaiLienHe: dto.dienThoaiLienHe,
+      diaChi: dto.diaChi,
+      trangThaiXacThuc: CompanyVerificationStatus.PENDING_REVIEW,
     });
 
     // 5. Create OWNER membership for the creator user
     await this.memberRepo.create({
-      companyId: createdCompany.id,
-      userId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: createdCompany.maDoanhNghiep,
+      maTaiKhoan,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
     // 6. Persist initial verification record with legal documents attached
     await this.verificationRepo.createVerification({
-      companyId: createdCompany.id,
-      status: CompanyVerificationStatus.PENDING_REVIEW,
+      maDoanhNghiep: createdCompany.maDoanhNghiep,
+      trangThai: CompanyVerificationStatus.PENDING_REVIEW,
       documents: dto.documents?.map((d) => ({
-        fileAssetId: d.fileAssetId,
-        documentType: d.documentType,
+        maTep: d.maTep,
+        loaiTaiLieu: d.loaiTaiLieu,
       })),
     });
 

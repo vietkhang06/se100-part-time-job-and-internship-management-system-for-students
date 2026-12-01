@@ -20,27 +20,27 @@ const ids = {
 };
 
 async function cleanup() {
-  await prisma.m04EventOutbox.deleteMany({ where: { OR: [{ actorId: { in: [ids.student, ids.hr] } }, { recipientId: { in: [ids.student, ids.hr] } }] } });
-  await prisma.notification.deleteMany({ where: { recipientId: { in: [ids.student, ids.hr] } } });
-  await prisma.application.deleteMany({ where: { OR: [{ studentId: ids.student }, { jobId: ids.job }] } });
-  await prisma.jobPosting.deleteMany({ where: { id: ids.job } });
-  await prisma.company.deleteMany({ where: { id: ids.company } });
-  await prisma.user.deleteMany({ where: { id: { in: [ids.student, ids.hr] } } });
+  await prisma.m04EventOutbox.deleteMany({ where: { OR: [{ maNguoiThucHien: { in: [ids.student, ids.hr] } }, { maNguoiNhan: { in: [ids.student, ids.hr] } }] } });
+  await prisma.notification.deleteMany({ where: { maNguoiNhan: { in: [ids.student, ids.hr] } } });
+  await prisma.application.deleteMany({ where: { OR: [{ maTaiKhoanSinhVien: ids.student }, { maTin: ids.job }] } });
+  await prisma.jobPosting.deleteMany({ where: { maTin: ids.job } });
+  await prisma.company.deleteMany({ where: { maDoanhNghiep: ids.company } });
+  await prisma.user.deleteMany({ where: { maTaiKhoan: { in: [ids.student, ids.hr] } } });
 }
 
 async function seed() {
   await cleanup();
-  const passwordHash = await PasswordHasher.hash('CampusJob1!');
+  const matKhauBam = await PasswordHasher.hash('CampusJob1!');
   await prisma.user.createMany({ data: [
-    { id: ids.student, email: 'm04-browser-student@example.test', fullName: 'Browser Student', passwordHash, role: UserRole.STUDENT, status: UserStatus.ACTIVE, emailVerifiedAt: new Date() },
-    { id: ids.hr, email: 'm04-browser-hr@example.test', fullName: 'Browser HR', passwordHash, role: UserRole.EMPLOYER, status: UserStatus.ACTIVE, emailVerifiedAt: new Date() },
+    { maTaiKhoan: ids.student, email: 'm04-browser-student@example.test', hoTen: 'Browser Student', matKhauBam, vaiTro: UserRole.STUDENT, trangThai: UserStatus.ACTIVE, thoiDiemXacMinhEmail: new Date() },
+    { maTaiKhoan: ids.hr, email: 'm04-browser-hr@example.test', hoTen: 'Browser HR', matKhauBam, vaiTro: UserRole.EMPLOYER, trangThai: UserStatus.ACTIVE, thoiDiemXacMinhEmail: new Date() },
   ] });
-  const profile = await prisma.studentProfile.create({ data: { userId: ids.student, university: 'UIT', major: 'Software Engineering' } });
-  await prisma.cv.create({ data: { id: ids.cv, studentProfileId: profile.id, title: 'Browser CV', summary: 'CV for browser smoke', skills: ['TypeScript', 'NestJS'], isDefault: true } });
-  await prisma.company.create({ data: { id: ids.company, name: 'Browser Test Company', taxId: 'M04-BROWSER-TEST', verificationStatus: CompanyVerificationStatus.VERIFIED } });
-  await prisma.companyMember.create({ data: { companyId: ids.company, userId: ids.hr, role: CompanyMemberRole.OWNER, status: CompanyMemberStatus.ACTIVE } });
-  await prisma.companyBranch.create({ data: { id: ids.branch, companyId: ids.company, branchName: 'Browser HQ', addressLine: '1 Test Road', city: 'Ho Chi Minh City' } });
-  await prisma.jobPosting.create({ data: { id: ids.job, companyId: ids.company, branchId: ids.branch, title: 'M04 Browser Test Job', description: 'Browser smoke fixture', industry: 'Software', type: JobType.INTERNSHIP, skills: ['TypeScript'], quantity: 1, deadline: new Date('2035-12-31T00:00:00.000Z'), status: JobStatus.OPEN } });
+  const profile = await prisma.studentProfile.create({ data: { maTaiKhoan: ids.student, truong: 'UIT', chuyenNganh: 'Software Engineering' } });
+  await prisma.cv.create({ data: { maCV: ids.cv, maHoSo: profile.maHoSo, tenCV: 'Browser CV', tomTat: 'CV for browser smoke', kyNang: ['TypeScript', 'NestJS'], macDinh: true } });
+  await prisma.company.create({ data: { maDoanhNghiep: ids.company, tenDoanhNghiep: 'Browser Test Company', maSoThue: 'M04-BROWSER-TEST', trangThaiXacThuc: CompanyVerificationStatus.VERIFIED } });
+  await prisma.companyMember.create({ data: { maDoanhNghiep: ids.company, maTaiKhoan: ids.hr, vaiTro: CompanyMemberRole.OWNER, trangThai: CompanyMemberStatus.ACTIVE } });
+  await prisma.companyBranch.create({ data: { maChiNhanh: ids.branch, maDoanhNghiep: ids.company, tenChiNhanh: 'Browser HQ', diaChi: '1 Test Road', thanhPho: 'Ho Chi Minh City' } });
+  await prisma.jobPosting.create({ data: { maTin: ids.job, maDoanhNghiep: ids.company, maChiNhanh: ids.branch, tieuDe: 'M04 Browser Test Job', moTa: 'Browser smoke fixture', nganhNghe: 'Software', loaiCongViec: JobType.INTERNSHIP, kyNangYeuCau: ['TypeScript'], soLuongTuyen: 1, hanNop: new Date('2035-12-31T00:00:00.000Z'), trangThai: JobStatus.OPEN } });
 }
 
 const action = process.argv[2];

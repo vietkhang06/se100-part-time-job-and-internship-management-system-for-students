@@ -48,17 +48,17 @@ export class DispatchNotificationEmailUseCase {
     }
 
     // Kiểm tra kép trước khi gửi (đặc biệt khi retry): nếu người nhận đã tắt email, bỏ qua gửi
-    const emailEnabled = await this.preferenceRepository.isEmailEnabled(
-      notification.recipientId,
-      notification.eventType,
+    const batEmail = await this.preferenceRepository.isEmailEnabled(
+      notification.maNguoiNhan,
+      notification.loaiSuKien,
     );
-    if (!emailEnabled) {
-      await this.notificationRepository.markEmailNotRequired(notification.id);
+    if (!batEmail) {
+      await this.notificationRepository.markEmailNotRequired(notification.maThongBao);
       return 'SKIPPED';
     }
 
     const claimed = await this.notificationRepository.claimForEmailDispatch(
-      notification.id,
+      notification.maThongBao,
       now,
       new Date(now.getTime() + EMAIL_LEASE_MS),
     );
@@ -66,14 +66,14 @@ export class DispatchNotificationEmailUseCase {
       return 'SKIPPED';
     }
 
-    const attempts = notification.emailAttempts + 1;
+    const soLanThu = notification.soLanGuiEmail + 1;
 
     try {
-      const recipient = await this.userRepository.findById(notification.recipientId);
+      const recipient = await this.userRepository.findById(notification.maNguoiNhan);
       if (!recipient) {
         // Không có người nhận thì thử lại cũng vô ích → hết lượt ngay.
-        await this.notificationRepository.markEmailFailed(notification.id, {
-          attempts,
+        await this.notificationRepository.markEmailFailed(notification.maThongBao, {
+          soLanThu,
           error: 'Recipient not found',
           nextRetryAt: null,
         });
@@ -82,19 +82,19 @@ export class DispatchNotificationEmailUseCase {
 
       await this.emailSender.send({
         to: recipient.email,
-        subject: notification.title,
-        text: notification.body,
-        html: `<p>${escapeHtml(notification.body)}</p>`,
+        subject: notification.tieuDe,
+        text: notification.noiDung,
+        html: `<p>${escapeHtml(notification.noiDung)}</p>`,
       });
-      await this.notificationRepository.markEmailSent(notification.id, new Date());
+      await this.notificationRepository.markEmailSent(notification.maThongBao, new Date());
       return 'SENT';
     } catch (err: unknown) {
       const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
-      this.logger.warn(`Email for notification ${notification.id} failed (attempt ${attempts}): ${message}`);
-      await this.notificationRepository.markEmailFailed(notification.id, {
-        attempts,
+      this.logger.warn(`Email for notification ${notification.maThongBao} failed (attempt ${soLanThu}): ${message}`);
+      await this.notificationRepository.markEmailFailed(notification.maThongBao, {
+        soLanThu,
         error: message,
-        nextRetryAt: computeNextRetryAt(attempts, now),
+        nextRetryAt: computeNextRetryAt(soLanThu, now),
       });
       return 'FAILED';
     }

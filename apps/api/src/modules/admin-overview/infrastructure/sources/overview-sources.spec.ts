@@ -7,8 +7,8 @@ describe('UsersOverviewSource', () => {
   it('counts users by role, fills missing roles with 0 and totals the breakdown', async () => {
     const prisma = new PrismaService();
     jest.spyOn(prisma.user, 'groupBy').mockResolvedValue([
-      { role: 'STUDENT', _count: { _all: 5 } },
-      { role: 'EMPLOYER', _count: { _all: 2 } },
+      { vaiTro: 'STUDENT', _count: { _all: 5 } },
+      { vaiTro: 'EMPLOYER', _count: { _all: 2 } },
     ] as Awaited<ReturnType<typeof prisma.user.groupBy>>);
 
     const result = await new UsersOverviewSource(prisma).collect();
@@ -25,8 +25,8 @@ describe('ReportsOverviewSource', () => {
   it('counts reports by status, fills missing statuses with 0 and totals the breakdown', async () => {
     const prisma = new PrismaService();
     jest.spyOn(prisma.violationReport, 'groupBy').mockResolvedValue([
-      { status: 'UNDER_REVIEW', _count: { _all: 3 } },
-      { status: 'RESOLVED', _count: { _all: 1 } },
+      { trangThai: 'UNDER_REVIEW', _count: { _all: 3 } },
+      { trangThai: 'RESOLVED', _count: { _all: 1 } },
     ] as Awaited<ReturnType<typeof prisma.violationReport.groupBy>>);
 
     const result = await new ReportsOverviewSource(prisma).collect();

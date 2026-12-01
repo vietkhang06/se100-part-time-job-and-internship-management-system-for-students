@@ -23,10 +23,10 @@ export class ChangePasswordUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     dto: ChangePasswordDto,
   ): Promise<ChangePasswordResponseDto> {
-    if (!userId) {
+    if (!maTaiKhoan) {
       throw new UnauthorizedException({
         message: 'Unauthorized',
         code: AuthErrorCode.UNAUTHORIZED,
@@ -34,7 +34,7 @@ export class ChangePasswordUseCase {
     }
 
     // 1. Find user
-    const user = await this.userRepository.findById(userId);
+    const user = await this.userRepository.findById(maTaiKhoan);
     if (!user) {
       throw new UnauthorizedException({
         message: 'User not found',
@@ -44,7 +44,7 @@ export class ChangePasswordUseCase {
 
     // 2. Verify current password
     const isCurrentPasswordValid = await PasswordHasher.verify(
-      user.passwordHash,
+      user.matKhauBam,
       dto.currentPassword,
     );
     if (!isCurrentPasswordValid) {
@@ -76,11 +76,11 @@ export class ChangePasswordUseCase {
 
     // 6. Atomically update password and revoke all active sessions
     await this.userRepository.changePasswordAndRevokeSessions(
-      userId,
+      maTaiKhoan,
       newPasswordHash,
     );
 
-    this.logger.log(`Password changed successfully for user ${userId}`);
+    this.logger.log(`Password changed successfully for user ${maTaiKhoan}`);
 
     return {
       message:

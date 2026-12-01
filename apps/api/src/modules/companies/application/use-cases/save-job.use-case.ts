@@ -18,9 +18,9 @@ export class SaveJobUseCase {
     private readonly savedJobRepo: ISavedJobRepository,
   ) {}
 
-  async execute(studentId: string, jobId: string): Promise<SaveJobResponseDto> {
+  async execute(maTaiKhoanSinhVien: string, maTin: string): Promise<SaveJobResponseDto> {
     // S3-M03-03: Chỉ được lưu tin đủ điều kiện công khai (Shared Visibility Predicate)
-    const publicJob = await this.jobRepo.findPublicById(jobId);
+    const publicJob = await this.jobRepo.findPublicById(maTin);
     if (!publicJob) {
       throw new NotFoundException({
         statusCode: 404,
@@ -31,12 +31,12 @@ export class SaveJobUseCase {
     }
 
     // Idempotent: lưu lần 2 vẫn thành công không tạo duplicate row
-    const saved = await this.savedJobRepo.save(studentId, jobId);
+    const saved = await this.savedJobRepo.save(maTaiKhoanSinhVien, maTin);
 
     return {
       message: 'Đã lưu tin tuyển dụng thành công.',
       saved: true,
-      savedJobId: saved.id,
+      maTinDaLuu: saved.maTinDaLuu,
     };
   }
 }

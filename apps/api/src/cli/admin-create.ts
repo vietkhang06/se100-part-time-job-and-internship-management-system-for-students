@@ -63,36 +63,36 @@ async function run() {
       where: { email },
     });
 
-    const passwordHash = await argon2.hash(password, {
+    const matKhauBam = await argon2.hash(password, {
       type: argon2.argon2id,
     });
 
     if (existingUser) {
-      if (existingUser.role === UserRole.ADMIN) {
+      if (existingUser.vaiTro === UserRole.ADMIN) {
         console.log(`User ${email} is already an Admin. Updating credentials.`);
         await prisma.user.update({
-          where: { id: existingUser.id },
+          where: { maTaiKhoan: existingUser.maTaiKhoan },
           data: {
-            passwordHash,
-            fullName: name || existingUser.fullName,
-            status: UserStatus.ACTIVE,
-            emailVerifiedAt: new Date(),
+            matKhauBam,
+            hoTen: name || existingUser.hoTen,
+            trangThai: UserStatus.ACTIVE,
+            thoiDiemXacMinhEmail: new Date(),
           },
         });
         console.log(`Admin ${email} updated successfully.`);
       } else {
         if (!args.confirmPromote) {
           console.error(
-            `Error: User ${email} already exists with role '${existingUser.role}'. To promote this account to ADMIN, re-run with --confirm-promote.`,
+            `Error: User ${email} already exists with role '${existingUser.vaiTro}'. To promote this account to ADMIN, re-run with --confirm-promote.`,
           );
           process.exit(1);
         }
         await prisma.user.update({
-          where: { id: existingUser.id },
+          where: { maTaiKhoan: existingUser.maTaiKhoan },
           data: {
-            role: UserRole.ADMIN,
-            passwordHash,
-            status: UserStatus.ACTIVE,
+            vaiTro: UserRole.ADMIN,
+            matKhauBam,
+            trangThai: UserStatus.ACTIVE,
           },
         });
         console.log(`User ${email} was promoted to ADMIN.`);
@@ -101,25 +101,25 @@ async function run() {
       const newUser = await prisma.user.create({
         data: {
           email,
-          fullName: name,
-          passwordHash,
-          role: UserRole.ADMIN,
-          status: UserStatus.ACTIVE,
-          emailVerifiedAt: new Date(),
+          hoTen: name,
+          matKhauBam,
+          vaiTro: UserRole.ADMIN,
+          trangThai: UserStatus.ACTIVE,
+          thoiDiemXacMinhEmail: new Date(),
         },
       });
 
       await prisma.auditLog.create({
         data: {
-          actorId: newUser.id,
-          action: 'ADMIN_INIT',
-          entityType: 'User',
-          entityId: newUser.id,
-          metadata: { note: 'Initial system administrator created via CLI' },
+          maNguoiThucHien: newUser.maTaiKhoan,
+          hanhDong: 'ADMIN_INIT',
+          loaiThucThe: 'User',
+          maThucThe: newUser.maTaiKhoan,
+          duLieuBoSung: { ghiChu: 'Initial system administrator created via CLI' },
         },
       });
 
-      console.log(`Admin account ${email} created successfully (ID: ${newUser.id}).`);
+      console.log(`Admin account ${email} created successfully (ID: ${newUser.maTaiKhoan}).`);
     }
   } catch (err: unknown) {
     console.error('Failed to create admin:', err instanceof Error ? err.message : String(err));

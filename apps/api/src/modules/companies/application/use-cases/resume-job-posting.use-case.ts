@@ -35,8 +35,8 @@ export class ResumeJobPostingUseCase {
     private readonly companyRepo: ICompanyRepository,
   ) {}
 
-  async execute(userId: string, jobId: string): Promise<JobPostingResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+  async execute(maTaiKhoan: string, maTin: string): Promise<JobPostingResponseDto> {
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -55,7 +55,7 @@ export class ResumeJobPostingUseCase {
       });
     }
 
-    const job = await this.jobRepo.findById(jobId);
+    const job = await this.jobRepo.findById(maTin);
     if (!job) {
       throw new NotFoundException({
         statusCode: 404,
@@ -65,7 +65,7 @@ export class ResumeJobPostingUseCase {
       });
     }
 
-    if (job.companyId !== membership.companyId) {
+    if (job.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền thao tác trên tin tuyển dụng của doanh nghiệp khác.',
@@ -74,11 +74,11 @@ export class ResumeJobPostingUseCase {
       });
     }
 
-    if (job.status === JobStatus.OPEN) {
+    if (job.trangThai === JobStatus.OPEN) {
       return { job: job.toDto() }; // Idempotent
     }
 
-    if (job.hiddenByModeration) {
+    if (job.biAnKiemDuyet) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Tin tuyển dụng đã bị kiểm duyệt viên ẩn (HIDE). Nhà tuyển dụng không thể tự ý mở lại khi chưa có quyết định gỡ ẩn.',
@@ -87,10 +87,10 @@ export class ResumeJobPostingUseCase {
       });
     }
 
-    if (job.status !== JobStatus.PAUSED) {
+    if (job.trangThai !== JobStatus.PAUSED) {
       throw new BadRequestException({
         statusCode: 400,
-        message: `Chỉ có thể mở lại tin đang tạm dừng (PAUSED). Trạng thái hiện tại: ${job.status}.`,
+        message: `Chỉ có thể mở lại tin đang tạm dừng (PAUSED). Trạng thái hiện tại: ${job.trangThai}.`,
         error: 'Bad Request',
         code: JobErrorCode.JOB_INVALID_STATE_TRANSITION,
       });
@@ -98,7 +98,7 @@ export class ResumeJobPostingUseCase {
 
     // F6: Khi phát hiện deadline < now trên tin chưa CLOSED, tự động chuyển sang CLOSED thay vì chỉ throw
     if (job.isExpired()) {
-      await this.jobRepo.update(jobId, { status: JobStatus.CLOSED });
+      await this.jobRepo.update(maTin, { trangThai: JobStatus.CLOSED });
       throw new BadRequestException({
         statusCode: 400,
         message: 'Tin tuyển dụng đã quá hạn nộp hồ sơ và đã được chuyển sang trạng thái ĐÃ ĐÓNG (CLOSED). Không thể mở lại tuyển dụng.',
@@ -108,8 +108,8 @@ export class ResumeJobPostingUseCase {
     }
 
     // Cổng kiểm tra doanh nghiệp phải đang ở trạng thái Hoạt động / Xác thực
-    const company = await this.companyRepo.findById(membership.companyId);
-    if (!company || company.verificationStatus !== 'VERIFIED') {
+    const company = await this.companyRepo.findById(membership.maDoanhNghiep);
+    if (!company || company.trangThaiXacThuc !== 'VERIFIED') {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Doanh nghiệp chưa được xác thực, không thể mở lại tin tuyển dụng.',
@@ -118,7 +118,7 @@ export class ResumeJobPostingUseCase {
       });
     }
 
-    const updated = await this.jobRepo.update(jobId, { status: JobStatus.OPEN });
+    const updated = await this.jobRepo.update(maTin, { trangThai: JobStatus.OPEN });
     return { job: updated.toDto() };
   }
 }

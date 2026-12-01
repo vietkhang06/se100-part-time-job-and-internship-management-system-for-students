@@ -8,22 +8,22 @@ import { apiClient, ApiClientError, refreshSession } from '@/lib/api-client';
 import type { ModerationDecisionValue } from '@/lib/moderation-labels';
 
 export interface ListModerationQueueParams {
-  status: string;
-  targetType?: string;
-  assignedToMe?: boolean;
+  trangThai: string;
+  loaiDoiTuong?: string;
+  chiPhanCongChoToi?: boolean;
   page: number;
   limit?: number;
 }
 
 export interface DecideModerationBody {
-  decision: ModerationDecisionValue;
-  reason?: string;
-  proposedAction?: string;
+  ketQua: ModerationDecisionValue;
+  lyDo?: string;
+  hanhDongDeXuat?: string;
 }
 
 export interface DecideModerationResponse {
   item: ModerationItemDto;
-  decision: ModerationDecisionDto;
+  ketQua: ModerationDecisionDto;
 }
 
 /** Gọi API; nếu access token hết hạn (401) thì làm mới phiên một lần rồi gọi lại. */
@@ -42,12 +42,12 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 /** UC50 — hàng đợi kiểm duyệt. */
 export function listModerationQueue(params: ListModerationQueueParams) {
   const query = new URLSearchParams({
-    status: params.status,
+    trangThai: params.trangThai,
     page: String(params.page),
     limit: String(params.limit ?? 10),
   });
-  if (params.targetType) query.set('targetType', params.targetType);
-  if (params.assignedToMe) query.set('assignedToMe', 'true');
+  if (params.loaiDoiTuong) query.set('loaiDoiTuong', params.loaiDoiTuong);
+  if (params.chiPhanCongChoToi) query.set('chiPhanCongChoToi', 'true');
   return request<PaginatedResponse<ModerationItemDto>>(`/moderation/queue?${query.toString()}`);
 }
 
@@ -62,9 +62,9 @@ export function claimModerationItem(id: string) {
 }
 
 /** UC51 / UC52 / UC53 — ra quyết định kiểm duyệt. */
-export function decideModerationItem(id: string, body: DecideModerationBody) {
+export function decideModerationItem(id: string, noiDung: DecideModerationBody) {
   return request<DecideModerationResponse>(`/moderation/items/${encodeURIComponent(id)}/decision`, {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: JSON.stringify(noiDung),
   });
 }

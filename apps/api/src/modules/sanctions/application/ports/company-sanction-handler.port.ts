@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 export interface SanctionedCompanyInfo {
-  ownerUserId: string;
+  maChuSoHuu: string;
   name: string;
 }
 
@@ -10,9 +10,9 @@ export interface SanctionedCompanyInfo {
  * suspend/unsuspend phải idempotent theo sanctionId. M05 không ghi vào bảng doanh nghiệp.
  */
 export interface ICompanySanctionHandler {
-  describe(companyId: string): Promise<SanctionedCompanyInfo | null>;
-  suspend(companyId: string, sanctionId: string, reason: string): Promise<void>;
-  unsuspend(companyId: string, sanctionId: string): Promise<void>;
+  describe(maDoanhNghiep: string): Promise<SanctionedCompanyInfo | null>;
+  suspend(maDoanhNghiep: string, maCheTai: string, lyDo: string): Promise<void>;
+  unsuspend(maDoanhNghiep: string, maCheTai: string): Promise<void>;
 }
 
 @Injectable()

@@ -22,31 +22,31 @@ import { INotificationPublisher } from '../../../notifications/application/ports
 
 const entity = () =>
   new ViolationReportEntity({
-    id: 'r1',
-    reporterId: 'stu1',
-    targetType: T.COMPANY,
-    targetId: 'c1',
-    targetLabel: 'ACME',
-    reason: ViolationReason.FRAUD,
-    description: 'Doanh nghiệp yêu cầu đóng phí trước khi nhận việc',
-    status: ViolationReportStatus.SUBMITTED,
-    evidence: [],
-    moderatedAt: null,
-    resolvedAt: null,
-    createdAt: new Date(),
+    maBaoCao: 'r1',
+    maNguoiBaoCao: 'stu1',
+    loaiDoiTuong: T.COMPANY,
+    maDoiTuong: 'c1',
+    tenDoiTuong: 'ACME',
+    loaiViPham: ViolationReason.FRAUD,
+    noiDung: 'Doanh nghiệp yêu cầu đóng phí trước khi nhận việc',
+    trangThai: ViolationReportStatus.SUBMITTED,
+    minhChung: [],
+    thoiDiemKiemDuyet: null,
+    thoiDiemXuLy: null,
+    thoiDiemGui: new Date(),
   });
 
 const input = (over: Partial<CreateViolationReportDto> = {}): CreateViolationReportDto =>
   ({
-    targetType: T.COMPANY,
-    targetId: '3f9e1c5e-1b6f-4b52-9d52-1d7a0e1f0c11',
-    reason: ViolationReason.FRAUD,
-    description: 'Doanh nghiệp yêu cầu đóng phí trước khi nhận việc',
+    loaiDoiTuong: T.COMPANY,
+    maDoiTuong: '3f9e1c5e-1b6f-4b52-9d52-1d7a0e1f0c11',
+    loaiViPham: ViolationReason.FRAUD,
+    noiDung: 'Doanh nghiệp yêu cầu đóng phí trước khi nhận việc',
     ...over,
   }) as CreateViolationReportDto;
 
 describe('CreateViolationReportUseCase', () => {
-  const student = { id: 'stu1', role: UserRole.STUDENT };
+  const student = { maTaiKhoan: 'stu1', vaiTro: UserRole.STUDENT };
   let repo: jest.Mocked<IViolationReportRepository>;
   let resolvers: ReportTargetResolverRegistry;
   let queue: jest.Mocked<IModerationQueue>;
@@ -60,9 +60,9 @@ describe('CreateViolationReportUseCase', () => {
     };
     resolvers = new ReportTargetResolverRegistry();
     resolvers.register(T.COMPANY, {
-      resolve: jest.fn().mockResolvedValue({ ownerUserId: 'emp1', label: 'ACME' }),
+      resolve: jest.fn().mockResolvedValue({ maChuSoHuu: 'emp1', label: 'ACME' }),
     });
-    queue = { enqueue: jest.fn().mockResolvedValue({ itemId: 'i1', round: 1, outcome: 'CREATED' }) };
+    queue = { enqueue: jest.fn().mockResolvedValue({ maMucKiemDuyet: 'i1', vongDuyet: 1, outcome: 'CREATED' }) };
     notifications = { publish: jest.fn().mockResolvedValue({ outcome: 'CREATED' }), publishMany: jest.fn() };
     useCase = new CreateViolationReportUseCase(repo, resolvers, queue, notifications);
   });
@@ -74,47 +74,47 @@ describe('CreateViolationReportUseCase', () => {
 
     expect(repo.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        reporterId: 'stu1',
-        targetType: T.COMPANY,
-        openKey: expect.stringContaining('stu1:COMPANY:'),
+        maNguoiBaoCao: 'stu1',
+        loaiDoiTuong: T.COMPANY,
+        khoaBaoCaoMo: expect.stringContaining('stu1:COMPANY:'),
       }),
     );
     expect(notifications.publish).toHaveBeenCalledWith(
       expect.objectContaining({
-        eventType: NotificationEventType.REPORT_RECEIVED,
-        recipientId: 'stu1',
-        payload: { reportId: 'r1' },
+        loaiSuKien: NotificationEventType.REPORT_RECEIVED,
+        maNguoiNhan: 'stu1',
+        duLieu: { maBaoCao: 'r1' },
       }),
     );
     expect(queue.enqueue).toHaveBeenCalledWith(
-      expect.objectContaining({ targetType: ModerationTargetType.REPORT, targetId: 'r1' }),
+      expect.objectContaining({ loaiDoiTuong: ModerationTargetType.REPORT, maDoiTuong: 'r1' }),
     );
     expect(repo.markUnderReview).toHaveBeenCalledWith('r1');
-    expect(dto.status).toBe(ViolationReportStatus.UNDER_REVIEW);
+    expect(dto.trangThai).toBe(ViolationReportStatus.UNDER_REVIEW);
   });
 
   it('flags reports without evidence in the moderation summary', async () => {
     repo.create.mockResolvedValue({ report: entity(), duplicate: false });
     await useCase.execute(student, input());
-    expect(queue.enqueue.mock.calls[0][0].summary).toContain('chưa có bằng chứng');
+    expect(queue.enqueue.mock.calls[0][0].tomTat).toContain('chưa có bằng chứng');
   });
 
   it('also queues a REVIEW moderation item when the reported target is a review (UC53)', async () => {
     resolvers.register(T.REVIEW, {
-      resolve: jest.fn().mockResolvedValue({ ownerUserId: 'stu9', label: 'Đánh giá 1 sao' }),
+      resolve: jest.fn().mockResolvedValue({ maChuSoHuu: 'stu9', label: 'Đánh giá 1 sao' }),
     });
     repo.create.mockResolvedValue({ report: entity(), duplicate: false });
 
-    await useCase.execute(student, input({ targetType: T.REVIEW }));
+    await useCase.execute(student, input({ loaiDoiTuong: T.REVIEW }));
 
-    const types = queue.enqueue.mock.calls.map(([entry]) => entry.targetType);
+    const types = queue.enqueue.mock.calls.map(([entry]) => entry.loaiDoiTuong);
     expect(types).toEqual([ModerationTargetType.REPORT, ModerationTargetType.REVIEW]);
   });
 
   it('does not queue a REVIEW item for other target types', async () => {
     repo.create.mockResolvedValue({ report: entity(), duplicate: false });
     await useCase.execute(student, input());
-    const types = queue.enqueue.mock.calls.map(([entry]) => entry.targetType);
+    const types = queue.enqueue.mock.calls.map(([entry]) => entry.loaiDoiTuong);
     expect(types).toEqual([ModerationTargetType.REPORT]);
   });
 
@@ -123,19 +123,19 @@ describe('CreateViolationReportUseCase', () => {
     queue.enqueue.mockRejectedValue(new Error('db down'));
 
     const dto = await useCase.execute(student, input());
-    expect(dto.status).toBe(ViolationReportStatus.SUBMITTED);
+    expect(dto.trangThai).toBe(ViolationReportStatus.SUBMITTED);
     expect(repo.markUnderReview).not.toHaveBeenCalled();
   });
 
   it('rejects target types the role may not report', async () => {
-    await expect(useCase.execute(student, input({ targetType: T.STUDENT }))).rejects.toBeInstanceOf(
+    await expect(useCase.execute(student, input({ loaiDoiTuong: T.STUDENT }))).rejects.toBeInstanceOf(
       BadRequestException,
     );
     expect(repo.create).not.toHaveBeenCalled();
   });
 
   it('fails closed when no resolver is registered for the target type', async () => {
-    await expect(useCase.execute(student, input({ targetType: T.JOB }))).rejects.toBeInstanceOf(
+    await expect(useCase.execute(student, input({ loaiDoiTuong: T.JOB }))).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
     expect(repo.create).not.toHaveBeenCalled();
@@ -148,7 +148,7 @@ describe('CreateViolationReportUseCase', () => {
 
   it('blocks reporting yourself', async () => {
     resolvers.register(T.COMPANY, {
-      resolve: jest.fn().mockResolvedValue({ ownerUserId: 'stu1', label: 'x' }),
+      resolve: jest.fn().mockResolvedValue({ maChuSoHuu: 'stu1', label: 'x' }),
     });
     await expect(useCase.execute(student, input())).rejects.toBeInstanceOf(BadRequestException);
   });

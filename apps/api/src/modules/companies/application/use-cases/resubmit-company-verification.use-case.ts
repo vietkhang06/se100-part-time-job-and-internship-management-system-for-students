@@ -41,10 +41,10 @@ export class ResubmitCompanyVerificationUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     dto: ResubmitVerificationDto,
   ): Promise<CompanyProfileResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -64,7 +64,7 @@ export class ResubmitCompanyVerificationUseCase {
       });
     }
 
-    const company = await this.companyRepo.findById(membership.companyId);
+    const company = await this.companyRepo.findById(membership.maDoanhNghiep);
     if (!company) {
       throw new NotFoundException({
         statusCode: 404,
@@ -77,7 +77,7 @@ export class ResubmitCompanyVerificationUseCase {
     // Verify ownership of newly provided documents
     if (dto.documents && dto.documents.length > 0) {
       for (const doc of dto.documents) {
-        await this.fileAssetService.verifyOwnership(doc.fileAssetId, userId);
+        await this.fileAssetService.verifyOwnership(doc.maTep, maTaiKhoan);
       }
     }
 
@@ -85,23 +85,23 @@ export class ResubmitCompanyVerificationUseCase {
     let documentsToAttach = dto.documents;
     if (!documentsToAttach || documentsToAttach.length === 0) {
       const latest = await this.verificationRepo.findLatestByCompanyId(
-        company.id,
+        company.maDoanhNghiep,
       );
       if (latest && latest.documents && latest.documents.length > 0) {
         documentsToAttach = latest.documents.map((d) => ({
-          fileAssetId: d.fileAssetId,
-          documentType: d.documentType,
+          maTep: d.maTep,
+          loaiTaiLieu: d.loaiTaiLieu,
         }));
       }
     }
 
     // Create a new verification record: "nộp lại không xóa lịch sử cũ"
     await this.verificationRepo.createVerification({
-      companyId: company.id,
-      status: CompanyVerificationStatus.PENDING_REVIEW,
+      maDoanhNghiep: company.maDoanhNghiep,
+      trangThai: CompanyVerificationStatus.PENDING_REVIEW,
       documents: documentsToAttach?.map((d) => ({
-        fileAssetId: d.fileAssetId,
-        documentType: d.documentType,
+        maTep: d.maTep,
+        loaiTaiLieu: d.loaiTaiLieu,
       })),
     });
 

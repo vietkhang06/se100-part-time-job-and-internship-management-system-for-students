@@ -60,48 +60,48 @@ export class JobAccessSourceAdapter implements JobAccessSource {
     private readonly prisma?: PrismaService,
   ) {}
 
-  async assertAcceptingApplications(jobId: string): Promise<void> {
-    const job = await this.jobRepo.findById(jobId);
+  async assertAcceptingApplications(maTin: string): Promise<void> {
+    const job = await this.jobRepo.findById(maTin);
     if (!job) {
       throw new M04WorkflowError('NOT_FOUND');
     }
 
     const now = new Date();
     // Tự động đóng tin hết hạn theo quy tắc Session 2
-    if (job.deadline.getTime() <= now.getTime()) {
-      if (job.status !== JobStatus.CLOSED) {
-        await this.jobRepo.update(job.id, { status: JobStatus.CLOSED });
+    if (job.hanNop.getTime() <= now.getTime()) {
+      if (job.trangThai !== JobStatus.CLOSED) {
+        await this.jobRepo.update(job.maTin, { trangThai: JobStatus.CLOSED });
       }
       throw new M04WorkflowError('INVALID_STATE');
     }
 
-    if (job.status !== JobStatus.OPEN) {
+    if (job.trangThai !== JobStatus.OPEN) {
       throw new M04WorkflowError('INVALID_STATE');
     }
 
-    if (job.hiddenByModeration) {
+    if (job.biAnKiemDuyet) {
       throw new M04WorkflowError('INVALID_STATE');
     }
 
-    const company = await this.companyRepo.findById(job.companyId);
-    if (!company || company.verificationStatus !== CompanyVerificationStatus.VERIFIED) {
+    const company = await this.companyRepo.findById(job.maDoanhNghiep);
+    if (!company || company.trangThaiXacThuc !== CompanyVerificationStatus.VERIFIED) {
       throw new M04WorkflowError('INVALID_STATE');
     }
 
-    const branch = await this.branchRepo.findById(job.branchId);
-    if (!branch || branch.companyId !== job.companyId) {
+    const branch = await this.branchRepo.findById(job.maChiNhanh);
+    if (!branch || branch.maDoanhNghiep !== job.maDoanhNghiep) {
       throw new M04WorkflowError('INVALID_STATE');
     }
   }
 
-  async assertManagedBy(jobId: string, employerUserId: string): Promise<void> {
-    const job = await this.jobRepo.findById(jobId);
+  async assertManagedBy(maTin: string, employerUserId: string): Promise<void> {
+    const job = await this.jobRepo.findById(maTin);
     if (!job) {
       throw new M04WorkflowError('NOT_FOUND');
     }
 
     const member = await this.memberRepo.findByCompanyAndUser(
-      job.companyId,
+      job.maDoanhNghiep,
       employerUserId,
     );
     const managerRoles = [
@@ -111,20 +111,20 @@ export class JobAccessSourceAdapter implements JobAccessSource {
       CompanyMemberRole.RECRUITER,
     ];
     if (
-      !member || member.status !== CompanyMemberStatus.ACTIVE ||
-      !managerRoles.includes(member.role)
+      !member || member.trangThai !== CompanyMemberStatus.ACTIVE ||
+      !managerRoles.includes(member.vaiTro)
     ) {
       throw new M04WorkflowError('FORBIDDEN');
     }
   }
 
-  async getApplicationContext(jobId: string) {
-    const job = await this.jobRepo.findById(jobId);
+  async getApplicationContext(maTin: string) {
+    const job = await this.jobRepo.findById(maTin);
     if (!job) throw new M04WorkflowError('NOT_FOUND');
 
-    const company = await this.companyRepo.findById(job.companyId);
+    const company = await this.companyRepo.findById(job.maDoanhNghiep);
     if (!company) throw new M04WorkflowError('NOT_FOUND');
-    const members = await this.memberRepo.findActiveMembersByCompanyId(job.companyId);
+    const members = await this.memberRepo.findActiveMembersByCompanyId(job.maDoanhNghiep);
     const managerRoles = new Set<CompanyMemberRole>([
       CompanyMemberRole.OWNER,
       CompanyMemberRole.ADMIN,
@@ -133,34 +133,34 @@ export class JobAccessSourceAdapter implements JobAccessSource {
     ]);
 
     return {
-      id: job.id,
-      title: job.title,
-      companyId: job.companyId,
-      companyName: company.name,
-      requiredSkills: job.skills,
-      targetCount: job.quantity,
-      managerUserIds: members
-        .filter(({ member }) => managerRoles.has(member.role))
-        .map(({ member }) => member.userId),
+      maTin: job.maTin,
+      tieuDe: job.tieuDe,
+      maDoanhNghiep: job.maDoanhNghiep,
+      tenDoanhNghiep: company.tenDoanhNghiep,
+      kyNangYeuCau: job.kyNangYeuCau,
+      chiTieuTuyen: job.soLuongTuyen,
+      maNguoiQuanLy: members
+        .filter(({ member }) => managerRoles.has(member.vaiTro))
+        .map(({ member }) => member.maTaiKhoan),
     };
   }
 
   async suggestClosingWhenFilled(input: {
-    jobId: string;
-    applicationId: string;
-    acceptedCount: number;
+    maTin: string;
+    maPhieu: string;
+    soLuongTrungTuyen: number;
   }): Promise<boolean> {
-    const job = await this.jobRepo.findById(input.jobId);
-    if (!job || input.acceptedCount < job.quantity) return false;
+    const job = await this.jobRepo.findById(input.maTin);
+    if (!job || input.soLuongTrungTuyen < job.soLuongTuyen) return false;
     if (!this.prisma) throw new Error('Job close suggestion persistence is unavailable.');
 
     try {
       await this.prisma.jobCloseSuggestion.create({
         data: {
-          jobId: input.jobId,
-          applicationId: input.applicationId,
-          acceptedCount: input.acceptedCount,
-          targetCount: job.quantity,
+          maTin: input.maTin,
+          maPhieu: input.maPhieu,
+          soLuongTrungTuyen: input.soLuongTrungTuyen,
+          chiTieuTuyen: job.soLuongTuyen,
         },
       });
       return true;
@@ -175,40 +175,40 @@ export class JobAccessSourceAdapter implements JobAccessSource {
   /**
    * S2-M03-06: Chuẩn hóa dữ liệu tin tuyển dụng cho M04 kiểm tra và hiển thị
    */
-  async getEligibility(jobId: string): Promise<JobApplicationEligibilityDto> {
-    const job = await this.jobRepo.findById(jobId);
+  async getEligibility(maTin: string): Promise<JobApplicationEligibilityDto> {
+    const job = await this.jobRepo.findById(maTin);
     if (!job) {
       throw new M04WorkflowError('NOT_FOUND');
     }
 
-    const company = await this.companyRepo.findById(job.companyId);
-    const branch = await this.branchRepo.findById(job.branchId);
+    const company = await this.companyRepo.findById(job.maDoanhNghiep);
+    const branch = await this.branchRepo.findById(job.maChiNhanh);
 
     const now = new Date();
-    const isExpired = job.deadline.getTime() <= now.getTime();
-    if (isExpired && job.status !== JobStatus.CLOSED) {
-      await this.jobRepo.update(job.id, { status: JobStatus.CLOSED });
+    const isExpired = job.hanNop.getTime() <= now.getTime();
+    if (isExpired && job.trangThai !== JobStatus.CLOSED) {
+      await this.jobRepo.update(job.maTin, { trangThai: JobStatus.CLOSED });
     }
 
-    const isCompanyActive = company?.verificationStatus === CompanyVerificationStatus.VERIFIED;
-    const isBranchValid = branch?.companyId === job.companyId;
-    const acceptingApplications =
-      job.status === JobStatus.OPEN &&
+    const isCompanyActive = company?.trangThaiXacThuc === CompanyVerificationStatus.VERIFIED;
+    const isBranchValid = branch?.maDoanhNghiep === job.maDoanhNghiep;
+    const dangNhanUngTuyen =
+      job.trangThai === JobStatus.OPEN &&
       !isExpired &&
-      !job.hiddenByModeration &&
+      !job.biAnKiemDuyet &&
       isCompanyActive &&
       isBranchValid;
 
     return {
-      jobId: job.id,
-      companyId: job.companyId,
-      companyName: company?.name ?? 'Unknown Company',
-      branchId: job.branchId,
-      title: job.title,
-      status: isExpired ? JobStatus.CLOSED : job.status,
-      deadline: job.deadline.toISOString(),
-      quantity: job.quantity,
-      acceptingApplications,
+      maTin: job.maTin,
+      maDoanhNghiep: job.maDoanhNghiep,
+      tenDoanhNghiep: company?.tenDoanhNghiep ?? 'Unknown Company',
+      maChiNhanh: job.maChiNhanh,
+      tieuDe: job.tieuDe,
+      trangThai: isExpired ? JobStatus.CLOSED : job.trangThai,
+      hanNop: job.hanNop.toISOString(),
+      soLuongTuyen: job.soLuongTuyen,
+      dangNhanUngTuyen,
     };
   }
 }

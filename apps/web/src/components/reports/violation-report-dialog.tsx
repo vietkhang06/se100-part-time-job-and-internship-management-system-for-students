@@ -11,10 +11,10 @@ export interface ViolationReportDialogProps {
   isOpen: boolean;
   onClose: () => void;
   /** COMPANY | STUDENT | JOB | REVIEW */
-  targetType: string;
-  targetId: string;
+  loaiDoiTuong: string;
+  maDoiTuong: string;
   /** Tên hiển thị của đối tượng (không bắt buộc). */
-  targetLabel?: string;
+  tenDoiTuong?: string;
   onSubmitted?: () => void;
 }
 
@@ -26,9 +26,9 @@ export interface ViolationReportDialogProps {
 export function ViolationReportDialog({
   isOpen,
   onClose,
-  targetType,
-  targetId,
-  targetLabel,
+  loaiDoiTuong,
+  maDoiTuong,
+  tenDoiTuong,
   onSubmitted,
 }: ViolationReportDialogProps) {
   const [done, setDone] = React.useState(false);
@@ -37,14 +37,14 @@ export function ViolationReportDialog({
     if (isOpen) setDone(false);
   }, [isOpen]);
 
-  const typeLabel = VIOLATION_TARGET_LABEL[targetType] ?? targetType;
+  const typeLabel = VIOLATION_TARGET_LABEL[loaiDoiTuong] ?? loaiDoiTuong;
 
   return (
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
       title="Báo cáo vi phạm"
-      description={`${typeLabel}${targetLabel ? `: ${targetLabel}` : ''}`}
+      description={`${typeLabel}${tenDoiTuong ? `: ${tenDoiTuong}` : ''}`}
     >
       {done ? (
         <div className="space-y-4">
@@ -58,7 +58,7 @@ export function ViolationReportDialog({
       ) : (
         <div className="max-h-[65vh] overflow-y-auto pr-1">
           <ViolationReportForm
-            fixedTarget={{ targetType, targetId }}
+            fixedTarget={{ loaiDoiTuong, maDoiTuong }}
             onSubmitted={() => {
               setDone(true);
               onSubmitted?.();

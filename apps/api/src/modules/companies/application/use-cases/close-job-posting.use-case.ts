@@ -28,8 +28,8 @@ export class CloseJobPostingUseCase {
     private readonly memberRepo: ICompanyMemberRepository,
   ) {}
 
-  async execute(userId: string, jobId: string): Promise<JobPostingResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+  async execute(maTaiKhoan: string, maTin: string): Promise<JobPostingResponseDto> {
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -48,7 +48,7 @@ export class CloseJobPostingUseCase {
       });
     }
 
-    const job = await this.jobRepo.findById(jobId);
+    const job = await this.jobRepo.findById(maTin);
     if (!job) {
       throw new NotFoundException({
         statusCode: 404,
@@ -58,7 +58,7 @@ export class CloseJobPostingUseCase {
       });
     }
 
-    if (job.companyId !== membership.companyId) {
+    if (job.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền thao tác trên tin tuyển dụng của doanh nghiệp khác.',
@@ -67,11 +67,11 @@ export class CloseJobPostingUseCase {
       });
     }
 
-    if (job.status === JobStatus.CLOSED) {
+    if (job.trangThai === JobStatus.CLOSED) {
       return { job: job.toDto() }; // Idempotent
     }
 
-    const updated = await this.jobRepo.update(jobId, { status: JobStatus.CLOSED });
+    const updated = await this.jobRepo.update(maTin, { trangThai: JobStatus.CLOSED });
     return { job: updated.toDto() };
   }
 }

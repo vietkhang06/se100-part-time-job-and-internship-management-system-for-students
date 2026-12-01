@@ -36,22 +36,22 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
     overrides?: Partial<StudentProfileEntity>,
   ): StudentProfileEntity =>
     new StudentProfileEntity(
-      overrides?.id ?? 'profile-1',
-      overrides?.userId ?? 'user-1',
-      overrides?.fullName ?? 'Nguyễn Văn A',
+      overrides?.maHoSo ?? 'profile-1',
+      overrides?.maTaiKhoan ?? 'user-1',
+      overrides?.hoTen ?? 'Nguyễn Văn A',
       overrides?.email ?? 'student@gmail.com',
-      overrides?.phone ?? '0901234567',
-      overrides?.avatarUrl ?? null,
-      overrides?.university ?? 'ĐH CNTT',
-      overrides?.major ?? 'KTPM',
-      overrides?.graduationYear ?? 2026,
-      overrides?.jobSeekingStatus ?? JobSeekingStatus.ACTIVELY_LOOKING,
-      overrides?.bio ?? null,
-      overrides?.skills ?? ['TypeScript'],
-      overrides?.isCampusVerified ?? false,
-      overrides?.campusEmail ?? null,
-      overrides?.createdAt ?? new Date('2026-10-12T00:00:00.000Z'),
-      overrides?.updatedAt ?? new Date('2026-10-12T00:00:00.000Z'),
+      overrides?.soDienThoai ?? '0901234567',
+      overrides?.duongDanAnhDaiDien ?? null,
+      overrides?.truong ?? 'ĐH CNTT',
+      overrides?.chuyenNganh ?? 'KTPM',
+      overrides?.namTotNghiep ?? 2026,
+      overrides?.trangThaiTimViec ?? JobSeekingStatus.ACTIVELY_LOOKING,
+      overrides?.gioiThieu ?? null,
+      overrides?.kyNang ?? ['TypeScript'],
+      overrides?.daXacMinhTruong ?? false,
+      overrides?.emailTruong ?? null,
+      overrides?.thoiDiemTao ?? new Date('2026-10-12T00:00:00.000Z'),
+      overrides?.thoiDiemCapNhat ?? new Date('2026-10-12T00:00:00.000Z'),
     );
 
   beforeEach(() => {
@@ -108,28 +108,28 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
         async (data) =>
           new CampusEmailVerificationTokenEntity(
             'token-1',
-            data.studentProfileId,
-            data.campusEmail,
-            data.otpHash,
+            data.maHoSo,
+            data.emailTruong,
+            data.maBamOTP,
             0,
-            data.maxAttempts,
-            data.expiresAt,
+            data.soLanThuToiDa,
+            data.thoiDiemHetHan,
             null,
             new Date(),
           ),
       );
 
       const res = await requestUseCase.execute('user-1', {
-        campusEmail: ' 21520001@GM.UIT.EDU.VN ',
+        emailTruong: ' 21520001@GM.UIT.EDU.VN ',
       });
 
-      expect(res.campusEmail).toBe('21520001@gm.uit.edu.vn');
+      expect(res.emailTruong).toBe('21520001@gm.uit.edu.vn');
       expect(res.resendCooldownSeconds).toBe(60);
       expect(verificationRepo.createOtpAndInvalidatePending).toHaveBeenCalledTimes(1);
       const savedArgs =
         verificationRepo.createOtpAndInvalidatePending.mock.calls[0][0];
-      expect(savedArgs.campusEmail).toBe('21520001@gm.uit.edu.vn');
-      expect(savedArgs.otpHash).toMatch(/^[a-f0-9]{64}$/);
+      expect(savedArgs.emailTruong).toBe('21520001@gm.uit.edu.vn');
+      expect(savedArgs.maBamOTP).toMatch(/^[a-f0-9]{64}$/);
 
       expect(campusMailer.sendCampusVerificationOtpEmail).toHaveBeenCalledWith(
         '21520001@gm.uit.edu.vn',
@@ -138,17 +138,17 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
       );
       const dispatchedOtp =
         campusMailer.sendCampusVerificationOtpEmail.mock.calls[0][1];
-      expect(savedArgs.otpHash).not.toBe(dispatchedOtp);
+      expect(savedArgs.maBamOTP).not.toBe(dispatchedOtp);
     });
 
     it('rejects disallowed domains with CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED', async () => {
       await expect(
-        requestUseCase.execute('user-1', { campusEmail: 'student@gmail.com' }),
+        requestUseCase.execute('user-1', { emailTruong: 'student@gmail.com' }),
       ).rejects.toThrow(BadRequestException);
 
       try {
         await requestUseCase.execute('user-1', {
-          campusEmail: 'student@uit.edu.vn.evil.com',
+          emailTruong: 'student@uit.edu.vn.evil.com',
         });
       } catch (err) {
         const response = (err as BadRequestException).getResponse() as Record<
@@ -162,19 +162,19 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
     });
 
     it('rejects when another student has already verified the same campus email (409)', async () => {
-      profileRepo.createOrFind.mockResolvedValue(makeProfile({ id: 'profile-1' }));
+      profileRepo.createOrFind.mockResolvedValue(makeProfile({ maHoSo: 'profile-1' }));
       profileRepo.findByVerifiedCampusEmail.mockResolvedValue(
         makeProfile({
-          id: 'profile-2',
-          userId: 'user-2',
-          isCampusVerified: true,
-          campusEmail: '21520001@gm.uit.edu.vn',
+          maHoSo: 'profile-2',
+          maTaiKhoan: 'user-2',
+          daXacMinhTruong: true,
+          emailTruong: '21520001@gm.uit.edu.vn',
         }),
       );
 
       await expect(
         requestUseCase.execute('user-1', {
-          campusEmail: '21520001@gm.uit.edu.vn',
+          emailTruong: '21520001@gm.uit.edu.vn',
         }),
       ).rejects.toThrow(ConflictException);
     });
@@ -198,7 +198,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
 
       await expect(
         requestUseCase.execute('user-1', {
-          campusEmail: '21520001@gm.uit.edu.vn',
+          emailTruong: '21520001@gm.uit.edu.vn',
         }),
       ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
 
@@ -222,7 +222,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
 
       await expect(
         requestUseCase.execute('user-1', {
-          campusEmail: '21520001@gm.uit.edu.vn',
+          emailTruong: '21520001@gm.uit.edu.vn',
         }),
       ).rejects.toThrow(HttpException);
     });
@@ -252,7 +252,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
 
       await expect(
         requestUseCase.execute('user-1', {
-          campusEmail: '21520001@gm.uit.edu.vn',
+          emailTruong: '21520001@gm.uit.edu.vn',
         }),
       ).rejects.toThrow(ServiceUnavailableException);
       expect(verificationRepo.deleteTokenById).toHaveBeenCalledWith(
@@ -265,9 +265,9 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
     it('verifies valid OTP atomically and returns updated verified StudentProfileDto', async () => {
       const otp = '482913';
       const email = '21520001@gm.uit.edu.vn';
-      const otpHash = hashCampusOtp({
-        studentProfileId: 'profile-1',
-        campusEmail: email,
+      const maBamOTP = hashCampusOtp({
+        maHoSo: 'profile-1',
+        emailTruong: email,
         otp,
         secret: 'unit-test-campus-otp-secret',
       });
@@ -275,7 +275,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
       profileRepo.createOrFind
         .mockResolvedValueOnce(makeProfile())
         .mockResolvedValueOnce(
-          makeProfile({ isCampusVerified: true, campusEmail: email }),
+          makeProfile({ daXacMinhTruong: true, emailTruong: email }),
         );
       profileRepo.findByVerifiedCampusEmail.mockResolvedValue(null);
       verificationRepo.findLatestByProfileAndEmail.mockResolvedValue(
@@ -283,7 +283,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
           'token-1',
           'profile-1',
           email,
-          otpHash,
+          maBamOTP,
           0,
           CAMPUS_OTP_MAX_ATTEMPTS,
           new Date(Date.now() + 300_000),
@@ -294,22 +294,22 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
       verificationRepo.consumeOtpAndVerifyProfile.mockResolvedValue('VERIFIED');
 
       const result = await confirmUseCase.execute('user-1', {
-        campusEmail: email,
+        emailTruong: email,
         otp,
       });
 
-      expect(result.profile.isCampusVerified).toBe(true);
-      expect(result.profile.campusEmail).toBe(email);
-      expect(result.campusVerifiedAt).toBeDefined();
+      expect(result.profile.daXacMinhTruong).toBe(true);
+      expect(result.profile.emailTruong).toBe(email);
+      expect(result.thoiDiemXacMinhTruong).toBeDefined();
       expect(verificationRepo.consumeOtpAndVerifyProfile).toHaveBeenCalledTimes(1);
     });
 
     it('rejects expired OTP and does not verify profile', async () => {
       const otp = '482913';
       const email = '21520001@gm.uit.edu.vn';
-      const otpHash = hashCampusOtp({
-        studentProfileId: 'profile-1',
-        campusEmail: email,
+      const maBamOTP = hashCampusOtp({
+        maHoSo: 'profile-1',
+        emailTruong: email,
         otp,
         secret: 'unit-test-campus-otp-secret',
       });
@@ -321,7 +321,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
           'token-expired',
           'profile-1',
           email,
-          otpHash,
+          maBamOTP,
           0,
           CAMPUS_OTP_MAX_ATTEMPTS,
           new Date(Date.now() - 10_000),
@@ -331,7 +331,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
       );
 
       await expect(
-        confirmUseCase.execute('user-1', { campusEmail: email, otp }),
+        confirmUseCase.execute('user-1', { emailTruong: email, otp }),
       ).rejects.toThrow(BadRequestException);
       expect(verificationRepo.consumeOtpAndVerifyProfile).not.toHaveBeenCalled();
     });
@@ -339,9 +339,9 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
     it('rejects already-used OTP (reuse attack prevention)', async () => {
       const otp = '482913';
       const email = '21520001@gm.uit.edu.vn';
-      const otpHash = hashCampusOtp({
-        studentProfileId: 'profile-1',
-        campusEmail: email,
+      const maBamOTP = hashCampusOtp({
+        maHoSo: 'profile-1',
+        emailTruong: email,
         otp,
         secret: 'unit-test-campus-otp-secret',
       });
@@ -353,7 +353,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
           'token-used',
           'profile-1',
           email,
-          otpHash,
+          maBamOTP,
           0,
           CAMPUS_OTP_MAX_ATTEMPTS,
           new Date(Date.now() + 300_000),
@@ -363,15 +363,15 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
       );
 
       await expect(
-        confirmUseCase.execute('user-1', { campusEmail: email, otp }),
+        confirmUseCase.execute('user-1', { emailTruong: email, otp }),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('increments failed attempts on wrong OTP and locks with 429 at maxAttempts', async () => {
       const email = '21520001@gm.uit.edu.vn';
-      const otpHash = hashCampusOtp({
-        studentProfileId: 'profile-1',
-        campusEmail: email,
+      const maBamOTP = hashCampusOtp({
+        maHoSo: 'profile-1',
+        emailTruong: email,
         otp: '654321',
         secret: 'unit-test-campus-otp-secret',
       });
@@ -383,7 +383,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
           'token-1',
           'profile-1',
           email,
-          otpHash,
+          maBamOTP,
           4,
           CAMPUS_OTP_MAX_ATTEMPTS,
           new Date(Date.now() + 300_000),
@@ -396,7 +396,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
           'token-1',
           'profile-1',
           email,
-          otpHash,
+          maBamOTP,
           5,
           CAMPUS_OTP_MAX_ATTEMPTS,
           new Date(Date.now() + 300_000),
@@ -406,7 +406,7 @@ describe('Campus Email Verification Use Cases (COND-M02-01)', () => {
       );
 
       await expect(
-        confirmUseCase.execute('user-1', { campusEmail: email, otp: '000000' }),
+        confirmUseCase.execute('user-1', { emailTruong: email, otp: '000000' }),
       ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
       expect(verificationRepo.incrementFailedAttempts).toHaveBeenCalledWith(
         'token-1',

@@ -50,16 +50,16 @@ describe('CampusEmailPolicy (COND-M02-01)', () => {
       expect(otp).toMatch(/^\d{6}$/);
 
       const expectedHash = hashCampusOtp({
-        studentProfileId: 'profile-1',
-        campusEmail: '21520001@gm.uit.edu.vn',
+        maHoSo: 'profile-1',
+        emailTruong: '21520001@gm.uit.edu.vn',
         otp,
         secret: 'test-secret',
       });
 
       expect(
         verifyCampusOtpHash({
-          studentProfileId: 'profile-1',
-          campusEmail: '21520001@GM.UIT.EDU.VN',
+          maHoSo: 'profile-1',
+          emailTruong: '21520001@GM.UIT.EDU.VN',
           otp,
           expectedHash,
           secret: 'test-secret',
@@ -69,8 +69,8 @@ describe('CampusEmailPolicy (COND-M02-01)', () => {
       // Bound to email and profileId: cross-email or cross-profile fails
       expect(
         verifyCampusOtpHash({
-          studentProfileId: 'profile-2',
-          campusEmail: '21520001@gm.uit.edu.vn',
+          maHoSo: 'profile-2',
+          emailTruong: '21520001@gm.uit.edu.vn',
           otp,
           expectedHash,
           secret: 'test-secret',
@@ -78,8 +78,8 @@ describe('CampusEmailPolicy (COND-M02-01)', () => {
       ).toBe(false);
       expect(
         verifyCampusOtpHash({
-          studentProfileId: 'profile-1',
-          campusEmail: 'other@gm.uit.edu.vn',
+          maHoSo: 'profile-1',
+          emailTruong: 'other@gm.uit.edu.vn',
           otp,
           expectedHash,
           secret: 'test-secret',
@@ -87,8 +87,8 @@ describe('CampusEmailPolicy (COND-M02-01)', () => {
       ).toBe(false);
       expect(
         verifyCampusOtpHash({
-          studentProfileId: 'profile-1',
-          campusEmail: '21520001@gm.uit.edu.vn',
+          maHoSo: 'profile-1',
+          emailTruong: '21520001@gm.uit.edu.vn',
           otp: otp === '000000' ? '000001' : '000000',
           expectedHash,
           secret: 'test-secret',

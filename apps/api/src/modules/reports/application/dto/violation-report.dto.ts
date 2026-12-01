@@ -22,33 +22,33 @@ export class EvidenceInputDto {
   @ApiProperty({ example: 'https://example.com/screenshot.png' })
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(2000)
-  url!: string;
+  duongDanThamChieu!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   @MaxLength(300)
-  note?: string;
+  ghiChu?: string;
 }
 
 export class CreateViolationReportDto {
   @ApiProperty({ enum: ViolationTargetType })
   @IsEnum(ViolationTargetType)
-  targetType!: ViolationTargetType;
+  loaiDoiTuong!: ViolationTargetType;
 
   @ApiProperty({ description: 'Id của đối tượng bị báo cáo' })
   @IsUUID()
-  targetId!: string;
+  maDoiTuong!: string;
 
   @ApiProperty({ enum: ViolationReason })
   @IsEnum(ViolationReason)
-  reason!: ViolationReason;
+  loaiViPham!: ViolationReason;
 
   @ApiProperty({ minLength: 20, maxLength: 2000 })
   @IsString()
   @MinLength(20)
   @MaxLength(2000)
-  description!: string;
+  noiDung!: string;
 
   @ApiPropertyOptional({ type: [EvidenceInputDto], maxItems: MAX_EVIDENCE_PER_REPORT })
   @IsOptional()
@@ -56,7 +56,7 @@ export class CreateViolationReportDto {
   @ArrayMaxSize(MAX_EVIDENCE_PER_REPORT)
   @ValidateNested({ each: true })
   @Type(() => EvidenceInputDto)
-  evidence?: EvidenceInputDto[];
+  minhChung?: EvidenceInputDto[];
 }
 
 export class ListMyReportsQueryDto {

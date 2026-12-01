@@ -2,7 +2,12 @@
   "rootDir": "../../web",
   "testMatch": ["<rootDir>/src/**/*.spec.ts", "<rootDir>/src/**/*.spec.tsx"],
   "moduleFileExtensions": ["js", "json", "ts", "tsx"],
-  "transform": { "^.+\\.(t|j)sx?$": "ts-jest" },
+  "transform": {
+    "^.+\\.(t|j)sx?$": [
+      "<rootDir>/../api/node_modules/ts-jest",
+      { "tsconfig": { "jsx": "react-jsx", "module": "commonjs", "moduleResolution": "node" } }
+    ]
+  },
   "testEnvironment": "node",
   "moduleNameMapper": {
     "^@/(.*)$": "<rootDir>/src/$1",

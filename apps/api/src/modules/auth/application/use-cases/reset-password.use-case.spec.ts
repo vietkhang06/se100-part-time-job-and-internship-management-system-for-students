@@ -24,13 +24,13 @@ describe('ResetPasswordUseCase', () => {
 
   it('should successfully reset password with valid token and strong new password', async () => {
     const rawToken = 'valid-reset-token-xyz';
-    const tokenHash = TokenUtils.hashToken(rawToken);
+    const maBamToken = TokenUtils.hashToken(rawToken);
 
     tokenRepository.findByTokenHash.mockResolvedValue(
       new PasswordResetTokenEntity(
         'token-1',
         'user-1',
-        tokenHash,
+        maBamToken,
         new Date(Date.now() + 3600000), // 1h in future
         null,
       ),
@@ -51,7 +51,7 @@ describe('ResetPasswordUseCase', () => {
 
     expect(result.message).toContain('Password has been reset successfully');
     expect(tokenRepository.resetPasswordAndRevokeSessions).toHaveBeenCalledWith(
-      tokenHash,
+      maBamToken,
       'user-1',
       expect.any(String),
     );
@@ -78,13 +78,13 @@ describe('ResetPasswordUseCase', () => {
 
   it('should reject expired reset token', async () => {
     const rawToken = 'expired-token';
-    const tokenHash = TokenUtils.hashToken(rawToken);
+    const maBamToken = TokenUtils.hashToken(rawToken);
 
     tokenRepository.findByTokenHash.mockResolvedValue(
       new PasswordResetTokenEntity(
         'token-1',
         'user-1',
-        tokenHash,
+        maBamToken,
         new Date(Date.now() - 3600000), // 1h in past
         null,
       ),
@@ -100,13 +100,13 @@ describe('ResetPasswordUseCase', () => {
 
   it('should reject already used reset token', async () => {
     const rawToken = 'used-token';
-    const tokenHash = TokenUtils.hashToken(rawToken);
+    const maBamToken = TokenUtils.hashToken(rawToken);
 
     tokenRepository.findByTokenHash.mockResolvedValue(
       new PasswordResetTokenEntity(
         'token-1',
         'user-1',
-        tokenHash,
+        maBamToken,
         new Date(Date.now() + 3600000),
         new Date(), // already used
       ),
@@ -122,13 +122,13 @@ describe('ResetPasswordUseCase', () => {
 
   it('should reject weak new password', async () => {
     const rawToken = 'valid-token';
-    const tokenHash = TokenUtils.hashToken(rawToken);
+    const maBamToken = TokenUtils.hashToken(rawToken);
 
     tokenRepository.findByTokenHash.mockResolvedValue(
       new PasswordResetTokenEntity(
         'token-1',
         'user-1',
-        tokenHash,
+        maBamToken,
         new Date(Date.now() + 3600000),
         null,
       ),
@@ -151,13 +151,13 @@ describe('ResetPasswordUseCase', () => {
 
   it('should reject if concurrent request reset the token first', async () => {
     const rawToken = 'valid-token';
-    const tokenHash = TokenUtils.hashToken(rawToken);
+    const maBamToken = TokenUtils.hashToken(rawToken);
 
     tokenRepository.findByTokenHash.mockResolvedValue(
       new PasswordResetTokenEntity(
         'token-1',
         'user-1',
-        tokenHash,
+        maBamToken,
         new Date(Date.now() + 3600000),
         null,
       ),

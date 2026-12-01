@@ -25,8 +25,8 @@ export class ListBranchesUseCase {
     private readonly memberRepo: ICompanyMemberRepository,
   ) {}
 
-  async execute(userId: string): Promise<CompanyBranchListResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+  async execute(maTaiKhoan: string): Promise<CompanyBranchListResponseDto> {
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -37,7 +37,7 @@ export class ListBranchesUseCase {
     }
 
     const branches = await this.branchRepo.findByCompanyId(
-      membership.companyId,
+      membership.maDoanhNghiep,
     );
 
     return {

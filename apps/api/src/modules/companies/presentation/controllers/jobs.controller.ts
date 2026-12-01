@@ -78,10 +78,10 @@ export class JobsController {
   @ApiResponse({ status: 400, description: 'Dữ liệu FR-08 không hợp lệ' })
   @ApiResponse({ status: 403, description: 'Chi nhánh không thuộc sở hữu doanh nghiệp' })
   async create(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: CreateJobPostingDto,
   ): Promise<JobPostingResponseDto> {
-    return this.createJobUseCase.execute(userId, dto);
+    return this.createJobUseCase.execute(maTaiKhoan, dto);
   }
 
   @Get()
@@ -92,10 +92,10 @@ export class JobsController {
   })
   @ApiResponse({ status: 200, description: 'Danh sách tin tuyển dụng của doanh nghiệp' })
   async list(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Query() query: JobPostingQueryDto,
   ): Promise<JobPostingListResponseDto> {
-    return this.listEmployerJobsUseCase.execute(userId, query);
+    return this.listEmployerJobsUseCase.execute(maTaiKhoan, query);
   }
 
   @Get(':id')
@@ -106,10 +106,10 @@ export class JobsController {
   @ApiResponse({ status: 403, description: 'Không có quyền truy cập tin của doanh nghiệp khác' })
   @ApiResponse({ status: 404, description: 'Tin tuyển dụng không tồn tại' })
   async getDetail(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Param('id') id: string,
   ): Promise<JobPostingResponseDto> {
-    return this.getEmployerJobDetailUseCase.execute(userId, id);
+    return this.getEmployerJobDetailUseCase.execute(maTaiKhoan, id);
   }
 
   @Patch(':id')
@@ -121,11 +121,11 @@ export class JobsController {
   @ApiResponse({ status: 403, description: 'Không có quyền sửa tin của doanh nghiệp khác' })
   @ApiResponse({ status: 404, description: 'Tin tuyển dụng không tồn tại' })
   async update(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Param('id') id: string,
     @Body() dto: UpdateJobPostingDto,
   ): Promise<JobPostingResponseDto> {
-    return this.updateJobUseCase.execute(userId, id, dto);
+    return this.updateJobUseCase.execute(maTaiKhoan, id, dto);
   }
 
   @Post(':id/submit')
@@ -136,10 +136,10 @@ export class JobsController {
   @ApiResponse({ status: 400, description: 'Tin đang công khai hoặc đã đóng' })
   @ApiResponse({ status: 503, description: 'Dịch vụ kiểm duyệt C-16 chưa khả dụng' })
   async submit(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Param('id') id: string,
   ): Promise<SubmitJobPostingResponseDto> {
-    return this.submitJobUseCase.execute(userId, id);
+    return this.submitJobUseCase.execute(maTaiKhoan, id);
   }
 
   @Patch(':id/pause')
@@ -149,10 +149,10 @@ export class JobsController {
   @ApiResponse({ status: 200, description: 'Tạm dừng tin thành công' })
   @ApiResponse({ status: 400, description: 'Tin không ở trạng thái OPEN' })
   async pause(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Param('id') id: string,
   ): Promise<JobPostingResponseDto> {
-    return this.pauseJobUseCase.execute(userId, id);
+    return this.pauseJobUseCase.execute(maTaiKhoan, id);
   }
 
   @Patch(':id/resume')
@@ -162,10 +162,10 @@ export class JobsController {
   @ApiResponse({ status: 200, description: 'Mở lại tin thành công' })
   @ApiResponse({ status: 400, description: 'Tin hết hạn hoặc doanh nghiệp chưa xác thực' })
   async resume(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Param('id') id: string,
   ): Promise<JobPostingResponseDto> {
-    return this.resumeJobUseCase.execute(userId, id);
+    return this.resumeJobUseCase.execute(maTaiKhoan, id);
   }
 
   @Patch(':id/close')
@@ -174,9 +174,9 @@ export class JobsController {
   @ApiParam({ name: 'id', description: 'ID tin tuyển dụng' })
   @ApiResponse({ status: 200, description: 'Đóng tin thành công' })
   async close(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Param('id') id: string,
   ): Promise<JobPostingResponseDto> {
-    return this.closeJobUseCase.execute(userId, id);
+    return this.closeJobUseCase.execute(maTaiKhoan, id);
   }
 }

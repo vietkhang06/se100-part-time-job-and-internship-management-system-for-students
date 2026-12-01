@@ -4,11 +4,11 @@ import { ReviewEntity } from '../entities/review.entity';
 export const REVIEW_REPOSITORY_TOKEN = Symbol('REVIEW_REPOSITORY_TOKEN');
 
 export interface CreateReviewData {
-  applicationId: string;
-  studentId: string;
-  companyId: string;
-  rating: number;
-  comment: string | null;
+  maPhieu: string;
+  maTaiKhoanSinhVien: string;
+  maDoanhNghiep: string;
+  soSao: number;
+  noiDung: string | null;
 }
 
 export interface ReviewSummary {
@@ -22,24 +22,24 @@ export interface IReviewRepository {
   create(data: CreateReviewData): Promise<{ review: ReviewEntity | null; duplicate: boolean }>;
   findById(id: string): Promise<ReviewEntity | null>;
   listByStudent(
-    studentId: string,
+    maTaiKhoanSinhVien: string,
     page: number,
     limit: number,
   ): Promise<{ items: ReviewEntity[]; total: number }>;
   /** Chỉ đánh giá đang hiển thị (VISIBLE), mới nhất trước. */
   listVisibleByCompany(
-    companyId: string,
+    maDoanhNghiep: string,
     page: number,
     limit: number,
   ): Promise<{ items: ReviewEntity[]; total: number }>;
   /** Thống kê chỉ tính đánh giá VISIBLE. */
-  summarizeVisibleByCompany(companyId: string): Promise<ReviewSummary>;
+  summarizeVisibleByCompany(maDoanhNghiep: string): Promise<ReviewSummary>;
   /** duplicate=true khi đánh giá đã có phản hồi (mỗi đánh giá chỉ một phản hồi). */
   createReply(data: {
-    reviewId: string;
-    employerId: string;
-    content: string;
+    maDanhGia: string;
+    maNhaTuyenDung: string;
+    noiDung: string;
   }): Promise<{ created: boolean }>;
   /** Idempotent. false nếu không tìm thấy đánh giá. */
-  setVisibility(id: string, visibility: ReviewVisibility): Promise<boolean>;
+  setVisibility(id: string, cheDoHienThi: ReviewVisibility): Promise<boolean>;
 }

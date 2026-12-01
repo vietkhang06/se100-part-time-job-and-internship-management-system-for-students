@@ -1,26 +1,26 @@
 export class CampusEmailVerificationTokenEntity {
   constructor(
-    public readonly id: string,
-    public readonly studentProfileId: string,
-    public readonly campusEmail: string,
-    public readonly otpHash: string,
-    public readonly attempts: number,
-    public readonly maxAttempts: number,
-    public readonly expiresAt: Date,
-    public readonly usedAt: Date | null,
-    public readonly createdAt: Date,
+    public readonly maToken: string,
+    public readonly maHoSo: string,
+    public readonly emailTruong: string,
+    public readonly maBamOTP: string,
+    public readonly soLanThu: number,
+    public readonly soLanThuToiDa: number,
+    public readonly thoiDiemHetHan: Date,
+    public readonly thoiDiemSuDung: Date | null,
+    public readonly thoiDiemTao: Date,
   ) {}
 
   isUsed(): boolean {
-    return this.usedAt !== null;
+    return this.thoiDiemSuDung !== null;
   }
 
   isExpired(now: Date = new Date()): boolean {
-    return this.expiresAt.getTime() <= now.getTime();
+    return this.thoiDiemHetHan.getTime() <= now.getTime();
   }
 
   hasReachedMaxAttempts(): boolean {
-    return this.attempts >= this.maxAttempts;
+    return this.soLanThu >= this.soLanThuToiDa;
   }
 }
 

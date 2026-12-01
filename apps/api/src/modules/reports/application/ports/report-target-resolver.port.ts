@@ -3,7 +3,7 @@ import { ViolationTargetType } from '@campusjob/contracts';
 
 export interface ResolvedReportTarget {
   /** Chủ sở hữu (user) của đối tượng, dùng để chặn tự báo cáo chính mình. null nếu không xác định. */
-  ownerUserId: string | null;
+  maChuSoHuu: string | null;
   /** Nhãn hiển thị cho người thẩm tra (tên doanh nghiệp, tiêu đề tin...). */
   label: string;
 }
@@ -13,18 +13,18 @@ export interface ResolvedReportTarget {
  * để M05 kiểm tra đối tượng tồn tại và đúng loại mà không đọc bảng của họ.
  */
 export interface IReportTargetResolver {
-  resolve(targetId: string): Promise<ResolvedReportTarget | null>;
+  resolve(maDoiTuong: string): Promise<ResolvedReportTarget | null>;
 }
 
 @Injectable()
 export class ReportTargetResolverRegistry {
   private readonly resolvers = new Map<ViolationTargetType, IReportTargetResolver>();
 
-  register(targetType: ViolationTargetType, resolver: IReportTargetResolver): void {
-    this.resolvers.set(targetType, resolver);
+  register(loaiDoiTuong: ViolationTargetType, resolver: IReportTargetResolver): void {
+    this.resolvers.set(loaiDoiTuong, resolver);
   }
 
-  get(targetType: ViolationTargetType): IReportTargetResolver | undefined {
-    return this.resolvers.get(targetType);
+  get(loaiDoiTuong: ViolationTargetType): IReportTargetResolver | undefined {
+    return this.resolvers.get(loaiDoiTuong);
   }
 }

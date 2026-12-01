@@ -46,20 +46,20 @@ export class ReportsController {
   @ApiResponse({ status: 409, description: 'REPORT_DUPLICATE' })
   @ApiResponse({ status: 404, description: 'REPORT_TARGET_NOT_FOUND' })
   async create(
-    @CurrentUser() user: { id: string; role: UserRole },
-    @Body() body: CreateViolationReportDto,
+    @CurrentUser() user: { maTaiKhoan: string; vaiTro: UserRole },
+    @Body() noiDung: CreateViolationReportDto,
   ): Promise<ViolationReportDto> {
-    return this.createReport.execute(user, body);
+    return this.createReport.execute(user, noiDung);
   }
 
   @Get('mine')
   @Roles(UserRole.STUDENT, UserRole.EMPLOYER)
   @ApiOperation({ summary: 'UC48 — Xem các báo cáo tôi đã gửi' })
   async mine(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Query() query: ListMyReportsQueryDto,
   ): Promise<PaginatedResponse<ViolationReportDto>> {
-    return this.listMyReports.execute(userId, query.page, query.limit);
+    return this.listMyReports.execute(maTaiKhoan, query.page, query.limit);
   }
 
   @Get('review/:id')
@@ -74,9 +74,9 @@ export class ReportsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Chi tiết một báo cáo của tôi' })
   async detail(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<ViolationReportDto> {
-    return this.getReport.forReporter(id, userId);
+    return this.getReport.forReporter(id, maTaiKhoan);
   }
 }

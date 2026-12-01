@@ -33,16 +33,16 @@ export class NotificationEmailPreferencePolicy {
   /**
    * Kiểm tra một loại sự kiện có hỗ trợ gửi email hay không.
    */
-  static isEmailCapable(eventType: string): boolean {
-    return this.EMAIL_CAPABLE_SET.has(eventType);
+  static isEmailCapable(loaiSuKien: string): boolean {
+    return this.EMAIL_CAPABLE_SET.has(loaiSuKien);
   }
 
   /**
    * Mặc định cho phép người dùng tắt email đối với tất cả loại thông báo có email,
    * kể cả thông báo chế tài (SANCTION_APPLIED, REPORT_RESOLVED).
    */
-  static canDisableEmail(eventType: string): boolean {
-    return this.isEmailCapable(eventType);
+  static canDisableEmail(loaiSuKien: string): boolean {
+    return this.isEmailCapable(loaiSuKien);
   }
 
   /**
@@ -52,10 +52,10 @@ export class NotificationEmailPreferencePolicy {
    * 3. Chưa lưu tùy chọn -> sử dụng DEFAULT_EMAIL_ENABLED (true).
    */
   static resolveEmailDelivery(
-    eventType: string,
+    loaiSuKien: string,
     persistedPreference?: boolean | null,
   ): boolean {
-    if (!this.isEmailCapable(eventType)) {
+    if (!this.isEmailCapable(loaiSuKien)) {
       return false;
     }
     if (typeof persistedPreference === 'boolean') {

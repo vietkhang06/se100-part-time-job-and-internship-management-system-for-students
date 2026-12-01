@@ -10,22 +10,22 @@ import { Spinner } from '@/components/ui/spinner';
 import { CV_LIMITS, formatFileSize, getMimeTypeLabel } from '@/lib/m02-validation';
 
 export interface AttachedFileMeta {
-  originalName: string;
-  mimeType?: string | null;
-  sizeBytes?: number | null;
+  tenGoc: string;
+  loaiMime?: string | null;
+  kichThuocByte?: number | null;
   isPendingUpload?: boolean;
 }
 
 export interface CvFileDropzoneProps {
-  title?: string;
+  tenCV?: string;
   subtitle?: string;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
-  fileAssetId?: string | null;
+  maTep?: string | null;
   attachedFileMeta: AttachedFileMeta | null;
   uploadingFile: boolean;
   uploadError: string | null;
   canRetryUpload: boolean;
-  fileUrl: string;
+  duongDanTep: string;
   fileUrlError?: string;
   mode: 'create' | 'edit' | null;
   editingCvId: string | null;
@@ -40,15 +40,15 @@ export interface CvFileDropzoneProps {
 }
 
 export function CvFileDropzone({
-  title = 'Tệp CV đính kèm (PDF / DOC / DOCX)',
+  tenCV: title = 'Tệp CV đính kèm (PDF / DOC / DOCX)',
   subtitle = 'Tối đa 10MB · Hệ thống kiểm tra định dạng thực tế và bảo vệ quyền riêng tư khi tải xuống.',
   fileInputRef,
-  fileAssetId,
+  maTep,
   attachedFileMeta,
   uploadingFile,
   uploadError,
   canRetryUpload,
-  fileUrl,
+  duongDanTep,
   fileUrlError,
   mode,
   editingCvId,
@@ -64,16 +64,16 @@ export function CvFileDropzone({
   const inputId = React.useId();
   const [isDragActive, setIsDragActive] = React.useState(false);
   const [showUrlBranch, setShowUrlBranch] = React.useState(
-    () => Boolean(fileUrl?.trim()) || Boolean(fileUrlError),
+    () => Boolean(duongDanTep?.trim()) || Boolean(fileUrlError),
   );
 
   React.useEffect(() => {
-    if (fileUrl?.trim() || fileUrlError) {
+    if (duongDanTep?.trim() || fileUrlError) {
       setShowUrlBranch(true);
     }
-  }, [fileUrl, fileUrlError]);
+  }, [duongDanTep, fileUrlError]);
 
-  const mimeLabel = getMimeTypeLabel(attachedFileMeta?.mimeType);
+  const mimeLabel = getMimeTypeLabel(attachedFileMeta?.loaiMime);
   const interactionDisabled = disabled || uploadingFile;
 
   const handleOpenPicker = () => {
@@ -113,7 +113,7 @@ export function CvFileDropzone({
           <h3 className="text-xs sm:text-sm font-semibold text-foreground">{title}</h3>
           <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">{subtitle}</p>
         </div>
-        {fileAssetId && <Badge variant="success">Đã đính kèm tệp</Badge>}
+        {maTep && <Badge variant="success">Đã đính kèm tệp</Badge>}
       </div>
 
       {uploadError && (
@@ -146,7 +146,7 @@ export function CvFileDropzone({
         className="sr-only"
       />
 
-      {attachedFileMeta && fileAssetId ? (
+      {attachedFileMeta && maTep ? (
         <div className="rounded-lg border border-border bg-background p-3 space-y-2.5">
           <div className="flex items-start gap-2.5 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -154,12 +154,12 @@ export function CvFileDropzone({
             </div>
             <div className="min-w-0 flex-1 space-y-0.5 text-xs">
               <p className="font-semibold text-foreground break-all">
-                {attachedFileMeta.originalName}
+                {attachedFileMeta.tenGoc}
               </p>
               <div className="text-muted-foreground flex flex-wrap items-center gap-1.5">
                 <span>Định dạng: {mimeLabel}</span>
-                {typeof attachedFileMeta.sizeBytes === 'number' && (
-                  <span>· Dung lượng: {formatFileSize(attachedFileMeta.sizeBytes)}</span>
+                {typeof attachedFileMeta.kichThuocByte === 'number' && (
+                  <span>· Dung lượng: {formatFileSize(attachedFileMeta.kichThuocByte)}</span>
                 )}
                 {attachedFileMeta.isPendingUpload && (
                   <span className="text-amber-700 font-medium">
@@ -277,7 +277,7 @@ export function CvFileDropzone({
               <span className="text-xs font-medium text-foreground/80">
                 Liên kết CV trực tuyến (Thay thế hoặc bổ sung cho tệp tải lên)
               </span>
-              {!fileUrl?.trim() && !fileUrlError && (
+              {!duongDanTep?.trim() && !fileUrlError && (
                 <button
                   type="button"
                   disabled={disabled}
@@ -294,7 +294,7 @@ export function CvFileDropzone({
               type="url"
               maxLength={CV_LIMITS.FILE_URL_MAX}
               placeholder="https://drive.google.com/..."
-              value={fileUrl || ''}
+              value={duongDanTep || ''}
               error={fileUrlError}
               disabled={disabled}
               onChange={(e) => onChangeFileUrl(e.target.value)}

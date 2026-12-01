@@ -5,8 +5,8 @@ import { IReviewRepository } from '../../domain/repositories/review.repository.i
 
 const make = (id: string) =>
   new ReviewEntity({
-    id, applicationId: 'a' + id, studentId: 'secret-student', companyId: 'c1', rating: 5, comment: 'ok',
-    visibility: ReviewVisibility.VISIBLE, createdAt: new Date(), reply: null,
+    maDanhGia: id, maPhieu: 'a' + id, maTaiKhoanSinhVien: 'secret-student', maDoanhNghiep: 'c1', soSao: 5, noiDung: 'ok',
+    cheDoHienThi: ReviewVisibility.VISIBLE, thoiDiemTao: new Date(), phanHoiDoanhNghiep: null,
   });
 
 describe('ListCompanyReviewsUseCase', () => {
@@ -21,11 +21,11 @@ describe('ListCompanyReviewsUseCase', () => {
     };
     const result = await new ListCompanyReviewsUseCase(repo).execute('c1', 1, 2);
 
-    expect(result.summary.averageRating).toBe(4.3);
+    expect(result.tomTat.averageRating).toBe(4.3);
     expect(result.meta.totalPages).toBe(2);
     expect(result.meta.hasNextPage).toBe(true);
     expect(JSON.stringify(result)).not.toContain('secret-student');
-    expect(JSON.stringify(result)).not.toContain('studentId');
+    expect(JSON.stringify(result)).not.toContain('maTaiKhoanSinhVien');
   });
 
   it('reports a null average when there are no reviews', async () => {
@@ -38,7 +38,7 @@ describe('ListCompanyReviewsUseCase', () => {
       createReply: jest.fn(), setVisibility: jest.fn(),
     };
     const result = await new ListCompanyReviewsUseCase(repo).execute('c1', 1, 10);
-    expect(result.summary.averageRating).toBeNull();
+    expect(result.tomTat.averageRating).toBeNull();
     expect(result.meta.totalPages).toBe(1);
   });
 });

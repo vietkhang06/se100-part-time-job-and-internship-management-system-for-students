@@ -34,7 +34,7 @@ describe('S4-M03-04: Employer Job Management API & FR-08 Validation', () => {
   let listJobsUseCase: ListEmployerJobsUseCase;
   let getJobDetailUseCase: GetEmployerJobDetailUseCase;
 
-  const ownerUserId = 'user-owner-1';
+  const maChuSoHuu = 'user-owner-1';
   const otherCompanyOwnerId = 'user-other-owner';
   const noCompanyUserId = 'user-no-company';
 
@@ -55,112 +55,112 @@ describe('S4-M03-04: Employer Job Management API & FR-08 Validation', () => {
 
     // Setup Company A & Owner
     const companyA = await companyRepo.create({
-      name: 'Tech Corp',
-      taxId: '0101010101',
-      verificationStatus: 'VERIFIED',
+      tenDoanhNghiep: 'Tech Corp',
+      maSoThue: '0101010101',
+      trangThaiXacThuc: 'VERIFIED',
     });
     await memberRepo.create({
-      companyId: companyA.id,
-      userId: ownerUserId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: companyA.maDoanhNghiep,
+      maTaiKhoan: maChuSoHuu,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
     const branchA = await branchRepo.create({
-      companyId: companyA.id,
-      branchName: 'Headquarters A',
-      addressLine: '123 Nguyen Hue',
-      city: 'Ho Chi Minh',
+      maDoanhNghiep: companyA.maDoanhNghiep,
+      tenChiNhanh: 'Headquarters A',
+      diaChi: '123 Nguyen Hue',
+      thanhPho: 'Ho Chi Minh',
     });
-    branchAId = branchA.id;
+    branchAId = branchA.maChiNhanh;
 
     // Setup Company B & Owner
     const companyB = await companyRepo.create({
-      name: 'Other Corp',
-      taxId: '0202020202',
-      verificationStatus: 'VERIFIED',
+      tenDoanhNghiep: 'Other Corp',
+      maSoThue: '0202020202',
+      trangThaiXacThuc: 'VERIFIED',
     });
     await memberRepo.create({
-      companyId: companyB.id,
-      userId: otherCompanyOwnerId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: companyB.maDoanhNghiep,
+      maTaiKhoan: otherCompanyOwnerId,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
     const branchB = await branchRepo.create({
-      companyId: companyB.id,
-      branchName: 'Branch B',
-      addressLine: '456 Tran Hung Dao',
-      city: 'Ha Noi',
+      maDoanhNghiep: companyB.maDoanhNghiep,
+      tenChiNhanh: 'Branch B',
+      diaChi: '456 Tran Hung Dao',
+      thanhPho: 'Ha Noi',
     });
-    branchBId = branchB.id;
+    branchBId = branchB.maChiNhanh;
   });
 
   describe('Create Job (S4-M03-04 / FR-08)', () => {
     const validFutureDate = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString();
 
     const validDto: CreateJobPostingDto = {
-      branchId: '',
-      title: 'Thực tập sinh Frontend ReactJS',
-      description: 'Lập trình ứng dụng web sử dụng ReactJS, TypeScript và TailwindCSS.',
-      industry: 'Công nghệ thông tin',
-      type: JobType.INTERNSHIP,
-      skills: ['React', 'TypeScript', 'TailwindCSS'],
-      quantity: 3,
-      salary: '5 - 7 triệu VND',
-      salaryMin: 5000000,
-      salaryMax: 7000000,
-      isSalaryNegotiable: false,
-      schedule: 'Sáng từ 8h - 12h, từ thứ 2 đến thứ 6',
-      benefits: 'Trợ cấp ăn trưa, cơ hội lên chính thức',
-      deadline: validFutureDate,
+      maChiNhanh: '',
+      tieuDe: 'Thực tập sinh Frontend ReactJS',
+      moTa: 'Lập trình ứng dụng web sử dụng ReactJS, TypeScript và TailwindCSS.',
+      nganhNghe: 'Công nghệ thông tin',
+      loaiCongViec: JobType.INTERNSHIP,
+      kyNangYeuCau: ['React', 'TypeScript', 'TailwindCSS'],
+      soLuongTuyen: 3,
+      mucLuongHienThi: '5 - 7 triệu VND',
+      luongToiThieu: 5000000,
+      luongToiDa: 7000000,
+      luongThoaThuan: false,
+      lichLamViec: 'Sáng từ 8h - 12h, từ thứ 2 đến thứ 6',
+      quyenLoi: 'Trợ cấp ăn trưa, cơ hội lên chính thức',
+      hanNop: validFutureDate,
     };
 
     it('should create a job in PENDING_APPROVAL status with viewCount = 0', async () => {
-      validDto.branchId = branchAId;
-      const res = await createJobUseCase.execute(ownerUserId, validDto);
+      validDto.maChiNhanh = branchAId;
+      const res = await createJobUseCase.execute(maChuSoHuu, validDto);
 
       expect(res.job).toBeDefined();
-      expect(res.job.id).toBeDefined();
-      expect(res.job.status).toBe(JobStatus.PENDING_APPROVAL); // Tin mới luôn ở trạng thái Chờ duyệt
-      expect(res.job.viewCount).toBe(0);
-      expect(res.job.title).toBe(validDto.title);
-      expect(res.job.quantity).toBe(3);
-      expect(res.job.salaryMin).toBe(5000000);
-      expect(res.job.salaryMax).toBe(7000000);
+      expect(res.job.maTin).toBeDefined();
+      expect(res.job.trangThai).toBe(JobStatus.PENDING_APPROVAL); // Tin mới luôn ở trạng thái Chờ duyệt
+      expect(res.job.soLuotXem).toBe(0);
+      expect(res.job.tieuDe).toBe(validDto.tieuDe);
+      expect(res.job.soLuongTuyen).toBe(3);
+      expect(res.job.luongToiThieu).toBe(5000000);
+      expect(res.job.luongToiDa).toBe(7000000);
     });
 
     it('should reject creation when branch belongs to another company (Tenant Isolation)', async () => {
       // Owner of Company A tries to create job pointing to Company B's branch
-      validDto.branchId = branchBId;
+      validDto.maChiNhanh = branchBId;
       await expect(
-        createJobUseCase.execute(ownerUserId, validDto),
+        createJobUseCase.execute(maChuSoHuu, validDto),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('should reject creation if deadline is in the past', async () => {
-      validDto.branchId = branchAId;
+      validDto.maChiNhanh = branchAId;
       const pastDto = {
         ...validDto,
-        deadline: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
+        hanNop: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
       };
       await expect(
-        createJobUseCase.execute(ownerUserId, pastDto),
+        createJobUseCase.execute(maChuSoHuu, pastDto),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should reject creation if salaryMin > salaryMax', async () => {
-      validDto.branchId = branchAId;
+      validDto.maChiNhanh = branchAId;
       const invalidSalaryDto = {
         ...validDto,
-        salaryMin: 10000000,
-        salaryMax: 5000000,
+        luongToiThieu: 10000000,
+        luongToiDa: 5000000,
       };
       await expect(
-        createJobUseCase.execute(ownerUserId, invalidSalaryDto),
+        createJobUseCase.execute(maChuSoHuu, invalidSalaryDto),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should reject creation if user has no company membership', async () => {
-      validDto.branchId = branchAId;
+      validDto.maChiNhanh = branchAId;
       await expect(
         createJobUseCase.execute(noCompanyUserId, validDto),
       ).rejects.toThrow(NotFoundException);
@@ -172,62 +172,62 @@ describe('S4-M03-04: Employer Job Management API & FR-08 Validation', () => {
     const validFutureDate = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString();
 
     beforeEach(async () => {
-      const res = await createJobUseCase.execute(ownerUserId, {
-        branchId: branchAId,
-        title: 'Lập trình viên Backend Node.js',
-        description: 'Phát triển RESTful APIs với NestJS và Prisma.',
-        industry: 'CNTT',
-        type: JobType.PART_TIME,
-        skills: ['NestJS', 'PostgreSQL'],
-        quantity: 2,
-        deadline: validFutureDate,
+      const res = await createJobUseCase.execute(maChuSoHuu, {
+        maChiNhanh: branchAId,
+        tieuDe: 'Lập trình viên Backend Node.js',
+        moTa: 'Phát triển RESTful APIs với NestJS và Prisma.',
+        nganhNghe: 'CNTT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['NestJS', 'PostgreSQL'],
+        soLuongTuyen: 2,
+        hanNop: validFutureDate,
       });
-      createdJobId = res.job.id;
+      createdJobId = res.job.maTin;
     });
 
     it('should successfully update job details', async () => {
-      const res = await updateJobUseCase.execute(ownerUserId, createdJobId, {
-        title: 'Senior Backend Engineer',
-        quantity: 5,
-        salary: 'Thoả thuận',
-        isSalaryNegotiable: true,
+      const res = await updateJobUseCase.execute(maChuSoHuu, createdJobId, {
+        tieuDe: 'Senior Backend Engineer',
+        soLuongTuyen: 5,
+        mucLuongHienThi: 'Thoả thuận',
+        luongThoaThuan: true,
       });
 
-      expect(res.job.title).toBe('Senior Backend Engineer');
-      expect(res.job.quantity).toBe(5);
-      expect(res.job.isSalaryNegotiable).toBe(true);
+      expect(res.job.tieuDe).toBe('Senior Backend Engineer');
+      expect(res.job.soLuongTuyen).toBe(5);
+      expect(res.job.luongThoaThuan).toBe(true);
     });
 
     it('should deny update when requested by another company owner (Cross-company denial test)', async () => {
       await expect(
         updateJobUseCase.execute(otherCompanyOwnerId, createdJobId, {
-          title: 'Hacked Title',
+          tieuDe: 'Hacked Title',
         }),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('should reject update if new branchId belongs to another company', async () => {
       await expect(
-        updateJobUseCase.execute(ownerUserId, createdJobId, {
-          branchId: branchBId,
+        updateJobUseCase.execute(maChuSoHuu, createdJobId, {
+          maChiNhanh: branchBId,
         }),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('should reject update if job is CLOSED', async () => {
-      await jobRepo.update(createdJobId, { status: JobStatus.CLOSED });
+      await jobRepo.update(createdJobId, { trangThai: JobStatus.CLOSED });
 
       await expect(
-        updateJobUseCase.execute(ownerUserId, createdJobId, {
-          title: 'Cannot Update Closed Job',
+        updateJobUseCase.execute(maChuSoHuu, createdJobId, {
+          tieuDe: 'Cannot Update Closed Job',
         }),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should reject update if deadline is in the past', async () => {
       await expect(
-        updateJobUseCase.execute(ownerUserId, createdJobId, {
-          deadline: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
+        updateJobUseCase.execute(maChuSoHuu, createdJobId, {
+          hanNop: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
         }),
       ).rejects.toThrow(BadRequestException);
     });
@@ -238,44 +238,44 @@ describe('S4-M03-04: Employer Job Management API & FR-08 Validation', () => {
 
     beforeEach(async () => {
       const validFutureDate = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString();
-      const jobA = await createJobUseCase.execute(ownerUserId, {
-        branchId: branchAId,
-        title: 'Job in Company A',
-        description: 'Description A',
-        industry: 'CNTT',
-        type: JobType.FULL_TIME,
-        skills: ['Java'],
-        quantity: 1,
-        deadline: validFutureDate,
+      const jobA = await createJobUseCase.execute(maChuSoHuu, {
+        maChiNhanh: branchAId,
+        tieuDe: 'Job in Company A',
+        moTa: 'Description A',
+        nganhNghe: 'CNTT',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Java'],
+        soLuongTuyen: 1,
+        hanNop: validFutureDate,
       });
-      jobAId = jobA.job.id;
+      jobAId = jobA.job.maTin;
 
       await createJobUseCase.execute(otherCompanyOwnerId, {
-        branchId: branchBId,
-        title: 'Job in Company B',
-        description: 'Description B',
-        industry: 'Marketing',
-        type: JobType.PART_TIME,
-        skills: ['SEO'],
-        quantity: 2,
-        deadline: validFutureDate,
+        maChiNhanh: branchBId,
+        tieuDe: 'Job in Company B',
+        moTa: 'Description B',
+        nganhNghe: 'Marketing',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['SEO'],
+        soLuongTuyen: 2,
+        hanNop: validFutureDate,
       });
     });
 
     it('should list only jobs belonging to employer own company', async () => {
-      const res = await listJobsUseCase.execute(ownerUserId, {});
+      const res = await listJobsUseCase.execute(maChuSoHuu, {});
       expect(res.total).toBe(1);
-      expect(res.jobs[0].title).toBe('Job in Company A');
+      expect(res.jobs[0].tieuDe).toBe('Job in Company A');
 
       const resB = await listJobsUseCase.execute(otherCompanyOwnerId, {});
       expect(resB.total).toBe(1);
-      expect(resB.jobs[0].title).toBe('Job in Company B');
+      expect(resB.jobs[0].tieuDe).toBe('Job in Company B');
     });
 
     it('should get job detail for owner company', async () => {
-      const res = await getJobDetailUseCase.execute(ownerUserId, jobAId);
-      expect(res.job.id).toBe(jobAId);
-      expect(res.job.title).toBe('Job in Company A');
+      const res = await getJobDetailUseCase.execute(maChuSoHuu, jobAId);
+      expect(res.job.maTin).toBe(jobAId);
+      expect(res.job.tieuDe).toBe('Job in Company A');
     });
 
     it('should deny getting job detail of another company (Tenant Isolation)', async () => {

@@ -20,8 +20,8 @@ describe('CompanyBranchesController', () => {
   let memberRepo: InMemoryCompanyMemberRepository;
 
   const employerUserId = 'user-emp-branch-1';
-  const companyId = 'company-branch-test-1';
-  let branchId: string;
+  const maDoanhNghiep = 'company-branch-test-1';
+  let maChiNhanh: string;
 
   beforeEach(async () => {
     branchRepo = new InMemoryCompanyBranchRepository();
@@ -52,61 +52,61 @@ describe('CompanyBranchesController', () => {
 
     // Seed membership
     await memberRepo.create({
-      companyId,
-      userId: employerUserId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep,
+      maTaiKhoan: employerUserId,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
     // Seed initial branch
     const branch = await branchRepo.create({
-      companyId,
-      branchName: 'Headquarter Branch',
-      addressLine: '100 Main Street',
-      city: 'Ha Noi',
-      latitude: 21.0285,
-      longitude: 105.8542,
-      isHeadquarter: true,
+      maDoanhNghiep,
+      tenChiNhanh: 'Headquarter Branch',
+      diaChi: '100 Main Street',
+      thanhPho: 'Ha Noi',
+      viDo: 21.0285,
+      kinhDo: 105.8542,
+      laTruSoChinh: true,
     });
-    branchId = branch.id;
+    maChiNhanh = branch.maChiNhanh;
   });
 
   it('should list branches for employer', async () => {
     const res = await controller.list(employerUserId);
     expect(res.data.length).toBe(1);
-    expect(res.data[0].branchName).toBe('Headquarter Branch');
-    expect(res.data[0].latitude).toBe(21.0285);
+    expect(res.data[0].tenChiNhanh).toBe('Headquarter Branch');
+    expect(res.data[0].viDo).toBe(21.0285);
   });
 
   it('should get branch detail by ID', async () => {
-    const res = await controller.getDetail(employerUserId, branchId);
-    expect(res.branch.id).toBe(branchId);
-    expect(res.branch.longitude).toBe(105.8542);
+    const res = await controller.getDetail(employerUserId, maChiNhanh);
+    expect(res.branch.maChiNhanh).toBe(maChiNhanh);
+    expect(res.branch.kinhDo).toBe(105.8542);
   });
 
   it('should create new branch with coordinates', async () => {
     const res = await controller.create(employerUserId, {
-      branchName: 'Da Nang Branch',
-      addressLine: '50 Bach Dang',
-      city: 'Da Nang',
-      latitude: 16.0544,
-      longitude: 108.2022,
+      tenChiNhanh: 'Da Nang Branch',
+      diaChi: '50 Bach Dang',
+      thanhPho: 'Da Nang',
+      viDo: 16.0544,
+      kinhDo: 108.2022,
     });
     expect(res.branch).toBeDefined();
-    expect(res.branch.branchName).toBe('Da Nang Branch');
-    expect(res.branch.latitude).toBe(16.0544);
-    expect(res.branch.longitude).toBe(108.2022);
+    expect(res.branch.tenChiNhanh).toBe('Da Nang Branch');
+    expect(res.branch.viDo).toBe(16.0544);
+    expect(res.branch.kinhDo).toBe(108.2022);
   });
 
   it('should update existing branch', async () => {
-    const res = await controller.update(employerUserId, branchId, {
-      branchName: 'HQ Branch Updated',
+    const res = await controller.update(employerUserId, maChiNhanh, {
+      tenChiNhanh: 'HQ Branch Updated',
     });
-    expect(res.branch.branchName).toBe('HQ Branch Updated');
+    expect(res.branch.tenChiNhanh).toBe('HQ Branch Updated');
   });
 
   it('should delete branch', async () => {
-    const res = await controller.delete(employerUserId, branchId);
-    expect(res.deletedBranchId).toBe(branchId);
+    const res = await controller.delete(employerUserId, maChiNhanh);
+    expect(res.deletedBranchId).toBe(maChiNhanh);
   });
 });

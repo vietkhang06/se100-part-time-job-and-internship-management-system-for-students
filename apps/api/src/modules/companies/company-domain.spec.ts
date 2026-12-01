@@ -43,94 +43,94 @@ describe('Company Domain & Verification Contracts (W2-DB-03 Schema Integrity)', 
 
   describe('Company Model & Membership Independence (Many-to-Many)', () => {
     it('should support multiple memberships for a single user without restricting them to 1:1 ownership', () => {
-      const userId = 'user-employer-1';
+      const maTaiKhoan = 'user-employer-1';
 
       const membershipCompanyA: CompanyMemberDto = {
-        id: 'mem-1',
-        companyId: 'company-a',
-        userId,
-        role: CompanyMemberRole.OWNER,
-        status: CompanyMemberStatus.ACTIVE,
-        joinedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        maThanhVien: 'mem-1',
+        maDoanhNghiep: 'company-a',
+        maTaiKhoan,
+        vaiTro: CompanyMemberRole.OWNER,
+        trangThai: CompanyMemberStatus.ACTIVE,
+        thoiDiemThamGia: new Date().toISOString(),
+        thoiDiemTao: new Date().toISOString(),
+        thoiDiemCapNhat: new Date().toISOString(),
       };
 
       const membershipCompanyB: CompanyMemberDto = {
-        id: 'mem-2',
-        companyId: 'company-b',
-        userId,
-        role: CompanyMemberRole.HR_MANAGER,
-        status: CompanyMemberStatus.ACTIVE,
-        joinedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        maThanhVien: 'mem-2',
+        maDoanhNghiep: 'company-b',
+        maTaiKhoan,
+        vaiTro: CompanyMemberRole.HR_MANAGER,
+        trangThai: CompanyMemberStatus.ACTIVE,
+        thoiDiemThamGia: new Date().toISOString(),
+        thoiDiemTao: new Date().toISOString(),
+        thoiDiemCapNhat: new Date().toISOString(),
       };
 
-      expect(membershipCompanyA.userId).toBe(userId);
-      expect(membershipCompanyB.userId).toBe(userId);
-      expect(membershipCompanyA.companyId).not.toBe(membershipCompanyB.companyId);
+      expect(membershipCompanyA.maTaiKhoan).toBe(maTaiKhoan);
+      expect(membershipCompanyB.maTaiKhoan).toBe(maTaiKhoan);
+      expect(membershipCompanyA.maDoanhNghiep).not.toBe(membershipCompanyB.maDoanhNghiep);
     });
 
     it('should represent branches associated with parent company', () => {
       const branch: CompanyBranchDto = {
-        id: 'branch-1',
-        companyId: 'company-a',
-        branchName: 'Chi nhánh Quận 1',
-        addressLine: '123 Nguyễn Huệ',
-        ward: 'Bến Nghé',
-        district: 'Quận 1',
-        city: 'Hồ Chí Minh',
-        country: 'Vietnam',
-        phone: '0281234567',
+        maChiNhanh: 'branch-1',
+        maDoanhNghiep: 'company-a',
+        tenChiNhanh: 'Chi nhánh Quận 1',
+        diaChi: '123 Nguyễn Huệ',
+        phuongXa: 'Bến Nghé',
+        quanHuyen: 'Quận 1',
+        thanhPho: 'Hồ Chí Minh',
+        quocGia: 'Vietnam',
+        soDienThoai: '0281234567',
         email: 'hcm-branch@company.com',
-        isHeadquarter: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        laTruSoChinh: true,
+        thoiDiemTao: new Date().toISOString(),
+        thoiDiemCapNhat: new Date().toISOString(),
       };
 
-      expect(branch.companyId).toBe('company-a');
-      expect(branch.city).toBe('Hồ Chí Minh');
-      expect(branch.isHeadquarter).toBe(true);
+      expect(branch.maDoanhNghiep).toBe('company-a');
+      expect(branch.thanhPho).toBe('Hồ Chí Minh');
+      expect(branch.laTruSoChinh).toBe(true);
     });
 
     it('should represent company verification with document attachments linked to FileAsset', () => {
       const verificationDoc: CompanyVerificationDocumentDto = {
-        id: 'doc-1',
-        verificationId: 'verif-1',
-        fileAssetId: 'file-asset-uuid-1',
-        documentType: DocumentType.BUSINESS_LICENSE,
-        createdAt: new Date().toISOString(),
+        maTaiLieu: 'doc-1',
+        maHoSoXacThuc: 'verif-1',
+        maTep: 'file-asset-uuid-1',
+        loaiTaiLieu: DocumentType.BUSINESS_LICENSE,
+        thoiDiemTao: new Date().toISOString(),
         fileAsset: {
-          id: 'file-asset-uuid-1',
-          ownerUserId: 'user-employer-1',
-          originalName: 'giay_phep_kinh_doanh.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 2048576,
-          checksumSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-          storageKey: '550e8400-e29b-41d4-a716-446655440000.pdf',
-          status: FileAssetStatus.PERMANENT,
-          uploadedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          maTep: 'file-asset-uuid-1',
+          maChuSoHuu: 'user-employer-1',
+          tenGoc: 'giay_phep_kinh_doanh.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 2048576,
+          maBamSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+          khoaLuuTru: '550e8400-e29b-41d4-a716-446655440000.pdf',
+          trangThai: FileAssetStatus.PERMANENT,
+          thoiDiemTaiLen: new Date().toISOString(),
+          thoiDiemCapNhat: new Date().toISOString(),
         },
       };
 
       const verification: CompanyVerificationDto = {
-        id: 'verif-1',
-        companyId: 'company-a',
-        reviewerId: 'moderator-uuid',
-        status: CompanyVerificationStatus.VERIFIED,
-        rejectionReason: null,
-        submittedAt: new Date().toISOString(),
-        reviewedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        maHoSoXacThuc: 'verif-1',
+        maDoanhNghiep: 'company-a',
+        maNguoiDuyet: 'moderator-uuid',
+        trangThai: CompanyVerificationStatus.VERIFIED,
+        lyDoTuChoi: null,
+        thoiDiemGuiDuyet: new Date().toISOString(),
+        thoiDiemDuyet: new Date().toISOString(),
+        thoiDiemTao: new Date().toISOString(),
+        thoiDiemCapNhat: new Date().toISOString(),
       };
 
-      expect(verification.companyId).toBe('company-a');
-      expect(verification.status).toBe(CompanyVerificationStatus.VERIFIED);
-      expect(verificationDoc.fileAssetId).toBe('file-asset-uuid-1');
-      expect(verificationDoc.fileAsset?.storageKey).toBe('550e8400-e29b-41d4-a716-446655440000.pdf');
+      expect(verification.maDoanhNghiep).toBe('company-a');
+      expect(verification.trangThai).toBe(CompanyVerificationStatus.VERIFIED);
+      expect(verificationDoc.maTep).toBe('file-asset-uuid-1');
+      expect(verificationDoc.fileAsset?.khoaLuuTru).toBe('550e8400-e29b-41d4-a716-446655440000.pdf');
     });
   });
 });

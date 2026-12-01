@@ -19,7 +19,7 @@ import {
 } from '@/lib/m05-labels';
 
 export interface SanctionDetailDialogProps {
-  sanctionId: string | null;
+  maCheTai: string | null;
   /** Chỉ Quản trị viên mới được gỡ chế tài. */
   canLift: boolean;
   onClose: () => void;
@@ -36,14 +36,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 /** Chi tiết chế tài kèm lịch sử (áp dụng, gỡ). UC57 — gỡ chế tài đang hiệu lực. */
-export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }: SanctionDetailDialogProps) {
+export function SanctionDetailDialog({ maCheTai, canLift, onClose, onChanged }: SanctionDetailDialogProps) {
   const load = React.useCallback(
-    () => (sanctionId ? getSanction(sanctionId) : Promise.resolve(null)),
-    [sanctionId],
+    () => (maCheTai ? getSanction(maCheTai) : Promise.resolve(null)),
+    [maCheTai],
   );
-  const { data, isLoading, error, reload } = useAsyncResource(load, sanctionId !== null, 'Không thể tải chi tiết chế tài.');
+  const { data, isLoading, error, reload } = useAsyncResource(load, maCheTai !== null, 'Không thể tải chi tiết chế tài.');
 
-  const [reason, setReason] = React.useState('');
+  const [lyDo, setReason] = React.useState('');
   const [reasonError, setReasonError] = React.useState<string | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isLifting, setIsLifting] = React.useState(false);
@@ -52,12 +52,12 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
     setReason('');
     setReasonError(null);
     setFormError(null);
-  }, [sanctionId]);
+  }, [maCheTai]);
 
   const handleLift = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!sanctionId || isLifting) return;
-    if (!reason.trim()) {
+    if (!maCheTai || isLifting) return;
+    if (!lyDo.trim()) {
       setReasonError('Vui lòng nhập lý do gỡ.');
       return;
     }
@@ -65,7 +65,7 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
     setFormError(null);
     setIsLifting(true);
     try {
-      await liftSanction(sanctionId, reason.trim());
+      await liftSanction(maCheTai, lyDo.trim());
       setReason('');
       onChanged();
       await reload();
@@ -81,7 +81,7 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
   };
 
   return (
-    <Dialog isOpen={sanctionId !== null} onClose={onClose} title="Chi tiết chế tài" className="max-w-xl">
+    <Dialog isOpen={maCheTai !== null} onClose={onClose} title="Chi tiết chế tài" className="max-w-xl">
       <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
         {isLoading && !data && (
           <div className="flex justify-center py-8">
@@ -92,42 +92,42 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
         {data && (
           <>
             <dl className="space-y-2">
-              <Row label="Hình thức">{SANCTION_TYPE_LABEL[data.type] ?? data.type}</Row>
+              <Row label="Hình thức">{SANCTION_TYPE_LABEL[data.loaiCheTai] ?? data.loaiCheTai}</Row>
               <Row label="Trạng thái">
-                <Badge variant={SANCTION_STATUS_VARIANT[data.status] ?? 'outline'}>
-                  {SANCTION_STATUS_LABEL[data.status] ?? data.status}
+                <Badge variant={SANCTION_STATUS_VARIANT[data.trangThai] ?? 'outline'}>
+                  {SANCTION_STATUS_LABEL[data.trangThai] ?? data.trangThai}
                 </Badge>
               </Row>
               <Row label="Đối tượng">
-                {data.targetType === 'COMPANY' ? 'Doanh nghiệp' : 'Sinh viên'}{' '}
-                <span className="font-mono text-xs">{data.targetId}</span>
+                {data.loaiDoiTuong === 'COMPANY' ? 'Doanh nghiệp' : 'Sinh viên'}{' '}
+                <span className="font-mono text-xs">{data.maDoiTuong}</span>
               </Row>
-              <Row label="Lý do">{data.reason}</Row>
-              <Row label="Bắt đầu">{formatDateTime(data.startsAt)}</Row>
-              <Row label="Kết thúc">{data.endsAt ? formatDateTime(data.endsAt) : 'Đến khi được gỡ'}</Row>
-              {data.liftedAt && <Row label="Đã gỡ lúc">{formatDateTime(data.liftedAt)}</Row>}
-              {data.liftReason && <Row label="Lý do gỡ">{data.liftReason}</Row>}
+              <Row label="Lý do">{data.lyDo}</Row>
+              <Row label="Bắt đầu">{formatDateTime(data.thoiGianApDung)}</Row>
+              <Row label="Kết thúc">{data.thoiDiemHetHan ? formatDateTime(data.thoiDiemHetHan) : 'Đến khi được gỡ'}</Row>
+              {data.thoiDiemThuHoi && <Row label="Đã gỡ lúc">{formatDateTime(data.thoiDiemThuHoi)}</Row>}
+              {data.lyDoThuHoi && <Row label="Lý do gỡ">{data.lyDoThuHoi}</Row>}
             </dl>
 
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Lịch sử</h3>
               <ul className="space-y-2">
                 {data.events.map((event) => (
-                  <li key={event.id} className="rounded-lg border border-border p-3 text-sm">
-                    <span className="font-medium">{event.action === 'APPLIED' ? 'Áp dụng' : 'Gỡ'}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">{formatDateTime(event.createdAt)}</span>
-                    {event.note && <p className="mt-1 text-muted-foreground">{event.note}</p>}
+                  <li key={event.maSuKien} className="rounded-lg border border-border p-3 text-sm">
+                    <span className="font-medium">{event.hanhDong === 'APPLIED' ? 'Áp dụng' : 'Gỡ'}</span>
+                    <span className="ml-2 text-xs text-muted-foreground">{formatDateTime(event.thoiDiemTao)}</span>
+                    {event.ghiChu && <p className="mt-1 text-muted-foreground">{event.ghiChu}</p>}
                   </li>
                 ))}
               </ul>
             </div>
 
-            {canLift && data.status === 'ACTIVE' && (
+            {canLift && data.trangThai === 'ACTIVE' && (
               <form className="space-y-3 border-t border-border pt-4" onSubmit={handleLift} noValidate>
                 {formError && <Alert variant="destructive">{formError}</Alert>}
                 <Textarea
                   label="Lý do gỡ chế tài"
-                  value={reason}
+                  value={lyDo}
                   onChange={(e) => setReason(e.target.value)}
                   error={reasonError ?? undefined}
                   disabled={isLifting}

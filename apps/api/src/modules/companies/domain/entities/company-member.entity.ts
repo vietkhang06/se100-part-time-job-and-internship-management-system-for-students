@@ -5,92 +5,92 @@ import {
 } from '@campusjob/contracts';
 
 export interface CompanyMemberProps {
-  id: string;
-  companyId: string;
-  userId: string;
-  role: CompanyMemberRole;
-  status: CompanyMemberStatus;
-  joinedAt?: Date;
-  createdAt?: Date;
-  updatedAt?: Date;
+  maThanhVien: string;
+  maDoanhNghiep: string;
+  maTaiKhoan: string;
+  vaiTro: CompanyMemberRole;
+  trangThai: CompanyMemberStatus;
+  thoiDiemThamGia?: Date;
+  thoiDiemTao?: Date;
+  thoiDiemCapNhat?: Date;
 }
 
 export class CompanyMemberEntity {
-  private readonly _id: string;
-  private readonly _companyId: string;
-  private readonly _userId: string;
-  private _role: CompanyMemberRole;
-  private _status: CompanyMemberStatus;
-  private readonly _joinedAt: Date;
-  private readonly _createdAt: Date;
-  private _updatedAt: Date;
+  private readonly _maThanhVien: string;
+  private readonly _maDoanhNghiep: string;
+  private readonly _maTaiKhoan: string;
+  private _vaiTro: CompanyMemberRole;
+  private _trangThai: CompanyMemberStatus;
+  private readonly _thoiDiemThamGia: Date;
+  private readonly _thoiDiemTao: Date;
+  private _thoiDiemCapNhat: Date;
 
   constructor(props: CompanyMemberProps) {
-    this._id = props.id;
-    this._companyId = props.companyId;
-    this._userId = props.userId;
-    this._role = props.role;
-    this._status = props.status;
-    this._joinedAt = props.joinedAt ?? new Date();
-    this._createdAt = props.createdAt ?? new Date();
-    this._updatedAt = props.updatedAt ?? new Date();
+    this._maThanhVien = props.maThanhVien;
+    this._maDoanhNghiep = props.maDoanhNghiep;
+    this._maTaiKhoan = props.maTaiKhoan;
+    this._vaiTro = props.vaiTro;
+    this._trangThai = props.trangThai;
+    this._thoiDiemThamGia = props.thoiDiemThamGia ?? new Date();
+    this._thoiDiemTao = props.thoiDiemTao ?? new Date();
+    this._thoiDiemCapNhat = props.thoiDiemCapNhat ?? new Date();
   }
 
-  get id(): string {
-    return this._id;
+  get maThanhVien(): string {
+    return this._maThanhVien;
   }
 
-  get companyId(): string {
-    return this._companyId;
+  get maDoanhNghiep(): string {
+    return this._maDoanhNghiep;
   }
 
-  get userId(): string {
-    return this._userId;
+  get maTaiKhoan(): string {
+    return this._maTaiKhoan;
   }
 
-  get role(): CompanyMemberRole {
-    return this._role;
+  get vaiTro(): CompanyMemberRole {
+    return this._vaiTro;
   }
 
-  get status(): CompanyMemberStatus {
-    return this._status;
+  get trangThai(): CompanyMemberStatus {
+    return this._trangThai;
   }
 
-  get joinedAt(): Date {
-    return this._joinedAt;
+  get thoiDiemThamGia(): Date {
+    return this._thoiDiemThamGia;
   }
 
-  get createdAt(): Date {
-    return this._createdAt;
+  get thoiDiemTao(): Date {
+    return this._thoiDiemTao;
   }
 
-  get updatedAt(): Date {
-    return this._updatedAt;
+  get thoiDiemCapNhat(): Date {
+    return this._thoiDiemCapNhat;
   }
 
   isActive(): boolean {
-    return this._status === CompanyMemberStatus.ACTIVE;
+    return this._trangThai === CompanyMemberStatus.ACTIVE;
   }
 
   hasManagementPermission(): boolean {
     return (
       this.isActive() &&
-      (this._role === CompanyMemberRole.OWNER ||
-        this._role === CompanyMemberRole.ADMIN ||
-        this._role === CompanyMemberRole.HR_MANAGER)
+      (this._vaiTro === CompanyMemberRole.OWNER ||
+        this._vaiTro === CompanyMemberRole.ADMIN ||
+        this._vaiTro === CompanyMemberRole.HR_MANAGER)
     );
   }
 
   toDto(): CompanyMemberDto {
     return {
-      id: this._id,
-      companyId: this._companyId,
-      userId: this._userId,
-      role: this._role,
-      status: this._status,
-      joinedAt: this._joinedAt.toISOString(),
-      createdAt: this._createdAt.toISOString(),
-      updatedAt: this._updatedAt.toISOString(),
+      maThanhVien: this._maThanhVien,
+      maDoanhNghiep: this._maDoanhNghiep,
+      maTaiKhoan: this._maTaiKhoan,
+      vaiTro: this._vaiTro,
+      trangThai: this._trangThai,
+      thoiDiemThamGia: this._thoiDiemThamGia.toISOString(),
+      thoiDiemTao: this._thoiDiemTao.toISOString(),
+      thoiDiemCapNhat: this._thoiDiemCapNhat.toISOString(),
     };
   }
 }

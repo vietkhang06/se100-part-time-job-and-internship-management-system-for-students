@@ -55,10 +55,10 @@ export class RequestCampusVerificationUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     dto: RequestCampusVerificationDto,
   ): Promise<RequestCampusVerificationResponseDto> {
-    const normalizedEmail = normalizeCampusEmail(dto.campusEmail);
+    const normalizedEmail = normalizeCampusEmail(dto.emailTruong);
     const allowedSuffixes = parseCsvPolicyList(
       this.configService.get<string>('CAMPUS_EMAIL_ALLOWED_SUFFIXES'),
     );
@@ -81,9 +81,9 @@ export class RequestCampusVerificationUseCase {
       });
     }
 
-    const profile = await this.profileRepository.createOrFind(userId);
+    const profile = await this.profileRepository.createOrFind(maTaiKhoan);
 
-    if (profile.isCampusVerified && profile.campusEmail === normalizedEmail) {
+    if (profile.daXacMinhTruong && profile.emailTruong === normalizedEmail) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Email trường này đã được xác thực cho hồ sơ của bạn.',
@@ -94,7 +94,7 @@ export class RequestCampusVerificationUseCase {
 
     const existingOwner =
       await this.profileRepository.findByVerifiedCampusEmail(normalizedEmail);
-    if (existingOwner && existingOwner.id !== profile.id) {
+    if (existingOwner && existingOwner.maHoSo !== profile.maHoSo) {
       throw new ConflictException({
         statusCode: 409,
         message:
@@ -106,10 +106,10 @@ export class RequestCampusVerificationUseCase {
 
     const nowMs = Date.now();
     const latestToken = await this.verificationRepository.findLatestByProfileId(
-      profile.id,
+      profile.maHoSo,
     );
     if (latestToken) {
-      const elapsed = nowMs - latestToken.createdAt.getTime();
+      const elapsed = nowMs - latestToken.thoiDiemTao.getTime();
       if (elapsed < CAMPUS_OTP_COOLDOWN_MS) {
         const remainingSec = Math.ceil(
           (CAMPUS_OTP_COOLDOWN_MS - elapsed) / 1000,
@@ -128,7 +128,7 @@ export class RequestCampusVerificationUseCase {
 
     const oneHourAgo = new Date(nowMs - 60 * 60 * 1000);
     const recentCount = await this.verificationRepository.countRequestsSince(
-      profile.id,
+      profile.maHoSo,
       oneHourAgo,
     );
     if (recentCount >= CAMPUS_OTP_MAX_REQUESTS_PER_HOUR) {
@@ -146,21 +146,21 @@ export class RequestCampusVerificationUseCase {
 
     const otpCode = generateNumericOtp();
     const otpSecret = this.configService.get<string>('CAMPUS_OTP_SECRET');
-    const otpHash = hashCampusOtp({
-      studentProfileId: profile.id,
-      campusEmail: normalizedEmail,
+    const maBamOTP = hashCampusOtp({
+      maHoSo: profile.maHoSo,
+      emailTruong: normalizedEmail,
       otp: otpCode,
       secret: otpSecret,
     });
-    const expiresAt = new Date(nowMs + CAMPUS_OTP_TTL_MS);
+    const thoiDiemHetHan = new Date(nowMs + CAMPUS_OTP_TTL_MS);
 
     const createdToken =
       await this.verificationRepository.createOtpAndInvalidatePending({
-        studentProfileId: profile.id,
-        campusEmail: normalizedEmail,
-        otpHash,
-        expiresAt,
-        maxAttempts: CAMPUS_OTP_MAX_ATTEMPTS,
+        maHoSo: profile.maHoSo,
+        emailTruong: normalizedEmail,
+        maBamOTP,
+        thoiDiemHetHan,
+        soLanThuToiDa: CAMPUS_OTP_MAX_ATTEMPTS,
       });
 
     try {
@@ -172,14 +172,14 @@ export class RequestCampusVerificationUseCase {
     } catch (err: unknown) {
       // Best-effort cleanup so a transient mail outage does not lock the student into a cooldown
       await this.verificationRepository
-        .deleteTokenById(createdToken.id)
+        .deleteTokenById(createdToken.maToken)
         .catch((cleanupErr: unknown) => {
           this.logger.warn(
-            `Failed to cleanup unsent campus OTP token ${createdToken.id}: ${cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)}`,
+            `Failed to cleanup unsent campus OTP token ${createdToken.maToken}: ${cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)}`,
           );
         });
       this.logger.error(
-        `Campus OTP email delivery failed for profile ${profile.id}: ${err instanceof Error ? err.message : String(err)}`,
+        `Campus OTP email delivery failed for profile ${profile.maHoSo}: ${err instanceof Error ? err.message : String(err)}`,
       );
       throw new ServiceUnavailableException({
         statusCode: 503,
@@ -190,14 +190,14 @@ export class RequestCampusVerificationUseCase {
     }
 
     this.logger.log(
-      `Dispatched campus verification OTP for profile ${profile.id} (${normalizedEmail})`,
+      `Dispatched campus verification OTP for profile ${profile.maHoSo} (${normalizedEmail})`,
     );
 
     return {
       message:
         'Mã OTP xác thực email trường đã được gửi. Vui lòng kiểm tra hộp thư của bạn.',
-      campusEmail: normalizedEmail,
-      expiresAt: expiresAt.toISOString(),
+      emailTruong: normalizedEmail,
+      thoiDiemHetHan: thoiDiemHetHan.toISOString(),
       resendCooldownSeconds: CAMPUS_OTP_COOLDOWN_SECONDS,
     };
   }

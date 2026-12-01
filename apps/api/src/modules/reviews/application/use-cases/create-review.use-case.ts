@@ -24,7 +24,7 @@ export class CreateReviewUseCase {
   ) {}
 
   /** UC46 — sinh viên đánh giá doanh nghiệp sau khi hồ sơ ứng tuyển đã có kết quả cuối. */
-  async execute(studentId: string, input: CreateReviewDto): Promise<ReviewDto> {
+  async execute(maTaiKhoanSinhVien: string, input: CreateReviewDto): Promise<ReviewDto> {
     const applications = this.sources.getApplicationSource();
     const companies = this.sources.getCompanyDirectory();
     if (!applications || !companies) {
@@ -34,7 +34,7 @@ export class CreateReviewUseCase {
       });
     }
 
-    const application = await applications.getOwnedApplication(studentId, input.applicationId);
+    const application = await applications.getOwnedApplication(maTaiKhoanSinhVien, input.maPhieu);
     if (!application) {
       throw new NotFoundException({
         message: 'Không tìm thấy hồ sơ ứng tuyển của bạn.',
@@ -42,14 +42,14 @@ export class CreateReviewUseCase {
       });
     }
 
-    if (!isFinalApplicationStatus(application.status)) {
+    if (!isFinalApplicationStatus(application.trangThai)) {
       throw new ConflictException({
         message: 'Chỉ được đánh giá sau khi hồ sơ ứng tuyển đã có kết quả cuối.',
         code: 'REVIEW_NOT_ELIGIBLE',
       });
     }
 
-    const company = await companies.findByJob(application.jobId);
+    const company = await companies.findByJob(application.maTin);
     if (!company) {
       throw new NotFoundException({
         message: 'Không tìm thấy doanh nghiệp của tin tuyển dụng này.',
@@ -58,11 +58,11 @@ export class CreateReviewUseCase {
     }
 
     const { review, duplicate } = await this.repository.create({
-      applicationId: application.applicationId,
-      studentId,
-      companyId: company.companyId,
-      rating: input.rating,
-      comment: input.comment?.trim() ? input.comment.trim() : null,
+      maPhieu: application.maPhieu,
+      maTaiKhoanSinhVien,
+      maDoanhNghiep: company.maDoanhNghiep,
+      soSao: input.soSao,
+      noiDung: input.noiDung?.trim() ? input.noiDung.trim() : null,
     });
 
     if (duplicate || !review) {

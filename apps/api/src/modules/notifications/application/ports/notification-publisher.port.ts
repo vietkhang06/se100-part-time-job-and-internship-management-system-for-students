@@ -3,15 +3,15 @@ import { NotificationEventType } from '@campusjob/contracts';
 export const NOTIFICATION_PUBLISHER_TOKEN = Symbol('NOTIFICATION_PUBLISHER_TOKEN');
 
 export interface PublishNotificationInput {
-  eventType: NotificationEventType;
-  recipientId: string;
+  loaiSuKien: NotificationEventType;
+  maNguoiNhan: string;
   /** Dữ liệu tối thiểu của sự kiện (jobTitle, companyName, status, reason...). Không đưa dữ liệu nhạy cảm. */
-  payload?: Record<string, unknown>;
+  duLieu?: Record<string, unknown>;
   /**
    * Khóa idempotent do module phát sự kiện đặt, ví dụ `JOB_APPROVED:<jobId>:<decisionId>`.
    * Gọi lại cùng khóa sẽ không tạo thông báo trùng.
    */
-  dedupeKey?: string;
+  khoaChongTrung?: string;
 }
 
 export type PublishNotificationOutcome = 'CREATED' | 'DUPLICATE' | 'RECIPIENT_NOT_FOUND';

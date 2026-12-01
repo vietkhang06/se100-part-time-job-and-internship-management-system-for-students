@@ -29,8 +29,8 @@ export class ReviewsController {
   @Roles(UserRole.STUDENT)
   @ApiOperation({ summary: 'UC46 — Đánh giá doanh nghiệp (sau khi hồ sơ ứng tuyển có kết quả cuối)' })
   @ApiResponse({ status: 409, description: 'REVIEW_NOT_ELIGIBLE | REVIEW_ALREADY_EXISTS' })
-  create(@CurrentUser('id') studentId: string, @Body() body: CreateReviewDto): Promise<ReviewDto> {
-    return this.createReview.execute(studentId, body);
+  create(@CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string, @Body() noiDung: CreateReviewDto): Promise<ReviewDto> {
+    return this.createReview.execute(maTaiKhoanSinhVien, noiDung);
   }
 
   @Get('mine')
@@ -39,10 +39,10 @@ export class ReviewsController {
   @Roles(UserRole.STUDENT)
   @ApiOperation({ summary: 'Các đánh giá tôi đã viết' })
   mine(
-    @CurrentUser('id') studentId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string,
     @Query() query: ListReviewsQueryDto,
   ): Promise<PaginatedResponse<ReviewDto>> {
-    return this.listMyReviews.execute(studentId, query.page, query.limit);
+    return this.listMyReviews.execute(maTaiKhoanSinhVien, query.page, query.limit);
   }
 
   @Get('employer')
@@ -51,19 +51,19 @@ export class ReviewsController {
   @Roles(UserRole.EMPLOYER)
   @ApiOperation({ summary: 'UC45 — Nhà tuyển dụng xem đánh giá dành cho doanh nghiệp của mình' })
   employer(
-    @CurrentUser('id') employerId: string,
+    @CurrentUser('maTaiKhoan') maNhaTuyenDung: string,
     @Query() query: ListReviewsQueryDto,
   ): Promise<CompanyReviewListDto> {
-    return this.listEmployerReviews.execute(employerId, query.page, query.limit);
+    return this.listEmployerReviews.execute(maNhaTuyenDung, query.page, query.limit);
   }
 
-  @Get('company/:companyId')
+  @Get('company/:maDoanhNghiep')
   @ApiOperation({ summary: 'Đánh giá công khai của một doanh nghiệp (không cần đăng nhập)' })
   company(
-    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('maDoanhNghiep', new ParseUUIDPipe()) maDoanhNghiep: string,
     @Query() query: ListReviewsQueryDto,
   ): Promise<CompanyReviewListDto> {
-    return this.listCompanyReviews.execute(companyId, query.page, query.limit);
+    return this.listCompanyReviews.execute(maDoanhNghiep, query.page, query.limit);
   }
 
   @Post(':id/reply')
@@ -73,11 +73,11 @@ export class ReviewsController {
   @Roles(UserRole.EMPLOYER)
   @ApiOperation({ summary: 'UC47 — Phản hồi đánh giá (một lần)' })
   @ApiResponse({ status: 409, description: 'REVIEW_ALREADY_REPLIED' })
-  reply(
-    @CurrentUser('id') employerId: string,
+  phanHoiDoanhNghiep(
+    @CurrentUser('maTaiKhoan') maNhaTuyenDung: string,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: ReplyReviewDto,
+    @Body() noiDung: ReplyReviewDto,
   ): Promise<ReviewDto> {
-    return this.replyToReview.execute(employerId, id, body.content);
+    return this.replyToReview.execute(maNhaTuyenDung, id, noiDung.noiDung);
   }
 }

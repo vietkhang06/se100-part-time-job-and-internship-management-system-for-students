@@ -50,24 +50,26 @@ const JOB_SEEKING_OPTIONS = [
 ];
 
 const EMPTY_FORM: StudentProfileFormValues = {
-  studentCode: '',
-  university: '',
-  major: '',
-  graduationYear: '',
-  jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-  bio: '',
-  skills: [],
+  maSinhVien: '',
+  truong: '',
+  chuyenNganh: '',
+  namTotNghiep: '',
+  namHoc: '',
+  trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+  gioiThieu: '',
+  kyNang: [],
 };
 
 function profileToFormValues(data: StudentProfileDto): StudentProfileFormValues {
   return {
-    studentCode: data.studentCode ?? '',
-    university: data.university ?? '',
-    major: data.major ?? '',
-    graduationYear: data.graduationYear?.toString() ?? '',
-    jobSeekingStatus: data.jobSeekingStatus ?? JobSeekingStatus.ACTIVELY_LOOKING,
-    bio: data.bio ?? '',
-    skills: Array.isArray(data.skills) ? [...data.skills] : [],
+    maSinhVien: data.maSinhVien ?? '',
+    truong: data.truong ?? '',
+    chuyenNganh: data.chuyenNganh ?? '',
+    namTotNghiep: data.namTotNghiep?.toString() ?? '',
+    namHoc: data.namHoc?.toString() ?? '',
+    trangThaiTimViec: data.trangThaiTimViec ?? JobSeekingStatus.ACTIVELY_LOOKING,
+    gioiThieu: data.gioiThieu ?? '',
+    kyNang: Array.isArray(data.kyNang) ? [...data.kyNang] : [],
   };
 }
 
@@ -103,8 +105,8 @@ function CandidateProfileContent() {
     setSubmitError(null);
     setCanRetrySubmit(false);
     setFirstInvalidField(null);
-    if (data.campusEmail) {
-      setCampusEmailInput((prev) => prev || data.campusEmail || '');
+    if (data.emailTruong) {
+      setCampusEmailInput((prev) => prev || data.emailTruong || '');
     }
   }, []);
 
@@ -119,13 +121,14 @@ function CandidateProfileContent() {
     if (!profile) return false;
     const saved = profileToFormValues(profile);
     return (
-      form.studentCode !== saved.studentCode ||
-      form.university !== saved.university ||
-      form.major !== saved.major ||
-      form.graduationYear !== saved.graduationYear ||
-      form.jobSeekingStatus !== saved.jobSeekingStatus ||
-      form.bio !== saved.bio ||
-      JSON.stringify(form.skills) !== JSON.stringify(saved.skills)
+      form.maSinhVien !== saved.maSinhVien ||
+      form.truong !== saved.truong ||
+      form.chuyenNganh !== saved.chuyenNganh ||
+      form.namTotNghiep !== saved.namTotNghiep ||
+      form.namHoc !== saved.namHoc ||
+      form.trangThaiTimViec !== saved.trangThaiTimViec ||
+      form.gioiThieu !== saved.gioiThieu ||
+      JSON.stringify(form.kyNang) !== JSON.stringify(saved.kyNang)
     );
   }, [form, profile]);
 
@@ -177,11 +180,11 @@ function CandidateProfileContent() {
   }
 
   function handleSkillsChange(nextSkills: string[]) {
-    setForm((prev) => ({ ...prev, skills: nextSkills }));
-    if (fieldErrors.skills) {
+    setForm((prev) => ({ ...prev, kyNang: nextSkills }));
+    if (fieldErrors.kyNang) {
       setFieldErrors((prev) => {
         const next = { ...prev };
-        delete next.skills;
+        delete next.kyNang;
         return next;
       });
     }
@@ -195,7 +198,7 @@ function CandidateProfileContent() {
 
   const focusField = useCallback((fieldKey: string) => {
     const selector =
-      fieldKey === 'skills' ? '#profile-skill-input' : `[name="${fieldKey}"]`;
+      fieldKey === 'kyNang' ? '#profile-skill-input' : `[name="${fieldKey}"]`;
     const target = document.querySelector<HTMLElement>(selector);
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -224,24 +227,25 @@ function CandidateProfileContent() {
     setFieldErrors({});
     setSaving(true);
 
-    const trimmedStudentCode = form.studentCode.trim().toUpperCase();
-    const trimmedUniversity = form.university.trim();
-    const trimmedMajor = form.major.trim();
-    const trimmedGradYear = form.graduationYear.trim();
-    const trimmedBio = form.bio.trim();
+    const trimmedStudentCode = form.maSinhVien.trim().toUpperCase();
+    const trimmedUniversity = form.truong.trim();
+    const trimmedMajor = form.chuyenNganh.trim();
+    const trimmedGradYear = form.namTotNghiep.trim();
+    const trimmedBio = form.gioiThieu.trim();
 
-    const payload: UpdateStudentProfileRequestDto = {
-      studentCode: trimmedStudentCode ? trimmedStudentCode : null,
-      university: trimmedUniversity ? trimmedUniversity : null,
-      major: trimmedMajor ? trimmedMajor : null,
-      graduationYear: trimmedGradYear ? Number(trimmedGradYear) : null,
-      jobSeekingStatus: form.jobSeekingStatus,
-      bio: trimmedBio ? trimmedBio : null,
-      skills: form.skills,
+    const duLieu: UpdateStudentProfileRequestDto = {
+      maSinhVien: trimmedStudentCode ? trimmedStudentCode : null,
+      truong: trimmedUniversity ? trimmedUniversity : null,
+      chuyenNganh: trimmedMajor ? trimmedMajor : null,
+      namTotNghiep: trimmedGradYear ? Number(trimmedGradYear) : null,
+      namHoc: form.namHoc?.trim() ? Number(form.namHoc) : null,
+      trangThaiTimViec: form.trangThaiTimViec,
+      gioiThieu: trimmedBio ? trimmedBio : null,
+      kyNang: form.kyNang,
     };
 
     try {
-      const res = await m02Api.updateProfile(payload);
+      const res = await m02Api.updateProfile(duLieu);
       applyProfileToForm(res.profile);
       setSuccessMessage(res.message || 'Hồ sơ sinh viên của bạn đã được cập nhật thành công.');
     } catch (err) {
@@ -273,11 +277,11 @@ function CandidateProfileContent() {
     setCampusRequesting(true);
     try {
       const res = await m02Api.requestCampusVerification({
-        campusEmail: emailToVerify,
+        emailTruong: emailToVerify,
       });
-      setCampusEmailInput(res.campusEmail);
-      setCampusPendingEmail(res.campusEmail);
-      setCampusExpiresAt(res.expiresAt);
+      setCampusEmailInput(res.emailTruong);
+      setCampusPendingEmail(res.emailTruong);
+      setCampusExpiresAt(res.thoiDiemHetHan);
       setCampusOtpInput('');
       setCampusCooldown(
         res.resendCooldownSeconds || CAMPUS_VERIFICATION_LIMITS.COOLDOWN_SECONDS,
@@ -316,7 +320,7 @@ function CandidateProfileContent() {
     setCampusConfirming(true);
     try {
       const res = await m02Api.confirmCampusVerification({
-        campusEmail: targetEmail,
+        emailTruong: targetEmail,
         otp: campusOtpInput.trim(),
       });
       applyProfileToForm(res.profile);
@@ -379,7 +383,7 @@ function CandidateProfileContent() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <CardTitle className="text-base break-words">
-                      {profile?.fullName || user?.fullName || 'Sinh viên CampusJob'}
+                      {profile?.hoTen || user?.hoTen || 'Sinh viên CampusJob'}
                     </CardTitle>
                     <CardDescription className="break-all mt-1">
                       {profile?.email || user?.email}
@@ -392,21 +396,21 @@ function CandidateProfileContent() {
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <StudentAvatarUpload
-                  fullName={profile?.fullName || user?.fullName || 'Sinh viên CampusJob'}
-                  avatarUrl={profile?.avatarUrl}
+                  hoTen={profile?.hoTen || user?.hoTen || 'Sinh viên CampusJob'}
+                  duongDanAnhDaiDien={profile?.duongDanAnhDaiDien}
                   disabled={saving}
                   onProfileUpdated={handleAvatarProfileUpdated}
                 />
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pt-1">
                   <span className="text-muted-foreground">Mã số sinh viên (MSSV):</span>
                   <span className="font-medium text-foreground">
-                    {profile?.studentCode || 'Chưa cập nhật'}
+                    {profile?.maSinhVien || 'Chưa cập nhật'}
                   </span>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-t border-border pt-3">
                   <span className="text-muted-foreground">Số điện thoại:</span>
                   <span className="font-medium text-foreground">
-                    {profile?.phone || 'Chưa cập nhật'}
+                    {profile?.soDienThoai || 'Chưa cập nhật'}
                   </span>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-t border-border pt-3">
@@ -414,7 +418,7 @@ function CandidateProfileContent() {
                   <span className="font-medium text-primary">
                     {
                       JOB_SEEKING_OPTIONS.find(
-                        (opt) => opt.value === (profile?.jobSeekingStatus ?? form.jobSeekingStatus),
+                        (opt) => opt.value === (profile?.trangThaiTimViec ?? form.trangThaiTimViec),
                       )?.label
                     }
                   </span>
@@ -423,22 +427,22 @@ function CandidateProfileContent() {
                   <span className="text-muted-foreground">Email trường:</span>
                   <div className="flex flex-col sm:items-end gap-1">
                     <Badge
-                      variant={profile?.isCampusVerified ? 'success' : 'warning'}
+                      variant={profile?.daXacMinhTruong ? 'success' : 'warning'}
                       className="shrink-0 whitespace-nowrap w-fit"
                     >
-                      {profile?.isCampusVerified ? 'Đã xác thực trường' : 'Chưa xác thực'}
+                      {profile?.daXacMinhTruong ? 'Đã xác thực trường' : 'Chưa xác thực'}
                     </Badge>
-                    {profile?.isCampusVerified && profile.campusEmail && (
+                    {profile?.daXacMinhTruong && profile.emailTruong && (
                       <span className="text-xs font-medium text-foreground break-all">
-                        {profile.campusEmail}
+                        {profile.emailTruong}
                       </span>
                     )}
                   </div>
                 </div>
-                {profile?.updatedAt && (
+                {profile?.thoiDiemCapNhat && (
                   <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-t border-border pt-3 text-xs text-muted-foreground">
                     <span>Cập nhật lần cuối:</span>
-                    <span>{new Date(profile.updatedAt).toLocaleString('vi-VN')}</span>
+                    <span>{new Date(profile.thoiDiemCapNhat).toLocaleString('vi-VN')}</span>
                   </div>
                 )}
               </CardContent>
@@ -460,10 +464,10 @@ function CandidateProfileContent() {
                     </CardDescription>
                   </div>
                   <Badge
-                    variant={profile?.isCampusVerified ? 'success' : 'outline'}
+                    variant={profile?.daXacMinhTruong ? 'success' : 'outline'}
                     className="shrink-0 whitespace-nowrap"
                   >
-                    {profile?.isCampusVerified ? 'Đã xác thực' : 'Tùy chọn'}
+                    {profile?.daXacMinhTruong ? 'Đã xác thực' : 'Tùy chọn'}
                   </Badge>
                 </div>
               </CardHeader>
@@ -495,14 +499,14 @@ function CandidateProfileContent() {
                   </Alert>
                 )}
 
-                {profile?.isCampusVerified && !showChangeCampusEmail ? (
+                {profile?.daXacMinhTruong && !showChangeCampusEmail ? (
                   <div className="space-y-3 text-sm">
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
                       <p className="text-xs font-medium text-emerald-800">
                         Email trường đã xác thực:
                       </p>
                       <p className="font-semibold text-emerald-950 break-all mt-0.5">
-                        {profile.campusEmail}
+                        {profile.emailTruong}
                       </p>
                     </div>
                     <Button
@@ -524,7 +528,7 @@ function CandidateProfileContent() {
                     <div className="space-y-2">
                       <Input
                         label="Địa chỉ email trường (.edu.vn)"
-                        name="campusEmail"
+                        name="emailTruong"
                         type="email"
                         placeholder="VD: 21520001@gm.uit.edu.vn"
                         maxLength={CAMPUS_VERIFICATION_LIMITS.EMAIL_MAX}
@@ -682,11 +686,11 @@ function CandidateProfileContent() {
                 <div className="space-y-1">
                   <Input
                     label="Mã số sinh viên (MSSV — tùy chọn, 4 – 32 ký tự)"
-                    name="studentCode"
+                    name="maSinhVien"
                     placeholder="VD: 21520001 (để trống nếu chưa có)"
                     maxLength={PROFILE_LIMITS.STUDENT_CODE_MAX}
-                    value={form.studentCode}
-                    error={fieldErrors.studentCode}
+                    value={form.maSinhVien}
+                    error={fieldErrors.maSinhVien}
                     disabled={saving}
                     onChange={handleFieldChange}
                   />
@@ -698,22 +702,22 @@ function CandidateProfileContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label="Trường đại học (2 – 150 ký tự)"
-                    name="university"
+                    name="truong"
                     placeholder="VD: Đại học Công nghệ Thông tin - ĐHQG TP.HCM"
                     maxLength={PROFILE_LIMITS.UNIVERSITY_MAX}
-                    value={form.university}
-                    error={fieldErrors.university}
+                    value={form.truong}
+                    error={fieldErrors.truong}
                     disabled={saving}
                     onChange={handleFieldChange}
                   />
 
                   <Input
                     label="Chuyên ngành đào tạo (2 – 100 ký tự)"
-                    name="major"
+                    name="chuyenNganh"
                     placeholder="VD: Kỹ thuật Phần mềm"
                     maxLength={PROFILE_LIMITS.MAJOR_MAX}
-                    value={form.major}
-                    error={fieldErrors.major}
+                    value={form.chuyenNganh}
+                    error={fieldErrors.chuyenNganh}
                     disabled={saving}
                     onChange={handleFieldChange}
                   />
@@ -722,22 +726,34 @@ function CandidateProfileContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label="Năm tốt nghiệp dự kiến (2000 – 2035)"
-                    name="graduationYear"
+                    name="namTotNghiep"
                     type="number"
                     placeholder="2026"
                     min={PROFILE_LIMITS.GRADUATION_YEAR_MIN}
                     max={PROFILE_LIMITS.GRADUATION_YEAR_MAX}
-                    value={form.graduationYear}
-                    error={fieldErrors.graduationYear}
+                    value={form.namTotNghiep}
+                    error={fieldErrors.namTotNghiep}
+                    disabled={saving}
+                    onChange={handleFieldChange}
+                  />
+
+                  <Input
+                    label="Năm học hiện tại"
+                    name="namHoc"
+                    type="number"
+                    min={1}
+                    max={32767}
+                    value={form.namHoc ?? ''}
+                    error={fieldErrors.namHoc}
                     disabled={saving}
                     onChange={handleFieldChange}
                   />
 
                   <Select
                     label="Trạng thái tìm việc"
-                    name="jobSeekingStatus"
-                    value={form.jobSeekingStatus}
-                    error={fieldErrors.jobSeekingStatus}
+                    name="trangThaiTimViec"
+                    value={form.trangThaiTimViec}
+                    error={fieldErrors.trangThaiTimViec}
                     disabled={saving}
                     onChange={handleFieldChange}
                     options={JOB_SEEKING_OPTIONS}
@@ -753,17 +769,17 @@ function CandidateProfileContent() {
                       Giới thiệu bản thân
                     </label>
                     <span className="text-xs text-muted-foreground">
-                      {form.bio.length}/{PROFILE_LIMITS.BIO_MAX} ký tự
+                      {form.gioiThieu.length}/{PROFILE_LIMITS.BIO_MAX} ký tự
                     </span>
                   </div>
                   <Textarea
                     id="profile-bio"
-                    name="bio"
+                    name="gioiThieu"
                     placeholder="Sinh viên năm cuối đam mê phát triển hệ thống web backend, tìm kiếm cơ hội thực tập..."
                     rows={4}
                     maxLength={PROFILE_LIMITS.BIO_MAX}
-                    value={form.bio}
-                    error={fieldErrors.bio}
+                    value={form.gioiThieu}
+                    error={fieldErrors.gioiThieu}
                     disabled={saving}
                     onChange={handleFieldChange}
                   />
@@ -772,11 +788,11 @@ function CandidateProfileContent() {
                 <SkillEditor
                   label="Kỹ năng chuyên môn (Chuẩn hóa theo danh mục hệ thống)"
                   inputId="profile-skill-input"
-                  skills={form.skills}
+                  kyNang={form.kyNang}
                   onChange={handleSkillsChange}
                   maxSkills={PROFILE_LIMITS.MAX_SKILLS}
                   maxSkillLength={PROFILE_LIMITS.SKILL_MAX_LENGTH}
-                  error={fieldErrors.skills}
+                  error={fieldErrors.kyNang}
                   disabled={saving}
                   helperText="Tối đa 20 kỹ năng, mỗi kỹ năng tối đa 50 ký tự. Có thể nhập nhiều kỹ năng cách nhau bằng dấu phẩy."
                 />

@@ -29,7 +29,7 @@ function CandidateSanctionsContent() {
   const load = React.useCallback(() => listMySanctions(page), [page]);
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải thông tin chế tài.');
   const sanctions = data?.data ?? [];
-  const locked = sanctions.some((s) => s.type === 'APPLICATION_LOCK' && s.status === 'ACTIVE');
+  const locked = sanctions.some((s) => s.loaiCheTai === 'APPLICATION_LOCK' && s.trangThai === 'ACTIVE');
 
   return (
     <div className="space-y-6">

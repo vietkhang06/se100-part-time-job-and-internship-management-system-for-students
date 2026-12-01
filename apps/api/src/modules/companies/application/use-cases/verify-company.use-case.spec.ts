@@ -28,8 +28,8 @@ describe('S4-M03-02: Company Verification Workflow', () => {
   let resubmitUseCase: ResubmitCompanyVerificationUseCase;
 
   const adminUserId = 'user-admin-1';
-  const ownerUserId = 'user-owner-1';
-  const companyId = 'company-test-1';
+  const maChuSoHuu = 'user-owner-1';
+  const maDoanhNghiep = 'company-test-1';
 
   beforeEach(async () => {
     companyRepo = new InMemoryCompanyRepository();
@@ -41,16 +41,16 @@ describe('S4-M03-02: Company Verification Workflow', () => {
     }).compile();
     fileAssetService = fileAssetModule.get(FileAssetService);
     jest.spyOn(fileAssetService, 'verifyOwnership').mockResolvedValue({
-        id: 'file-asset-doc-1',
-        ownerUserId,
-        originalName: 'license.pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: 2048,
-        checksumSha256: 'dummy-sha256',
-        storageKey: 'secure-key-1',
-        status: FileAssetStatus.PERMANENT,
-        uploadedAt: new Date(),
-        updatedAt: new Date(),
+        maTep: 'file-asset-doc-1',
+        maChuSoHuu,
+        tenGoc: 'license.pdf',
+        loaiMime: 'application/pdf',
+        kichThuocByte: 2048,
+        maBamSha256: 'dummy-sha256',
+        khoaLuuTru: 'secure-key-1',
+        trangThai: FileAssetStatus.PERMANENT,
+        thoiDiemTaiLen: new Date(),
+        thoiDiemCapNhat: new Date(),
       });
 
     verifyCompanyUseCase = new VerifyCompanyUseCase(
@@ -66,19 +66,19 @@ describe('S4-M03-02: Company Verification Workflow', () => {
 
     // Seed Company in PENDING_REVIEW status
     const created = new CompanyEntity({
-      id: companyId,
-      name: 'Verify Corp',
-      taxId: '0109998888',
-      verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+      maDoanhNghiep: maDoanhNghiep,
+      tenDoanhNghiep: 'Verify Corp',
+      maSoThue: '0109998888',
+      trangThaiXacThuc: CompanyVerificationStatus.PENDING_REVIEW,
     });
-    companyRepo.companies.set(companyId, created);
+    companyRepo.companies.set(maDoanhNghiep, created);
 
     // Seed Owner membership
     await memberRepo.create({
-      companyId,
-      userId: ownerUserId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep,
+      maTaiKhoan: maChuSoHuu,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
   });
 
@@ -86,14 +86,14 @@ describe('S4-M03-02: Company Verification Workflow', () => {
     it('should reject approval if required legal documents are missing (hồ sơ thiếu giấy tờ không được duyệt)', async () => {
       // No documents attached to verification record
       await verificationRepo.createVerification({
-        companyId,
-        status: CompanyVerificationStatus.PENDING_REVIEW,
+        maDoanhNghiep,
+        trangThai: CompanyVerificationStatus.PENDING_REVIEW,
         documents: [],
       });
 
       await expect(
-        verifyCompanyUseCase.execute(adminUserId, companyId, {
-          status: CompanyVerificationStatus.VERIFIED,
+        verifyCompanyUseCase.execute(adminUserId, maDoanhNghiep, {
+          trangThai: CompanyVerificationStatus.VERIFIED,
         }),
       ).rejects.toThrow(BadRequestException);
     });
@@ -101,82 +101,82 @@ describe('S4-M03-02: Company Verification Workflow', () => {
     it('should successfully approve company when required legal documents exist', async () => {
       // Create verification with valid legal document
       await verificationRepo.createVerification({
-        companyId,
-        status: CompanyVerificationStatus.PENDING_REVIEW,
-        documents: [{ fileAssetId: 'license-doc-1' }],
+        maDoanhNghiep,
+        trangThai: CompanyVerificationStatus.PENDING_REVIEW,
+        documents: [{ maTep: 'license-doc-1' }],
       });
 
       const result = await verifyCompanyUseCase.execute(
         adminUserId,
-        companyId,
+        maDoanhNghiep,
         {
-          status: CompanyVerificationStatus.VERIFIED,
+          trangThai: CompanyVerificationStatus.VERIFIED,
         },
       );
 
-      expect(result.company.verificationStatus).toBe(
+      expect(result.company.trangThaiXacThuc).toBe(
         CompanyVerificationStatus.VERIFIED,
       );
 
       const latestVerif = await verificationRepo.findLatestByCompanyId(
-        companyId,
+        maDoanhNghiep,
       );
-      expect(latestVerif?.status).toBe(CompanyVerificationStatus.VERIFIED);
-      expect(latestVerif?.reviewerId).toBe(adminUserId);
-      expect(latestVerif?.reviewedAt).toBeDefined();
+      expect(latestVerif?.trangThai).toBe(CompanyVerificationStatus.VERIFIED);
+      expect(latestVerif?.maNguoiDuyet).toBe(adminUserId);
+      expect(latestVerif?.thoiDiemDuyet).toBeDefined();
     });
 
     it('should require a rejection reason when rejecting a company (từ chối bắt buộc lý do)', async () => {
       await verificationRepo.createVerification({
-        companyId,
-        status: CompanyVerificationStatus.PENDING_REVIEW,
-        documents: [{ fileAssetId: 'doc-1' }],
+        maDoanhNghiep,
+        trangThai: CompanyVerificationStatus.PENDING_REVIEW,
+        documents: [{ maTep: 'doc-1' }],
       });
 
       // Attempt rejection without reason
       await expect(
-        verifyCompanyUseCase.execute(adminUserId, companyId, {
-          status: CompanyVerificationStatus.REJECTED,
-          rejectionReason: '',
+        verifyCompanyUseCase.execute(adminUserId, maDoanhNghiep, {
+          trangThai: CompanyVerificationStatus.REJECTED,
+          lyDoTuChoi: '',
         }),
       ).rejects.toThrow(BadRequestException);
 
       await expect(
-        verifyCompanyUseCase.execute(adminUserId, companyId, {
-          status: CompanyVerificationStatus.REJECTED,
-          rejectionReason: undefined,
+        verifyCompanyUseCase.execute(adminUserId, maDoanhNghiep, {
+          trangThai: CompanyVerificationStatus.REJECTED,
+          lyDoTuChoi: undefined,
         }),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should successfully record rejection reason, actor, and timestamp when rejecting', async () => {
       await verificationRepo.createVerification({
-        companyId,
-        status: CompanyVerificationStatus.PENDING_REVIEW,
-        documents: [{ fileAssetId: 'doc-1' }],
+        maDoanhNghiep,
+        trangThai: CompanyVerificationStatus.PENDING_REVIEW,
+        documents: [{ maTep: 'doc-1' }],
       });
 
-      const reason = 'Giấy phép kinh doanh mờ, không thể đọc mã số thuế.';
+      const lyDo = 'Giấy phép kinh doanh mờ, không thể đọc mã số thuế.';
       const result = await verifyCompanyUseCase.execute(
         adminUserId,
-        companyId,
+        maDoanhNghiep,
         {
-          status: CompanyVerificationStatus.REJECTED,
-          rejectionReason: reason,
+          trangThai: CompanyVerificationStatus.REJECTED,
+          lyDoTuChoi: lyDo,
         },
       );
 
-      expect(result.company.verificationStatus).toBe(
+      expect(result.company.trangThaiXacThuc).toBe(
         CompanyVerificationStatus.REJECTED,
       );
 
       const latestVerif = await verificationRepo.findLatestByCompanyId(
-        companyId,
+        maDoanhNghiep,
       );
-      expect(latestVerif?.status).toBe(CompanyVerificationStatus.REJECTED);
-      expect(latestVerif?.reviewerId).toBe(adminUserId);
-      expect(latestVerif?.rejectionReason).toBe(reason);
-      expect(latestVerif?.reviewedAt).toBeDefined();
+      expect(latestVerif?.trangThai).toBe(CompanyVerificationStatus.REJECTED);
+      expect(latestVerif?.maNguoiDuyet).toBe(adminUserId);
+      expect(latestVerif?.lyDoTuChoi).toBe(lyDo);
+      expect(latestVerif?.thoiDiemDuyet).toBeDefined();
     });
   });
 
@@ -184,25 +184,25 @@ describe('S4-M03-02: Company Verification Workflow', () => {
     it('should create a new verification record on resubmission and preserve earlier history', async () => {
       // 1. Initial submission with document
       await verificationRepo.createVerification({
-        companyId,
-        status: CompanyVerificationStatus.PENDING_REVIEW,
-        documents: [{ fileAssetId: 'old-doc-1' }],
+        maDoanhNghiep,
+        trangThai: CompanyVerificationStatus.PENDING_REVIEW,
+        documents: [{ maTep: 'old-doc-1' }],
       });
 
       // 2. Admin rejects with reason
-      await verifyCompanyUseCase.execute(adminUserId, companyId, {
-        status: CompanyVerificationStatus.REJECTED,
-        rejectionReason: 'Thiếu giấy tờ đại diện pháp lý.',
+      await verifyCompanyUseCase.execute(adminUserId, maDoanhNghiep, {
+        trangThai: CompanyVerificationStatus.REJECTED,
+        lyDoTuChoi: 'Thiếu giấy tờ đại diện pháp lý.',
       });
 
       // 3. Employer fixes and resubmits with new document
-      await resubmitUseCase.execute(ownerUserId, {
-        documents: [{ fileAssetId: 'new-doc-2' }],
+      await resubmitUseCase.execute(maChuSoHuu, {
+        documents: [{ maTep: 'new-doc-2' }],
       });
 
       // 4. Verify history: Both old rejected record and new pending record must exist
       const allVerifications = await verificationRepo.findAllByCompanyId(
-        companyId,
+        maDoanhNghiep,
       );
       expect(allVerifications.length).toBe(2);
 
@@ -210,15 +210,15 @@ describe('S4-M03-02: Company Verification Workflow', () => {
       const previous = allVerifications[1];
 
       // New record is PENDING_REVIEW with new document
-      expect(latest.status).toBe(CompanyVerificationStatus.PENDING_REVIEW);
-      expect(latest.reviewerId).toBeNull();
-      expect(latest.reviewedAt).toBeNull();
-      expect(latest.documents[0].fileAssetId).toBe('new-doc-2');
+      expect(latest.trangThai).toBe(CompanyVerificationStatus.PENDING_REVIEW);
+      expect(latest.maNguoiDuyet).toBeNull();
+      expect(latest.thoiDiemDuyet).toBeNull();
+      expect(latest.documents[0].maTep).toBe('new-doc-2');
 
       // Previous record is preserved with its rejection reason and reviewer
-      expect(previous.status).toBe(CompanyVerificationStatus.REJECTED);
-      expect(previous.reviewerId).toBe(adminUserId);
-      expect(previous.rejectionReason).toBe(
+      expect(previous.trangThai).toBe(CompanyVerificationStatus.REJECTED);
+      expect(previous.maNguoiDuyet).toBe(adminUserId);
+      expect(previous.lyDoTuChoi).toBe(
         'Thiếu giấy tờ đại diện pháp lý.',
       );
     });

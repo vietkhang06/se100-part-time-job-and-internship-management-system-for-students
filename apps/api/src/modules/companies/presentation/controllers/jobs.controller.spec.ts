@@ -23,26 +23,26 @@ describe('JobsController Presentation Tests', () => {
   let submitJobUseCase: jest.Mocked<Partial<SubmitJobPostingUseCase>>;
 
   const mockJobDto = {
-    id: 'job-123',
-    companyId: 'comp-1',
-    branchId: 'branch-1',
-    title: 'Software Developer',
-    description: 'Build web applications',
-    industry: 'IT',
-    type: JobType.FULL_TIME,
-    skills: ['Node.js'],
-    quantity: 1,
-    salary: 'Thoả thuận',
-    salaryMin: null,
-    salaryMax: null,
-    isSalaryNegotiable: true,
-    schedule: null,
-    benefits: null,
-    deadline: new Date(Date.now() + 86400000).toISOString(),
-    status: JobStatus.PENDING_APPROVAL,
-    viewCount: 0,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    maTin: 'job-123',
+    maDoanhNghiep: 'comp-1',
+    maChiNhanh: 'branch-1',
+    tieuDe: 'Software Developer',
+    moTa: 'Build web applications',
+    nganhNghe: 'IT',
+    loaiCongViec: JobType.FULL_TIME,
+    kyNangYeuCau: ['Node.js'],
+    soLuongTuyen: 1,
+    mucLuongHienThi: 'Thoả thuận',
+    luongToiThieu: null,
+    luongToiDa: null,
+    luongThoaThuan: true,
+    lichLamViec: null,
+    quyenLoi: null,
+    hanNop: new Date(Date.now() + 86400000).toISOString(),
+    trangThai: JobStatus.PENDING_APPROVAL,
+    soLuotXem: 0,
+    thoiDiemTao: new Date().toISOString(),
+    thoiDiemCapNhat: new Date().toISOString(),
   };
 
   beforeEach(async () => {
@@ -53,19 +53,19 @@ describe('JobsController Presentation Tests', () => {
     };
     getDetailUseCase = { execute: jest.fn().mockResolvedValue({ job: mockJobDto }) };
     pauseJobUseCase = {
-      execute: jest.fn().mockResolvedValue({ job: { ...mockJobDto, status: JobStatus.PAUSED } }),
+      execute: jest.fn().mockResolvedValue({ job: { ...mockJobDto, trangThai: JobStatus.PAUSED } }),
     };
     resumeJobUseCase = {
-      execute: jest.fn().mockResolvedValue({ job: { ...mockJobDto, status: JobStatus.OPEN } }),
+      execute: jest.fn().mockResolvedValue({ job: { ...mockJobDto, trangThai: JobStatus.OPEN } }),
     };
     closeJobUseCase = {
-      execute: jest.fn().mockResolvedValue({ job: { ...mockJobDto, status: JobStatus.CLOSED } }),
+      execute: jest.fn().mockResolvedValue({ job: { ...mockJobDto, trangThai: JobStatus.CLOSED } }),
     };
     submitJobUseCase = {
       execute: jest.fn().mockResolvedValue({
         message: 'Gửi thành công',
         job: mockJobDto,
-        moderation: { itemId: 'item-1', round: 1, outcome: 'CREATED' },
+        moderation: { maMucKiemDuyet: 'item-1', vongDuyet: 1, outcome: 'CREATED' },
       }),
     };
 
@@ -97,17 +97,17 @@ describe('JobsController Presentation Tests', () => {
   describe('CRUD & Lifecycle Actions', () => {
     it('create should invoke CreateJobPostingUseCase', async () => {
       const res = await controller.create('user-1', {
-        branchId: 'branch-1',
-        title: 'Software Developer',
-        description: 'Build web applications',
-        industry: 'IT',
-        type: JobType.FULL_TIME,
-        skills: ['Node.js'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 86400000).toISOString(),
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Software Developer',
+        moTa: 'Build web applications',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Node.js'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 86400000).toISOString(),
       });
       expect(createJobUseCase.execute).toHaveBeenCalledWith('user-1', expect.any(Object));
-      expect(res.job.id).toBe('job-123');
+      expect(res.job.maTin).toBe('job-123');
     });
 
     it('list should invoke ListEmployerJobsUseCase', async () => {
@@ -119,13 +119,13 @@ describe('JobsController Presentation Tests', () => {
     it('getDetail should invoke GetEmployerJobDetailUseCase', async () => {
       const res = await controller.getDetail('user-1', 'job-123');
       expect(getDetailUseCase.execute).toHaveBeenCalledWith('user-1', 'job-123');
-      expect(res.job.id).toBe('job-123');
+      expect(res.job.maTin).toBe('job-123');
     });
 
     it('update should invoke UpdateJobPostingUseCase', async () => {
-      const res = await controller.update('user-1', 'job-123', { title: 'New Title' });
-      expect(updateJobUseCase.execute).toHaveBeenCalledWith('user-1', 'job-123', { title: 'New Title' });
-      expect(res.job.id).toBe('job-123');
+      const res = await controller.update('user-1', 'job-123', { tieuDe: 'New Title' });
+      expect(updateJobUseCase.execute).toHaveBeenCalledWith('user-1', 'job-123', { tieuDe: 'New Title' });
+      expect(res.job.maTin).toBe('job-123');
     });
 
     it('submit should invoke SubmitJobPostingUseCase', async () => {
@@ -137,19 +137,19 @@ describe('JobsController Presentation Tests', () => {
     it('pause should invoke PauseJobPostingUseCase', async () => {
       const res = await controller.pause('user-1', 'job-123');
       expect(pauseJobUseCase.execute).toHaveBeenCalledWith('user-1', 'job-123');
-      expect(res.job.status).toBe(JobStatus.PAUSED);
+      expect(res.job.trangThai).toBe(JobStatus.PAUSED);
     });
 
     it('resume should invoke ResumeJobPostingUseCase', async () => {
       const res = await controller.resume('user-1', 'job-123');
       expect(resumeJobUseCase.execute).toHaveBeenCalledWith('user-1', 'job-123');
-      expect(res.job.status).toBe(JobStatus.OPEN);
+      expect(res.job.trangThai).toBe(JobStatus.OPEN);
     });
 
     it('close should invoke CloseJobPostingUseCase', async () => {
       const res = await controller.close('user-1', 'job-123');
       expect(closeJobUseCase.execute).toHaveBeenCalledWith('user-1', 'job-123');
-      expect(res.job.status).toBe(JobStatus.CLOSED);
+      expect(res.job.trangThai).toBe(JobStatus.CLOSED);
     });
   });
 });

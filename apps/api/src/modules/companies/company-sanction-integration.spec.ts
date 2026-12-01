@@ -51,12 +51,12 @@ describe('S5-M05-02 — Company Approval Decision & Suspension Integration (Cros
   let userRepo: jest.Mocked<IUserRepository>;
   let notificationPublisher: jest.Mocked<INotificationPublisher>;
 
-  const companyId = 'company-vintech';
-  const branchId = 'branch-hcm';
-  const ownerUserId = 'user-owner-vt';
-  const adminActor = { id: 'admin-super' };
+  const maDoanhNghiep = 'company-vintech';
+  const maChiNhanh = 'branch-hcm';
+  const maChuSoHuu = 'user-owner-vt';
+  const adminActor = { maTaiKhoan: 'admin-super' };
   const reporterUserId = 'student-reporter';
-  const reportId = 'report-123';
+  const maBaoCao = 'report-123';
   const now = new Date();
 
   beforeEach(async () => {
@@ -89,19 +89,19 @@ describe('S5-M05-02 — Company Approval Decision & Suspension Integration (Cros
     sanctionRepo = {
       create: jest.fn().mockImplementation(async (data) => {
         const entity = new SanctionEntity({
-          id: data.id,
-          reportId: data.reportId,
-          targetType: data.targetType,
-          targetId: data.targetId,
-          type: data.type,
-          reason: data.reason,
-          startsAt: data.startsAt,
-          endsAt: data.endsAt,
+          maCheTai: data.id,
+          maBaoCao: data.maBaoCao,
+          loaiDoiTuong: data.loaiDoiTuong,
+          maDoiTuong: data.maDoiTuong,
+          loaiCheTai: data.type,
+          lyDo: data.lyDo,
+          thoiGianApDung: data.thoiGianApDung,
+          thoiDiemHetHan: data.thoiDiemHetHan,
           storedStatus: SanctionStatus.ACTIVE,
-          imposedBy: data.imposedBy,
-          createdAt: now,
-          liftedAt: null,
-          liftReason: null,
+          maNguoiQuyetDinh: data.maNguoiQuyetDinh,
+          thoiDiemTao: now,
+          thoiDiemThuHoi: null,
+          lyDoThuHoi: null,
         });
         sanctionsStore.set(data.id, entity);
         return { sanction: entity, duplicate: false };
@@ -116,19 +116,19 @@ describe('S5-M05-02 — Company Approval Decision & Suspension Integration (Cros
         const found = sanctionsStore.get(id);
         if (!found) return null;
         const lifted = new SanctionEntity({
-          id: found.id,
-          reportId: found.reportId,
-          targetType: found.targetType,
-          targetId: found.targetId,
-          type: found.type,
-          reason: found.reason,
-          startsAt: found.startsAt,
-          endsAt: found.endsAt,
+          maCheTai: found.maCheTai,
+          maBaoCao: found.maBaoCao,
+          loaiDoiTuong: found.loaiDoiTuong,
+          maDoiTuong: found.maDoiTuong,
+          loaiCheTai: found.loaiCheTai,
+          lyDo: found.lyDo,
+          thoiGianApDung: found.thoiGianApDung,
+          thoiDiemHetHan: found.thoiDiemHetHan,
           storedStatus: SanctionStatus.LIFTED,
-          imposedBy: found.imposedBy,
-          createdAt: found.createdAt,
-          liftedAt: now,
-          liftReason: 'Lifted',
+          maNguoiQuyetDinh: found.maNguoiQuyetDinh,
+          thoiDiemTao: found.thoiDiemTao,
+          thoiDiemThuHoi: now,
+          lyDoThuHoi: 'Lifted',
         });
         sanctionsStore.set(id, lifted);
         return lifted;
@@ -138,10 +138,10 @@ describe('S5-M05-02 — Company Approval Decision & Suspension Integration (Cros
 
     reportAdmin = {
       findById: jest.fn().mockResolvedValue({
-        id: reportId,
-        reporterId: reporterUserId,
-        targetType: ViolationTargetType.COMPANY,
-        targetId: companyId,
+        id: maBaoCao,
+        maNguoiBaoCao: reporterUserId,
+        loaiDoiTuong: ViolationTargetType.COMPANY,
+        maDoiTuong: maDoanhNghiep,
         status: ViolationReportStatus.SUBSTANTIATED,
       }),
       markResolved: jest.fn().mockResolvedValue(true),
@@ -150,8 +150,8 @@ describe('S5-M05-02 — Company Approval Decision & Suspension Integration (Cros
 
     userRepo = {
       findById: jest.fn().mockResolvedValue({
-        id: ownerUserId,
-        role: UserRole.EMPLOYER,
+        id: maChuSoHuu,
+        vaiTro: UserRole.EMPLOYER,
       }),
     } as any;
 
@@ -175,30 +175,30 @@ describe('S5-M05-02 — Company Approval Decision & Suspension Integration (Cros
     // Seed Verified Company
     await companyRepo.save(
       new CompanyEntity({
-        id: companyId,
-        name: 'VinTech Solutions',
-        taxId: '0123456789',
-        verificationStatus: CompanyVerificationStatus.VERIFIED,
+        maDoanhNghiep: maDoanhNghiep,
+        tenDoanhNghiep: 'VinTech Solutions',
+        maSoThue: '0123456789',
+        trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
       }),
     );
 
     // Seed Active Owner Member
     await memberRepo.create({
-      companyId,
-      userId: ownerUserId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep,
+      maTaiKhoan: maChuSoHuu,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
     // Seed Branch
     await branchRepo.save(
       new CompanyBranchEntity({
-        id: branchId,
-        companyId,
-        branchName: 'Headquarters',
-        addressLine: '123 Nguyen Hue',
-        city: 'Ho Chi Minh',
-        isHeadquarter: true,
+        maChiNhanh: maChiNhanh,
+        maDoanhNghiep,
+        tenChiNhanh: 'Headquarters',
+        diaChi: '123 Nguyen Hue',
+        thanhPho: 'Ho Chi Minh',
+        laTruSoChinh: true,
       }),
     );
   });
@@ -208,88 +208,88 @@ describe('S5-M05-02 — Company Approval Decision & Suspension Integration (Cros
 
     // Create an OPEN job
     const job = await jobRepo.create({
-      companyId,
-      branchId,
-      title: 'Fullstack TypeScript Intern',
-      description: 'Develop NestJS and Next.js applications',
-      industry: 'IT',
-      type: JobType.INTERNSHIP,
-      skills: ['TypeScript', 'NestJS'],
-      quantity: 2,
-      deadline: futureDeadline,
-      status: JobStatus.OPEN,
-      hiddenByModeration: false,
+      maDoanhNghiep,
+      maChiNhanh,
+      tieuDe: 'Fullstack TypeScript Intern',
+      moTa: 'Develop NestJS and Next.js applications',
+      nganhNghe: 'IT',
+      loaiCongViec: JobType.INTERNSHIP,
+      kyNangYeuCau: ['TypeScript', 'NestJS'],
+      soLuongTuyen: 2,
+      hanNop: futureDeadline,
+      trangThai: JobStatus.OPEN,
+      biAnKiemDuyet: false,
     });
 
     // Verify job is currently accepting applications via M04 port (JobAccessSource)
     await expect(
-      jobAccessAdapter.assertAcceptingApplications(job.id),
+      jobAccessAdapter.assertAcceptingApplications(job.maTin),
     ).resolves.not.toThrow();
 
     // 1. Admin applies COMPANY_SUSPENSION via ApplySanctionUseCase
     const sanctionResult = await applySanctionUseCase.execute(
       adminActor,
       {
-        reportId,
-        type: SanctionType.COMPANY_SUSPENSION,
-        reason: 'Có hành vi thu tiền đặt cọc trái phép của sinh viên',
+        maBaoCao,
+        loaiCheTai: SanctionType.COMPANY_SUSPENSION,
+        lyDo: 'Có hành vi thu tiền đặt cọc trái phép của sinh viên',
       },
       now,
     );
 
     expect(sanctionResult).toBeDefined();
-    expect(sanctionResult.type).toBe(SanctionType.COMPANY_SUSPENSION);
+    expect(sanctionResult.loaiCheTai).toBe(SanctionType.COMPANY_SUSPENSION);
 
     // 2. Verify M03 Company Status is updated to REJECTED (no longer VERIFIED)
-    const companyAfterSuspension = await companyRepo.findById(companyId);
-    expect(companyAfterSuspension?.verificationStatus).toBe(
+    const companyAfterSuspension = await companyRepo.findById(maDoanhNghiep);
+    expect(companyAfterSuspension?.trangThaiXacThuc).toBe(
       CompanyVerificationStatus.REJECTED,
     );
     expect(companyAfterSuspension?.canPublishJob()).toBe(false);
 
     // 3. Verify Active Job is PAUSED and hiddenByModeration = true
-    const jobAfterSuspension = await jobRepo.findById(job.id);
-    expect(jobAfterSuspension?.status).toBe(JobStatus.PAUSED);
-    expect(jobAfterSuspension?.hiddenByModeration).toBe(true);
-    expect(jobAfterSuspension?.rejectionReason).toContain('COMPANY_SUSPENSION');
+    const jobAfterSuspension = await jobRepo.findById(job.maTin);
+    expect(jobAfterSuspension?.trangThai).toBe(JobStatus.PAUSED);
+    expect(jobAfterSuspension?.biAnKiemDuyet).toBe(true);
+    expect(jobAfterSuspension?.lyDoTuChoi).toContain('COMPANY_SUSPENSION');
 
     // 4. Verify M04 JobAccessSource now rejects application attempts with INVALID_STATE
     await expect(
-      jobAccessAdapter.assertAcceptingApplications(job.id),
+      jobAccessAdapter.assertAcceptingApplications(job.maTin),
     ).rejects.toThrow(M04WorkflowError);
 
     // 5. Verify notification was published to the company owner
     expect(notificationPublisher.publish).toHaveBeenCalledWith(
       expect.objectContaining({
-        eventType: NotificationEventType.SANCTION_APPLIED,
-        recipientId: ownerUserId,
+        loaiSuKien: NotificationEventType.SANCTION_APPLIED,
+        maNguoiNhan: maChuSoHuu,
       }),
     );
 
     // 6. Admin lifts the sanction via LiftSanctionUseCase
     await liftSanctionUseCase.execute(
       adminActor,
-      sanctionResult.id,
+      sanctionResult.maCheTai,
       'Doanh nghiệp đã hoàn trả tiền và giải trình đầy đủ',
       now,
     );
 
     // 7. Verify M03 Company Status is restored to VERIFIED
-    const companyAfterLift = await companyRepo.findById(companyId);
-    expect(companyAfterLift?.verificationStatus).toBe(
+    const companyAfterLift = await companyRepo.findById(maDoanhNghiep);
+    expect(companyAfterLift?.trangThaiXacThuc).toBe(
       CompanyVerificationStatus.VERIFIED,
     );
     expect(companyAfterLift?.canPublishJob()).toBe(true);
 
     // 8. Verify Job is restored to OPEN and unhidden
-    const jobAfterLift = await jobRepo.findById(job.id);
-    expect(jobAfterLift?.status).toBe(JobStatus.OPEN);
-    expect(jobAfterLift?.hiddenByModeration).toBe(false);
-    expect(jobAfterLift?.rejectionReason).toBeNull();
+    const jobAfterLift = await jobRepo.findById(job.maTin);
+    expect(jobAfterLift?.trangThai).toBe(JobStatus.OPEN);
+    expect(jobAfterLift?.biAnKiemDuyet).toBe(false);
+    expect(jobAfterLift?.lyDoTuChoi).toBeNull();
 
     // 9. Verify M04 JobAccessSource accepts applications again
     await expect(
-      jobAccessAdapter.assertAcceptingApplications(job.id),
+      jobAccessAdapter.assertAcceptingApplications(job.maTin),
     ).resolves.not.toThrow();
   });
 });

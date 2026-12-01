@@ -34,10 +34,10 @@ describe('Public Jobs Use Cases (UC22–UC23 / S5-M03-03)', () => {
     // Seed verified company
     await companyRepo.save(
       new CompanyEntity({
-        id: verifiedCompanyId,
-        name: 'Tech Innovators',
-        taxId: '1112223334',
-        verificationStatus: CompanyVerificationStatus.VERIFIED,
+        maDoanhNghiep: verifiedCompanyId,
+        tenDoanhNghiep: 'Tech Innovators',
+        maSoThue: '1112223334',
+        trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
       }),
     );
   });
@@ -46,183 +46,183 @@ describe('Public Jobs Use Cases (UC22–UC23 / S5-M03-03)', () => {
     beforeEach(async () => {
       // Job 1: IT, Full-time, 15m - 25m, Morning
       await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Senior Frontend Developer',
-        description: 'React, Next.js and Tailwind CSS expertise needed',
-        industry: 'Information Technology',
-        type: JobType.FULL_TIME,
-        skills: ['React', 'Next.js'],
-        quantity: 2,
-        salaryMin: 15000000,
-        salaryMax: 25000000,
-        schedule: 'Morning shift 8AM - 12PM',
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Senior Frontend Developer',
+        moTa: 'React, Next.js and Tailwind CSS expertise needed',
+        nganhNghe: 'Information Technology',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['React', 'Next.js'],
+        soLuongTuyen: 2,
+        luongToiThieu: 15000000,
+        luongToiDa: 25000000,
+        lichLamViec: 'Morning shift 8AM - 12PM',
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
       // Job 2: Marketing, Part-time, 5m - 10m, Evening
       await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Content Creator Intern',
-        description: 'Create engaging marketing content for social media',
-        industry: 'Marketing',
-        type: JobType.PART_TIME,
-        skills: ['Canva', 'Copywriting'],
-        quantity: 1,
-        salaryMin: 5000000,
-        salaryMax: 10000000,
-        schedule: 'Evening shift 6PM - 10PM',
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Content Creator Intern',
+        moTa: 'Create engaging marketing content for social media',
+        nganhNghe: 'Marketing',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['Canva', 'Copywriting'],
+        soLuongTuyen: 1,
+        luongToiThieu: 5000000,
+        luongToiDa: 10000000,
+        lichLamViec: 'Evening shift 6PM - 10PM',
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
       // Job 3: IT, Internship, Negotiable salary
       await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Backend Node.js Intern',
-        description: 'Backend services with NestJS and PostgreSQL',
-        industry: 'Information Technology',
-        type: JobType.INTERNSHIP,
-        skills: ['Node.js', 'PostgreSQL'],
-        quantity: 3,
-        isSalaryNegotiable: true,
-        schedule: 'Flexible hours',
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Backend Node.js Intern',
+        moTa: 'Backend services with NestJS and PostgreSQL',
+        nganhNghe: 'Information Technology',
+        loaiCongViec: JobType.INTERNSHIP,
+        kyNangYeuCau: ['Node.js', 'PostgreSQL'],
+        soLuongTuyen: 3,
+        luongThoaThuan: true,
+        lichLamViec: 'Flexible hours',
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
       // NON-VISIBLE JOBS (must NEVER appear in public search):
       // A: PENDING_APPROVAL
       await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Draft Job',
-        description: 'Pending review',
-        industry: 'Information Technology',
-        type: JobType.PART_TIME,
-        skills: [],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.PENDING_APPROVAL,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Draft Job',
+        moTa: 'Pending review',
+        nganhNghe: 'Information Technology',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: [],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.PENDING_APPROVAL,
       });
 
       // B: PAUSED
       await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Paused Hiring',
-        description: 'Temporarily on hold',
-        industry: 'Information Technology',
-        type: JobType.PART_TIME,
-        skills: [],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.PAUSED,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Paused Hiring',
+        moTa: 'Temporarily on hold',
+        nganhNghe: 'Information Technology',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: [],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.PAUSED,
       });
 
       // C: CLOSED
       await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Closed Position',
-        description: 'Hiring completed',
-        industry: 'Information Technology',
-        type: JobType.PART_TIME,
-        skills: [],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.CLOSED,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Closed Position',
+        moTa: 'Hiring completed',
+        nganhNghe: 'Information Technology',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: [],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.CLOSED,
       });
 
       // D: EXPIRED (deadline in the past)
       await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Expired Position',
-        description: 'Past deadline',
-        industry: 'Information Technology',
-        type: JobType.PART_TIME,
-        skills: [],
-        quantity: 1,
-        deadline: pastDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Expired Position',
+        moTa: 'Past deadline',
+        nganhNghe: 'Information Technology',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: [],
+        soLuongTuyen: 1,
+        hanNop: pastDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
       // E: Hidden by moderation
       await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Violating Post',
-        description: 'Hidden post',
-        industry: 'Information Technology',
-        type: JobType.PART_TIME,
-        skills: [],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
-        hiddenByModeration: true,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Violating Post',
+        moTa: 'Hidden post',
+        nganhNghe: 'Information Technology',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: [],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
+        biAnKiemDuyet: true,
       });
     });
 
     it('visibility rule: chỉ trả về tin OPEN, chưa hết hạn, không bị kiểm duyệt ẩn', async () => {
       const res = await searchUseCase.execute({});
       expect(res.total).toBe(3);
-      expect(res.jobs.every((j) => j.status === JobStatus.OPEN)).toBe(true);
-      expect(res.jobs.some((j) => j.title === 'Draft Job')).toBe(false);
-      expect(res.jobs.some((j) => j.title === 'Paused Hiring')).toBe(false);
-      expect(res.jobs.some((j) => j.title === 'Closed Position')).toBe(false);
-      expect(res.jobs.some((j) => j.title === 'Expired Position')).toBe(false);
-      expect(res.jobs.some((j) => j.title === 'Violating Post')).toBe(false);
+      expect(res.jobs.every((j) => j.trangThai === JobStatus.OPEN)).toBe(true);
+      expect(res.jobs.some((j) => j.tieuDe === 'Draft Job')).toBe(false);
+      expect(res.jobs.some((j) => j.tieuDe === 'Paused Hiring')).toBe(false);
+      expect(res.jobs.some((j) => j.tieuDe === 'Closed Position')).toBe(false);
+      expect(res.jobs.some((j) => j.tieuDe === 'Expired Position')).toBe(false);
+      expect(res.jobs.some((j) => j.tieuDe === 'Violating Post')).toBe(false);
     });
 
     it('bộ lọc từ khóa (keyword) khớp trong tiêu đề hoặc mô tả', async () => {
       const byTitle = await searchUseCase.execute({ keyword: 'Frontend' });
       expect(byTitle.total).toBe(1);
-      expect(byTitle.jobs[0].title).toBe('Senior Frontend Developer');
+      expect(byTitle.jobs[0].tieuDe).toBe('Senior Frontend Developer');
 
       const byDesc = await searchUseCase.execute({ keyword: 'marketing content' });
       expect(byDesc.total).toBe(1);
-      expect(byDesc.jobs[0].title).toBe('Content Creator Intern');
+      expect(byDesc.jobs[0].tieuDe).toBe('Content Creator Intern');
     });
 
     it('bộ lọc ngành nghề (industry)', async () => {
-      const res = await searchUseCase.execute({ industry: 'Marketing' });
+      const res = await searchUseCase.execute({ nganhNghe: 'Marketing' });
       expect(res.total).toBe(1);
-      expect(res.jobs[0].title).toBe('Content Creator Intern');
+      expect(res.jobs[0].tieuDe).toBe('Content Creator Intern');
     });
 
     it('bộ lọc loại hình (type)', async () => {
-      const res = await searchUseCase.execute({ type: JobType.INTERNSHIP });
+      const res = await searchUseCase.execute({ loaiCongViec: JobType.INTERNSHIP });
       expect(res.total).toBe(1);
-      expect(res.jobs[0].title).toBe('Backend Node.js Intern');
+      expect(res.jobs[0].tieuDe).toBe('Backend Node.js Intern');
     });
 
     it('bộ lọc mức lương (salaryMin / salaryMax) bao gồm cả tin thỏa thuận', async () => {
-      const res = await searchUseCase.execute({ salaryMin: 20000000 });
+      const res = await searchUseCase.execute({ luongToiThieu: 20000000 });
       // Senior Frontend (15m-25m) và Backend Node.js (thỏa thuận)
       expect(res.total).toBe(2);
-      expect(res.jobs.map((j) => j.title)).toEqual(
+      expect(res.jobs.map((j) => j.tieuDe)).toEqual(
         expect.arrayContaining(['Senior Frontend Developer', 'Backend Node.js Intern']),
       );
     });
 
     it('bộ lọc lịch làm việc (schedule)', async () => {
-      const res = await searchUseCase.execute({ schedule: 'Morning' });
+      const res = await searchUseCase.execute({ lichLamViec: 'Morning' });
       expect(res.total).toBe(1);
-      expect(res.jobs[0].title).toBe('Senior Frontend Developer');
+      expect(res.jobs[0].tieuDe).toBe('Senior Frontend Developer');
     });
 
     it('kết hợp nhiều bộ lọc cùng lúc', async () => {
       const res = await searchUseCase.execute({
         keyword: 'NestJS',
-        industry: 'Information Technology',
-        type: JobType.INTERNSHIP,
+        nganhNghe: 'Information Technology',
+        loaiCongViec: JobType.INTERNSHIP,
       });
       expect(res.total).toBe(1);
-      expect(res.jobs[0].title).toBe('Backend Node.js Intern');
+      expect(res.jobs[0].tieuDe).toBe('Backend Node.js Intern');
     });
 
     it('phân trang ổn định: thứ tự sắp xếp theo createdAt desc, id desc không mất tin hay lặp trang', async () => {
@@ -235,17 +235,17 @@ describe('Public Jobs Use Cases (UC22–UC23 / S5-M03-03)', () => {
       expect(page2.jobs.length).toBe(1);
 
       // Đảm bảo không trùng lặp id giữa các trang
-      const idsPage1 = page1.jobs.map((j) => j.id);
-      const idsPage2 = page2.jobs.map((j) => j.id);
+      const idsPage1 = page1.jobs.map((j) => j.maTin);
+      const idsPage2 = page2.jobs.map((j) => j.maTin);
       expect(idsPage1).not.toContain(idsPage2[0]);
     });
 
     it('DTO công khai tuyệt đối không chứa trường nội bộ nhạy cảm', async () => {
       const res = await searchUseCase.execute({});
       for (const job of res.jobs) {
-        expect((job as any).rejectionReason).toBeUndefined();
-        expect((job as any).rejectedAt).toBeUndefined();
-        expect((job as any).hiddenByModeration).toBeUndefined();
+        expect((job as any).lyDoTuChoi).toBeUndefined();
+        expect((job as any).thoiDiemTuChoi).toBeUndefined();
+        expect((job as any).biAnKiemDuyet).toBeUndefined();
       }
     });
   });
@@ -253,27 +253,27 @@ describe('Public Jobs Use Cases (UC22–UC23 / S5-M03-03)', () => {
   describe('GetPublicJobDetailUseCase (UC23 Detail & 404 Gates)', () => {
     it('trả về chi tiết tin tuyển dụng công khai khi thỏa mãn mọi điều kiện', async () => {
       const job = await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Public Valid Job',
-        description: 'Details for everyone',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['CSS'],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
-        rejectionReason: 'Old reason that should not leak',
-        hiddenByModeration: false,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Public Valid Job',
+        moTa: 'Details for everyone',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['CSS'],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
+        lyDoTuChoi: 'Old reason that should not leak',
+        biAnKiemDuyet: false,
       });
 
-      const res = await getDetailUseCase.execute(job.id);
-      expect(res.job.id).toBe(job.id);
-      expect(res.job.title).toBe('Public Valid Job');
+      const res = await getDetailUseCase.execute(job.maTin);
+      expect(res.job.maTin).toBe(job.maTin);
+      expect(res.job.tieuDe).toBe('Public Valid Job');
       // Không để lộ trường kiểm duyệt/từ chối
-      expect((res.job as any).rejectionReason).toBeUndefined();
-      expect((res.job as any).rejectedAt).toBeUndefined();
-      expect((res.job as any).hiddenByModeration).toBeUndefined();
+      expect((res.job as any).lyDoTuChoi).toBeUndefined();
+      expect((res.job as any).thoiDiemTuChoi).toBeUndefined();
+      expect((res.job as any).biAnKiemDuyet).toBeUndefined();
     });
 
     it('trả về 404 NotFoundException khi tin không tồn tại', async () => {
@@ -284,77 +284,77 @@ describe('Public Jobs Use Cases (UC22–UC23 / S5-M03-03)', () => {
 
     it('trả về 404 NotFoundException khi tin ở trạng thái PENDING_APPROVAL', async () => {
       const job = await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Pending Job',
-        description: 'Desc',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: [],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.PENDING_APPROVAL,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Pending Job',
+        moTa: 'Desc',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: [],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.PENDING_APPROVAL,
       });
 
-      await expect(getDetailUseCase.execute(job.id)).rejects.toThrow(
+      await expect(getDetailUseCase.execute(job.maTin)).rejects.toThrow(
         NotFoundException,
       );
     });
 
     it('trả về 404 NotFoundException khi tin bị tạm dừng PAUSED', async () => {
       const job = await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Paused Job',
-        description: 'Desc',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: [],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.PAUSED,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Paused Job',
+        moTa: 'Desc',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: [],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.PAUSED,
       });
 
-      await expect(getDetailUseCase.execute(job.id)).rejects.toThrow(
+      await expect(getDetailUseCase.execute(job.maTin)).rejects.toThrow(
         NotFoundException,
       );
     });
 
     it('trả về 404 NotFoundException khi tin đã hết hạn', async () => {
       const job = await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Expired Job',
-        description: 'Desc',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: [],
-        quantity: 1,
-        deadline: pastDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Expired Job',
+        moTa: 'Desc',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: [],
+        soLuongTuyen: 1,
+        hanNop: pastDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
-      await expect(getDetailUseCase.execute(job.id)).rejects.toThrow(
+      await expect(getDetailUseCase.execute(job.maTin)).rejects.toThrow(
         NotFoundException,
       );
     });
 
     it('trả về 404 NotFoundException khi tin bị kiểm duyệt ẩn', async () => {
       const job = await jobRepo.create({
-        companyId: verifiedCompanyId,
-        branchId: 'branch-1',
-        title: 'Hidden Job',
-        description: 'Desc',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: [],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
-        hiddenByModeration: true,
+        maDoanhNghiep: verifiedCompanyId,
+        maChiNhanh: 'branch-1',
+        tieuDe: 'Hidden Job',
+        moTa: 'Desc',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: [],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
+        biAnKiemDuyet: true,
       });
 
-      await expect(getDetailUseCase.execute(job.id)).rejects.toThrow(
+      await expect(getDetailUseCase.execute(job.maTin)).rejects.toThrow(
         NotFoundException,
       );
     });

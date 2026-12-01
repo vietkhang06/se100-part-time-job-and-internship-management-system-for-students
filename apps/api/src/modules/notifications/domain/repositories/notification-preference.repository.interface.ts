@@ -5,15 +5,15 @@ export const NOTIFICATION_PREFERENCE_REPOSITORY_TOKEN = Symbol(
 );
 
 export interface INotificationPreferenceRepository {
-  findByUser(userId: string): Promise<NotificationEmailPreferenceEntity[]>;
+  findByUser(maTaiKhoan: string): Promise<NotificationEmailPreferenceEntity[]>;
   findByUserAndEvent(
-    userId: string,
-    eventType: string,
+    maTaiKhoan: string,
+    loaiSuKien: string,
   ): Promise<NotificationEmailPreferenceEntity | null>;
   upsert(
-    userId: string,
-    eventType: string,
-    emailEnabled: boolean,
+    maTaiKhoan: string,
+    loaiSuKien: string,
+    batEmail: boolean,
   ): Promise<NotificationEmailPreferenceEntity>;
-  isEmailEnabled(userId: string, eventType: string): Promise<boolean>;
+  isEmailEnabled(maTaiKhoan: string, loaiSuKien: string): Promise<boolean>;
 }

@@ -1,65 +1,65 @@
 import { SanctionStatus, SanctionTargetType, SanctionType } from '@campusjob/contracts';
 
 export interface SanctionEventProps {
-  id: string;
-  action: 'APPLIED' | 'LIFTED' | 'EXPIRED';
-  actorId: string;
-  note: string | null;
-  createdAt: Date;
+  maSuKien: string;
+  hanhDong: 'APPLIED' | 'LIFTED' | 'EXPIRED';
+  maNguoiThucHien: string;
+  ghiChu: string | null;
+  thoiDiemTao: Date;
 }
 
 export interface SanctionProps {
-  id: string;
-  reportId: string;
-  targetType: SanctionTargetType;
-  targetId: string;
-  type: SanctionType;
+  maCheTai: string;
+  maBaoCao: string;
+  loaiDoiTuong: SanctionTargetType;
+  maDoiTuong: string;
+  loaiCheTai: SanctionType;
   /** Trạng thái lưu trong DB: chỉ ACTIVE hoặc LIFTED. */
   storedStatus: SanctionStatus.ACTIVE | SanctionStatus.LIFTED;
-  reason: string;
-  startsAt: Date;
-  endsAt: Date | null;
-  imposedBy: string;
-  liftedAt: Date | null;
-  liftReason: string | null;
-  createdAt: Date;
+  lyDo: string;
+  thoiGianApDung: Date;
+  thoiDiemHetHan: Date | null;
+  maNguoiQuyetDinh: string;
+  thoiDiemThuHoi: Date | null;
+  lyDoThuHoi: string | null;
+  thoiDiemTao: Date;
 }
 
 export class SanctionEntity {
-  readonly id: string;
-  readonly reportId: string;
-  readonly targetType: SanctionTargetType;
-  readonly targetId: string;
-  readonly type: SanctionType;
+  readonly maCheTai: string;
+  readonly maBaoCao: string;
+  readonly loaiDoiTuong: SanctionTargetType;
+  readonly maDoiTuong: string;
+  readonly loaiCheTai: SanctionType;
   readonly storedStatus: SanctionStatus.ACTIVE | SanctionStatus.LIFTED;
-  readonly reason: string;
-  readonly startsAt: Date;
-  readonly endsAt: Date | null;
-  readonly imposedBy: string;
-  readonly liftedAt: Date | null;
-  readonly liftReason: string | null;
-  readonly createdAt: Date;
+  readonly lyDo: string;
+  readonly thoiGianApDung: Date;
+  readonly thoiDiemHetHan: Date | null;
+  readonly maNguoiQuyetDinh: string;
+  readonly thoiDiemThuHoi: Date | null;
+  readonly lyDoThuHoi: string | null;
+  readonly thoiDiemTao: Date;
 
   constructor(props: SanctionProps) {
-    this.id = props.id;
-    this.reportId = props.reportId;
-    this.targetType = props.targetType;
-    this.targetId = props.targetId;
-    this.type = props.type;
+    this.maCheTai = props.maCheTai;
+    this.maBaoCao = props.maBaoCao;
+    this.loaiDoiTuong = props.loaiDoiTuong;
+    this.maDoiTuong = props.maDoiTuong;
+    this.loaiCheTai = props.loaiCheTai;
     this.storedStatus = props.storedStatus;
-    this.reason = props.reason;
-    this.startsAt = props.startsAt;
-    this.endsAt = props.endsAt;
-    this.imposedBy = props.imposedBy;
-    this.liftedAt = props.liftedAt;
-    this.liftReason = props.liftReason;
-    this.createdAt = props.createdAt;
+    this.lyDo = props.lyDo;
+    this.thoiGianApDung = props.thoiGianApDung;
+    this.thoiDiemHetHan = props.thoiDiemHetHan;
+    this.maNguoiQuyetDinh = props.maNguoiQuyetDinh;
+    this.thoiDiemThuHoi = props.thoiDiemThuHoi;
+    this.lyDoThuHoi = props.lyDoThuHoi;
+    this.thoiDiemTao = props.thoiDiemTao;
   }
 
   /** Hết hạn tự động: ACTIVE nhưng đã quá endsAt thì coi là EXPIRED, không cần job chạy nền. */
   effectiveStatus(now: Date): SanctionStatus {
     if (this.storedStatus === SanctionStatus.LIFTED) return SanctionStatus.LIFTED;
-    if (this.endsAt && this.endsAt.getTime() <= now.getTime()) return SanctionStatus.EXPIRED;
+    if (this.thoiDiemHetHan && this.thoiDiemHetHan.getTime() <= now.getTime()) return SanctionStatus.EXPIRED;
     return SanctionStatus.ACTIVE;
   }
 

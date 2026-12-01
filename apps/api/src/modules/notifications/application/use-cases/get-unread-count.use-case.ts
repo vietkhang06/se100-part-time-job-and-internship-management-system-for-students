@@ -12,7 +12,7 @@ export class GetUnreadCountUseCase {
     private readonly notificationRepository: INotificationRepository,
   ) {}
 
-  async execute(recipientId: string): Promise<UnreadCountResponseDto> {
-    return { unreadCount: await this.notificationRepository.countUnread(recipientId) };
+  async execute(maNguoiNhan: string): Promise<UnreadCountResponseDto> {
+    return { unreadCount: await this.notificationRepository.countUnread(maNguoiNhan) };
   }
 }

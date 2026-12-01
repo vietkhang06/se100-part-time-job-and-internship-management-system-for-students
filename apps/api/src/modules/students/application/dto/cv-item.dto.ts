@@ -42,7 +42,7 @@ export class EducationItemDtoClass implements EducationItemDto {
   @IsNotEmpty({ message: 'Chuyên ngành đào tạo không được để trống.' })
   @IsString({ message: 'Chuyên ngành đào tạo phải là chuỗi ký tự.' })
   @Length(2, 100, { message: 'Chuyên ngành đào tạo phải từ 2 đến 100 ký tự.' })
-  major: string;
+  chuyenNganh: string;
 
   @ApiProperty({
     example: '2021-09',
@@ -175,7 +175,7 @@ export class ProjectItemDtoClass implements ProjectItemDto {
   @IsOptional()
   @IsString({ message: 'Vai trò trong dự án phải là chuỗi ký tự.' })
   @MaxLength(100, { message: 'Vai trò trong dự án không được vượt quá 100 ký tự.' })
-  role?: string | null;
+  vaiTro?: string | null;
 
   @ApiPropertyOptional({ example: '2026-09', description: 'Thời gian bắt đầu dự án' })
   @IsOptional()

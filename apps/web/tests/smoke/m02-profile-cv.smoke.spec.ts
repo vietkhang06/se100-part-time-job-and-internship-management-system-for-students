@@ -6,47 +6,47 @@ import { test, expect, Page } from '@playwright/test';
  */
 
 interface MockCvRecord {
-  id: string;
-  studentId: string;
-  userId: string;
-  title: string;
-  summary: string | null;
-  isDefault: boolean;
-  fileUrl: string | null;
-  fileAssetId: string | null;
+  maCV: string;
+  maTaiKhoanSinhVien: string;
+  maTaiKhoan: string;
+  tenCV: string;
+  tomTat: string | null;
+  macDinh: boolean;
+  duongDanTep: string | null;
+  maTep: string | null;
   fileAsset: {
-    id: string;
-    originalName: string | null;
-    mimeType: string;
-    sizeBytes: number;
+    maCV: string;
+    tenGoc: string | null;
+    loaiMime: string;
+    kichThuocByte: number;
     status: 'PENDING_UPLOAD' | 'PERMANENT' | 'PENDING_DELETION';
   } | null;
-  skills: string[];
-  educations: Array<Record<string, unknown>>;
-  experiences: Array<Record<string, unknown>>;
-  projects: Array<Record<string, unknown>>;
-  certifications: Array<Record<string, unknown>>;
-  createdAt: string;
-  updatedAt: string;
+  kyNang: string[];
+  hocVan: Array<Record<string, unknown>>;
+  kinhNghiem: Array<Record<string, unknown>>;
+  duAn: Array<Record<string, unknown>>;
+  chungChi: Array<Record<string, unknown>>;
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
   inUse?: boolean;
 }
 
 const STUDENT_USER = {
   id: '00000000-0000-0000-0000-000000000101',
   email: 'student.r02@campusjob.local',
-  fullName: 'Nguyễn Minh Sinh Viên',
-  role: 'STUDENT',
+  hoTen: 'Nguyễn Minh Sinh Viên',
+  vaiTro: 'STUDENT',
   status: 'ACTIVE',
-  emailVerified: true,
+  daXacMinhEmail: true,
 };
 
 const EMPLOYER_USER = {
   id: '00000000-0000-0000-0000-000000000202',
   email: 'employer.r02@campusjob.local',
-  fullName: 'Nhà Tuyển Dụng Test',
-  role: 'EMPLOYER',
+  hoTen: 'Nhà Tuyển Dụng Test',
+  vaiTro: 'EMPLOYER',
   status: 'ACTIVE',
-  emailVerified: true,
+  daXacMinhEmail: true,
 };
 
 async function assertNoHorizontalOverflow(page: Page) {
@@ -61,35 +61,35 @@ async function setupStatefulStudentRoutes(page: Page) {
   const state = {
     profile: {
       id: 'profile-r02-1',
-      userId: STUDENT_USER.id,
-      fullName: STUDENT_USER.fullName,
+      maTaiKhoan: STUDENT_USER.id,
+      hoTen: STUDENT_USER.hoTen,
       email: STUDENT_USER.email,
-      phone: '0909123456',
-      studentCode: null as string | null,
-      avatarUrl: null as string | null,
-      university: 'Đại học Bách Khoa',
-      major: 'Khoa học Máy tính',
-      graduationYear: 2026 as number | null,
-      jobSeekingStatus: 'ACTIVELY_LOOKING',
-      bio: 'Sinh viên năm cuối định hướng Backend.',
-      skills: ['TypeScript', 'NestJS'],
-      isCampusVerified: false,
-      campusEmail: null,
-      createdAt: new Date('2026-11-01T00:00:00Z').toISOString(),
-      updatedAt: new Date('2026-11-01T00:00:00Z').toISOString(),
+      soDienThoai: '0909123456',
+      maSinhVien: null as string | null,
+      duongDanAnhDaiDien: null as string | null,
+      truong: 'Đại học Bách Khoa',
+      chuyenNganh: 'Khoa học Máy tính',
+      namTotNghiep: 2026 as number | null,
+      trangThaiTimViec: 'ACTIVELY_LOOKING',
+      gioiThieu: 'Sinh viên năm cuối định hướng Backend.',
+      kyNang: ['TypeScript', 'NestJS'],
+      daXacMinhTruong: false,
+      emailTruong: null,
+      thoiDiemTao: new Date('2026-11-01T00:00:00Z').toISOString(),
+      thoiDiemCapNhat: new Date('2026-11-01T00:00:00Z').toISOString(),
     },
     assets: new Map<
       string,
       {
         id: string;
-        originalName: string;
-        mimeType: string;
-        sizeBytes: number;
+        tenGoc: string;
+        loaiMime: string;
+        kichThuocByte: number;
         bytes: Buffer;
         status: 'PENDING_UPLOAD' | 'PERMANENT';
       }
     >(),
-    avatarBytes: null as { bytes: Buffer; mimeType: string } | null,
+    avatarBytes: null as { bytes: Buffer; loaiMime: string } | null,
     cvs: [] as MockCvRecord[],
     failNextProfileLoad: false,
     failNextCvListLoad: false,
@@ -100,7 +100,7 @@ async function setupStatefulStudentRoutes(page: Page) {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({
+      noiDung: JSON.stringify({
         accessToken: 'mock-student-jwt',
         user: STUDENT_USER,
       }),
@@ -117,7 +117,7 @@ async function setupStatefulStudentRoutes(page: Page) {
           await route.fulfill({
             status: 404,
             contentType: 'application/json',
-            body: JSON.stringify({
+            noiDung: JSON.stringify({
               statusCode: 404,
               message: 'Sinh viên chưa cập nhật ảnh đại diện.',
               error: 'Not Found',
@@ -128,8 +128,8 @@ async function setupStatefulStudentRoutes(page: Page) {
         }
         await route.fulfill({
           status: 200,
-          contentType: state.avatarBytes.mimeType,
-          body: state.avatarBytes.bytes,
+          contentType: state.avatarBytes.loaiMime,
+          noiDung: state.avatarBytes.bytes,
         });
         return;
       }
@@ -142,7 +142,7 @@ async function setupStatefulStudentRoutes(page: Page) {
           await route.fulfill({
             status: 400,
             contentType: 'application/json',
-            body: JSON.stringify({
+            noiDung: JSON.stringify({
               statusCode: 400,
               message:
                 'Ảnh đại diện không hợp lệ. Chỉ chấp nhận tệp ảnh PNG, JPEG hoặc WEBP đúng định dạng.',
@@ -152,23 +152,23 @@ async function setupStatefulStudentRoutes(page: Page) {
           });
           return;
         }
-        const mimeType = isPng ? 'image/png' : 'image/jpeg';
+        const loaiMime = isPng ? 'image/png' : 'image/jpeg';
         // Minimal real 1x1 PNG so <img> decodes in Chromium even with small mock payloads
         const pngFallback = Buffer.from(
           'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
           'base64',
         );
-        state.avatarBytes = { bytes: pngFallback, mimeType };
+        state.avatarBytes = { bytes: pngFallback, loaiMime };
         const ts = Date.now();
         state.profile = {
           ...state.profile,
-          avatarUrl: `/api/v1/students/profile/avatar?v=${ts}`,
-          updatedAt: new Date(ts).toISOString(),
+          duongDanAnhDaiDien: `/api/v1/students/profile/avatar?v=${ts}`,
+          thoiDiemCapNhat: new Date(ts).toISOString(),
         };
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             message: 'Cập nhật ảnh đại diện thành công.',
             profile: state.profile,
           }),
@@ -180,13 +180,13 @@ async function setupStatefulStudentRoutes(page: Page) {
         state.avatarBytes = null;
         state.profile = {
           ...state.profile,
-          avatarUrl: null,
-          updatedAt: new Date().toISOString(),
+          duongDanAnhDaiDien: null,
+          thoiDiemCapNhat: new Date().toISOString(),
         };
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             message: 'Xóa ảnh đại diện thành công.',
             profile: state.profile,
           }),
@@ -202,7 +202,7 @@ async function setupStatefulStudentRoutes(page: Page) {
           await route.fulfill({
             status: 500,
             contentType: 'application/json',
-            body: JSON.stringify({
+            noiDung: JSON.stringify({
               statusCode: 500,
               message: 'Máy chủ tạm thời gián đoạn.',
               error: 'Internal Server Error',
@@ -213,56 +213,56 @@ async function setupStatefulStudentRoutes(page: Page) {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ profile: state.profile }),
+          noiDung: JSON.stringify({ profile: state.profile }),
         });
         return;
       }
 
       if (method === 'PATCH') {
-        const body = route.request().postDataJSON() as Record<string, unknown>;
+        const noiDung = route.request().postDataJSON() as Record<string, unknown>;
         state.profile = {
           ...state.profile,
-          studentCode:
-            body.studentCode === null
+          maSinhVien:
+            noiDung.maSinhVien === null
               ? null
-              : typeof body.studentCode === 'string'
-                ? body.studentCode.trim().toUpperCase()
-                : state.profile.studentCode,
-          university:
-            body.university === null
+              : typeof noiDung.maSinhVien === 'string'
+                ? noiDung.maSinhVien.trim().toUpperCase()
+                : state.profile.maSinhVien,
+          truong:
+            noiDung.truong === null
               ? null
-              : typeof body.university === 'string'
-                ? body.university
-                : state.profile.university,
-          major:
-            body.major === null
+              : typeof noiDung.truong === 'string'
+                ? noiDung.truong
+                : state.profile.truong,
+          chuyenNganh:
+            noiDung.chuyenNganh === null
               ? null
-              : typeof body.major === 'string'
-                ? body.major
-                : state.profile.major,
-          graduationYear:
-            body.graduationYear === null
+              : typeof noiDung.chuyenNganh === 'string'
+                ? noiDung.chuyenNganh
+                : state.profile.chuyenNganh,
+          namTotNghiep:
+            noiDung.namTotNghiep === null
               ? null
-              : typeof body.graduationYear === 'number'
-                ? body.graduationYear
-                : state.profile.graduationYear,
-          jobSeekingStatus:
-            typeof body.jobSeekingStatus === 'string'
-              ? body.jobSeekingStatus
-              : state.profile.jobSeekingStatus,
-          bio:
-            body.bio === null
+              : typeof noiDung.namTotNghiep === 'number'
+                ? noiDung.namTotNghiep
+                : state.profile.namTotNghiep,
+          trangThaiTimViec:
+            typeof noiDung.trangThaiTimViec === 'string'
+              ? noiDung.trangThaiTimViec
+              : state.profile.trangThaiTimViec,
+          gioiThieu:
+            noiDung.gioiThieu === null
               ? null
-              : typeof body.bio === 'string'
-                ? body.bio
-                : state.profile.bio,
-          skills: Array.isArray(body.skills) ? (body.skills as string[]) : state.profile.skills,
-          updatedAt: new Date().toISOString(),
+              : typeof noiDung.gioiThieu === 'string'
+                ? noiDung.gioiThieu
+                : state.profile.gioiThieu,
+          kyNang: Array.isArray(noiDung.kyNang) ? (noiDung.kyNang as string[]) : state.profile.kyNang,
+          thoiDiemCapNhat: new Date().toISOString(),
         };
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             message: 'Cập nhật hồ sơ sinh viên thành công.',
             profile: state.profile,
           }),
@@ -277,7 +277,7 @@ async function setupStatefulStudentRoutes(page: Page) {
         await route.fulfill({
           status: 503,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             statusCode: 503,
             message: 'Dịch vụ lưu trữ tạm bận, vui lòng thử tải lại.',
             error: 'Service Unavailable',
@@ -291,7 +291,7 @@ async function setupStatefulStudentRoutes(page: Page) {
         await route.fulfill({
           status: 400,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             statusCode: 400,
             message: 'Nội dung tệp không khớp với định dạng PDF/DOC/DOCX được hỗ trợ.',
             error: 'Bad Request',
@@ -302,13 +302,13 @@ async function setupStatefulStudentRoutes(page: Page) {
       }
 
       const id = `asset-${state.assets.size + 1}`;
-      const originalName = 'cv-backend-real.pdf';
+      const tenGoc = 'cv-backend-real.pdf';
       const pdfPayload = Buffer.from('%PDF-1.4\n%Mock real PDF stream\n%%EOF', 'utf8');
       state.assets.set(id, {
         id,
-        originalName,
-        mimeType: 'application/pdf',
-        sizeBytes: pdfPayload.byteLength,
+        tenGoc,
+        loaiMime: 'application/pdf',
+        kichThuocByte: pdfPayload.byteLength,
         bytes: pdfPayload,
         status: 'PENDING_UPLOAD',
       });
@@ -316,17 +316,17 @@ async function setupStatefulStudentRoutes(page: Page) {
       await route.fulfill({
         status: 201,
         contentType: 'application/json',
-        body: JSON.stringify({
+        noiDung: JSON.stringify({
           id,
-          ownerUserId: STUDENT_USER.id,
-          originalName,
-          mimeType: 'application/pdf',
-          sizeBytes: pdfPayload.byteLength,
-          checksumSha256: 'deadbeef',
-          storageKey: `${id}.pdf`,
+          maChuSoHuu: STUDENT_USER.id,
+          tenGoc,
+          loaiMime: 'application/pdf',
+          kichThuocByte: pdfPayload.byteLength,
+          maBamSha256: 'deadbeef',
+          khoaLuuTru: `${id}.pdf`,
           status: 'PENDING_UPLOAD',
-          uploadedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          thoiDiemTaiLen: new Date().toISOString(),
+          thoiDiemCapNhat: new Date().toISOString(),
         }),
       });
       return;
@@ -334,15 +334,15 @@ async function setupStatefulStudentRoutes(page: Page) {
 
     const downloadMatch = /\/students\/cvs\/([^/]+)\/download$/.exec(pathname);
     if (downloadMatch && method === 'GET') {
-      const cvId = downloadMatch[1];
-      const cv = state.cvs.find((item) => item.id === cvId);
-      const asset = cv?.fileAssetId ? state.assets.get(cv.fileAssetId) : undefined;
+      const maCV = downloadMatch[1];
+      const cv = state.cvs.find((item) => item.maCV === maCV);
+      const asset = cv?.maTep ? state.assets.get(cv.maTep) : undefined;
 
       if (!cv || !asset) {
         await route.fulfill({
           status: 404,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             statusCode: 404,
             message: 'Không tìm thấy tệp CV.',
             error: 'Not Found',
@@ -355,29 +355,29 @@ async function setupStatefulStudentRoutes(page: Page) {
       await route.fulfill({
         status: 200,
         headers: {
-          'Content-Type': asset.mimeType,
-          'Content-Disposition': `attachment; filename="${encodeURIComponent(asset.originalName)}"`,
+          'Content-Type': asset.loaiMime,
+          'Content-Disposition': `attachment; filename="${encodeURIComponent(asset.tenGoc)}"`,
         },
-        body: asset.bytes,
+        noiDung: asset.bytes,
       });
       return;
     }
 
     const defaultMatch = /\/students\/cvs\/([^/]+)\/default$/.exec(pathname);
     if (defaultMatch && method === 'PATCH') {
-      const cvId = defaultMatch[1];
+      const maCV = defaultMatch[1];
       state.cvs = state.cvs.map((item) => ({
         ...item,
-        isDefault: item.id === cvId,
-        updatedAt: item.id === cvId ? new Date().toISOString() : item.updatedAt,
+        macDinh: item.maCV === maCV,
+        thoiDiemCapNhat: item.maCV === maCV ? new Date().toISOString() : item.thoiDiemCapNhat,
       }));
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({
+        noiDung: JSON.stringify({
           message: 'Đã đặt làm CV mặc định thành công.',
-          cvId,
-          isDefault: true,
+          maCV,
+          macDinh: true,
         }),
       });
       return;
@@ -385,13 +385,13 @@ async function setupStatefulStudentRoutes(page: Page) {
 
     const itemMatch = /\/students\/cvs\/([^/]+)$/.exec(pathname);
     if (itemMatch) {
-      const cvId = itemMatch[1];
-      const idx = state.cvs.findIndex((item) => item.id === cvId);
+      const maCV = itemMatch[1];
+      const idx = state.cvs.findIndex((item) => item.maCV === maCV);
       if (idx === -1) {
         await route.fulfill({
           status: 404,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             statusCode: 404,
             message: 'Không tìm thấy CV.',
             error: 'Not Found',
@@ -405,74 +405,74 @@ async function setupStatefulStudentRoutes(page: Page) {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ cv: state.cvs[idx] }),
+          noiDung: JSON.stringify({ cv: state.cvs[idx] }),
         });
         return;
       }
 
       if (method === 'PATCH') {
-        const body = route.request().postDataJSON() as Record<string, unknown>;
+        const noiDung = route.request().postDataJSON() as Record<string, unknown>;
         const nextFileAssetId =
-          body.fileAssetId === null
+          noiDung.maTep === null
             ? null
-            : typeof body.fileAssetId === 'string'
-              ? body.fileAssetId
-              : state.cvs[idx].fileAssetId;
+            : typeof noiDung.maTep === 'string'
+              ? noiDung.maTep
+              : state.cvs[idx].maTep;
         const asset = nextFileAssetId ? state.assets.get(nextFileAssetId) : undefined;
         if (asset) asset.status = 'PERMANENT';
 
-        const makeDefault = body.isDefault === true;
+        const makeDefault = noiDung.macDinh === true;
         if (makeDefault) {
-          state.cvs = state.cvs.map((item) => ({ ...item, isDefault: false }));
+          state.cvs = state.cvs.map((item) => ({ ...item, macDinh: false }));
         }
 
         const updated: MockCvRecord = {
           ...state.cvs[idx],
-          title: typeof body.title === 'string' ? body.title : state.cvs[idx].title,
-          summary:
-            body.summary === null
+          tenCV: typeof noiDung.title === 'string' ? noiDung.title : state.cvs[idx].tenCV,
+          tomTat:
+            noiDung.tomTat === null
               ? null
-              : typeof body.summary === 'string'
-                ? body.summary
-                : state.cvs[idx].summary,
-          isDefault:
-            typeof body.isDefault === 'boolean' ? body.isDefault : state.cvs[idx].isDefault,
-          fileUrl:
-            body.fileUrl === null
+              : typeof noiDung.tomTat === 'string'
+                ? noiDung.tomTat
+                : state.cvs[idx].tomTat,
+          macDinh:
+            typeof noiDung.macDinh === 'boolean' ? noiDung.macDinh : state.cvs[idx].macDinh,
+          duongDanTep:
+            noiDung.duongDanTep === null
               ? null
-              : typeof body.fileUrl === 'string'
-                ? body.fileUrl
-                : state.cvs[idx].fileUrl,
-          fileAssetId: nextFileAssetId,
+              : typeof noiDung.duongDanTep === 'string'
+                ? noiDung.duongDanTep
+                : state.cvs[idx].duongDanTep,
+          maTep: nextFileAssetId,
           fileAsset: asset
             ? {
-                id: asset.id,
-                originalName: asset.originalName,
-                mimeType: asset.mimeType,
-                sizeBytes: asset.sizeBytes,
+                maCV: asset.id,
+                tenGoc: asset.tenGoc,
+                loaiMime: asset.loaiMime,
+                kichThuocByte: asset.kichThuocByte,
                 status: 'PERMANENT',
               }
             : null,
-          skills: Array.isArray(body.skills) ? (body.skills as string[]) : state.cvs[idx].skills,
-          educations: Array.isArray(body.educations)
-            ? (body.educations as Array<Record<string, unknown>>)
-            : state.cvs[idx].educations,
-          experiences: Array.isArray(body.experiences)
-            ? (body.experiences as Array<Record<string, unknown>>)
-            : state.cvs[idx].experiences,
-          projects: Array.isArray(body.projects)
-            ? (body.projects as Array<Record<string, unknown>>)
-            : state.cvs[idx].projects,
-          certifications: Array.isArray(body.certifications)
-            ? (body.certifications as Array<Record<string, unknown>>)
-            : state.cvs[idx].certifications,
-          updatedAt: new Date().toISOString(),
+          kyNang: Array.isArray(noiDung.kyNang) ? (noiDung.kyNang as string[]) : state.cvs[idx].kyNang,
+          hocVan: Array.isArray(noiDung.hocVan)
+            ? (noiDung.hocVan as Array<Record<string, unknown>>)
+            : state.cvs[idx].hocVan,
+          kinhNghiem: Array.isArray(noiDung.kinhNghiem)
+            ? (noiDung.kinhNghiem as Array<Record<string, unknown>>)
+            : state.cvs[idx].kinhNghiem,
+          duAn: Array.isArray(noiDung.duAn)
+            ? (noiDung.duAn as Array<Record<string, unknown>>)
+            : state.cvs[idx].duAn,
+          chungChi: Array.isArray(noiDung.chungChi)
+            ? (noiDung.chungChi as Array<Record<string, unknown>>)
+            : state.cvs[idx].chungChi,
+          thoiDiemCapNhat: new Date().toISOString(),
         };
         state.cvs[idx] = updated;
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ message: 'Cập nhật CV thành công.', cv: updated }),
+          noiDung: JSON.stringify({ message: 'Cập nhật CV thành công.', cv: updated }),
         });
         return;
       }
@@ -482,7 +482,7 @@ async function setupStatefulStudentRoutes(page: Page) {
           await route.fulfill({
             status: 409,
             contentType: 'application/json',
-            body: JSON.stringify({
+            noiDung: JSON.stringify({
               statusCode: 409,
               message: 'Không thể xóa CV đang được sử dụng trong hồ sơ ứng tuyển đang hoạt động.',
               error: 'Conflict',
@@ -493,13 +493,13 @@ async function setupStatefulStudentRoutes(page: Page) {
         }
         const deleted = state.cvs[idx];
         state.cvs.splice(idx, 1);
-        if (deleted.isDefault && state.cvs.length > 0) {
-          state.cvs[0].isDefault = true;
+        if (deleted.macDinh && state.cvs.length > 0) {
+          state.cvs[0].macDinh = true;
         }
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ message: 'Xóa CV thành công.', deletedCvId: deleted.id }),
+          noiDung: JSON.stringify({ message: 'Xóa CV thành công.', deletedCvId: deleted.maCV }),
         });
         return;
       }
@@ -512,7 +512,7 @@ async function setupStatefulStudentRoutes(page: Page) {
           await route.fulfill({
             status: 500,
             contentType: 'application/json',
-            body: JSON.stringify({
+            noiDung: JSON.stringify({
               statusCode: 500,
               message: 'Không thể tải danh sách CV.',
               error: 'Internal Server Error',
@@ -523,17 +523,17 @@ async function setupStatefulStudentRoutes(page: Page) {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({
+          noiDung: JSON.stringify({
             data: state.cvs.map((cv) => ({
-              id: cv.id,
-              title: cv.title,
-              isDefault: cv.isDefault,
-              fileUrl: cv.fileUrl,
-              fileAssetId: cv.fileAssetId,
+              id: cv.maCV,
+              title: cv.tenCV,
+              macDinh: cv.macDinh,
+              duongDanTep: cv.duongDanTep,
+              maTep: cv.maTep,
               fileAsset: cv.fileAsset,
-              skills: cv.skills,
-              createdAt: cv.createdAt,
-              updatedAt: cv.updatedAt,
+              kyNang: cv.kyNang,
+              thoiDiemTao: cv.thoiDiemTao,
+              thoiDiemCapNhat: cv.thoiDiemCapNhat,
             })),
             total: state.cvs.length,
           }),
@@ -542,58 +542,58 @@ async function setupStatefulStudentRoutes(page: Page) {
       }
 
       if (method === 'POST') {
-        const body = route.request().postDataJSON() as Record<string, unknown>;
-        const fileAssetId = typeof body.fileAssetId === 'string' ? body.fileAssetId : null;
-        const asset = fileAssetId ? state.assets.get(fileAssetId) : undefined;
+        const noiDung = route.request().postDataJSON() as Record<string, unknown>;
+        const maTep = typeof noiDung.maTep === 'string' ? noiDung.maTep : null;
+        const asset = maTep ? state.assets.get(maTep) : undefined;
         if (asset) asset.status = 'PERMANENT';
 
         const isFirst = state.cvs.length === 0;
-        const isDefault = isFirst ? true : Boolean(body.isDefault);
-        if (isDefault) {
-          state.cvs = state.cvs.map((item) => ({ ...item, isDefault: false }));
+        const macDinh = isFirst ? true : Boolean(noiDung.macDinh);
+        if (macDinh) {
+          state.cvs = state.cvs.map((item) => ({ ...item, macDinh: false }));
         }
 
         const now = new Date().toISOString();
         const created: MockCvRecord = {
-          id: `cv-${state.cvs.length + 1}`,
-          studentId: state.profile.id,
-          userId: STUDENT_USER.id,
-          title: String(body.title || ''),
-          summary: typeof body.summary === 'string' ? body.summary : null,
-          isDefault,
-          fileUrl: typeof body.fileUrl === 'string' ? body.fileUrl : null,
-          fileAssetId,
+          maCV: `cv-${state.cvs.length + 1}`,
+          maTaiKhoanSinhVien: state.profile.id,
+          maTaiKhoan: STUDENT_USER.id,
+          tenCV: String(noiDung.title || ''),
+          tomTat: typeof noiDung.tomTat === 'string' ? noiDung.tomTat : null,
+          macDinh,
+          duongDanTep: typeof noiDung.duongDanTep === 'string' ? noiDung.duongDanTep : null,
+          maTep,
           fileAsset: asset
             ? {
-                id: asset.id,
-                originalName: asset.originalName,
-                mimeType: asset.mimeType,
-                sizeBytes: asset.sizeBytes,
+                maCV: asset.id,
+                tenGoc: asset.tenGoc,
+                loaiMime: asset.loaiMime,
+                kichThuocByte: asset.kichThuocByte,
                 status: 'PERMANENT',
               }
             : null,
-          skills: Array.isArray(body.skills) ? (body.skills as string[]) : [],
-          educations: Array.isArray(body.educations)
-            ? (body.educations as Array<Record<string, unknown>>)
+          kyNang: Array.isArray(noiDung.kyNang) ? (noiDung.kyNang as string[]) : [],
+          hocVan: Array.isArray(noiDung.hocVan)
+            ? (noiDung.hocVan as Array<Record<string, unknown>>)
             : [],
-          experiences: Array.isArray(body.experiences)
-            ? (body.experiences as Array<Record<string, unknown>>)
+          kinhNghiem: Array.isArray(noiDung.kinhNghiem)
+            ? (noiDung.kinhNghiem as Array<Record<string, unknown>>)
             : [],
-          projects: Array.isArray(body.projects)
-            ? (body.projects as Array<Record<string, unknown>>)
+          duAn: Array.isArray(noiDung.duAn)
+            ? (noiDung.duAn as Array<Record<string, unknown>>)
             : [],
-          certifications: Array.isArray(body.certifications)
-            ? (body.certifications as Array<Record<string, unknown>>)
+          chungChi: Array.isArray(noiDung.chungChi)
+            ? (noiDung.chungChi as Array<Record<string, unknown>>)
             : [],
-          createdAt: now,
-          updatedAt: now,
+          thoiDiemTao: now,
+          thoiDiemCapNhat: now,
         };
         state.cvs.unshift(created);
 
         await route.fulfill({
           status: 201,
           contentType: 'application/json',
-          body: JSON.stringify({ message: 'Tạo CV mới thành công.', cv: created }),
+          noiDung: JSON.stringify({ message: 'Tạo CV mới thành công.', cv: created }),
         });
       }
     }
@@ -612,7 +612,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
       await route.abort();
     });
     await page.route('**/api/v1/auth/refresh', async (route) => {
-      await route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
+      await route.fulfill({ status: 401, contentType: 'application/json', noiDung: '{}' });
     });
 
     await page.goto('/candidate/profile');
@@ -628,7 +628,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({
+        noiDung: JSON.stringify({
           accessToken: 'mock-employer-jwt',
           user: EMPLOYER_USER,
         }),
@@ -728,7 +728,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     const avatarInput = page.locator('input[name="avatar"]');
     await avatarInput.setInputFiles({
       name: 'avatar.png',
-      mimeType: 'image/png',
+      loaiMime: 'image/png',
       buffer: Buffer.from(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
         'base64',
@@ -818,7 +818,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     const fileInput = dialog2.locator('input[type="file"]');
     await fileInput.setInputFiles({
       name: 'not-a-cv.png',
-      mimeType: 'image/png',
+      loaiMime: 'image/png',
       buffer: Buffer.from('fake image bytes'),
     });
     await expect(dialog2.getByText(/PDF hoặc Word/)).toBeVisible();
@@ -827,7 +827,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     state.failNextUpload = true;
     await fileInput.setInputFiles({
       name: 'cv-backend-real.pdf',
-      mimeType: 'application/pdf',
+      loaiMime: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\n%Sample CV\n%%EOF'),
     });
     await expect(dialog2.getByRole('button', { name: 'Thử tải lại' })).toBeVisible();

@@ -85,16 +85,16 @@ describe('AuthModule (e2e)', () => {
       where: { email: testStudentEmail },
       create: {
         email: testStudentEmail,
-        passwordHash: hash,
-        fullName: 'Sinh Vien E2E',
-        role: UserRole.STUDENT,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
+        matKhauBam: hash,
+        hoTen: 'Sinh Vien E2E',
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.ACTIVE,
+        thoiDiemXacMinhEmail: new Date(),
       },
       update: {
-        passwordHash: hash,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
+        matKhauBam: hash,
+        trangThai: UserStatus.ACTIVE,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
   }
@@ -105,10 +105,10 @@ describe('AuthModule (e2e)', () => {
       where: { email: testEmployerEmail },
       create: {
         email: testEmployerEmail,
-        passwordHash: hash,
-        fullName: 'Doanh Nghiep E2E',
-        role: UserRole.EMPLOYER,
-        status: UserStatus.PENDING_VERIFICATION,
+        matKhauBam: hash,
+        hoTen: 'Doanh Nghiep E2E',
+        vaiTro: UserRole.EMPLOYER,
+        trangThai: UserStatus.PENDING_VERIFICATION,
       },
       update: {},
     });
@@ -121,36 +121,36 @@ describe('AuthModule (e2e)', () => {
         .send({
           email: `  ${testStudentEmail}  `,
           password: testStrongPassword,
-          fullName: 'Sinh Vien E2E',
-          role: UserRole.STUDENT,
-          phone: '0912345678',
+          hoTen: 'Sinh Vien E2E',
+          vaiTro: UserRole.STUDENT,
+          soDienThoai: '0912345678',
         })
         .expect(201);
 
       expect(res.body).toHaveProperty('message');
-      expect(res.body.user).toHaveProperty('id');
+      expect(res.body.user).toHaveProperty('maTaiKhoan');
       expect(res.body.user.email).toBe(testStudentEmail);
-      expect(res.body.user.role).toBe(UserRole.STUDENT);
-      expect(res.body.user.status).toBe(UserStatus.PENDING_VERIFICATION);
-      expect(res.body.user.emailVerified).toBe(false);
+      expect(res.body.user.vaiTro).toBe(UserRole.STUDENT);
+      expect(res.body.user.trangThai).toBe(UserStatus.PENDING_VERIFICATION);
+      expect(res.body.user.daXacMinhEmail).toBe(false);
 
       // Verify no sensitive fields in response
-      expect(res.body.user.passwordHash).toBeUndefined();
+      expect(res.body.user.matKhauBam).toBeUndefined();
       expect(res.body.token).toBeUndefined();
 
       // Verify DB record
       const dbUser = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       expect(dbUser).toBeDefined();
-      expect(dbUser!.passwordHash).not.toBe(testStrongPassword);
-      const isMatch = await PasswordHasher.verify(dbUser!.passwordHash, testStrongPassword);
+      expect(dbUser!.matKhauBam).not.toBe(testStrongPassword);
+      const isMatch = await PasswordHasher.verify(dbUser!.matKhauBam, testStrongPassword);
       expect(isMatch).toBe(true);
 
       // Verify token in DB
       const dbToken = await prisma.emailVerificationToken.findFirst({
-        where: { userId: dbUser!.id },
+        where: { maTaiKhoan: dbUser!.maTaiKhoan },
       });
       expect(dbToken).toBeDefined();
-      expect(dbToken!.usedAt).toBeNull();
+      expect(dbToken!.thoiDiemSuDung).toBeNull();
     });
 
     it('should register an Employer successfully', async () => {
@@ -159,12 +159,12 @@ describe('AuthModule (e2e)', () => {
         .send({
           email: testEmployerEmail,
           password: testStrongPassword,
-          fullName: 'Doanh Nghiep E2E',
-          role: UserRole.EMPLOYER,
+          hoTen: 'Doanh Nghiep E2E',
+          vaiTro: UserRole.EMPLOYER,
         })
         .expect(201);
 
-      expect(res.body.user.role).toBe(UserRole.EMPLOYER);
+      expect(res.body.user.vaiTro).toBe(UserRole.EMPLOYER);
     });
 
     it('should reject registration with ADMIN or MODERATOR role', async () => {
@@ -173,8 +173,8 @@ describe('AuthModule (e2e)', () => {
         .send({
           email: 'fakeadmin@campusjob.local',
           password: testStrongPassword,
-          fullName: 'Fake Admin',
-          role: UserRole.ADMIN,
+          hoTen: 'Fake Admin',
+          vaiTro: UserRole.ADMIN,
         })
         .expect(400);
 
@@ -186,8 +186,8 @@ describe('AuthModule (e2e)', () => {
         .send({
           email: 'fakemod@campusjob.local',
           password: testStrongPassword,
-          fullName: 'Fake Mod',
-          role: UserRole.MODERATOR,
+          hoTen: 'Fake Mod',
+          vaiTro: UserRole.MODERATOR,
         })
         .expect(400);
 
@@ -200,8 +200,8 @@ describe('AuthModule (e2e)', () => {
         .send({
           email: 'not-an-email',
           password: testStrongPassword,
-          fullName: 'Invalid Email',
-          role: UserRole.STUDENT,
+          hoTen: 'Invalid Email',
+          vaiTro: UserRole.STUDENT,
         })
         .expect(400);
 
@@ -215,8 +215,8 @@ describe('AuthModule (e2e)', () => {
         .send({
           email: testStudentEmail.toUpperCase(),
           password: testStrongPassword,
-          fullName: 'Duplicate Student',
-          role: UserRole.STUDENT,
+          hoTen: 'Duplicate Student',
+          vaiTro: UserRole.STUDENT,
         })
         .expect(409);
 
@@ -230,8 +230,8 @@ describe('AuthModule (e2e)', () => {
         .send({
           email: 'weakpass@campusjob.local',
           password: 'weakpassword',
-          fullName: 'Weak Password',
-          role: UserRole.STUDENT,
+          hoTen: 'Weak Password',
+          vaiTro: UserRole.STUDENT,
         })
         .expect(400);
 
@@ -244,13 +244,13 @@ describe('AuthModule (e2e)', () => {
     it('should verify email successfully with valid token', async () => {
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       const rawToken = 'my-e2e-raw-verification-token';
-      const tokenHash = TokenUtils.hashToken(rawToken);
+      const maBamToken = TokenUtils.hashToken(rawToken);
 
       await prisma.emailVerificationToken.create({
         data: {
-          userId: user!.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + 3600000),
+          maTaiKhoan: user!.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan: new Date(Date.now() + 3600000),
         },
       });
 
@@ -262,25 +262,25 @@ describe('AuthModule (e2e)', () => {
       expect(res.body.email).toBe(testStudentEmail);
 
       // Verify DB state
-      const updatedUser = await prisma.user.findUnique({ where: { id: user!.id } });
-      expect(updatedUser!.status).toBe(UserStatus.ACTIVE);
-      expect(updatedUser!.emailVerifiedAt).not.toBeNull();
+      const updatedUser = await prisma.user.findUnique({ where: { maTaiKhoan: user!.maTaiKhoan } });
+      expect(updatedUser!.trangThai).toBe(UserStatus.ACTIVE);
+      expect(updatedUser!.thoiDiemXacMinhEmail).not.toBeNull();
 
-      const updatedToken = await prisma.emailVerificationToken.findUnique({ where: { tokenHash } });
-      expect(updatedToken!.usedAt).not.toBeNull();
+      const updatedToken = await prisma.emailVerificationToken.findUnique({ where: { maBamToken } });
+      expect(updatedToken!.thoiDiemSuDung).not.toBeNull();
     });
 
     it('should reject already used token (cannot use second time)', async () => {
       const rawToken = 'used-token-e2e';
-      const tokenHash = TokenUtils.hashToken(rawToken);
+      const maBamToken = TokenUtils.hashToken(rawToken);
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
 
       await prisma.emailVerificationToken.create({
         data: {
-          userId: user!.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + 3600000),
-          usedAt: new Date(),
+          maTaiKhoan: user!.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan: new Date(Date.now() + 3600000),
+          thoiDiemSuDung: new Date(),
         },
       });
 
@@ -292,14 +292,14 @@ describe('AuthModule (e2e)', () => {
 
     it('should reject expired token', async () => {
       const rawToken = 'expired-token-e2e';
-      const tokenHash = TokenUtils.hashToken(rawToken);
+      const maBamToken = TokenUtils.hashToken(rawToken);
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
 
       await prisma.emailVerificationToken.create({
         data: {
-          userId: user!.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() - 3600000), // Expired 1h ago
+          maTaiKhoan: user!.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan: new Date(Date.now() - 3600000), // Expired 1h ago
         },
       });
 
@@ -318,23 +318,23 @@ describe('AuthModule (e2e)', () => {
 
     it('should handle concurrent verification requests gracefully (only 1 succeeds)', async () => {
       const rawToken = 'concurrent-verify-token-123';
-      const tokenHash = TokenUtils.hashToken(rawToken);
+      const maBamToken = TokenUtils.hashToken(rawToken);
 
       const user = await prisma.user.create({
         data: {
           email: 'concurrent@campusjob.local',
-          fullName: 'Concurrent User',
-          passwordHash: 'hash',
-          role: UserRole.STUDENT,
-          status: UserStatus.PENDING_VERIFICATION,
+          hoTen: 'Concurrent User',
+          matKhauBam: 'hash',
+          vaiTro: UserRole.STUDENT,
+          trangThai: UserStatus.PENDING_VERIFICATION,
         },
       });
 
       await prisma.emailVerificationToken.create({
         data: {
-          userId: user.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + 3600000),
+          maTaiKhoan: user.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan: new Date(Date.now() + 3600000),
         },
       });
 
@@ -364,10 +364,10 @@ describe('AuthModule (e2e)', () => {
       // Create a token 10s ago
       await prisma.emailVerificationToken.create({
         data: {
-          userId: employer!.id,
-          tokenHash: 'recent-resend-hash',
-          expiresAt: new Date(Date.now() + 3600000),
-          createdAt: new Date(Date.now() - 10000),
+          maTaiKhoan: employer!.maTaiKhoan,
+          maBamToken: 'recent-resend-hash',
+          thoiDiemHetHan: new Date(Date.now() + 3600000),
+          thoiDiemTao: new Date(Date.now() - 10000),
         },
       });
 
@@ -382,8 +382,8 @@ describe('AuthModule (e2e)', () => {
 
       // Update existing tokens to have createdAt 70 seconds ago
       await prisma.emailVerificationToken.updateMany({
-        where: { userId: employer!.id },
-        data: { createdAt: new Date(Date.now() - 70000), usedAt: null },
+        where: { maTaiKhoan: employer!.maTaiKhoan },
+        data: { thoiDiemTao: new Date(Date.now() - 70000), thoiDiemSuDung: null },
       });
 
       const res = await request(app.getHttpServer())
@@ -396,12 +396,12 @@ describe('AuthModule (e2e)', () => {
       // Verify older tokens were invalidated
       const oldTokens = await prisma.emailVerificationToken.findMany({
         where: {
-          userId: employer!.id,
-          createdAt: { lt: new Date(Date.now() - 60000) },
+          maTaiKhoan: employer!.maTaiKhoan,
+          thoiDiemTao: { lt: new Date(Date.now() - 60000) },
         },
       });
       for (const tok of oldTokens) {
-        expect(tok.usedAt).not.toBeNull();
+        expect(tok.thoiDiemSuDung).not.toBeNull();
       }
     });
   });
@@ -414,7 +414,7 @@ describe('AuthModule (e2e)', () => {
     it('should return neutral response when email exists without leaking', async () => {
       // Ensure cooldown does not block by clearing recent tokens
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
-      await prisma.passwordResetToken.deleteMany({ where: { userId: user!.id } });
+      await prisma.passwordResetToken.deleteMany({ where: { maTaiKhoan: user!.maTaiKhoan } });
 
       const res = await request(app.getHttpServer())
         .post('/api/v1/auth/forgot-password')
@@ -425,10 +425,10 @@ describe('AuthModule (e2e)', () => {
 
       // Verify token created in DB
       const resetToken = await prisma.passwordResetToken.findFirst({
-        where: { userId: user!.id },
+        where: { maTaiKhoan: user!.maTaiKhoan },
       });
       expect(resetToken).toBeDefined();
-      expect(resetToken!.usedAt).toBeNull();
+      expect(resetToken!.thoiDiemSuDung).toBeNull();
     });
 
     it('should return identical neutral response when email does NOT exist', async () => {
@@ -442,13 +442,13 @@ describe('AuthModule (e2e)', () => {
 
     it('should enforce cooldown on forgot password (< 60s)', async () => {
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
-      await prisma.passwordResetToken.deleteMany({ where: { userId: user!.id } });
+      await prisma.passwordResetToken.deleteMany({ where: { maTaiKhoan: user!.maTaiKhoan } });
       await prisma.passwordResetToken.create({
         data: {
-          userId: user!.id,
-          tokenHash: 'cooldown-token-hash-e2e',
-          expiresAt: new Date(Date.now() + 3600000),
-          createdAt: new Date(),
+          maTaiKhoan: user!.maTaiKhoan,
+          maBamToken: 'cooldown-token-hash-e2e',
+          thoiDiemHetHan: new Date(Date.now() + 3600000),
+          thoiDiemTao: new Date(),
         },
       });
 
@@ -461,24 +461,24 @@ describe('AuthModule (e2e)', () => {
     it('should reset password successfully with valid token and revoke active sessions', async () => {
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       const rawResetToken = 'valid-e2e-reset-token-789';
-      const tokenHash = TokenUtils.hashToken(rawResetToken);
+      const maBamToken = TokenUtils.hashToken(rawResetToken);
 
       // Create reset token
       await prisma.passwordResetToken.create({
         data: {
-          userId: user!.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + 3600000),
+          maTaiKhoan: user!.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan: new Date(Date.now() + 3600000),
         },
       });
 
       // Create an active session to test session revocation
       const session = await prisma.authSession.create({
         data: {
-          userId: user!.id,
-          tokenHash: 'session-token-hash-1',
-          tokenFamily: 'family-1',
-          expiresAt: new Date(Date.now() + 86400000),
+          maTaiKhoan: user!.maTaiKhoan,
+          maBamToken: 'session-token-hash-1',
+          nhomToken: 'family-1',
+          thoiDiemHetHan: new Date(Date.now() + 86400000),
         },
       });
 
@@ -495,19 +495,19 @@ describe('AuthModule (e2e)', () => {
       expect(res.body.message).toContain('Password has been reset successfully');
 
       // Verify user's new password in DB
-      const updatedUser = await prisma.user.findUnique({ where: { id: user!.id } });
-      const oldMatch = await PasswordHasher.verify(updatedUser!.passwordHash, testStrongPassword);
-      const newMatch = await PasswordHasher.verify(updatedUser!.passwordHash, newPassword);
+      const updatedUser = await prisma.user.findUnique({ where: { maTaiKhoan: user!.maTaiKhoan } });
+      const oldMatch = await PasswordHasher.verify(updatedUser!.matKhauBam, testStrongPassword);
+      const newMatch = await PasswordHasher.verify(updatedUser!.matKhauBam, newPassword);
       expect(oldMatch).toBe(false);
       expect(newMatch).toBe(true);
 
       // Verify reset token used
-      const dbResetToken = await prisma.passwordResetToken.findUnique({ where: { tokenHash } });
-      expect(dbResetToken!.usedAt).not.toBeNull();
+      const dbResetToken = await prisma.passwordResetToken.findUnique({ where: { maBamToken } });
+      expect(dbResetToken!.thoiDiemSuDung).not.toBeNull();
 
       // Verify active session was REVOKED
-      const dbSession = await prisma.authSession.findUnique({ where: { id: session.id } });
-      expect(dbSession!.revokedAt).not.toBeNull();
+      const dbSession = await prisma.authSession.findUnique({ where: { maPhien: session.maPhien } });
+      expect(dbSession!.thoiDiemThuHoi).not.toBeNull();
     });
 
     it('should reject reset with weak password', async () => {
@@ -523,13 +523,13 @@ describe('AuthModule (e2e)', () => {
     it('should reject reset with expired or used token', async () => {
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       const rawToken = 'expired-reset-token';
-      const tokenHash = TokenUtils.hashToken(rawToken);
+      const maBamToken = TokenUtils.hashToken(rawToken);
 
       await prisma.passwordResetToken.create({
         data: {
-          userId: user!.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() - 3600000), // Expired
+          maTaiKhoan: user!.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan: new Date(Date.now() - 3600000), // Expired
         },
       });
 
@@ -547,20 +547,20 @@ describe('AuthModule (e2e)', () => {
       const concurrentUser = await prisma.user.create({
         data: {
           email: 'concurrent-reset@campusjob.local',
-          passwordHash: await PasswordHasher.hash(testStrongPassword),
-          fullName: 'Concurrent Reset User',
-          role: UserRole.STUDENT,
-          status: UserStatus.ACTIVE,
+          matKhauBam: await PasswordHasher.hash(testStrongPassword),
+          hoTen: 'Concurrent Reset User',
+          vaiTro: UserRole.STUDENT,
+          trangThai: UserStatus.ACTIVE,
         },
       });
       const rawToken = 'concurrent-reset-token-999';
-      const tokenHash = TokenUtils.hashToken(rawToken);
+      const maBamToken = TokenUtils.hashToken(rawToken);
 
       await prisma.passwordResetToken.create({
         data: {
-          userId: concurrentUser.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + 3600000),
+          maTaiKhoan: concurrentUser.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan: new Date(Date.now() + 3600000),
         },
       });
 
@@ -609,22 +609,22 @@ describe('AuthModule (e2e)', () => {
       // Create an active session for employer
       const employerSession = await prisma.authSession.create({
         data: {
-          userId: employer!.id,
-          tokenHash: 'unrelated-employer-token-hash',
-          tokenFamily: 'family-employer-keep',
-          expiresAt: new Date(Date.now() + 86400000),
+          maTaiKhoan: employer!.maTaiKhoan,
+          maBamToken: 'unrelated-employer-token-hash',
+          nhomToken: 'family-employer-keep',
+          thoiDiemHetHan: new Date(Date.now() + 86400000),
         },
       });
 
       // Create a reset token for student and reset password
       const rawToken = 'student-reset-isolate-token';
-      const tokenHash = TokenUtils.hashToken(rawToken);
+      const maBamToken = TokenUtils.hashToken(rawToken);
 
       await prisma.passwordResetToken.create({
         data: {
-          userId: student!.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + 3600000),
+          maTaiKhoan: student!.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan: new Date(Date.now() + 3600000),
         },
       });
 
@@ -638,15 +638,15 @@ describe('AuthModule (e2e)', () => {
 
       // Verify employer session is still ACTIVE (revokedAt is null)
       const freshEmployerSession = await prisma.authSession.findUnique({
-        where: { id: employerSession.id },
+        where: { maPhien: employerSession.maPhien },
       });
-      expect(freshEmployerSession!.revokedAt).toBeNull();
+      expect(freshEmployerSession!.thoiDiemThuHoi).toBeNull();
 
       // Restore student password back to BrandNewPassword999!@# for subsequent login tests
       const restoredHash = await PasswordHasher.hash('BrandNewPassword999!@#');
       await prisma.user.update({
-        where: { id: student!.id },
-        data: { passwordHash: restoredHash },
+        where: { maTaiKhoan: student!.maTaiKhoan },
+        data: { matKhauBam: restoredHash },
       });
     });
   });
@@ -673,7 +673,7 @@ describe('AuthModule (e2e)', () => {
       expect(res.body).toHaveProperty('accessToken');
       expect(res.body).toHaveProperty('user');
       expect(res.body.user.email).toBe(testStudentEmail);
-      expect(res.body.user.role).toBe(UserRole.STUDENT);
+      expect(res.body.user.vaiTro).toBe(UserRole.STUDENT);
 
       // Verify HttpOnly cookie
       const cookies = res.headers['set-cookie'];
@@ -725,8 +725,8 @@ describe('AuthModule (e2e)', () => {
       // Temporarily mark student as SUSPENDED
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.SUSPENDED },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.SUSPENDED },
       });
 
       const res = await request(app.getHttpServer())
@@ -741,16 +741,16 @@ describe('AuthModule (e2e)', () => {
 
       // Restore status to ACTIVE
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
     });
 
     it('should reject login when account is locked', async () => {
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.LOCKED },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.LOCKED },
       });
 
       const res = await request(app.getHttpServer())
@@ -766,8 +766,8 @@ describe('AuthModule (e2e)', () => {
 
       // Restore status to ACTIVE
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
     });
   });
@@ -795,7 +795,7 @@ describe('AuthModule (e2e)', () => {
 
       expect(res.body.user).toBeDefined();
       expect(res.body.user.email).toBe(testStudentEmail);
-      expect(res.body.user.id).toBe(loginRes.body.user.id);
+      expect(res.body.user.maTaiKhoan).toBe(loginRes.body.user.maTaiKhoan);
     });
 
     it('should return 401 when no token is provided', async () => {
@@ -855,7 +855,7 @@ describe('AuthModule (e2e)', () => {
     it('should detect token reuse and revoke the entire token family', async () => {
       // Clear old sessions so only this token family exists
       const userBefore = await prisma.user.findUnique({ where: { email: testStudentEmail } });
-      await prisma.authSession.deleteMany({ where: { userId: userBefore!.id } });
+      await prisma.authSession.deleteMany({ where: { maTaiKhoan: userBefore!.maTaiKhoan } });
 
       const loginRes = await request(app.getHttpServer())
         .post('/api/v1/auth/login')
@@ -885,7 +885,7 @@ describe('AuthModule (e2e)', () => {
       // Verify in DB that all sessions for this user have been revoked
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       const activeSessions = await prisma.authSession.findMany({
-        where: { userId: user!.id, revokedAt: null },
+        where: { maTaiKhoan: user!.maTaiKhoan, thoiDiemThuHoi: null },
       });
       expect(activeSessions.length).toBe(0);
     });
@@ -914,10 +914,10 @@ describe('AuthModule (e2e)', () => {
       const expiredTokenHash = TokenUtils.hashToken(expiredRawToken);
       await prisma.authSession.create({
         data: {
-          userId: user!.id,
-          tokenHash: expiredTokenHash,
-          tokenFamily: 'expired-family-' + Date.now(),
-          expiresAt: new Date(Date.now() - 60000), // 1 minute in the past
+          maTaiKhoan: user!.maTaiKhoan,
+          maBamToken: expiredTokenHash,
+          nhomToken: 'expired-family-' + Date.now(),
+          thoiDiemHetHan: new Date(Date.now() - 60000), // 1 minute in the past
         },
       });
 
@@ -942,8 +942,8 @@ describe('AuthModule (e2e)', () => {
       const cookies = loginRes.headers['set-cookie'];
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.SUSPENDED },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.SUSPENDED },
       });
 
       const res = await request(app.getHttpServer())
@@ -956,8 +956,8 @@ describe('AuthModule (e2e)', () => {
 
       // Restore status to ACTIVE
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
     });
 
@@ -973,8 +973,8 @@ describe('AuthModule (e2e)', () => {
       const cookies = loginRes.headers['set-cookie'];
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.LOCKED },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.LOCKED },
       });
 
       const res = await request(app.getHttpServer())
@@ -987,8 +987,8 @@ describe('AuthModule (e2e)', () => {
 
       // Restore status to ACTIVE
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
     });
 
@@ -1004,8 +1004,8 @@ describe('AuthModule (e2e)', () => {
       const cookies = loginRes.headers['set-cookie'];
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.PENDING_VERIFICATION },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.PENDING_VERIFICATION },
       });
 
       const res = await request(app.getHttpServer())
@@ -1018,8 +1018,8 @@ describe('AuthModule (e2e)', () => {
 
       // Restore status to ACTIVE
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
     });
   });
@@ -1090,7 +1090,7 @@ describe('AuthModule (e2e)', () => {
       // Verify no active sessions remain in DB
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       const remainingActiveSessions = await prisma.authSession.findMany({
-        where: { userId: user!.id, revokedAt: null },
+        where: { maTaiKhoan: user!.maTaiKhoan, thoiDiemThuHoi: null },
       });
       expect(remainingActiveSessions.length).toBe(0);
     });
@@ -1225,7 +1225,7 @@ describe('AuthModule (e2e)', () => {
       // 3. Verify in DB that refresh sessions were revoked
       const user = await prisma.user.findUnique({ where: { email: testStudentEmail } });
       const activeSessions = await prisma.authSession.findMany({
-        where: { userId: user!.id, revokedAt: null },
+        where: { maTaiKhoan: user!.maTaiKhoan, thoiDiemThuHoi: null },
       });
       expect(activeSessions.length).toBe(0);
 
@@ -1258,8 +1258,8 @@ describe('AuthModule (e2e)', () => {
       // Restore password back to testStrongPassword for test idempotence
       const newHashed = await PasswordHasher.hash(testStrongPassword);
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { passwordHash: newHashed },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { matKhauBam: newHashed },
       });
     });
   });

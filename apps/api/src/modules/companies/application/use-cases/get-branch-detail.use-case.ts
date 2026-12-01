@@ -27,10 +27,10 @@ export class GetBranchDetailUseCase {
   ) {}
 
   async execute(
-    userId: string,
-    branchId: string,
+    maTaiKhoan: string,
+    maChiNhanh: string,
   ): Promise<CompanyBranchResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -40,7 +40,7 @@ export class GetBranchDetailUseCase {
       });
     }
 
-    const branch = await this.branchRepo.findById(branchId);
+    const branch = await this.branchRepo.findById(maChiNhanh);
     if (!branch) {
       throw new NotFoundException({
         statusCode: 404,
@@ -51,7 +51,7 @@ export class GetBranchDetailUseCase {
     }
 
     // Tenant isolation: Branch must belong to user's company
-    if (branch.companyId !== membership.companyId) {
+    if (branch.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền truy cập chi nhánh của doanh nghiệp khác.',

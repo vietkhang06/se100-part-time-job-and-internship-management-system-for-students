@@ -59,56 +59,56 @@ export class ApplySanctionUseCase {
   ) {}
 
   /** UC59 + UC60 (+ UC56 đình chỉ) — chỉ Quản trị viên, và chỉ khi báo cáo đã có căn cứ xác nhận. */
-  async execute(admin: { id: string }, input: ApplySanctionDto, now: Date = new Date()): Promise<SanctionDetailDto> {
-    const reason = input.reason?.trim();
-    if (!reason) {
+  async execute(admin: { maTaiKhoan: string }, input: ApplySanctionDto, now: Date = new Date()): Promise<SanctionDetailDto> {
+    const lyDo = input.lyDo?.trim();
+    if (!lyDo) {
       throw new BadRequestException({ message: 'Cần nhập lý do chế tài.', code: 'SANCTION_REASON_REQUIRED' });
     }
 
-    const report = await this.reports.findById(input.reportId);
+    const report = await this.reports.findById(input.maBaoCao);
     if (!report) {
       throw new NotFoundException({ message: 'Không tìm thấy báo cáo.', code: 'SANCTION_REPORT_NOT_FOUND' });
     }
-    if (report.status === ViolationReportStatus.RESOLVED) {
+    if (report.trangThai === ViolationReportStatus.RESOLVED) {
       throw new ConflictException({
         message: 'Báo cáo này đã được phán quyết.',
         code: 'SANCTION_REPORT_ALREADY_RESOLVED',
       });
     }
     // Thiếu căn cứ thì không áp chế tài: bắt buộc kết luận "có căn cứ" từ bước thẩm tra (UC52).
-    if (report.status !== ViolationReportStatus.SUBSTANTIATED) {
+    if (report.trangThai !== ViolationReportStatus.SUBSTANTIATED) {
       throw new ConflictException({
         message: 'Chỉ áp chế tài khi báo cáo đã được xác nhận có căn cứ.',
         code: 'SANCTION_REPORT_NOT_SUBSTANTIATED',
       });
     }
 
-    if (!allowedSanctionTypes(report.targetType).includes(input.type)) {
+    if (!allowedSanctionTypes(report.loaiDoiTuong).includes(input.loaiCheTai)) {
       throw new BadRequestException({
         message: 'Loại chế tài này không áp dụng cho đối tượng của báo cáo.',
         code: 'SANCTION_TYPE_NOT_ALLOWED',
       });
     }
 
-    const durationError = validateDuration(input.type, input.durationDays);
+    const durationError = validateDuration(input.loaiCheTai, input.soNgayApDung);
     if (durationError) {
       throw new BadRequestException({ message: durationError, code: 'SANCTION_DURATION_INVALID' });
     }
 
-    const targetType = sanctionTargetType(input.type);
-    const target = await this.resolveTarget(report.targetType, report.targetId);
+    const loaiDoiTuong = sanctionTargetType(input.loaiCheTai);
+    const target = await this.resolveTarget(report.loaiDoiTuong, report.maDoiTuong);
 
     // Bậc chế tài theo số lần vi phạm (ADR-015): lần 1 chỉ ghi nhận, lần 2 cảnh cáo, từ lần 3 khóa.
-    if (report.targetType === ViolationTargetType.STUDENT) {
-      const violationCount = await this.countViolations(report.targetId, report.id, now);
-      const tierError = checkSanctionTier(report.targetType, input.type, violationCount);
+    if (report.loaiDoiTuong === ViolationTargetType.STUDENT) {
+      const violationCount = await this.countViolations(report.maDoiTuong, report.maBaoCao, now);
+      const tierError = checkSanctionTier(report.loaiDoiTuong, input.loaiCheTai, violationCount);
       if (tierError) {
         throw new ConflictException({ message: tierError.message, code: tierError.code });
       }
     }
 
-    if (input.type !== SanctionType.WARNING) {
-      const active = await this.repository.findActiveByTarget(targetType, report.targetId, input.type, now);
+    if (input.loaiCheTai !== SanctionType.WARNING) {
+      const active = await this.repository.findActiveByTarget(loaiDoiTuong, report.maDoiTuong, input.loaiCheTai, now);
       if (active) {
         throw new ConflictException({
           message: 'Đối tượng này đang chịu chế tài cùng loại.',
@@ -117,14 +117,14 @@ export class ApplySanctionUseCase {
       }
     }
 
-    const sanctionId = randomUUID();
-    const endsAt = computeEndsAt(input.type, input.durationDays, now);
+    const maCheTai = randomUUID();
+    const thoiDiemHetHan = computeEndsAt(input.loaiCheTai, input.soNgayApDung, now);
 
-    if (input.type === SanctionType.COMPANY_SUSPENSION) {
+    if (input.loaiCheTai === SanctionType.COMPANY_SUSPENSION) {
       try {
-        await this.companyHandlers.get()!.suspend(report.targetId, sanctionId, reason);
+        await this.companyHandlers.get()!.suspend(report.maDoiTuong, maCheTai, lyDo);
       } catch (err: unknown) {
-        this.logger.error(`Suspend company ${report.targetId} failed: ${err instanceof Error ? err.message : String(err)}`);
+        this.logger.error(`Suspend company ${report.maDoiTuong} failed: ${err instanceof Error ? err.message : String(err)}`);
         throw new BadGatewayException({
           message: 'Không thể đình chỉ doanh nghiệp lúc này. Vui lòng thử lại.',
           code: 'SANCTION_TARGET_SYNC_FAILED',
@@ -133,15 +133,15 @@ export class ApplySanctionUseCase {
     }
 
     const { sanction, duplicate } = await this.repository.create({
-      id: sanctionId,
-      reportId: report.id,
-      targetType,
-      targetId: report.targetId,
-      type: input.type,
-      reason,
-      startsAt: now,
-      endsAt,
-      imposedBy: admin.id,
+      maCheTai: maCheTai,
+      maBaoCao: report.maBaoCao,
+      loaiDoiTuong,
+      maDoiTuong: report.maDoiTuong,
+      loaiCheTai: input.loaiCheTai,
+      lyDo: lyDo,
+      thoiGianApDung: now,
+      thoiDiemHetHan,
+      maNguoiQuyetDinh: admin.maTaiKhoan,
     });
     if (duplicate || !sanction) {
       throw new ConflictException({
@@ -150,14 +150,14 @@ export class ApplySanctionUseCase {
       });
     }
 
-    const closed = await this.reports.markResolved(report.id, now);
+    const closed = await this.reports.markResolved(report.maBaoCao, now);
     if (!closed) {
-      this.logger.warn(`Report ${report.id} was not in SUBSTANTIATED when closing after sanction ${sanction.id}`);
+      this.logger.warn(`Report ${report.maBaoCao} was not in SUBSTANTIATED when closing after sanction ${sanction.maCheTai}`);
     }
 
-    await this.notify(sanction.id, report.id, report.reporterId, target.recipientUserId, input.type, endsAt, reason);
+    await this.notify(sanction.maCheTai, report.maBaoCao, report.maNguoiBaoCao, target.recipientUserId, input.loaiCheTai, thoiDiemHetHan, lyDo);
 
-    const found = await this.repository.findById(sanction.id);
+    const found = await this.repository.findById(sanction.maCheTai);
     return toSanctionDetailDto(sanction, found?.events ?? [], now);
   }
 
@@ -165,10 +165,10 @@ export class ApplySanctionUseCase {
    * Số lần vi phạm N của sinh viên tại thời điểm phán quyết: báo cáo đã kết luận có căn cứ trong 180 ngày
    * (kể cả đầu mút), trừ báo cáo có chế tài đã bị gỡ; báo cáo đang phán quyết luôn được tính.
    */
-  private async countViolations(studentId: string, currentReportId: string, now: Date): Promise<number> {
+  private async countViolations(maTaiKhoanSinhVien: string, currentReportId: string, now: Date): Promise<number> {
     const ids = await this.reports.listViolationReportIds(
       ViolationTargetType.STUDENT,
-      studentId,
+      maTaiKhoanSinhVien,
       violationWindowStart(now),
     );
     const lifted = new Set(await this.repository.findLiftedReportIds(ids));
@@ -179,17 +179,17 @@ export class ApplySanctionUseCase {
 
   private async resolveTarget(
     reportTarget: ViolationTargetType,
-    targetId: string,
+    maDoiTuong: string,
   ): Promise<{ recipientUserId: string }> {
     if (reportTarget === ViolationTargetType.STUDENT) {
-      const user = await this.users.findById(targetId);
-      if (!user || user.role !== UserRole.STUDENT) {
+      const user = await this.users.findById(maDoiTuong);
+      if (!user || user.vaiTro !== UserRole.STUDENT) {
         throw new NotFoundException({
           message: 'Không tìm thấy sinh viên bị báo cáo.',
           code: 'SANCTION_TARGET_NOT_FOUND',
         });
       }
-      return { recipientUserId: user.id };
+      return { recipientUserId: user.maTaiKhoan };
     }
 
     const handler = this.companyHandlers.get();
@@ -200,49 +200,49 @@ export class ApplySanctionUseCase {
         code: 'SANCTION_TARGET_UNAVAILABLE',
       });
     }
-    const company = await handler.describe(targetId);
+    const company = await handler.describe(maDoiTuong);
     if (!company) {
       throw new NotFoundException({
         message: 'Không tìm thấy doanh nghiệp bị báo cáo.',
         code: 'SANCTION_TARGET_NOT_FOUND',
       });
     }
-    return { recipientUserId: company.ownerUserId };
+    return { recipientUserId: company.maChuSoHuu };
   }
 
   private async notify(
-    sanctionId: string,
-    reportId: string,
-    reporterId: string,
+    maCheTai: string,
+    maBaoCao: string,
+    maNguoiBaoCao: string,
     recipientUserId: string,
     type: SanctionType,
-    endsAt: Date | null,
-    reason: string,
+    thoiDiemHetHan: Date | null,
+    lyDo: string,
   ): Promise<void> {
     const results = await Promise.allSettled([
       this.notifications.publish({
-        eventType: NotificationEventType.SANCTION_APPLIED,
-        recipientId: recipientUserId,
+        loaiSuKien: NotificationEventType.SANCTION_APPLIED,
+        maNguoiNhan: recipientUserId,
         // Liên kết thông báo với đúng đối tượng (chế tài, báo cáo) để giao diện điều hướng được.
-        payload: {
-          sanctionType: describeSanction(type, endsAt),
+        duLieu: {
+          sanctionType: describeSanction(type, thoiDiemHetHan),
           sanctionTypeCode: type,
-          sanctionId,
-          reportId,
-          reason,
+          maCheTai,
+          maBaoCao,
+          lyDo: lyDo,
         },
-        dedupeKey: `${NotificationEventType.SANCTION_APPLIED}:${sanctionId}`,
+        khoaChongTrung: `${NotificationEventType.SANCTION_APPLIED}:${maCheTai}`,
       }),
       this.notifications.publish({
-        eventType: NotificationEventType.REPORT_RESOLVED,
-        recipientId: reporterId,
-        payload: { reportId, sanctionId, outcome: 'SANCTIONED' },
-        dedupeKey: `${NotificationEventType.REPORT_RESOLVED}:${reportId}`,
+        loaiSuKien: NotificationEventType.REPORT_RESOLVED,
+        maNguoiNhan: maNguoiBaoCao,
+        duLieu: { maBaoCao, maCheTai, outcome: 'SANCTIONED' },
+        khoaChongTrung: `${NotificationEventType.REPORT_RESOLVED}:${maBaoCao}`,
       }),
     ]);
     for (const r of results) {
       if (r.status === 'rejected') {
-        this.logger.error(`Notification for sanction ${sanctionId} failed: ${r.reason?.message ?? r.reason}`);
+        this.logger.error(`Notification for sanction ${maCheTai} failed: ${r.reason?.message ?? r.reason}`);
       }
     }
   }

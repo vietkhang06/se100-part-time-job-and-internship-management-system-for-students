@@ -1,6 +1,6 @@
 export interface NormalizedSkillResult {
   displayName: string;
-  normalizedName: string;
+  tenChuanHoa: string;
 }
 
 /**
@@ -19,11 +19,11 @@ export function normalizeSkillName(raw: unknown): NormalizedSkillResult | null {
     return null;
   }
 
-  const normalizedName = trimmed.toLowerCase();
+  const tenChuanHoa = trimmed.toLowerCase();
 
   return {
     displayName: trimmed,
-    normalizedName,
+    tenChuanHoa,
   };
 }
 
@@ -46,8 +46,8 @@ export function normalizeSkillList(rawList: unknown): NormalizedSkillResult[] {
       continue;
     }
 
-    if (!seen.has(normalized.normalizedName)) {
-      seen.add(normalized.normalizedName);
+    if (!seen.has(normalized.tenChuanHoa)) {
+      seen.add(normalized.tenChuanHoa);
       results.push(normalized);
     }
   }

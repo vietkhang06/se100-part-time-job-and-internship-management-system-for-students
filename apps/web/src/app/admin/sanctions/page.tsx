@@ -93,20 +93,20 @@ function VerdictTab() {
       ) : (
         <div className="space-y-3" aria-busy={isLoading}>
           {reports.map((report) => (
-            <Card key={report.id} className="p-4">
+            <Card key={report.maBaoCao} className="p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{VIOLATION_TARGET_LABEL[report.targetType] ?? report.targetType}</Badge>
-                    <Badge variant="destructive">{REPORT_STATUS_LABEL[report.status] ?? report.status}</Badge>
+                    <Badge variant="outline">{VIOLATION_TARGET_LABEL[report.loaiDoiTuong] ?? report.loaiDoiTuong}</Badge>
+                    <Badge variant="destructive">{REPORT_STATUS_LABEL[report.trangThai] ?? report.trangThai}</Badge>
                     <span className="text-sm font-medium">
-                      {VIOLATION_REASON_LABEL[report.reason] ?? report.reason}
+                      {VIOLATION_REASON_LABEL[report.loaiViPham] ?? report.loaiViPham}
                     </span>
                   </div>
                   <p className="truncate text-sm text-muted-foreground">
-                    {report.targetLabel ?? report.targetId} · {report.evidenceCount} bằng chứng
+                    {report.tenDoiTuong ?? report.maDoiTuong} · {report.soMinhChung} bằng chứng
                   </p>
-                  <p className="text-xs text-muted-foreground">Thẩm tra lúc {formatDateTime(report.moderatedAt)}</p>
+                  <p className="text-xs text-muted-foreground">Thẩm tra lúc {formatDateTime(report.thoiDiemKiemDuyet)}</p>
                 </div>
                 <Button type="button" size="sm" onClick={() => setSelected(report)}>
                   Phán quyết
@@ -135,18 +135,18 @@ const TYPE_FILTER = [
 function HistoryTab() {
   const [status, setStatus] = React.useState('');
   const [type, setType] = React.useState('');
-  const [targetId, setTargetId] = React.useState('');
+  const [maDoiTuong, setTargetId] = React.useState('');
   const [page, setPage] = React.useState(1);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const load = React.useCallback(
     () =>
       listSanctions({
-        status: status || undefined,
-        type: type || undefined,
-        targetId: targetId.trim() || undefined,
+        trangThai: status || undefined,
+        loaiCheTai: type || undefined,
+        maDoiTuong: maDoiTuong.trim() || undefined,
         page,
       }),
-    [status, type, targetId, page],
+    [status, type, maDoiTuong, page],
   );
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải lịch sử chế tài.');
   const sanctions = data?.data ?? [];
@@ -176,7 +176,7 @@ function HistoryTab() {
           <Input
             label="Mã đối tượng (UUID)"
             placeholder="Lọc theo ID..."
-            value={targetId}
+            value={maDoiTuong}
             onChange={(e) => {
               setTargetId(e.target.value);
               setPage(1);
@@ -199,7 +199,7 @@ function HistoryTab() {
       {data && <Pager meta={data.meta} isLoading={isLoading} onPage={setPage} />}
 
       <SanctionDetailDialog
-        sanctionId={selectedId}
+        maCheTai={selectedId}
         canLift
         onClose={() => setSelectedId(null)}
         onChanged={() => void reload()}

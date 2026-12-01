@@ -1,0 +1,242 @@
+Project CampusJob {
+  database_type: 'PostgreSQL'
+}
+
+Table "TàiKhoản" {
+  maTaiKhoan uuid [pk]
+  email text [not null, unique]
+  matKhauBam text [not null]
+  hoTen text [not null]
+  soDienThoai text
+  vaiTro varchar(30) [not null]
+  trangThai varchar(30) [not null]
+  thoiDiemXacMinhEmail timestamptz
+  maDoanhNghiep uuid
+  thoiDiemTao timestamptz [not null]
+}
+
+Table "HồSơSinhViên" {
+  maHoSo uuid [pk]
+  maTaiKhoan uuid [not null, unique]
+  truong text
+  chuyenNganh text
+  namHoc smallint
+  trangThaiTimViec varchar(30) [not null]
+  khoaAnhDaiDien text
+}
+
+Table "CV" {
+  maCV uuid [pk]
+  maHoSo uuid [not null]
+  tenCV text [not null]
+  noiDung jsonb [not null]
+  khoaTepCV text
+  macDinh boolean [not null, default: false]
+  thoiDiemCapNhat timestamptz [not null]
+
+  Note: 'Mỗi sinh viên có tối đa một CV mặc định.'
+}
+
+Table "BảnChụpCV" {
+  maBanChup uuid [pk]
+  maCV uuid [not null]
+  noiDungTaiThoiDiemNop jsonb [not null]
+  khoaTepTaiThoiDiemNop text
+  thoiDiemTao timestamptz [not null]
+
+  Note: 'Nội dung bản chụp được giữ nguyên sau khi nộp.'
+}
+
+Table "DoanhNghiệp" {
+  maDoanhNghiep uuid [pk]
+  tenDoanhNghiep text [not null]
+  maSoThue text [not null, unique]
+  diaChi text [not null]
+  emailLienHe text
+  dienThoaiLienHe text
+  trangWeb text
+  linhVuc text
+  quyMoNhanSu text
+  tenNguoiDaiDien text
+  khoaTepGiayPhep text
+  trangThaiXacThuc varchar(30) [not null]
+  thoiDiemTao timestamptz [not null]
+}
+
+Table "ChiNhánh" {
+  maChiNhanh uuid [pk]
+  maDoanhNghiep uuid [not null]
+  tenChiNhanh text [not null]
+  diaChi text [not null]
+  thanhPho text
+  viDo decimal(9,6)
+  kinhDo decimal(9,6)
+
+  indexes {
+    (maDoanhNghiep, maChiNhanh) [unique]
+  }
+}
+
+Table "TinTuyểnDụng" {
+  maTin uuid [pk]
+  maDoanhNghiep uuid [not null]
+  maChiNhanh uuid [not null]
+  tieuDe text [not null]
+  moTa text [not null]
+  nganhNghe text
+  loaiCongViec varchar(30) [not null]
+  hinhThucLamViec varchar(30) [not null]
+  kyNangYeuCau text
+  lichLamViec text [not null]
+  quyenLoi text
+  luongToiThieu decimal(14,2)
+  luongToiDa decimal(14,2)
+  soLuongTuyen integer [not null]
+  trangThai varchar(30) [not null]
+  thoiDiemTao timestamptz [not null]
+  thoiDiemGuiDuyet timestamptz
+  thoiDiemCongKhai timestamptz
+  hanNop timestamptz [not null]
+}
+
+Table "TinĐãLưu" {
+  chuSoHuu uuid [not null]
+  maTin uuid [not null]
+  thoiDiemLuu timestamptz [not null]
+
+  indexes {
+    (chuSoHuu, maTin) [pk]
+  }
+}
+
+Table "PhiếuỨngTuyển" {
+  maPhieu uuid [pk]
+  maHoSo uuid [not null]
+  maTin uuid [not null]
+  maBanChup uuid [not null, unique]
+  ngayNop timestamptz [not null]
+  trangThai varchar(30) [not null]
+  thuGioiThieu text
+
+  indexes {
+    (maHoSo, maTin) [unique]
+  }
+}
+
+Table "PhỏngVấn" {
+  maPhongVan uuid [pk]
+  maPhieu uuid [not null]
+  maNguoiMoi uuid [not null]
+  thoiGian timestamptz [not null]
+  hinhThuc varchar(30) [not null]
+  diaDiem text
+  lienKetThamGia text
+  loiNhan text
+  trangThai varchar(30) [not null]
+  phanHoi varchar(30)
+  thoiDiemDeXuatDoiLich timestamptz
+  thoiDiemXacNhan timestamptz
+}
+
+Table "ĐánhGiáDoanhNghiệp" {
+  maDanhGia uuid [pk]
+  maPhieu uuid [not null, unique]
+  soSao smallint [not null]
+  noiDung text
+  phanHoiDoanhNghiep text
+  thoiDiemTao timestamptz [not null]
+  thoiDiemAn timestamptz
+
+  checks {
+    `"soSao" BETWEEN 1 AND 5`
+  }
+}
+
+Table "BáoCáoViPhạm" {
+  maBaoCao uuid [pk]
+  maNguoiBaoCao uuid [not null]
+  maHoSoBiBaoCao uuid
+  maDoanhNghiepBiBaoCao uuid
+  maTinBiBaoCao uuid
+  maDanhGiaBiBaoCao uuid
+  loaiViPham varchar(50) [not null]
+  noiDung text [not null]
+  trangThai varchar(30) [not null]
+  ketQuaXuLy text
+  thoiDiemGui timestamptz [not null]
+
+  checks {
+    `num_nonnulls("maHoSoBiBaoCao", "maDoanhNghiepBiBaoCao", "maTinBiBaoCao", "maDanhGiaBiBaoCao") = 1`
+  }
+}
+
+Table "MinhChứng" {
+  maMinhChung uuid [pk]
+  maBaoCao uuid [not null]
+  duongDanThamChieu text [not null]
+  loaiTep text [not null]
+  thoiDiemTao timestamptz [not null]
+}
+
+Table "ChếTài" {
+  maCheTai uuid [pk]
+  maNguoiQuyetDinh uuid [not null]
+  maHoSoBiXuLy uuid
+  maDoanhNghiepBiXuLy uuid
+  loaiCheTai varchar(30) [not null]
+  lyDo text [not null]
+  thoiGianApDung timestamptz [not null]
+  thoiDiemHetHan timestamptz
+  thoiDiemThuHoi timestamptz
+
+  checks {
+    `num_nonnulls("maHoSoBiXuLy", "maDoanhNghiepBiXuLy") = 1`
+    `"thoiDiemHetHan" IS NULL OR "thoiDiemHetHan" > "thoiGianApDung"`
+  }
+}
+
+Table "ThôngBáo" {
+  maThongBao uuid [pk]
+  maNguoiNhan uuid [not null]
+  loaiSuKien varchar(50) [not null]
+  noiDung text [not null]
+  thoiDiemTao timestamptz [not null]
+  daDoc boolean [not null, default: false]
+}
+
+Table "LịchSửKiểmDuyệt" {
+  maLuotDuyet uuid [pk]
+  maTin uuid [not null]
+  maNguoiDuyet uuid [not null]
+  ketQua varchar(30) [not null]
+  lyDo text
+  thoiDiem timestamptz [not null]
+}
+
+Ref: "TàiKhoản".maDoanhNghiep > "DoanhNghiệp".maDoanhNghiep
+Ref: "TàiKhoản".maTaiKhoan - "HồSơSinhViên".maTaiKhoan
+Ref: "CV".maHoSo > "HồSơSinhViên".maHoSo
+Ref: "BảnChụpCV".maCV > "CV".maCV
+Ref: "ChiNhánh".maDoanhNghiep > "DoanhNghiệp".maDoanhNghiep
+Ref: "TinTuyểnDụng".(maDoanhNghiep, maChiNhanh) > "ChiNhánh".(maDoanhNghiep, maChiNhanh)
+Ref: "TinĐãLưu".chuSoHuu > "HồSơSinhViên".maHoSo
+Ref: "TinĐãLưu".maTin > "TinTuyểnDụng".maTin
+Ref: "PhiếuỨngTuyển".maHoSo > "HồSơSinhViên".maHoSo
+Ref: "PhiếuỨngTuyển".maTin > "TinTuyểnDụng".maTin
+Ref: "BảnChụpCV".maBanChup - "PhiếuỨngTuyển".maBanChup
+Ref: "PhỏngVấn".maPhieu > "PhiếuỨngTuyển".maPhieu
+Ref: "PhỏngVấn".maNguoiMoi > "TàiKhoản".maTaiKhoan
+Ref: "PhiếuỨngTuyển".maPhieu - "ĐánhGiáDoanhNghiệp".maPhieu
+Ref: "BáoCáoViPhạm".maNguoiBaoCao > "TàiKhoản".maTaiKhoan
+Ref: "BáoCáoViPhạm".maHoSoBiBaoCao > "HồSơSinhViên".maHoSo
+Ref: "BáoCáoViPhạm".maDoanhNghiepBiBaoCao > "DoanhNghiệp".maDoanhNghiep
+Ref: "BáoCáoViPhạm".maTinBiBaoCao > "TinTuyểnDụng".maTin
+Ref: "BáoCáoViPhạm".maDanhGiaBiBaoCao > "ĐánhGiáDoanhNghiệp".maDanhGia
+Ref: "MinhChứng".maBaoCao > "BáoCáoViPhạm".maBaoCao
+Ref: "ChếTài".maNguoiQuyetDinh > "TàiKhoản".maTaiKhoan
+Ref: "ChếTài".maHoSoBiXuLy > "HồSơSinhViên".maHoSo
+Ref: "ChếTài".maDoanhNghiepBiXuLy > "DoanhNghiệp".maDoanhNghiep
+Ref: "ChếTài".maCheTai <> "BáoCáoViPhạm".maBaoCao
+Ref: "ThôngBáo".maNguoiNhan > "TàiKhoản".maTaiKhoan
+Ref: "LịchSửKiểmDuyệt".maTin > "TinTuyểnDụng".maTin
+Ref: "LịchSửKiểmDuyệt".maNguoiDuyet > "TàiKhoản".maTaiKhoan

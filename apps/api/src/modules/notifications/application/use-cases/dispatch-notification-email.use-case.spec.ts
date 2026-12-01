@@ -11,20 +11,20 @@ import { UserRole, UserStatus } from '@campusjob/contracts';
 
 const makeNotification = (over: Partial<ConstructorParameters<typeof NotificationEntity>[0]> = {}) =>
   new NotificationEntity({
-    id: 'n1',
-    recipientId: 'u1',
-    eventType: 'JOB_APPROVED',
-    title: 'Tin đã duyệt',
-    body: 'Nội dung <b>',
-    payload: null,
-    dedupeKey: null,
-    readAt: null,
-    emailStatus: NotificationEmailStatus.PENDING,
-    emailAttempts: 0,
-    emailLastError: null,
-    emailSentAt: null,
-    emailNextRetryAt: null,
-    createdAt: new Date(),
+    maThongBao: 'n1',
+    maNguoiNhan: 'u1',
+    loaiSuKien: 'JOB_APPROVED',
+    tieuDe: 'Tin đã duyệt',
+    noiDung: 'Nội dung <b>',
+    duLieu: null,
+    khoaChongTrung: null,
+    thoiDiemDoc: null,
+    trangThaiEmail: NotificationEmailStatus.PENDING,
+    soLanGuiEmail: 0,
+    loiGuiEmailGanNhat: null,
+    thoiDiemGuiEmail: null,
+    thoiDiemThuLaiEmail: null,
+    thoiDiemTao: new Date(),
     ...over,
   });
 
@@ -89,7 +89,7 @@ describe('DispatchNotificationEmailUseCase', () => {
   });
 
   it('skips when notification does not need email', async () => {
-    repo.findById.mockResolvedValue(makeNotification({ emailStatus: NotificationEmailStatus.SENT }));
+    repo.findById.mockResolvedValue(makeNotification({ trangThaiEmail: NotificationEmailStatus.SENT }));
     expect(await useCase.execute('n1', now)).toBe('SKIPPED');
     expect(sender.send).not.toHaveBeenCalled();
   });
@@ -107,7 +107,7 @@ describe('DispatchNotificationEmailUseCase', () => {
 
     expect(await useCase.execute('n1', now)).toBe('FAILED');
     expect(repo.markEmailFailed).toHaveBeenCalledWith('n1', {
-      attempts: 1,
+      soLanThu: 1,
       error: 'SMTP down',
       nextRetryAt: new Date(now.getTime() + 60 * 1000),
     });
@@ -116,15 +116,15 @@ describe('DispatchNotificationEmailUseCase', () => {
   it('stops retrying after the last allowed attempt', async () => {
     repo.findById.mockResolvedValue(
       makeNotification({
-        emailStatus: NotificationEmailStatus.FAILED,
-        emailAttempts: MAX_EMAIL_ATTEMPTS - 1,
+        trangThaiEmail: NotificationEmailStatus.FAILED,
+        soLanGuiEmail: MAX_EMAIL_ATTEMPTS - 1,
       }),
     );
     sender.send.mockRejectedValue(new Error('fatal'));
 
     expect(await useCase.execute('n1', now)).toBe('FAILED');
     expect(repo.markEmailFailed).toHaveBeenCalledWith('n1', {
-      attempts: MAX_EMAIL_ATTEMPTS,
+      soLanThu: MAX_EMAIL_ATTEMPTS,
       error: 'fatal',
       nextRetryAt: null,
     });

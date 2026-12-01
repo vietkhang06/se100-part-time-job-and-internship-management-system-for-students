@@ -11,25 +11,25 @@ export type ConsumeCampusOtpResult =
 
 export interface ICampusVerificationRepository {
   findLatestByProfileId(
-    studentProfileId: string,
+    maHoSo: string,
   ): Promise<CampusEmailVerificationTokenEntity | null>;
 
   findLatestByProfileAndEmail(
-    studentProfileId: string,
-    campusEmail: string,
+    maHoSo: string,
+    emailTruong: string,
   ): Promise<CampusEmailVerificationTokenEntity | null>;
 
   countRequestsSince(
-    studentProfileId: string,
+    maHoSo: string,
     since: Date,
   ): Promise<number>;
 
   createOtpAndInvalidatePending(data: {
-    studentProfileId: string;
-    campusEmail: string;
-    otpHash: string;
-    expiresAt: Date;
-    maxAttempts: number;
+    maHoSo: string;
+    emailTruong: string;
+    maBamOTP: string;
+    thoiDiemHetHan: Date;
+    soLanThuToiDa: number;
   }): Promise<CampusEmailVerificationTokenEntity>;
 
   deleteTokenById(tokenId: string): Promise<void>;
@@ -40,11 +40,11 @@ export interface ICampusVerificationRepository {
 
   consumeOtpAndVerifyProfile(params: {
     tokenId: string;
-    studentProfileId: string;
-    userId: string;
-    campusEmail: string;
+    maHoSo: string;
+    maTaiKhoan: string;
+    emailTruong: string;
     now: Date;
-    maxAttempts: number;
+    soLanThuToiDa: number;
   }): Promise<ConsumeCampusOtpResult>;
 }
 

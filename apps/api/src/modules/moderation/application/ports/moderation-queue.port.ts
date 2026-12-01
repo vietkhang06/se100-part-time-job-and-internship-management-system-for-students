@@ -3,18 +3,18 @@ import { ModerationTargetType } from '@campusjob/contracts';
 export const MODERATION_QUEUE_TOKEN = Symbol('MODERATION_QUEUE_TOKEN');
 
 export interface EnqueueModerationInput {
-  targetType: ModerationTargetType;
+  loaiDoiTuong: ModerationTargetType;
   /** Id của đối tượng trong module sở hữu (jobId, reportId, reviewId). */
-  targetId: string;
+  maDoiTuong: string;
   /** Người gửi/chủ sở hữu, dùng để thông báo kết quả (ví dụ employer của tin). */
-  submitterId?: string;
+  maNguoiGui?: string;
   /** Tiêu đề ngắn hiển thị trong hàng đợi (ví dụ tên tin tuyển dụng). */
-  summary?: string;
+  tomTat?: string;
 }
 
 export interface EnqueueModerationResult {
-  itemId: string;
-  round: number;
+  maMucKiemDuyet: string;
+  vongDuyet: number;
   outcome: 'CREATED' | 'ALREADY_PENDING';
 }
 

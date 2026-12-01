@@ -17,39 +17,39 @@ describe('Public Companies Use Cases (UC15–UC16 / S5-M03-04)', () => {
   let companyRepo: InMemoryCompanyRepository;
 
   const verifiedCompany1 = new CompanyEntity({
-    id: 'comp-1',
-    name: 'FPT Software',
-    taxId: '0101234567',
-    industry: 'Information Technology',
-    description: 'Leading software exporter in Vietnam',
-    verificationStatus: CompanyVerificationStatus.VERIFIED,
+    maDoanhNghiep: 'comp-1',
+    tenDoanhNghiep: 'FPT Software',
+    maSoThue: '0101234567',
+    linhVuc: 'Information Technology',
+    moTa: 'Leading software exporter in Vietnam',
+    trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
   });
 
   const verifiedCompany2 = new CompanyEntity({
-    id: 'comp-2',
-    name: 'Vinamilk',
-    taxId: '0301234567',
-    industry: 'FMCG',
-    description: 'Leading dairy company',
-    verificationStatus: CompanyVerificationStatus.VERIFIED,
+    maDoanhNghiep: 'comp-2',
+    tenDoanhNghiep: 'Vinamilk',
+    maSoThue: '0301234567',
+    linhVuc: 'FMCG',
+    moTa: 'Leading dairy company',
+    trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
   });
 
   const pendingCompany = new CompanyEntity({
-    id: 'comp-3',
-    name: 'Startup Stealth',
-    taxId: '0401234567',
-    industry: 'AI',
-    description: 'Secret project',
-    verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+    maDoanhNghiep: 'comp-3',
+    tenDoanhNghiep: 'Startup Stealth',
+    maSoThue: '0401234567',
+    linhVuc: 'AI',
+    moTa: 'Secret project',
+    trangThaiXacThuc: CompanyVerificationStatus.PENDING_REVIEW,
   });
 
   const rejectedCompany = new CompanyEntity({
-    id: 'comp-4',
-    name: 'Fake Business Corp',
-    taxId: '0501234567',
-    industry: 'Finance',
-    description: 'Fraudulent records',
-    verificationStatus: CompanyVerificationStatus.REJECTED,
+    maDoanhNghiep: 'comp-4',
+    tenDoanhNghiep: 'Fake Business Corp',
+    maSoThue: '0501234567',
+    linhVuc: 'Finance',
+    moTa: 'Fraudulent records',
+    trangThaiXacThuc: CompanyVerificationStatus.REJECTED,
   });
 
   beforeEach(async () => {
@@ -67,33 +67,33 @@ describe('Public Companies Use Cases (UC15–UC16 / S5-M03-04)', () => {
     it('chỉ trả về các doanh nghiệp có verificationStatus === VERIFIED', async () => {
       const res = await searchUseCase.execute({});
       expect(res.total).toBe(2);
-      expect(res.companies.map((c) => c.id)).toEqual(
+      expect(res.companies.map((c) => c.maDoanhNghiep)).toEqual(
         expect.arrayContaining(['comp-1', 'comp-2']),
       );
-      expect(res.companies.some((c) => c.id === 'comp-3')).toBe(false);
-      expect(res.companies.some((c) => c.id === 'comp-4')).toBe(false);
+      expect(res.companies.some((c) => c.maDoanhNghiep === 'comp-3')).toBe(false);
+      expect(res.companies.some((c) => c.maDoanhNghiep === 'comp-4')).toBe(false);
     });
 
     it('tìm kiếm theo từ khóa (keyword) trong tên, ngành hoặc mô tả', async () => {
       const resName = await searchUseCase.execute({ keyword: 'FPT' });
       expect(resName.total).toBe(1);
-      expect(resName.companies[0].name).toBe('FPT Software');
+      expect(resName.companies[0].tenDoanhNghiep).toBe('FPT Software');
 
       const resDesc = await searchUseCase.execute({ keyword: 'dairy' });
       expect(resDesc.total).toBe(1);
-      expect(resDesc.companies[0].name).toBe('Vinamilk');
+      expect(resDesc.companies[0].tenDoanhNghiep).toBe('Vinamilk');
     });
 
     it('lọc theo ngành nghề (industry)', async () => {
-      const res = await searchUseCase.execute({ industry: 'Information Technology' });
+      const res = await searchUseCase.execute({ linhVuc: 'Information Technology' });
       expect(res.total).toBe(1);
-      expect(res.companies[0].name).toBe('FPT Software');
+      expect(res.companies[0].tenDoanhNghiep).toBe('FPT Software');
     });
 
     it('DTO công khai tuyệt đối không để lộ mã số thuế (taxId) hoặc giấy tờ nội bộ', async () => {
       const res = await searchUseCase.execute({});
       for (const comp of res.companies) {
-        expect((comp as any).taxId).toBeUndefined();
+        expect((comp as any).maSoThue).toBeUndefined();
         expect((comp as any).documents).toBeUndefined();
       }
     });
@@ -107,7 +107,7 @@ describe('Public Companies Use Cases (UC15–UC16 / S5-M03-04)', () => {
       const page2 = await searchUseCase.execute({ page: 2, limit: 1 });
       expect(page2.companies.length).toBe(1);
 
-      expect(page1.companies[0].id).not.toBe(page2.companies[0].id);
+      expect(page1.companies[0].maDoanhNghiep).not.toBe(page2.companies[0].maDoanhNghiep);
     });
   });
 
@@ -118,43 +118,43 @@ describe('Public Companies Use Cases (UC15–UC16 / S5-M03-04)', () => {
         company: verifiedCompany1,
         branches: [
           new CompanyBranchEntity({
-            id: 'b-1',
-            companyId: verifiedCompany1.id,
-            branchName: 'Headquarter',
-            addressLine: 'Cau Giay',
-            city: 'Hanoi',
-            isHeadquarter: true,
+            maChiNhanh: 'b-1',
+            maDoanhNghiep: verifiedCompany1.maDoanhNghiep,
+            tenChiNhanh: 'Headquarter',
+            diaChi: 'Cau Giay',
+            thanhPho: 'Hanoi',
+            laTruSoChinh: true,
           }),
         ],
         activeJobs: [
           new JobPostingEntity({
-            id: 'j-1',
-            companyId: verifiedCompany1.id,
-            branchId: 'b-1',
-            title: 'Frontend Intern',
-            description: 'Learn and work',
-            industry: 'IT',
-            type: JobType.INTERNSHIP,
-            skills: ['React'],
-            quantity: 3,
-            deadline: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
-            status: JobStatus.OPEN,
-            viewCount: 10,
+            maTin: 'j-1',
+            maDoanhNghiep: verifiedCompany1.maDoanhNghiep,
+            maChiNhanh: 'b-1',
+            tieuDe: 'Frontend Intern',
+            moTa: 'Learn and work',
+            nganhNghe: 'IT',
+            loaiCongViec: JobType.INTERNSHIP,
+            kyNangYeuCau: ['React'],
+            soLuongTuyen: 3,
+            hanNop: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+            trangThai: JobStatus.OPEN,
+            soLuotXem: 10,
           }),
         ],
       });
 
       const res = await getDetailUseCase.execute('comp-1');
 
-      expect(res.company.id).toBe('comp-1');
-      expect(res.company.name).toBe('FPT Software');
+      expect(res.company.maDoanhNghiep).toBe('comp-1');
+      expect(res.company.tenDoanhNghiep).toBe('FPT Software');
       expect(res.company.branches.length).toBe(1);
-      expect(res.company.branches[0].branchName).toBe('Headquarter');
+      expect(res.company.branches[0].tenChiNhanh).toBe('Headquarter');
       expect(res.company.activeJobs.length).toBe(1);
-      expect(res.company.activeJobs[0].title).toBe('Frontend Intern');
+      expect(res.company.activeJobs[0].tieuDe).toBe('Frontend Intern');
       // Không để lộ taxId hay dữ liệu nhạy cảm
-      expect((res.company as any).taxId).toBeUndefined();
-      expect((res.company.activeJobs[0] as any).rejectionReason).toBeUndefined();
+      expect((res.company as any).maSoThue).toBeUndefined();
+      expect((res.company.activeJobs[0] as any).lyDoTuChoi).toBeUndefined();
       // Review summary để null do C-18 là DRAFT
       expect(res.company.reviewSummary).toBeNull();
     });

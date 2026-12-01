@@ -17,7 +17,7 @@ export class UpdateCompanyVerificationStatusDto
   @IsEnum(CompanyVerificationStatus, {
     message: 'Trạng thái xác thực không hợp lệ.',
   })
-  status: CompanyVerificationStatus;
+  trangThai: CompanyVerificationStatus;
 
   @ApiPropertyOptional({
     description: 'Lý do từ chối (Bắt buộc nếu chuyển sang trạng thái REJECTED)',
@@ -25,5 +25,5 @@ export class UpdateCompanyVerificationStatusDto
   })
   @IsOptional()
   @IsString({ message: 'Lý do từ chối phải là chuỗi ký tự.' })
-  rejectionReason?: string | null;
+  lyDoTuChoi?: string | null;
 }

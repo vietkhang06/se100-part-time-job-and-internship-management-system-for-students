@@ -13,12 +13,12 @@ export class ListAdminUsersQueryDto {
   @ApiPropertyOptional({ enum: UserRole })
   @IsOptional()
   @IsEnum(UserRole)
-  role?: UserRole;
+  vaiTro?: UserRole;
 
   @ApiPropertyOptional({ enum: UserStatus })
   @IsOptional()
   @IsEnum(UserStatus)
-  status?: UserStatus;
+  trangThai?: UserStatus;
 
   @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 100000 })
   @Type(() => Number)
@@ -40,7 +40,7 @@ const editableStatuses = [UserStatus.ACTIVE, UserStatus.SUSPENDED, UserStatus.LO
 export class ChangeUserStatusDto {
   @ApiProperty({ enum: editableStatuses })
   @IsIn(editableStatuses)
-  status!: UserStatus;
+  trangThai!: UserStatus;
 }
 
 export class ChangeModeratorRoleDto {

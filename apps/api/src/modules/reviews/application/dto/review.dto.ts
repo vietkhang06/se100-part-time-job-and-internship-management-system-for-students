@@ -11,20 +11,20 @@ import {
 export class CreateReviewDto {
   @ApiProperty({ description: 'Hồ sơ ứng tuyển dùng làm căn cứ đánh giá' })
   @IsUUID()
-  applicationId!: string;
+  maPhieu!: string;
 
   @ApiProperty({ minimum: MIN_RATING, maximum: MAX_RATING })
   @Type(() => Number)
   @IsInt()
   @Min(MIN_RATING)
   @Max(MAX_RATING)
-  rating!: number;
+  soSao!: number;
 
   @ApiPropertyOptional({ maxLength: MAX_COMMENT_LENGTH })
   @IsOptional()
   @IsString()
   @MaxLength(MAX_COMMENT_LENGTH)
-  comment?: string;
+  noiDung?: string;
 }
 
 export class ReplyReviewDto {
@@ -32,7 +32,7 @@ export class ReplyReviewDto {
   @IsString()
   @MinLength(1)
   @MaxLength(MAX_REPLY_LENGTH)
-  content!: string;
+  noiDung!: string;
 }
 
 export class ListReviewsQueryDto {

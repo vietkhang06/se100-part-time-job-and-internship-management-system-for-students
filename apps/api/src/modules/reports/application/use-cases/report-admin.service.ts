@@ -26,7 +26,7 @@ export class ReportAdminService implements IReportAdmin {
     return this.repository.markResolved(id, at);
   }
 
-  listViolationReportIds(targetType: ViolationTargetType, targetId: string, since: Date): Promise<string[]> {
-    return this.repository.listViolationReportIds(targetType, targetId, since);
+  listViolationReportIds(loaiDoiTuong: ViolationTargetType, maDoiTuong: string, since: Date): Promise<string[]> {
+    return this.repository.listViolationReportIds(loaiDoiTuong, maDoiTuong, since);
   }
 }

@@ -14,5 +14,5 @@ export interface ApplicationLockState {
  */
 export interface ISanctionQuery {
   /** A caller holding the student advisory lock must pass its transaction connection. */
-  getApplicationLock(studentId: string, now?: Date, transaction?: Prisma.TransactionClient): Promise<ApplicationLockState>;
+  getApplicationLock(maTaiKhoanSinhVien: string, now?: Date, transaction?: Prisma.TransactionClient): Promise<ApplicationLockState>;
 }

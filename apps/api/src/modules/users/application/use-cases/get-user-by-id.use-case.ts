@@ -11,7 +11,7 @@ export class GetUserByIdUseCase {
   ) {}
 
   async execute(id: string, requester: AuthContext): Promise<UserResponseDto> {
-    if (requester.id !== id && requester.role !== UserRole.ADMIN) {
+    if (requester.maTaiKhoan !== id && requester.vaiTro !== UserRole.ADMIN) {
       throw new ForbiddenException({
         message: 'You may only view your own user profile.',
         code: AuthErrorCode.FORBIDDEN,
@@ -24,12 +24,12 @@ export class GetUserByIdUseCase {
     }
 
     return new UserResponseDto({
-      id: user.id,
+      maTaiKhoan: user.maTaiKhoan,
       email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      status: user.status,
-      emailVerified: user.isVerified(),
+      hoTen: user.hoTen,
+      vaiTro: user.vaiTro,
+      trangThai: user.trangThai,
+      daXacMinhEmail: user.isVerified(),
     });
   }
 }

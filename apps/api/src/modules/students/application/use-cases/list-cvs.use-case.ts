@@ -19,9 +19,9 @@ export class ListCvsUseCase {
     private readonly profileRepo: IStudentProfileRepository,
   ) {}
 
-  async execute(userId: string): Promise<CvListResponseDto> {
-    const profile = await this.profileRepo.createOrFind(userId);
-    const cvs = await this.cvRepo.findByStudentProfileId(profile.id);
+  async execute(maTaiKhoan: string): Promise<CvListResponseDto> {
+    const profile = await this.profileRepo.createOrFind(maTaiKhoan);
+    const cvs = await this.cvRepo.findByStudentProfileId(profile.maHoSo);
 
     return {
       data: cvs.map((cv) => mapCvToListItemDto(cv)),

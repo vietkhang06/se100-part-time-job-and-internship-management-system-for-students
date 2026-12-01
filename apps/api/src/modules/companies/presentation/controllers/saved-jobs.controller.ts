@@ -61,10 +61,10 @@ export class SavedJobsController {
   })
   @ApiResponse({ status: 200, description: 'Danh sách tin đã lưu' })
   async listSaved(
-    @CurrentUser('id') studentId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string,
     @Query() query: SavedJobQueryDto,
   ): Promise<SavedJobListResponseDto> {
-    return this.listSavedJobsUseCase.execute(studentId, query);
+    return this.listSavedJobsUseCase.execute(maTaiKhoanSinhVien, query);
   }
 
   @Get('ids')
@@ -74,37 +74,37 @@ export class SavedJobsController {
   })
   @ApiResponse({ status: 200, description: 'Danh sách ID tin đã lưu' })
   async getSavedIds(
-    @CurrentUser('id') studentId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string,
   ): Promise<SavedJobIdsResponseDto> {
-    return this.getSavedJobIdsUseCase.execute(studentId);
+    return this.getSavedJobIdsUseCase.execute(maTaiKhoanSinhVien);
   }
 
-  @Post(':jobId')
+  @Post(':maTin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'UC28 — Lưu tin tuyển dụng (Idempotent)',
   })
-  @ApiParam({ name: 'jobId', description: 'ID tin tuyển dụng cần lưu' })
+  @ApiParam({ name: 'maTin', description: 'ID tin tuyển dụng cần lưu' })
   @ApiResponse({ status: 200, description: 'Đã lưu tin tuyển dụng' })
   @ApiResponse({ status: 404, description: 'Tin không tồn tại hoặc không công khai' })
   async save(
-    @CurrentUser('id') studentId: string,
-    @Param('jobId') jobId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string,
+    @Param('maTin') maTin: string,
   ): Promise<SaveJobResponseDto> {
-    return this.saveJobUseCase.execute(studentId, jobId);
+    return this.saveJobUseCase.execute(maTaiKhoanSinhVien, maTin);
   }
 
-  @Delete(':jobId')
+  @Delete(':maTin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'UC29 — Bỏ lưu tin tuyển dụng (Idempotent)',
   })
-  @ApiParam({ name: 'jobId', description: 'ID tin tuyển dụng cần bỏ lưu' })
+  @ApiParam({ name: 'maTin', description: 'ID tin tuyển dụng cần bỏ lưu' })
   @ApiResponse({ status: 200, description: 'Đã bỏ lưu tin tuyển dụng' })
   async unsave(
-    @CurrentUser('id') studentId: string,
-    @Param('jobId') jobId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string,
+    @Param('maTin') maTin: string,
   ): Promise<SaveJobResponseDto> {
-    return this.unsaveJobUseCase.execute(studentId, jobId);
+    return this.unsaveJobUseCase.execute(maTaiKhoanSinhVien, maTin);
   }
 }

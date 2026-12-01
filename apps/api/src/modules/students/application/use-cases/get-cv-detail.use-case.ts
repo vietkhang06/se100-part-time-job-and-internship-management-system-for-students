@@ -23,8 +23,8 @@ export class GetCvDetailUseCase {
     private readonly profileRepo: IStudentProfileRepository,
   ) {}
 
-  async execute(userId: string, cvId: string): Promise<CvDetailResponseDto> {
-    const profile = await this.profileRepo.findByUserId(userId);
+  async execute(maTaiKhoan: string, maCV: string): Promise<CvDetailResponseDto> {
+    const profile = await this.profileRepo.findByUserId(maTaiKhoan);
     if (!profile) {
       throw new NotFoundException({
         statusCode: 404,
@@ -34,8 +34,8 @@ export class GetCvDetailUseCase {
       });
     }
 
-    const cv = await this.cvRepo.findById(cvId);
-    if (!cv || cv.studentProfileId !== profile.id) {
+    const cv = await this.cvRepo.findById(maCV);
+    if (!cv || cv.maHoSo !== profile.maHoSo) {
       throw new NotFoundException({
         statusCode: 404,
         message: 'Không tìm thấy CV hoặc bạn không có quyền truy cập.',
@@ -45,7 +45,7 @@ export class GetCvDetailUseCase {
     }
 
     return {
-      cv: mapCvToDto(cv, cv.studentProfileId, profile.userId),
+      cv: mapCvToDto(cv, cv.maHoSo, profile.maTaiKhoan),
     };
   }
 }

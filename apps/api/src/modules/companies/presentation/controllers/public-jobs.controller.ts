@@ -85,7 +85,7 @@ export class PublicJobsController {
     @Req() req: Request = {} as Request,
   ): Promise<PublicJobPostingResponseDto> {
     // S6-M03-01: Xác định viewerKey (authenticated vs anonymous SHA-256 IP+UA hash + secret salt)
-    let viewerUserId: string | undefined = (req as any).user?.id;
+    let viewerUserId: string | undefined = (req as any).user?.maTaiKhoan;
 
     if (!viewerUserId) {
       const authHeader = req.headers?.authorization;
@@ -95,11 +95,11 @@ export class PublicJobsController {
           // Trích xuất payload JWT unverified cho public route
           const parts = token.split('.');
           if (parts.length === 3) {
-            const payload = JSON.parse(
+            const duLieu = JSON.parse(
               Buffer.from(parts[1], 'base64').toString('utf8'),
             );
-            if (payload && payload.sub) {
-              viewerUserId = payload.sub;
+            if (duLieu && duLieu.sub) {
+              viewerUserId = duLieu.sub;
             }
           }
         } catch {
@@ -108,9 +108,9 @@ export class PublicJobsController {
       }
     }
 
-    let viewerKey: string;
+    let khoaNguoiXem: string;
     if (viewerUserId) {
-      viewerKey = `user:${viewerUserId}`;
+      khoaNguoiXem = `user:${viewerUserId}`;
     } else {
       const forwarded = req.headers?.['x-forwarded-for'];
       const ip =
@@ -130,12 +130,12 @@ export class PublicJobsController {
         .update(`${salt}|${ip}|${ua}`)
         .digest('hex')
         .substring(0, 32);
-      viewerKey = `anon:${hash}`;
+      khoaNguoiXem = `anon:${hash}`;
     }
 
     return this.getJobDetailUseCase.execute(id, {
-      userId: viewerUserId,
-      viewerKey,
+      maTaiKhoan: viewerUserId,
+      khoaNguoiXem,
     });
   }
 
@@ -151,10 +151,10 @@ export class PublicJobsController {
   @ApiResponse({ status: 200, description: 'Đã lưu tin tuyển dụng' })
   @ApiResponse({ status: 404, description: 'Tin không tồn tại hoặc không đủ điều kiện công khai' })
   async saveJob(
-    @Param('id') jobId: string,
-    @CurrentUser('id') studentId: string,
+    @Param('id') maTin: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string,
   ): Promise<SaveJobResponseDto> {
-    return this.saveJobUseCase.execute(studentId, jobId);
+    return this.saveJobUseCase.execute(maTaiKhoanSinhVien, maTin);
   }
 
   @Delete(':id/save')
@@ -168,9 +168,9 @@ export class PublicJobsController {
   @ApiParam({ name: 'id', description: 'ID tin tuyển dụng cần bỏ lưu' })
   @ApiResponse({ status: 200, description: 'Đã bỏ lưu tin tuyển dụng' })
   async unsaveJob(
-    @Param('id') jobId: string,
-    @CurrentUser('id') studentId: string,
+    @Param('id') maTin: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string,
   ): Promise<SaveJobResponseDto> {
-    return this.unsaveJobUseCase.execute(studentId, jobId);
+    return this.unsaveJobUseCase.execute(maTaiKhoanSinhVien, maTin);
   }
 }

@@ -45,8 +45,8 @@ describe('NotificationEmailPreferencePolicy', () => {
   });
 
   it('allows disabling email for all email-capable types', () => {
-    for (const eventType of NotificationEmailPreferencePolicy.EMAIL_CAPABLE_EVENT_TYPES) {
-      expect(NotificationEmailPreferencePolicy.canDisableEmail(eventType)).toBe(true);
+    for (const loaiSuKien of NotificationEmailPreferencePolicy.EMAIL_CAPABLE_EVENT_TYPES) {
+      expect(NotificationEmailPreferencePolicy.canDisableEmail(loaiSuKien)).toBe(true);
     }
   });
 

@@ -7,17 +7,17 @@ import { MAX_LOCK_DAYS, MIN_LOCK_DAYS } from '../../domain/policies/sanction-rul
 export class ApplySanctionDto {
   @ApiProperty({ description: 'Báo cáo đã có kết luận "có căn cứ" làm căn cứ chế tài' })
   @IsUUID()
-  reportId!: string;
+  maBaoCao!: string;
 
   @ApiProperty({ enum: SanctionType })
   @IsEnum(SanctionType)
-  type!: SanctionType;
+  loaiCheTai!: SanctionType;
 
   @ApiProperty({ maxLength: 1000 })
   @IsString()
   @MinLength(1)
   @MaxLength(1000)
-  reason!: string;
+  lyDo!: string;
 
   @ApiPropertyOptional({ minimum: MIN_LOCK_DAYS, maximum: MAX_LOCK_DAYS, description: 'Chỉ với APPLICATION_LOCK' })
   @IsOptional()
@@ -25,7 +25,7 @@ export class ApplySanctionDto {
   @IsInt()
   @Min(MIN_LOCK_DAYS)
   @Max(MAX_LOCK_DAYS)
-  durationDays?: number;
+  soNgayApDung?: number;
 }
 
 export class ReasonDto {
@@ -33,7 +33,7 @@ export class ReasonDto {
   @IsString()
   @MinLength(1)
   @MaxLength(1000)
-  reason!: string;
+  lyDo!: string;
 }
 
 export class PageQueryDto {
@@ -57,15 +57,15 @@ export class ListSanctionsQueryDto extends PageQueryDto {
   @ApiPropertyOptional({ enum: SanctionStatus })
   @IsOptional()
   @IsEnum(SanctionStatus)
-  status?: SanctionStatus;
+  trangThai?: SanctionStatus;
 
   @ApiPropertyOptional({ enum: SanctionType })
   @IsOptional()
   @IsEnum(SanctionType)
-  type?: SanctionType;
+  loaiCheTai?: SanctionType;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  targetId?: string;
+  maDoiTuong?: string;
 }

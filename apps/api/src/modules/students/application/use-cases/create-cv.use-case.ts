@@ -29,13 +29,13 @@ export class CreateCvUseCase {
     private readonly fileAssetService?: FileAssetService,
   ) {}
 
-  async execute(userId: string, dto: CreateCvDto): Promise<CvResponseDto> {
-    const profile = await this.profileRepo.createOrFind(userId);
+  async execute(maTaiKhoan: string, dto: CreateCvDto): Promise<CvResponseDto> {
+    const profile = await this.profileRepo.createOrFind(maTaiKhoan);
 
     // Xac thuc quyen so huu va loai tep CV (chan gan anh dai dien / tep khong phai tai lieu vao CV)
-    if (dto.fileAssetId && this.fileAssetService) {
-      const asset = await this.fileAssetService.verifyOwnership(dto.fileAssetId, userId);
-      if (typeof asset?.mimeType === 'string' && !isAllowedCvDocumentMimeType(asset.mimeType)) {
+    if (dto.maTep && this.fileAssetService) {
+      const asset = await this.fileAssetService.verifyOwnership(dto.maTep, maTaiKhoan);
+      if (typeof asset?.loaiMime === 'string' && !isAllowedCvDocumentMimeType(asset.loaiMime)) {
         throw new BadRequestException({
           statusCode: 400,
           message:
@@ -46,7 +46,7 @@ export class CreateCvUseCase {
       }
     }
 
-    const count = await this.cvRepo.countByStudentProfileId(profile.id);
+    const count = await this.cvRepo.countByStudentProfileId(profile.maHoSo);
     if (count >= 10) {
       throw new BadRequestException({
         statusCode: 400,
@@ -57,25 +57,25 @@ export class CreateCvUseCase {
     }
 
     // Default Invariant: Nếu là CV đầu tiên, tự động gán isDefault = true
-    const isDefault = count === 0 ? true : (dto.isDefault ?? false);
+    const macDinh = count === 0 ? true : (dto.macDinh ?? false);
 
     const created = await this.cvRepo.create({
-      studentProfileId: profile.id,
-      title: dto.title,
-      summary: dto.summary,
-      isDefault,
-      fileUrl: dto.fileUrl,
-      fileAssetId: dto.fileAssetId,
-      skills: dto.skills ?? [],
-      educations: dto.educations ?? [],
-      experiences: dto.experiences ?? [],
-      projects: dto.projects ?? [],
-      certifications: dto.certifications ?? [],
+      maHoSo: profile.maHoSo,
+      tenCV: dto.tenCV,
+      tomTat: dto.tomTat,
+      macDinh,
+      duongDanTep: dto.duongDanTep,
+      maTep: dto.maTep,
+      kyNang: dto.kyNang ?? [],
+      hocVan: dto.hocVan ?? [],
+      kinhNghiem: dto.kinhNghiem ?? [],
+      duAn: dto.duAn ?? [],
+      chungChi: dto.chungChi ?? [],
     });
 
     return {
       message: 'Tạo CV mới thành công.',
-      cv: mapCvToDto(created, profile.id, profile.userId),
+      cv: mapCvToDto(created, profile.maHoSo, profile.maTaiKhoan),
     };
   }
 }

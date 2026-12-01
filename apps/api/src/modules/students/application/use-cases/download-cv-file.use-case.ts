@@ -18,9 +18,9 @@ import { PrismaService } from '../../../../shared/database/prisma.service';
 
 export interface DownloadCvFileResult {
   buffer: Buffer;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
+  tenTep: string;
+  loaiMime: string;
+  kichThuocByte: number;
 }
 
 @Injectable()
@@ -34,45 +34,45 @@ export class DownloadCvFileUseCase {
     private readonly prisma: PrismaService,
   ) {}
 
-  private extractSnapshotMeta(cvSnapshot: unknown): {
-    fileAssetId: string | null;
-    title: string | null;
+  private extractSnapshotMeta(banChupCV: unknown): {
+    maTep: string | null;
+    tenCV: string | null;
   } {
-    if (!cvSnapshot || typeof cvSnapshot !== 'object' || Array.isArray(cvSnapshot)) {
-      return { fileAssetId: null, title: null };
+    if (!banChupCV || typeof banChupCV !== 'object' || Array.isArray(banChupCV)) {
+      return { maTep: null, tenCV: null };
     }
-    const record = cvSnapshot as Record<string, unknown>;
-    const fileAssetId =
-      typeof record.fileAssetId === 'string' && record.fileAssetId.trim().length > 0
-        ? record.fileAssetId.trim()
+    const record = banChupCV as Record<string, unknown>;
+    const maTep =
+      typeof record.maTep === 'string' && record.maTep.trim().length > 0
+        ? record.maTep.trim()
         : null;
     const title =
-      typeof record.title === 'string' && record.title.trim().length > 0
-        ? record.title.trim()
+      typeof record.tenCV === 'string' && record.tenCV.trim().length > 0
+        ? record.tenCV.trim()
         : null;
-    return { fileAssetId, title };
+    return { maTep, tenCV: title };
   }
 
   async execute(
-    userId: string,
-    cvId: string,
+    maTaiKhoan: string,
+    maCV: string,
     userRole: UserRole = UserRole.STUDENT,
   ): Promise<DownloadCvFileResult> {
     // 1. Quản trị viên (ADMIN) & Kiểm duyệt viên (MODERATOR) có quyền xem tệp kiểm tra nội dung
     if (userRole === UserRole.ADMIN || userRole === UserRole.MODERATOR) {
-      const cv = await this.cvRepo.findById(cvId);
-      let targetFileAssetId = cv?.fileAssetId ?? null;
-      let fallbackTitle = cv?.title ?? 'cv';
+      const cv = await this.cvRepo.findById(maCV);
+      let targetFileAssetId = cv?.maTep ?? null;
+      let fallbackTitle = cv?.tenCV ?? 'cv';
 
       if (!targetFileAssetId && this.prisma.application?.findFirst) {
         const appWithCv = await this.prisma.application.findFirst({
-          where: { cvId },
-          orderBy: { createdAt: 'desc' },
+          where: { maCV },
+          orderBy: { ngayNop: 'desc' },
         });
-        const snap = this.extractSnapshotMeta(appWithCv?.cvSnapshot);
-        if (snap.fileAssetId) {
-          targetFileAssetId = snap.fileAssetId;
-          if (snap.title) fallbackTitle = snap.title;
+        const snap = this.extractSnapshotMeta(appWithCv?.banChupCV);
+        if (snap.maTep) {
+          targetFileAssetId = snap.maTep;
+          if (snap.tenCV) fallbackTitle = snap.tenCV;
         }
       }
 
@@ -86,15 +86,15 @@ export class DownloadCvFileUseCase {
       }
 
       const file = await this.fileAssetService.getFile(targetFileAssetId);
-      const fileName =
-        file.fileAsset.originalName ||
+      const tenTep =
+        file.fileAsset.tenGoc ||
         `${fallbackTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
 
       return {
         buffer: file.buffer,
-        fileName,
-        mimeType: file.fileAsset.mimeType,
-        sizeBytes: file.fileAsset.sizeBytes,
+        tenTep,
+        loaiMime: file.fileAsset.loaiMime,
+        kichThuocByte: file.fileAsset.kichThuocByte,
       };
     }
 
@@ -102,37 +102,37 @@ export class DownloadCvFileUseCase {
     // Chỉ được phép tải nếu sinh viên đã nộp đơn ứng tuyển với CV này vào tin tuyển dụng thuộc công ty của Employer.
     // Ưu tiên lấy fileAssetId từ cvSnapshot bất biến để bảo toàn tham chiếu ngay cả khi sinh viên cập nhật/xóa CV gốc sau đó.
     if (userRole === UserRole.EMPLOYER) {
-      const cv = await this.cvRepo.findById(cvId);
+      const cv = await this.cvRepo.findById(maCV);
 
       const managedJobs = await this.prisma.jobPosting.findMany({
         where: {
           company: {
             members: {
               some: {
-                userId,
-                status: 'ACTIVE',
+                maTaiKhoan,
+                trangThai: 'ACTIVE',
               },
             },
           },
         },
-        select: { id: true },
+        select: { maTin: true },
       });
-      const managedJobIds = managedJobs.map((j) => j.id);
+      const managedJobIds = managedJobs.map((j) => j.maTin);
 
       const application =
         managedJobIds.length > 0
           ? await this.prisma.application.findFirst({
               where: {
-                cvId,
-                jobId: { in: managedJobIds },
+                maCV,
+                maTin: { in: managedJobIds },
               },
-              orderBy: { createdAt: 'desc' },
+              orderBy: { ngayNop: 'desc' },
             })
           : null;
 
-      const snap = this.extractSnapshotMeta(application?.cvSnapshot);
-      const targetFileAssetId = snap.fileAssetId ?? cv?.fileAssetId ?? null;
-      const fallbackTitle = snap.title ?? cv?.title ?? 'cv';
+      const snap = this.extractSnapshotMeta(application?.banChupCV);
+      const targetFileAssetId = snap.maTep ?? cv?.maTep ?? null;
+      const fallbackTitle = snap.tenCV ?? cv?.tenCV ?? 'cv';
 
       if (!cv && !application) {
         throw new NotFoundException({
@@ -163,21 +163,21 @@ export class DownloadCvFileUseCase {
       }
 
       const file = await this.fileAssetService.getFile(targetFileAssetId);
-      const fileName =
-        file.fileAsset.originalName ||
+      const tenTep =
+        file.fileAsset.tenGoc ||
         `${fallbackTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
 
       return {
         buffer: file.buffer,
-        fileName,
-        mimeType: file.fileAsset.mimeType,
-        sizeBytes: file.fileAsset.sizeBytes,
+        tenTep,
+        loaiMime: file.fileAsset.loaiMime,
+        kichThuocByte: file.fileAsset.kichThuocByte,
       };
     }
 
     // 3. Sinh viên (STUDENT): Chỉ chủ sở hữu CV mới được phép tải tệp của mình (Anti-IDOR)
     if (userRole === UserRole.STUDENT) {
-      const profile = await this.profileRepo.findByUserId(userId);
+      const profile = await this.profileRepo.findByUserId(maTaiKhoan);
       if (!profile) {
         throw new NotFoundException({
           statusCode: 404,
@@ -187,8 +187,8 @@ export class DownloadCvFileUseCase {
         });
       }
 
-      const cv = await this.cvRepo.findById(cvId);
-      if (cv && cv.studentProfileId !== profile.id) {
+      const cv = await this.cvRepo.findById(maCV);
+      if (cv && cv.maHoSo !== profile.maHoSo) {
         // Anti-IDOR: Không để lộ sự tồn tại của CV thuộc sở hữu sinh viên khác
         throw new NotFoundException({
           statusCode: 404,
@@ -198,22 +198,22 @@ export class DownloadCvFileUseCase {
         });
       }
 
-      let targetFileAssetId = cv?.fileAssetId ?? null;
-      let fallbackTitle = cv?.title ?? 'cv';
+      let targetFileAssetId = cv?.maTep ?? null;
+      let fallbackTitle = cv?.tenCV ?? 'cv';
 
       // Nếu CV gốc đã bị xóa sau khi đơn ứng tuyển kết thúc, cho phép sinh viên chính chủ tải lại từ snapshot đơn của mình
       if (!targetFileAssetId && !cv && this.prisma.application?.findFirst) {
         const ownApp = await this.prisma.application.findFirst({
           where: {
-            cvId,
-            studentId: { in: [userId, profile.id] },
+            maCV,
+            maTaiKhoanSinhVien: { in: [maTaiKhoan, profile.maHoSo] },
           },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { ngayNop: 'desc' },
         });
-        const snap = this.extractSnapshotMeta(ownApp?.cvSnapshot);
-        if (snap.fileAssetId) {
-          targetFileAssetId = snap.fileAssetId;
-          if (snap.title) fallbackTitle = snap.title;
+        const snap = this.extractSnapshotMeta(ownApp?.banChupCV);
+        if (snap.maTep) {
+          targetFileAssetId = snap.maTep;
+          if (snap.tenCV) fallbackTitle = snap.tenCV;
         }
       }
 
@@ -236,16 +236,16 @@ export class DownloadCvFileUseCase {
       }
 
       // fileAssetService.getFile kiểm tra quyền sở hữu với userId
-      const file = await this.fileAssetService.getFile(targetFileAssetId, userId);
-      const fileName =
-        file.fileAsset.originalName ||
+      const file = await this.fileAssetService.getFile(targetFileAssetId, maTaiKhoan);
+      const tenTep =
+        file.fileAsset.tenGoc ||
         `${fallbackTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
 
       return {
         buffer: file.buffer,
-        fileName,
-        mimeType: file.fileAsset.mimeType,
-        sizeBytes: file.fileAsset.sizeBytes,
+        tenTep,
+        loaiMime: file.fileAsset.loaiMime,
+        kichThuocByte: file.fileAsset.kichThuocByte,
       };
     }
 

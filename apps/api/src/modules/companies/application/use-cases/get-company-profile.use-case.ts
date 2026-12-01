@@ -25,8 +25,8 @@ export class GetCompanyProfileUseCase {
     private readonly memberRepo: ICompanyMemberRepository,
   ) {}
 
-  async execute(userId: string): Promise<CompanyProfileResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+  async execute(maTaiKhoan: string): Promise<CompanyProfileResponseDto> {
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -36,7 +36,7 @@ export class GetCompanyProfileUseCase {
       });
     }
 
-    const company = await this.companyRepo.findById(membership.companyId);
+    const company = await this.companyRepo.findById(membership.maDoanhNghiep);
     if (!company) {
       throw new NotFoundException({
         statusCode: 404,

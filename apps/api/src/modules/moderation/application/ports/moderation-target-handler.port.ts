@@ -6,15 +6,15 @@ import {
 } from '@campusjob/contracts';
 
 export interface ModerationDecisionContext {
-  itemId: string;
-  decisionId: string;
-  targetType: ModerationTargetType;
-  targetId: string;
-  decision: ModerationDecisionType;
-  newStatus: ModerationStatus;
-  reason: string | null;
-  proposedAction: string | null;
-  reviewerId: string;
+  maMucKiemDuyet: string;
+  maLuotDuyet: string;
+  loaiDoiTuong: ModerationTargetType;
+  maDoiTuong: string;
+  ketQua: ModerationDecisionType;
+  trangThaiMoi: ModerationStatus;
+  lyDo: string | null;
+  hanhDongDeXuat: string | null;
+  maNguoiDuyet: string;
 }
 
 /**
@@ -35,14 +35,14 @@ export class ModerationTargetHandlerRegistry {
   private readonly logger = new Logger(ModerationTargetHandlerRegistry.name);
   private readonly handlers = new Map<ModerationTargetType, IModerationTargetHandler>();
 
-  register(targetType: ModerationTargetType, handler: IModerationTargetHandler): void {
-    if (this.handlers.has(targetType)) {
-      this.logger.warn(`Handler for ${targetType} is being replaced`);
+  register(loaiDoiTuong: ModerationTargetType, handler: IModerationTargetHandler): void {
+    if (this.handlers.has(loaiDoiTuong)) {
+      this.logger.warn(`Handler for ${loaiDoiTuong} is being replaced`);
     }
-    this.handlers.set(targetType, handler);
+    this.handlers.set(loaiDoiTuong, handler);
   }
 
-  get(targetType: ModerationTargetType): IModerationTargetHandler | undefined {
-    return this.handlers.get(targetType);
+  get(loaiDoiTuong: ModerationTargetType): IModerationTargetHandler | undefined {
+    return this.handlers.get(loaiDoiTuong);
   }
 }

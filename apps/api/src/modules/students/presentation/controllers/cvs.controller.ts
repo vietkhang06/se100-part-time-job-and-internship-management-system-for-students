@@ -104,7 +104,7 @@ import { DownloadCvFileUseCase } from '../../application/use-cases/download-cv-f
  * Kiểm soát quyền:
  *  - JwtAuthGuard: xác thực JWT Token
  *  - RolesGuard: yêu cầu vai trò STUDENT
- *  - Ownership: userId trích xuất từ JWT qua @CurrentUser('id'), ngăn chặn IDOR
+ *  - Ownership: userId trích xuất từ JWT qua @CurrentUser('maTaiKhoan'), ngăn chặn IDOR
  */
 @ApiTags('Students - CV Management')
 @ApiBearerAuth()
@@ -142,13 +142,13 @@ export class CvsController {
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   async uploadCvFile(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @UploadedFile() file: UploadFileInput,
   ): Promise<FileAssetDto> {
     if (!file) {
       throw new BadRequestException('Vui lòng chọn tệp tài liệu để tải lên.');
     }
-    return this.uploadCvFileUseCase.execute(userId, file);
+    return this.uploadCvFileUseCase.execute(maTaiKhoan, file);
   }
 
   /**
@@ -161,8 +161,8 @@ export class CvsController {
   @ApiResponse({ status: 200, description: 'Danh sách CV của sinh viên' })
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
-  async listCvs(@CurrentUser('id') userId: string): Promise<CvListResponseDto> {
-    return this.listCvsUseCase.execute(userId);
+  async listCvs(@CurrentUser('maTaiKhoan') maTaiKhoan: string): Promise<CvListResponseDto> {
+    return this.listCvsUseCase.execute(maTaiKhoan);
   }
 
   /**
@@ -177,17 +177,17 @@ export class CvsController {
   @ApiResponse({ status: 403, description: 'Không có quyền sở hữu hoặc không có hồ sơ ứng tuyển liên quan' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy CV hoặc CV không có tệp đính kèm' })
   async downloadCvFile(
-    @CurrentUser('id') userId: string,
-    @CurrentUser('role') userRole: UserRole,
-    @Param('id') cvId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @CurrentUser('vaiTro') userRole: UserRole,
+    @Param('id') maCV: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const fileResult = await this.downloadCvFileUseCase.execute(userId, cvId, userRole);
+    const fileResult = await this.downloadCvFileUseCase.execute(maTaiKhoan, maCV, userRole);
 
     res.set({
-      'Content-Type': fileResult.mimeType,
-      'Content-Disposition': `attachment; filename="${encodeURIComponent(fileResult.fileName)}"`,
-      'Content-Length': fileResult.sizeBytes.toString(),
+      'Content-Type': fileResult.loaiMime,
+      'Content-Disposition': `attachment; filename="${encodeURIComponent(fileResult.tenTep)}"`,
+      'Content-Length': fileResult.kichThuocByte.toString(),
     });
 
     return new StreamableFile(fileResult.buffer);
@@ -205,10 +205,10 @@ export class CvsController {
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy CV' })
   async getCvDetail(
-    @CurrentUser('id') userId: string,
-    @Param('id') cvId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @Param('id') maCV: string,
   ): Promise<CvDetailResponseDto> {
-    return this.getCvDetailUseCase.execute(userId, cvId);
+    return this.getCvDetailUseCase.execute(maTaiKhoan, maCV);
   }
 
   /**
@@ -223,10 +223,10 @@ export class CvsController {
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   async createCv(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: CreateCvDto,
   ): Promise<CvResponseDto> {
-    return this.createCvUseCase.execute(userId, dto);
+    return this.createCvUseCase.execute(maTaiKhoan, dto);
   }
 
   /**
@@ -242,11 +242,11 @@ export class CvsController {
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy CV' })
   async updateCv(
-    @CurrentUser('id') userId: string,
-    @Param('id') cvId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @Param('id') maCV: string,
     @Body() dto: UpdateCvDto,
   ): Promise<CvResponseDto> {
-    return this.updateCvUseCase.execute(userId, cvId, dto);
+    return this.updateCvUseCase.execute(maTaiKhoan, maCV, dto);
   }
 
   /**
@@ -261,10 +261,10 @@ export class CvsController {
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy CV' })
   async setDefaultCv(
-    @CurrentUser('id') userId: string,
-    @Param('id') cvId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @Param('id') maCV: string,
   ): Promise<SetDefaultCvResponseDto> {
-    return this.setDefaultCvUseCase.execute(userId, cvId);
+    return this.setDefaultCvUseCase.execute(maTaiKhoan, maCV);
   }
 
   /**
@@ -280,9 +280,9 @@ export class CvsController {
   @ApiResponse({ status: 404, description: 'Không tìm thấy CV' })
   @ApiResponse({ status: 409, description: 'CV đang dùng trong hồ sơ ứng tuyển' })
   async deleteCv(
-    @CurrentUser('id') userId: string,
-    @Param('id') cvId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @Param('id') maCV: string,
   ): Promise<DeleteCvResponseDto> {
-    return this.deleteCvUseCase.execute(userId, cvId);
+    return this.deleteCvUseCase.execute(maTaiKhoan, maCV);
   }
 }

@@ -7,9 +7,9 @@ import {
 import { ReportModerationTargetHandler } from './report-moderation-target.handler';
 import { IViolationReportRepository } from '../../domain/repositories/violation-report.repository.interface';
 
-const ctx = (decision: D) => ({
-  itemId: 'i1', decisionId: 'd1', targetType: T.REPORT, targetId: 'r1', decision,
-  newStatus: S.SUBSTANTIATED, reason: 'x', proposedAction: null, reviewerId: 'mod1',
+const ctx = (ketQua: D) => ({
+  maMucKiemDuyet: 'i1', maLuotDuyet: 'd1', loaiDoiTuong: T.REPORT, maDoiTuong: 'r1', ketQua: ketQua,
+  trangThaiMoi: S.SUBSTANTIATED, lyDo: 'x', hanhDongDeXuat: null, maNguoiDuyet: 'mod1',
 });
 
 describe('ReportModerationTargetHandler', () => {

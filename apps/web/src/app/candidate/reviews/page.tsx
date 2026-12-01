@@ -51,17 +51,17 @@ function CandidateReviewsContent() {
       ) : (
         <div className="space-y-3" aria-busy={isLoading}>
           {reviews.map((review) => (
-            <Card key={review.id} className="space-y-2 p-4">
+            <Card key={review.maDanhGia} className="space-y-2 p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <StarRating value={review.rating} />
-                <span className="text-xs text-muted-foreground">{formatDateTime(review.createdAt)}</span>
-                {review.visibility === 'HIDDEN' && <Badge variant="warning">Đã bị ẩn bởi kiểm duyệt</Badge>}
+                <StarRating value={review.soSao} />
+                <span className="text-xs text-muted-foreground">{formatDateTime(review.thoiDiemTao)}</span>
+                {review.cheDoHienThi === 'HIDDEN' && <Badge variant="warning">Đã bị ẩn bởi kiểm duyệt</Badge>}
               </div>
-              {review.comment && <p className="whitespace-pre-wrap break-words text-sm">{review.comment}</p>}
-              {review.reply && (
+              {review.noiDung && <p className="whitespace-pre-wrap break-words text-sm">{review.noiDung}</p>}
+              {review.phanHoiDoanhNghiep && (
                 <div className="rounded-lg border-l-4 border-primary bg-muted/50 p-3 text-sm">
                   <p className="text-xs font-semibold text-foreground/80">Doanh nghiệp đã phản hồi</p>
-                  <p className="whitespace-pre-wrap break-words">{review.reply.content}</p>
+                  <p className="whitespace-pre-wrap break-words">{review.phanHoiDoanhNghiep.noiDung}</p>
                 </div>
               )}
             </Card>

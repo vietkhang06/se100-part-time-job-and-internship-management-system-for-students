@@ -8,6 +8,6 @@ export const JOB_BRANCH_USAGE_CHECKER_TOKEN = Symbol(
  * và "tin không thể tham chiếu chi nhánh không thuộc doanh nghiệp"
  */
 export interface IJobBranchUsageChecker {
-  isBranchInUse(branchId: string): Promise<boolean>;
-  assertBranchBelongsToCompany(branchId: string, companyId: string): Promise<void>;
+  isBranchInUse(maChiNhanh: string): Promise<boolean>;
+  assertBranchBelongsToCompany(maChiNhanh: string, maDoanhNghiep: string): Promise<void>;
 }

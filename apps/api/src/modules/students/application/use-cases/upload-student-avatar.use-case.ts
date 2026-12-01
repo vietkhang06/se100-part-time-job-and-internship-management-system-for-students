@@ -36,7 +36,7 @@ export class UploadStudentAvatarUseCase {
    * verifying binary magic bytes and cleaning up any replaced FileAsset safely.
    */
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     file: UploadFileInput,
   ): Promise<StudentProfileResponseDto> {
     if (!file || !file.buffer || file.buffer.length === 0) {
@@ -74,24 +74,24 @@ export class UploadStudentAvatarUseCase {
 
     const storedAsset = await this.fileAssetService.storeFileAsset({
       buffer: file.buffer,
-      originalFilename: file.originalname,
-      mimeType: verifiedMimeType,
-      ownerUserId: userId,
-      status: FileAssetStatus.PERMANENT,
+      tenGoc: file.originalname,
+      loaiMime: verifiedMimeType,
+      maChuSoHuu: maTaiKhoan,
+      trangThai: FileAssetStatus.PERMANENT,
     });
 
     let updateResult;
     try {
       updateResult = await this.profileRepo.updateAvatarByUserId(
-        userId,
-        storedAsset.id,
+        maTaiKhoan,
+        storedAsset.maTep,
       );
     } catch (error) {
       await this.fileAssetService
-        .deleteFileAsset(storedAsset.id, userId)
+        .deleteFileAsset(storedAsset.maTep, maTaiKhoan)
         .catch((cleanupErr: unknown) => {
           this.logger.warn(
-            `Compensation delete failed for uploaded avatar [${storedAsset.id}]: ${
+            `Compensation delete failed for uploaded avatar [${storedAsset.maTep}]: ${
               cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)
             }`,
           );
@@ -102,10 +102,10 @@ export class UploadStudentAvatarUseCase {
     const { previousAvatarFileAssetId, profile } = updateResult;
     if (
       previousAvatarFileAssetId &&
-      previousAvatarFileAssetId !== storedAsset.id
+      previousAvatarFileAssetId !== storedAsset.maTep
     ) {
       await this.fileAssetService
-        .deleteFileAsset(previousAvatarFileAssetId, userId)
+        .deleteFileAsset(previousAvatarFileAssetId, maTaiKhoan)
         .catch((cleanupErr: unknown) => {
           this.logger.warn(
             `Failed to delete replaced avatar FileAsset [${previousAvatarFileAssetId}]: ${

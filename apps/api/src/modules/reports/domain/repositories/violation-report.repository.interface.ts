@@ -8,14 +8,14 @@ import { ViolationReportEntity } from '../entities/violation-report.entity';
 export const VIOLATION_REPORT_REPOSITORY_TOKEN = Symbol('VIOLATION_REPORT_REPOSITORY_TOKEN');
 
 export interface CreateReportData {
-  reporterId: string;
-  targetType: ViolationTargetType;
-  targetId: string;
-  targetLabel: string | null;
-  reason: ViolationReason;
-  description: string;
-  openKey: string;
-  evidence: { url: string; note: string | null }[];
+  maNguoiBaoCao: string;
+  loaiDoiTuong: ViolationTargetType;
+  maDoiTuong: string;
+  tenDoiTuong: string | null;
+  loaiViPham: ViolationReason;
+  noiDung: string;
+  khoaBaoCaoMo: string;
+  minhChung: { duongDanThamChieu: string; ghiChu: string | null }[];
 }
 
 export interface IViolationReportRepository {
@@ -23,7 +23,7 @@ export interface IViolationReportRepository {
   create(data: CreateReportData): Promise<{ report: ViolationReportEntity | null; duplicate: boolean }>;
   findById(id: string): Promise<ViolationReportEntity | null>;
   listByReporter(
-    reporterId: string,
+    maNguoiBaoCao: string,
     page: number,
     limit: number,
   ): Promise<{ items: ViolationReportEntity[]; total: number }>;
@@ -40,7 +40,7 @@ export interface IViolationReportRepository {
    */
   markResolved(id: string, at: Date): Promise<boolean>;
   /** Id báo cáo đã kết luận có căn cứ (SUBSTANTIATED/RESOLVED) về đối tượng, moderatedAt >= since. */
-  listViolationReportIds(targetType: ViolationTargetType, targetId: string, since: Date): Promise<string[]>;
+  listViolationReportIds(loaiDoiTuong: ViolationTargetType, maDoiTuong: string, since: Date): Promise<string[]>;
   /** Idempotent: đặt trạng thái kết luận, đóng openKey. */
   applyModerationOutcome(
     id: string,

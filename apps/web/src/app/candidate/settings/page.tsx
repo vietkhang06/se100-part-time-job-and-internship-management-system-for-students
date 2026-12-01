@@ -62,41 +62,41 @@ function CandidateNotificationPreferencesContent() {
     if (serverPreferences && Array.isArray(serverPreferences)) {
       const map: Record<string, boolean> = {};
       for (const pref of serverPreferences) {
-        map[pref.eventType] = pref.emailEnabled;
+        map[pref.loaiSuKien] = pref.batEmail;
       }
       setPreferencesMap(map);
     }
   }, [serverPreferences]);
 
-  async function handleToggleEmail(eventType: NotificationEventType, currentEnabled: boolean) {
+  async function handleToggleEmail(loaiSuKien: NotificationEventType, currentEnabled: boolean) {
     const nextEnabled = !currentEnabled;
 
     // Cập nhật optimistic UI ngay lập tức
-    setPreferencesMap((prev) => ({ ...prev, [eventType]: nextEnabled }));
-    setUpdatingEvents((prev) => ({ ...prev, [eventType]: true }));
+    setPreferencesMap((prev) => ({ ...prev, [loaiSuKien]: nextEnabled }));
+    setUpdatingEvents((prev) => ({ ...prev, [loaiSuKien]: true }));
     setEventFeedback((prev) => {
       const copy = { ...prev };
-      delete copy[eventType];
+      delete copy[loaiSuKien];
       return copy;
     });
 
     try {
-      const updated = await updateNotificationPreference(eventType, nextEnabled);
-      setPreferencesMap((prev) => ({ ...prev, [eventType]: updated.emailEnabled }));
+      const updated = await updateNotificationPreference(loaiSuKien, nextEnabled);
+      setPreferencesMap((prev) => ({ ...prev, [loaiSuKien]: updated.batEmail }));
       setEventFeedback((prev) => ({
         ...prev,
-        [eventType]: {
+        [loaiSuKien]: {
           type: 'success',
-          message: updated.emailEnabled ? 'Đã bật nhận email' : 'Đã tắt nhận email',
+          message: updated.batEmail ? 'Đã bật nhận email' : 'Đã tắt nhận email',
         },
       }));
 
       // Tự động ẩn thông báo thành công sau 3 giây
       setTimeout(() => {
         setEventFeedback((prev) => {
-          if (prev[eventType]?.type === 'success') {
+          if (prev[loaiSuKien]?.type === 'success') {
             const next = { ...prev };
-            delete next[eventType];
+            delete next[loaiSuKien];
             return next;
           }
           return prev;
@@ -104,40 +104,40 @@ function CandidateNotificationPreferencesContent() {
       }, 3000);
     } catch (err: unknown) {
       // Revert lại trạng thái cũ nếu API báo lỗi
-      setPreferencesMap((prev) => ({ ...prev, [eventType]: currentEnabled }));
+      setPreferencesMap((prev) => ({ ...prev, [loaiSuKien]: currentEnabled }));
       const msg = err instanceof Error ? err.message : 'Không thể lưu cài đặt. Vui lòng thử lại.';
       setEventFeedback((prev) => ({
         ...prev,
-        [eventType]: {
+        [loaiSuKien]: {
           type: 'error',
           message: msg,
         },
       }));
     } finally {
-      setUpdatingEvents((prev) => ({ ...prev, [eventType]: false }));
+      setUpdatingEvents((prev) => ({ ...prev, [loaiSuKien]: false }));
     }
   }
 
   // Nhóm 15 sự kiện theo category để hiển thị trực quan
-  const categories: Array<{ id: string; title: string; events: NotificationEventMeta[] }> = [
+  const categories: Array<{ maThongBao: string; tieuDe: string; events: NotificationEventMeta[] }> = [
     {
-      id: 'APPLICATION',
-      title: NOTIFICATION_CATEGORY_LABEL.APPLICATION,
+      maThongBao: 'APPLICATION',
+      tieuDe: NOTIFICATION_CATEGORY_LABEL.APPLICATION,
       events: NOTIFICATION_EVENT_METAS.filter((e) => e.category === 'APPLICATION'),
     },
     {
-      id: 'INTERVIEW',
-      title: NOTIFICATION_CATEGORY_LABEL.INTERVIEW,
+      maThongBao: 'INTERVIEW',
+      tieuDe: NOTIFICATION_CATEGORY_LABEL.INTERVIEW,
       events: NOTIFICATION_EVENT_METAS.filter((e) => e.category === 'INTERVIEW'),
     },
     {
-      id: 'TRUST',
-      title: NOTIFICATION_CATEGORY_LABEL.TRUST,
+      maThongBao: 'TRUST',
+      tieuDe: NOTIFICATION_CATEGORY_LABEL.TRUST,
       events: NOTIFICATION_EVENT_METAS.filter((e) => e.category === 'TRUST'),
     },
     {
-      id: 'JOB',
-      title: NOTIFICATION_CATEGORY_LABEL.JOB,
+      maThongBao: 'JOB',
+      tieuDe: NOTIFICATION_CATEGORY_LABEL.JOB,
       events: NOTIFICATION_EVENT_METAS.filter((e) => e.category === 'JOB'),
     },
   ];
@@ -161,11 +161,11 @@ function CandidateNotificationPreferencesContent() {
       ) : (
         <div className="space-y-8">
           {categories.map((cat) => (
-            <Card key={cat.id}>
+            <Card key={cat.maThongBao}>
               <CardHeader>
-                <CardTitle>{cat.title}</CardTitle>
+                <CardTitle>{cat.tieuDe}</CardTitle>
                 <CardDescription>
-                  Tùy chỉnh các thông báo liên quan đến {cat.title.toLowerCase()}
+                  Tùy chỉnh các thông báo liên quan đến {cat.tieuDe.toLowerCase()}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -174,20 +174,20 @@ function CandidateNotificationPreferencesContent() {
                     const isEmailCapable = meta.emailCapable;
                     // Mặc định là true nếu là email-capable và chưa có giá trị rõ ràng
                     const isEmailEnabled = isEmailCapable
-                      ? (preferencesMap[meta.eventType] ?? true)
+                      ? (preferencesMap[meta.loaiSuKien] ?? true)
                       : false;
-                    const isUpdating = updatingEvents[meta.eventType] ?? false;
-                    const feedback = eventFeedback[meta.eventType];
+                    const isUpdating = updatingEvents[meta.loaiSuKien] ?? false;
+                    const feedback = eventFeedback[meta.loaiSuKien];
 
                     return (
                       <div
-                        key={meta.eventType}
+                        key={meta.loaiSuKien}
                         className="flex flex-col sm:flex-row sm:items-center justify-between py-4 gap-4"
                       >
                         <div className="space-y-1 max-w-2xl">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-medium text-foreground text-sm sm:text-base">
-                              {meta.title}
+                              {meta.tieuDe}
                             </span>
                             {isEmailCapable ? (
                               <Badge variant={isEmailEnabled ? 'success' : 'secondary'}>
@@ -220,9 +220,9 @@ function CandidateNotificationPreferencesContent() {
                                 type="button"
                                 role="switch"
                                 aria-checked={isEmailEnabled}
-                                aria-label={`Bật tắt email cho ${meta.title}`}
+                                aria-label={`Bật tắt email cho ${meta.tieuDe}`}
                                 disabled={isUpdating}
-                                onClick={() => void handleToggleEmail(meta.eventType, isEmailEnabled)}
+                                onClick={() => void handleToggleEmail(meta.loaiSuKien, isEmailEnabled)}
                                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 ${
                                   isEmailEnabled ? 'bg-primary' : 'bg-input'
                                 }`}

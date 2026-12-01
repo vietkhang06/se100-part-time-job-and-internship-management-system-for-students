@@ -32,13 +32,13 @@ export class RetryPendingNotificationEmailsUseCase {
       MAX_EMAIL_ATTEMPTS,
     );
 
-    const summary: RetryEmailsSummary = { picked: candidates.length, sent: 0, failed: 0, skipped: 0 };
+    const tomTat: RetryEmailsSummary = { picked: candidates.length, sent: 0, failed: 0, skipped: 0 };
     for (const n of candidates) {
-      const outcome = await this.dispatchEmail.execute(n.id, now);
-      if (outcome === 'SENT') summary.sent++;
-      else if (outcome === 'FAILED') summary.failed++;
-      else summary.skipped++;
+      const outcome = await this.dispatchEmail.execute(n.maThongBao, now);
+      if (outcome === 'SENT') tomTat.sent++;
+      else if (outcome === 'FAILED') tomTat.failed++;
+      else tomTat.skipped++;
     }
-    return summary;
+    return tomTat;
   }
 }

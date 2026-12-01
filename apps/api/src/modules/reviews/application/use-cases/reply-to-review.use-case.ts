@@ -24,7 +24,7 @@ export class ReplyToReviewUseCase {
   ) {}
 
   /** UC47 — doanh nghiệp phản hồi đúng MỘT lần cho mỗi đánh giá. */
-  async execute(employerUserId: string, reviewId: string, content: string): Promise<ReviewDto> {
+  async execute(employerUserId: string, maDanhGia: string, noiDung: string): Promise<ReviewDto> {
     const companies = this.sources.getCompanyDirectory();
     if (!companies) {
       throw new ServiceUnavailableException({
@@ -33,7 +33,7 @@ export class ReplyToReviewUseCase {
       });
     }
 
-    const review = await this.repository.findById(reviewId);
+    const review = await this.repository.findById(maDanhGia);
     // Đánh giá đã bị ẩn coi như không tồn tại với doanh nghiệp.
     if (!review || !review.isVisible()) {
       throw new NotFoundException(NOT_FOUND);
@@ -41,7 +41,7 @@ export class ReplyToReviewUseCase {
 
     const company = await companies.findByEmployer(employerUserId);
     // Không phải doanh nghiệp được đánh giá → 404, không tiết lộ đánh giá có tồn tại.
-    if (!company || company.companyId !== review.companyId) {
+    if (!company || company.maDoanhNghiep !== review.maDoanhNghiep) {
       throw new NotFoundException(NOT_FOUND);
     }
 
@@ -53,9 +53,9 @@ export class ReplyToReviewUseCase {
     }
 
     const { created } = await this.repository.createReply({
-      reviewId,
-      employerId: employerUserId,
-      content: content.trim(),
+      maDanhGia,
+      maNhaTuyenDung: employerUserId,
+      noiDung: noiDung.trim(),
     });
     if (!created) {
       throw new ConflictException({
@@ -64,7 +64,7 @@ export class ReplyToReviewUseCase {
       });
     }
 
-    const updated = await this.repository.findById(reviewId);
+    const updated = await this.repository.findById(maDanhGia);
     return toReviewDto(updated ?? review);
   }
 }

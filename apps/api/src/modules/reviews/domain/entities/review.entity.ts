@@ -1,51 +1,51 @@
 import { ReviewVisibility } from '@campusjob/contracts';
 
 export interface ReviewReplyProps {
-  employerId: string;
-  content: string;
-  createdAt: Date;
+  maNhaTuyenDung: string;
+  noiDung: string;
+  thoiDiemTao: Date;
 }
 
 export interface ReviewProps {
-  id: string;
-  applicationId: string;
-  studentId: string;
-  companyId: string;
-  rating: number;
-  comment: string | null;
-  visibility: ReviewVisibility;
-  createdAt: Date;
-  reply: ReviewReplyProps | null;
+  maDanhGia: string;
+  maPhieu: string;
+  maTaiKhoanSinhVien: string;
+  maDoanhNghiep: string;
+  soSao: number;
+  noiDung: string | null;
+  cheDoHienThi: ReviewVisibility;
+  thoiDiemTao: Date;
+  phanHoiDoanhNghiep: ReviewReplyProps | null;
 }
 
 export class ReviewEntity {
-  readonly id: string;
-  readonly applicationId: string;
-  readonly studentId: string;
-  readonly companyId: string;
-  readonly rating: number;
-  readonly comment: string | null;
-  readonly visibility: ReviewVisibility;
-  readonly createdAt: Date;
-  readonly reply: ReviewReplyProps | null;
+  readonly maDanhGia: string;
+  readonly maPhieu: string;
+  readonly maTaiKhoanSinhVien: string;
+  readonly maDoanhNghiep: string;
+  readonly soSao: number;
+  readonly noiDung: string | null;
+  readonly cheDoHienThi: ReviewVisibility;
+  readonly thoiDiemTao: Date;
+  readonly phanHoiDoanhNghiep: ReviewReplyProps | null;
 
   constructor(props: ReviewProps) {
-    this.id = props.id;
-    this.applicationId = props.applicationId;
-    this.studentId = props.studentId;
-    this.companyId = props.companyId;
-    this.rating = props.rating;
-    this.comment = props.comment;
-    this.visibility = props.visibility;
-    this.createdAt = props.createdAt;
-    this.reply = props.reply;
+    this.maDanhGia = props.maDanhGia;
+    this.maPhieu = props.maPhieu;
+    this.maTaiKhoanSinhVien = props.maTaiKhoanSinhVien;
+    this.maDoanhNghiep = props.maDoanhNghiep;
+    this.soSao = props.soSao;
+    this.noiDung = props.noiDung;
+    this.cheDoHienThi = props.cheDoHienThi;
+    this.thoiDiemTao = props.thoiDiemTao;
+    this.phanHoiDoanhNghiep = props.phanHoiDoanhNghiep;
   }
 
   isVisible(): boolean {
-    return this.visibility === ReviewVisibility.VISIBLE;
+    return this.cheDoHienThi === ReviewVisibility.VISIBLE;
   }
 
   hasReply(): boolean {
-    return this.reply !== null;
+    return this.phanHoiDoanhNghiep !== null;
   }
 }

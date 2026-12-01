@@ -79,66 +79,66 @@ export class CompanySanctionAdapter
     }
   }
 
-  async describe(companyId: string): Promise<SanctionedCompanyInfo | null> {
-    const company = await this.companyRepo.findById(companyId);
+  async describe(maDoanhNghiep: string): Promise<SanctionedCompanyInfo | null> {
+    const company = await this.companyRepo.findById(maDoanhNghiep);
     if (!company) {
       return null;
     }
 
-    const ownerUserId = await this.resolveOwnerUserId(company.id);
+    const maChuSoHuu = await this.resolveOwnerUserId(company.maDoanhNghiep);
     return {
-      ownerUserId,
-      name: company.name,
+      maChuSoHuu,
+      name: company.tenDoanhNghiep,
     };
   }
 
   async suspend(
-    companyId: string,
-    sanctionId: string,
-    reason: string,
+    maDoanhNghiep: string,
+    maCheTai: string,
+    lyDo: string,
   ): Promise<void> {
-    const company = await this.companyRepo.findById(companyId);
+    const company = await this.companyRepo.findById(maDoanhNghiep);
     if (!company) {
       throw new NotFoundException({
         statusCode: 404,
-        message: `Không tìm thấy doanh nghiệp ID: ${companyId}`,
+        message: `Không tìm thấy doanh nghiệp ID: ${maDoanhNghiep}`,
         error: 'Not Found',
         code: CompanyErrorCode.COMPANY_NOT_FOUND,
       });
     }
 
     this.logger.log(
-      `Applying suspension on company ${companyId} (sanctionId: ${sanctionId})`,
+      `Applying suspension on company ${maDoanhNghiep} (sanctionId: ${maCheTai})`,
     );
 
     // 1. Cập nhật trạng thái xác thực doanh nghiệp
     // Chuyển sang REJECTED để doanh nghiệp không còn VERIFIED, ngăn công khai tin tuyển dụng
-    if (company.verificationStatus !== CompanyVerificationStatus.REJECTED) {
+    if (company.trangThaiXacThuc !== CompanyVerificationStatus.REJECTED) {
       company.setVerificationStatus(CompanyVerificationStatus.REJECTED);
       await this.companyRepo.save(company);
     }
 
     // 2. Ghi nhận quyết định đình chỉ vào lịch sử xác thực doanh nghiệp
-    const reasonTag = `[COMPANY_SUSPENSION:${sanctionId}] ${reason}`;
+    const reasonTag = `[COMPANY_SUSPENSION:${maCheTai}] ${lyDo}`;
     const latestVerification =
-      await this.verificationRepo.findLatestByCompanyId(companyId);
+      await this.verificationRepo.findLatestByCompanyId(maDoanhNghiep);
     if (latestVerification) {
       await this.verificationRepo.recordDecision({
-        verificationId: latestVerification.id,
-        reviewerId: 'system:sanction',
-        status: CompanyVerificationStatus.REJECTED,
-        rejectionReason: reasonTag,
+        maHoSoXacThuc: latestVerification.maHoSoXacThuc,
+        maNguoiDuyet: 'system:sanction',
+        trangThai: CompanyVerificationStatus.REJECTED,
+        lyDoTuChoi: reasonTag,
       });
     } else {
       const created = await this.verificationRepo.createVerification({
-        companyId: company.id,
-        status: CompanyVerificationStatus.REJECTED,
+        maDoanhNghiep: company.maDoanhNghiep,
+        trangThai: CompanyVerificationStatus.REJECTED,
       });
       await this.verificationRepo.recordDecision({
-        verificationId: created.id,
-        reviewerId: 'system:sanction',
-        status: CompanyVerificationStatus.REJECTED,
-        rejectionReason: reasonTag,
+        maHoSoXacThuc: created.maHoSoXacThuc,
+        maNguoiDuyet: 'system:sanction',
+        trangThai: CompanyVerificationStatus.REJECTED,
+        lyDoTuChoi: reasonTag,
       });
     }
 
@@ -149,21 +149,21 @@ export class CompanySanctionAdapter
     const limit = 100;
     let hasMore = true;
     while (hasMore) {
-      const { jobs, total } = await this.jobRepo.findByCompanyId(companyId, {
+      const { jobs, total } = await this.jobRepo.findByCompanyId(maDoanhNghiep, {
         status: JobStatus.OPEN,
         page,
         limit,
       });
 
       for (const job of jobs) {
-        if (job.status === JobStatus.OPEN) {
-          await this.jobRepo.update(job.id, {
-            status: JobStatus.PAUSED,
-            hiddenByModeration: true,
-            rejectionReason: reasonTag,
+        if (job.trangThai === JobStatus.OPEN) {
+          await this.jobRepo.update(job.maTin, {
+            trangThai: JobStatus.PAUSED,
+            biAnKiemDuyet: true,
+            lyDoTuChoi: reasonTag,
           });
           this.logger.log(
-            `Job ${job.id} of company ${companyId} suspended (moved to PAUSED, hiddenByModeration=true)`,
+            `Job ${job.maTin} of company ${maDoanhNghiep} suspended (moved to PAUSED, hiddenByModeration=true)`,
           );
         }
       }
@@ -180,12 +180,12 @@ export class CompanySanctionAdapter
       try {
         await this.prisma.auditLog.create({
           data: {
-            action: 'COMPANY_SUSPENDED',
-            entityType: 'Company',
-            entityId: companyId,
-            metadata: {
-              sanctionId,
-              reason,
+            hanhDong: 'COMPANY_SUSPENDED',
+            loaiThucThe: 'Company',
+            maThucThe: maDoanhNghiep,
+            duLieuBoSung: {
+              maCheTai,
+              lyDo: lyDo,
             },
           },
         });
@@ -197,46 +197,46 @@ export class CompanySanctionAdapter
     }
   }
 
-  async unsuspend(companyId: string, sanctionId: string): Promise<void> {
-    const company = await this.companyRepo.findById(companyId);
+  async unsuspend(maDoanhNghiep: string, maCheTai: string): Promise<void> {
+    const company = await this.companyRepo.findById(maDoanhNghiep);
     if (!company) {
       throw new NotFoundException({
         statusCode: 404,
-        message: `Không tìm thấy doanh nghiệp ID: ${companyId}`,
+        message: `Không tìm thấy doanh nghiệp ID: ${maDoanhNghiep}`,
         error: 'Not Found',
         code: CompanyErrorCode.COMPANY_NOT_FOUND,
       });
     }
 
     this.logger.log(
-      `Lifting suspension on company ${companyId} (sanctionId: ${sanctionId})`,
+      `Lifting suspension on company ${maDoanhNghiep} (sanctionId: ${maCheTai})`,
     );
 
     // 1. Khôi phục trạng thái xác thực của doanh nghiệp
-    if (company.verificationStatus === CompanyVerificationStatus.REJECTED) {
+    if (company.trangThaiXacThuc === CompanyVerificationStatus.REJECTED) {
       company.setVerificationStatus(CompanyVerificationStatus.VERIFIED);
       await this.companyRepo.save(company);
 
       const latestVerification =
-        await this.verificationRepo.findLatestByCompanyId(companyId);
+        await this.verificationRepo.findLatestByCompanyId(maDoanhNghiep);
       if (latestVerification) {
         await this.verificationRepo.recordDecision({
-          verificationId: latestVerification.id,
-          reviewerId: 'system:sanction',
-          status: CompanyVerificationStatus.VERIFIED,
-          rejectionReason: null,
+          maHoSoXacThuc: latestVerification.maHoSoXacThuc,
+          maNguoiDuyet: 'system:sanction',
+          trangThai: CompanyVerificationStatus.VERIFIED,
+          lyDoTuChoi: null,
         });
       }
-      this.logger.log(`Company ${companyId} restored to VERIFIED`);
+      this.logger.log(`Company ${maDoanhNghiep} restored to VERIFIED`);
     }
 
     // 2. Khôi phục các tin tuyển dụng đã bị đình chỉ bởi sanction này
-    const reasonTagPrefix = `[COMPANY_SUSPENSION:${sanctionId}]`;
+    const reasonTagPrefix = `[COMPANY_SUSPENSION:${maCheTai}]`;
     let page = 1;
     const limit = 100;
     let hasMore = true;
     while (hasMore) {
-      const { jobs, total } = await this.jobRepo.findByCompanyId(companyId, {
+      const { jobs, total } = await this.jobRepo.findByCompanyId(maDoanhNghiep, {
         status: JobStatus.PAUSED,
         page,
         limit,
@@ -244,17 +244,17 @@ export class CompanySanctionAdapter
 
       for (const job of jobs) {
         if (
-          job.hiddenByModeration &&
-          job.rejectionReason?.includes(reasonTagPrefix)
+          job.biAnKiemDuyet &&
+          job.lyDoTuChoi?.includes(reasonTagPrefix)
         ) {
           const isExpired = job.isExpired();
-          await this.jobRepo.update(job.id, {
-            status: isExpired ? JobStatus.CLOSED : JobStatus.OPEN,
-            hiddenByModeration: false,
-            rejectionReason: null,
+          await this.jobRepo.update(job.maTin, {
+            trangThai: isExpired ? JobStatus.CLOSED : JobStatus.OPEN,
+            biAnKiemDuyet: false,
+            lyDoTuChoi: null,
           });
           this.logger.log(
-            `Job ${job.id} of company ${companyId} unhidden (new status: ${isExpired ? 'CLOSED (expired)' : 'OPEN'})`,
+            `Job ${job.maTin} of company ${maDoanhNghiep} unhidden (new status: ${isExpired ? 'CLOSED (expired)' : 'OPEN'})`,
           );
         }
       }
@@ -271,11 +271,11 @@ export class CompanySanctionAdapter
       try {
         await this.prisma.auditLog.create({
           data: {
-            action: 'COMPANY_UNSUSPENDED',
-            entityType: 'Company',
-            entityId: companyId,
-            metadata: {
-              sanctionId,
+            hanhDong: 'COMPANY_UNSUSPENDED',
+            loaiThucThe: 'Company',
+            maThucThe: maDoanhNghiep,
+            duLieuBoSung: {
+              maCheTai,
             },
           },
         });
@@ -287,21 +287,21 @@ export class CompanySanctionAdapter
     }
   }
 
-  private async resolveOwnerUserId(companyId: string): Promise<string> {
+  private async resolveOwnerUserId(maDoanhNghiep: string): Promise<string> {
     const members =
-      await this.memberRepo.findActiveMembersByCompanyId(companyId);
+      await this.memberRepo.findActiveMembersByCompanyId(maDoanhNghiep);
     const owner = members.find(
       ({ member }) =>
-        member.role === CompanyMemberRole.OWNER &&
-        member.status === CompanyMemberStatus.ACTIVE,
+        member.vaiTro === CompanyMemberRole.OWNER &&
+        member.trangThai === CompanyMemberStatus.ACTIVE,
     );
-    if (owner) return owner.member.userId;
+    if (owner) return owner.member.maTaiKhoan;
 
-    if (members.length > 0 && members[0]?.member?.userId) {
-      return members[0].member.userId;
+    if (members.length > 0 && members[0]?.member?.maTaiKhoan) {
+      return members[0].member.maTaiKhoan;
     }
 
-    return companyId;
+    return maDoanhNghiep;
   }
 }
 

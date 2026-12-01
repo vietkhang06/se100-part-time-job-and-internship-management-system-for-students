@@ -1,64 +1,64 @@
 import { NotificationEmailStatus } from '@campusjob/contracts';
 
 export interface NotificationProps {
-  id: string;
-  recipientId: string;
-  eventType: string;
-  title: string;
-  body: string;
-  payload: Record<string, unknown> | null;
-  dedupeKey: string | null;
-  readAt: Date | null;
-  emailStatus: NotificationEmailStatus;
-  emailAttempts: number;
-  emailLastError: string | null;
-  emailSentAt: Date | null;
-  emailNextRetryAt: Date | null;
-  createdAt: Date;
+  maThongBao: string;
+  maNguoiNhan: string;
+  loaiSuKien: string;
+  tieuDe: string;
+  noiDung: string;
+  duLieu: Record<string, unknown> | null;
+  khoaChongTrung: string | null;
+  thoiDiemDoc: Date | null;
+  trangThaiEmail: NotificationEmailStatus;
+  soLanGuiEmail: number;
+  loiGuiEmailGanNhat: string | null;
+  thoiDiemGuiEmail: Date | null;
+  thoiDiemThuLaiEmail: Date | null;
+  thoiDiemTao: Date;
 }
 
 export class NotificationEntity {
-  readonly id: string;
-  readonly recipientId: string;
-  readonly eventType: string;
-  readonly title: string;
-  readonly body: string;
-  readonly payload: Record<string, unknown> | null;
-  readonly dedupeKey: string | null;
-  readonly readAt: Date | null;
-  readonly emailStatus: NotificationEmailStatus;
-  readonly emailAttempts: number;
-  readonly emailLastError: string | null;
-  readonly emailSentAt: Date | null;
-  readonly emailNextRetryAt: Date | null;
-  readonly createdAt: Date;
+  readonly maThongBao: string;
+  readonly maNguoiNhan: string;
+  readonly loaiSuKien: string;
+  readonly tieuDe: string;
+  readonly noiDung: string;
+  readonly duLieu: Record<string, unknown> | null;
+  readonly khoaChongTrung: string | null;
+  readonly thoiDiemDoc: Date | null;
+  readonly trangThaiEmail: NotificationEmailStatus;
+  readonly soLanGuiEmail: number;
+  readonly loiGuiEmailGanNhat: string | null;
+  readonly thoiDiemGuiEmail: Date | null;
+  readonly thoiDiemThuLaiEmail: Date | null;
+  readonly thoiDiemTao: Date;
 
   constructor(props: NotificationProps) {
-    this.id = props.id;
-    this.recipientId = props.recipientId;
-    this.eventType = props.eventType;
-    this.title = props.title;
-    this.body = props.body;
-    this.payload = props.payload;
-    this.dedupeKey = props.dedupeKey;
-    this.readAt = props.readAt;
-    this.emailStatus = props.emailStatus;
-    this.emailAttempts = props.emailAttempts;
-    this.emailLastError = props.emailLastError;
-    this.emailSentAt = props.emailSentAt;
-    this.emailNextRetryAt = props.emailNextRetryAt;
-    this.createdAt = props.createdAt;
+    this.maThongBao = props.maThongBao;
+    this.maNguoiNhan = props.maNguoiNhan;
+    this.loaiSuKien = props.loaiSuKien;
+    this.tieuDe = props.tieuDe;
+    this.noiDung = props.noiDung;
+    this.duLieu = props.duLieu;
+    this.khoaChongTrung = props.khoaChongTrung;
+    this.thoiDiemDoc = props.thoiDiemDoc;
+    this.trangThaiEmail = props.trangThaiEmail;
+    this.soLanGuiEmail = props.soLanGuiEmail;
+    this.loiGuiEmailGanNhat = props.loiGuiEmailGanNhat;
+    this.thoiDiemGuiEmail = props.thoiDiemGuiEmail;
+    this.thoiDiemThuLaiEmail = props.thoiDiemThuLaiEmail;
+    this.thoiDiemTao = props.thoiDiemTao;
   }
 
-  isRead(): boolean {
-    return this.readAt !== null;
+  daDoc(): boolean {
+    return this.thoiDiemDoc !== null;
   }
 
   /** Email còn cần gửi (lần đầu hoặc gửi lại). */
   needsEmailDispatch(): boolean {
     return (
-      this.emailStatus === NotificationEmailStatus.PENDING ||
-      this.emailStatus === NotificationEmailStatus.FAILED
+      this.trangThaiEmail === NotificationEmailStatus.PENDING ||
+      this.trangThaiEmail === NotificationEmailStatus.FAILED
     );
   }
 }

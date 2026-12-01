@@ -13,9 +13,9 @@ export class CvSnapshotSourceAdapter implements CvSnapshotSource {
   constructor(private readonly getCvSnapshotUseCase: GetCvSnapshotUseCase) {}
 
   async getOwnedSnapshot(
-    studentId: string,
-    cvId: string,
+    maTaiKhoanSinhVien: string,
+    maCV: string,
   ): Promise<CvSnapshotDto> {
-    return this.getCvSnapshotUseCase.getOwnedSnapshot(studentId, cvId);
+    return this.getCvSnapshotUseCase.getOwnedSnapshot(maTaiKhoanSinhVien, maCV);
   }
 }

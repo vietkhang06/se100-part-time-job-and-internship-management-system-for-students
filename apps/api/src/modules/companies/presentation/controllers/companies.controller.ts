@@ -120,9 +120,9 @@ export class CompaniesController {
   @ApiResponse({ status: 403, description: 'Không phải vai trò EMPLOYER' })
   @ApiResponse({ status: 404, description: 'Chưa liên kết doanh nghiệp' })
   async getProfile(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
   ): Promise<CompanyProfileResponseDto> {
-    return this.getProfileUseCase.execute(userId);
+    return this.getProfileUseCase.execute(maTaiKhoan);
   }
 
   /**
@@ -133,9 +133,9 @@ export class CompaniesController {
   @Roles(UserRole.EMPLOYER)
   @ApiOperation({ summary: 'Bí danh lấy hồ sơ doanh nghiệp hiện tại' })
   async getMe(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
   ): Promise<CompanyProfileResponseDto> {
-    return this.getProfileUseCase.execute(userId);
+    return this.getProfileUseCase.execute(maTaiKhoan);
   }
 
   /**
@@ -152,10 +152,10 @@ export class CompaniesController {
   @ApiResponse({ status: 403, description: 'Không có quyền cập nhật' })
   @ApiResponse({ status: 404, description: 'Chưa liên kết doanh nghiệp' })
   async updateProfile(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: UpdateCompanyProfileDto,
   ): Promise<CompanyProfileResponseDto> {
-    return this.updateProfileUseCase.execute(userId, undefined, dto);
+    return this.updateProfileUseCase.execute(maTaiKhoan, undefined, dto);
   }
 
   /**
@@ -166,10 +166,10 @@ export class CompaniesController {
   @Roles(UserRole.EMPLOYER)
   @ApiOperation({ summary: 'Bí danh cập nhật hồ sơ doanh nghiệp hiện tại' })
   async updateMe(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: UpdateCompanyProfileDto,
   ): Promise<CompanyProfileResponseDto> {
-    return this.updateProfileUseCase.execute(userId, undefined, dto);
+    return this.updateProfileUseCase.execute(maTaiKhoan, undefined, dto);
   }
 
   /**
@@ -186,10 +186,10 @@ export class CompaniesController {
   @ApiResponse({ status: 403, description: 'Không phải vai trò EMPLOYER' })
   @ApiResponse({ status: 409, description: 'Đã có doanh nghiệp hoặc MST đã tồn tại' })
   async createCompany(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: CreateCompanyDto,
   ): Promise<CompanyProfileResponseDto> {
-    return this.createCompanyUseCase.execute(userId, dto);
+    return this.createCompanyUseCase.execute(maTaiKhoan, dto);
   }
 
   /**
@@ -202,10 +202,10 @@ export class CompaniesController {
   @ApiOperation({ summary: 'Gửi lại yêu cầu xác thực doanh nghiệp (bảo toàn lịch sử cũ)' })
   @ApiResponse({ status: 200, description: 'Nộp lại yêu cầu xác thực thành công' })
   async resubmitVerification(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: ResubmitVerificationDto,
   ): Promise<CompanyProfileResponseDto> {
-    return this.resubmitVerificationUseCase.execute(userId, dto);
+    return this.resubmitVerificationUseCase.execute(maTaiKhoan, dto);
   }
 
   /**
@@ -217,12 +217,12 @@ export class CompaniesController {
   @Roles(UserRole.EMPLOYER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Xem lịch sử các lần xác thực doanh nghiệp' })
   async getVerificationHistory(
-    @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: UserRole,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @CurrentUser('vaiTro') vaiTro: UserRole,
   ) {
     return this.getVerificationHistoryUseCase.execute(
-      userId,
-      role === UserRole.ADMIN,
+      maTaiKhoan,
+      vaiTro === UserRole.ADMIN,
     );
   }
 
@@ -238,11 +238,11 @@ export class CompaniesController {
   @ApiResponse({ status: 200, description: 'Cập nhật thành công' })
   @ApiResponse({ status: 403, description: 'Cố ý sửa doanh nghiệp khác (Cross-company rejected)' })
   async updateById(
-    @CurrentUser('id') userId: string,
-    @Param('id') companyId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @Param('id') maDoanhNghiep: string,
     @Body() dto: UpdateCompanyProfileDto,
   ): Promise<CompanyProfileResponseDto> {
-    return this.updateProfileUseCase.execute(userId, companyId, dto);
+    return this.updateProfileUseCase.execute(maTaiKhoan, maDoanhNghiep, dto);
   }
 
   /**
@@ -259,19 +259,19 @@ export class CompaniesController {
   @ApiResponse({ status: 200, description: 'Lấy thông tin doanh nghiệp thành công' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy doanh nghiệp hoặc chưa kích hoạt' })
   async getById(
-    @Param('id') companyId: string,
-    @CurrentUser('role') role?: UserRole,
+    @Param('id') maDoanhNghiep: string,
+    @CurrentUser('vaiTro') vaiTro?: UserRole,
   ): Promise<PublicCompanyResponseDto | CompanyResponseDto> {
     if (this.getPublicCompanyDetailUseCase) {
       try {
-        return await this.getPublicCompanyDetailUseCase.execute(companyId);
+        return await this.getPublicCompanyDetailUseCase.execute(maDoanhNghiep);
       } catch (err: any) {
         if (
-          role === UserRole.ADMIN ||
-          role === UserRole.MODERATOR ||
-          role === UserRole.EMPLOYER
+          vaiTro === UserRole.ADMIN ||
+          vaiTro === UserRole.MODERATOR ||
+          vaiTro === UserRole.EMPLOYER
         ) {
-          const company = await this.companyRepo.findById(companyId);
+          const company = await this.companyRepo.findById(maDoanhNghiep);
           if (company) {
             return {
               message: 'Lấy thông tin doanh nghiệp thành công.',
@@ -283,7 +283,7 @@ export class CompaniesController {
       }
     }
 
-    const company = await this.companyRepo.findById(companyId);
+    const company = await this.companyRepo.findById(maDoanhNghiep);
     if (!company) {
       throw new NotFoundException({
         statusCode: 404,
@@ -312,10 +312,10 @@ export class CompaniesController {
   @ApiResponse({ status: 400, description: 'Hồ sơ thiếu giấy tờ hoặc từ chối thiếu lý do' })
   @ApiResponse({ status: 403, description: 'Không phải vai trò ADMIN' })
   async updateVerificationStatus(
-    @CurrentUser('id') adminUserId: string,
-    @Param('id') companyId: string,
+    @CurrentUser('maTaiKhoan') adminUserId: string,
+    @Param('id') maDoanhNghiep: string,
     @Body() dto: UpdateCompanyVerificationStatusDto,
   ): Promise<CompanyResponseDto> {
-    return this.verifyCompanyUseCase.execute(adminUserId, companyId, dto);
+    return this.verifyCompanyUseCase.execute(adminUserId, maDoanhNghiep, dto);
   }
 }

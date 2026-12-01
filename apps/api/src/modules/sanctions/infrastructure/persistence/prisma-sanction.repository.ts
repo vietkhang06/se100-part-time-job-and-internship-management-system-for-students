@@ -20,57 +20,57 @@ export class PrismaSanctionRepository implements ISanctionRepository {
 
   private toDomain(raw: Sanction): SanctionEntity {
     return new SanctionEntity({
-      id: raw.id,
-      reportId: raw.reportId,
-      targetType: raw.targetType as SanctionEntity['targetType'],
-      targetId: raw.targetId,
-      type: raw.type as SanctionEntity['type'],
-      storedStatus: raw.status as SanctionEntity['storedStatus'],
-      reason: raw.reason,
-      startsAt: raw.startsAt,
-      endsAt: raw.endsAt ?? null,
-      imposedBy: raw.imposedBy,
-      liftedAt: raw.liftedAt ?? null,
-      liftReason: raw.liftReason ?? null,
-      createdAt: raw.createdAt,
+      maCheTai: raw.maCheTai,
+      maBaoCao: raw.maBaoCao,
+      loaiDoiTuong: raw.loaiDoiTuong as SanctionEntity['loaiDoiTuong'],
+      maDoiTuong: raw.maDoiTuong,
+      loaiCheTai: raw.loaiCheTai as SanctionEntity['loaiCheTai'],
+      storedStatus: raw.trangThai as SanctionEntity['storedStatus'],
+      lyDo: raw.lyDo,
+      thoiGianApDung: raw.thoiGianApDung,
+      thoiDiemHetHan: raw.thoiDiemHetHan ?? null,
+      maNguoiQuyetDinh: raw.maNguoiQuyetDinh,
+      thoiDiemThuHoi: raw.thoiDiemThuHoi ?? null,
+      lyDoThuHoi: raw.lyDoThuHoi ?? null,
+      thoiDiemTao: raw.thoiDiemTao,
     });
   }
 
   async create(data: CreateSanctionData): Promise<{ sanction: SanctionEntity | null; duplicate: boolean }> {
     try {
       const raw = await this.prisma.$transaction(async (tx) => {
-        if (data.type === SanctionType.APPLICATION_LOCK && data.targetType === SanctionTargetType.STUDENT) {
+        if (data.loaiCheTai === SanctionType.APPLICATION_LOCK && data.loaiDoiTuong === SanctionTargetType.STUDENT) {
           // Serialize activation with M04's guarded submit transaction, keyed by User.id.
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${data.targetId}))`;
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${data.maDoiTuong}))`;
         }
         const sanction = await tx.sanction.create({
           data: {
-            id: data.id,
-            reportId: data.reportId,
-            targetType: data.targetType,
-            targetId: data.targetId,
-            type: data.type,
-            reason: data.reason,
-            startsAt: data.startsAt,
-            endsAt: data.endsAt,
-            imposedBy: data.imposedBy,
+            maCheTai: data.maCheTai,
+            maBaoCao: data.maBaoCao,
+            loaiDoiTuong: data.loaiDoiTuong,
+            maDoiTuong: data.maDoiTuong,
+            loaiCheTai: data.loaiCheTai,
+            lyDo: data.lyDo,
+            thoiGianApDung: data.thoiGianApDung,
+            thoiDiemHetHan: data.thoiDiemHetHan,
+            maNguoiQuyetDinh: data.maNguoiQuyetDinh,
           },
         });
         await tx.sanctionEvent.create({
-          data: { sanctionId: data.id, action: 'APPLIED', actorId: data.imposedBy, note: data.reason },
+          data: { maCheTai: data.maCheTai, hanhDong: 'APPLIED', maNguoiThucHien: data.maNguoiQuyetDinh, ghiChu: data.lyDo },
         });
         await tx.auditLog.create({
           data: {
-            actorId: data.imposedBy,
-            action: 'SANCTION_APPLIED',
-            entityType: 'Sanction',
-            entityId: data.id,
-            metadata: {
-              reportId: data.reportId,
-              type: data.type,
-              targetType: data.targetType,
-              targetId: data.targetId,
-              endsAt: data.endsAt ? data.endsAt.toISOString() : null,
+            maNguoiThucHien: data.maNguoiQuyetDinh,
+            hanhDong: 'SANCTION_APPLIED',
+            loaiThucThe: 'Sanction',
+            maThucThe: data.maCheTai,
+            duLieuBoSung: {
+              maBaoCao: data.maBaoCao,
+              loaiCheTai: data.loaiCheTai,
+              loaiDoiTuong: data.loaiDoiTuong,
+              maDoiTuong: data.maDoiTuong,
+              thoiDiemHetHan: data.thoiDiemHetHan ? data.thoiDiemHetHan.toISOString() : null,
             },
           },
         });
@@ -88,42 +88,42 @@ export class PrismaSanctionRepository implements ISanctionRepository {
 
   async findById(id: string): Promise<SanctionWithEvents | null> {
     const raw = await this.prisma.sanction.findUnique({
-      where: { id },
-      include: { events: { orderBy: { createdAt: 'asc' } } },
+      where: { maCheTai: id },
+      include: { events: { orderBy: { thoiDiemTao: 'asc' } } },
     });
     if (!raw) return null;
     return {
       sanction: this.toDomain(raw),
       events: raw.events.map((e) => ({
-        id: e.id,
-        action: e.action as 'APPLIED' | 'LIFTED' | 'EXPIRED',
-        actorId: e.actorId,
-        note: e.note ?? null,
-        createdAt: e.createdAt,
+        maSuKien: e.maSuKien,
+        hanhDong: e.hanhDong as 'APPLIED' | 'LIFTED' | 'EXPIRED',
+        maNguoiThucHien: e.maNguoiThucHien,
+        ghiChu: e.ghiChu ?? null,
+        thoiDiemTao: e.thoiDiemTao,
       })),
     };
   }
 
   async list(filter: ListSanctionsFilter): Promise<{ items: SanctionEntity[]; total: number }> {
     const where: Prisma.SanctionWhereInput = {
-      ...(filter.type ? { type: filter.type } : {}),
-      ...(filter.targetId ? { targetId: filter.targetId } : {}),
+      ...(filter.loaiCheTai ? { loaiCheTai: filter.loaiCheTai } : {}),
+      ...(filter.maDoiTuong ? { maDoiTuong: filter.maDoiTuong } : {}),
     };
     // EXPIRED không lưu: ACTIVE trong DB nhưng đã quá endsAt.
-    if (filter.status === SanctionStatus.LIFTED) {
-      where.status = 'LIFTED';
-    } else if (filter.status === SanctionStatus.EXPIRED) {
-      where.status = 'ACTIVE';
-      where.endsAt = { lte: filter.now };
-    } else if (filter.status === SanctionStatus.ACTIVE) {
-      where.status = 'ACTIVE';
-      where.OR = [{ endsAt: null }, { endsAt: { gt: filter.now } }];
+    if (filter.trangThai === SanctionStatus.LIFTED) {
+      where.trangThai = 'LIFTED';
+    } else if (filter.trangThai === SanctionStatus.EXPIRED) {
+      where.trangThai = 'ACTIVE';
+      where.thoiDiemHetHan = { lte: filter.now };
+    } else if (filter.trangThai === SanctionStatus.ACTIVE) {
+      where.trangThai = 'ACTIVE';
+      where.OR = [{ thoiDiemHetHan: null }, { thoiDiemHetHan: { gt: filter.now } }];
     }
 
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.sanction.findMany({
         where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: [{ thoiDiemTao: 'desc' }, { maCheTai: 'desc' }],
         skip: (filter.page - 1) * filter.limit,
         take: filter.limit,
       }),
@@ -133,16 +133,16 @@ export class PrismaSanctionRepository implements ISanctionRepository {
   }
 
   async listByTarget(
-    targetType: SanctionTargetType,
-    targetId: string,
+    loaiDoiTuong: SanctionTargetType,
+    maDoiTuong: string,
     page: number,
     limit: number,
   ): Promise<{ items: SanctionEntity[]; total: number }> {
-    const where = { targetType, targetId };
+    const where = { loaiDoiTuong, maDoiTuong };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.sanction.findMany({
         where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: [{ thoiDiemTao: 'desc' }, { maCheTai: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -154,21 +154,21 @@ export class PrismaSanctionRepository implements ISanctionRepository {
   async findLiftedReportIds(reportIds: string[]): Promise<string[]> {
     if (reportIds.length === 0) return [];
     const rows = await this.prisma.sanction.findMany({
-      where: { reportId: { in: reportIds }, status: 'LIFTED' },
-      select: { reportId: true },
+      where: { maBaoCao: { in: reportIds }, trangThai: 'LIFTED' },
+      select: { maBaoCao: true },
     });
-    return rows.map((r) => r.reportId);
+    return rows.map((r) => r.maBaoCao);
   }
 
-  async recordExpired(now: Date, targetId?: string): Promise<number> {
+  async recordExpired(now: Date, maDoiTuong?: string): Promise<number> {
     const due = await this.prisma.sanction.findMany({
       where: {
-        status: 'ACTIVE',
-        endsAt: { lte: now },
-        events: { none: { action: 'EXPIRED' } },
-        ...(targetId ? { targetId } : {}),
+        trangThai: 'ACTIVE',
+        thoiDiemHetHan: { lte: now },
+        events: { none: { hanhDong: 'EXPIRED' } },
+        ...(maDoiTuong ? { maDoiTuong } : {}),
       },
-      select: { id: true, type: true, targetType: true, targetId: true, endsAt: true },
+      select: { maCheTai: true, loaiCheTai: true, loaiDoiTuong: true, maDoiTuong: true, thoiDiemHetHan: true },
       take: 200,
     });
 
@@ -176,22 +176,22 @@ export class PrismaSanctionRepository implements ISanctionRepository {
     for (const s of due) {
       const done = await this.prisma.$transaction(async (tx) => {
         // Kiểm lại trong transaction để hai lần gọi song song không ghi trùng sự kiện.
-        const exists = await tx.sanctionEvent.count({ where: { sanctionId: s.id, action: 'EXPIRED' } });
+        const exists = await tx.sanctionEvent.count({ where: { maCheTai: s.maCheTai, hanhDong: 'EXPIRED' } });
         if (exists > 0) return false;
         await tx.sanctionEvent.create({
-          data: { sanctionId: s.id, action: 'EXPIRED', actorId: 'SYSTEM', note: 'Hết thời hạn chế tài' },
+          data: { maCheTai: s.maCheTai, hanhDong: 'EXPIRED', maNguoiThucHien: 'SYSTEM', ghiChu: 'Hết thời hạn chế tài' },
         });
         await tx.auditLog.create({
           data: {
-            actorId: null,
-            action: 'SANCTION_EXPIRED',
-            entityType: 'Sanction',
-            entityId: s.id,
-            metadata: {
-              type: s.type,
-              targetType: s.targetType,
-              targetId: s.targetId,
-              endsAt: s.endsAt ? s.endsAt.toISOString() : null,
+            maNguoiThucHien: null,
+            hanhDong: 'SANCTION_EXPIRED',
+            loaiThucThe: 'Sanction',
+            maThucThe: s.maCheTai,
+            duLieuBoSung: {
+              loaiCheTai: s.loaiCheTai,
+              loaiDoiTuong: s.loaiDoiTuong,
+              maDoiTuong: s.maDoiTuong,
+              thoiDiemHetHan: s.thoiDiemHetHan ? s.thoiDiemHetHan.toISOString() : null,
             },
           },
         });
@@ -203,64 +203,64 @@ export class PrismaSanctionRepository implements ISanctionRepository {
   }
 
   async findActiveByTarget(
-    targetType: SanctionTargetType,
-    targetId: string,
+    loaiDoiTuong: SanctionTargetType,
+    maDoiTuong: string,
     type: SanctionType,
     now: Date,
     transaction?: Prisma.TransactionClient,
   ): Promise<SanctionEntity | null> {
     const raw = await (transaction ?? this.prisma).sanction.findFirst({
       where: {
-        targetType,
-        targetId,
-        type,
-        status: 'ACTIVE',
-        OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+        loaiDoiTuong,
+        maDoiTuong,
+        loaiCheTai: type,
+        trangThai: 'ACTIVE',
+        OR: [{ thoiDiemHetHan: null }, { thoiDiemHetHan: { gt: now } }],
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { thoiDiemTao: 'desc' },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
-  async lift(id: string, actorId: string, reason: string, now: Date): Promise<SanctionEntity | null> {
+  async lift(id: string, maNguoiThucHien: string, lyDo: string, now: Date): Promise<SanctionEntity | null> {
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.sanction.updateMany({
-        where: { id, status: 'ACTIVE', OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
-        data: { status: 'LIFTED', liftedBy: actorId, liftedAt: now, liftReason: reason },
+        where: { maCheTai: id, trangThai: 'ACTIVE', OR: [{ thoiDiemHetHan: null }, { thoiDiemHetHan: { gt: now } }] },
+        data: { trangThai: 'LIFTED', maNguoiThuHoi: maNguoiThucHien, thoiDiemThuHoi: now, lyDoThuHoi: lyDo },
       });
       if (updated.count !== 1) return null;
 
       await tx.sanctionEvent.create({
-        data: { sanctionId: id, action: 'LIFTED', actorId, note: reason },
+        data: { maCheTai: id, hanhDong: 'LIFTED', maNguoiThucHien, ghiChu: lyDo },
       });
       await tx.auditLog.create({
         data: {
-          actorId,
-          action: 'SANCTION_LIFTED',
-          entityType: 'Sanction',
-          entityId: id,
-          metadata: { reason },
+          maNguoiThucHien,
+          hanhDong: 'SANCTION_LIFTED',
+          loaiThucThe: 'Sanction',
+          maThucThe: id,
+          duLieuBoSung: { lyDo: lyDo },
         },
       });
-      const raw = await tx.sanction.findUniqueOrThrow({ where: { id } });
+      const raw = await tx.sanction.findUniqueOrThrow({ where: { maCheTai: id } });
       return this.toDomain(raw);
     });
   }
 
   async recordAudit(data: {
-    actorId: string;
+    maNguoiThucHien: string;
     action: string;
-    entityType: string;
-    entityId: string;
-    metadata: Record<string, unknown>;
+    loaiThucThe: string;
+    maThucThe: string;
+    duLieuBoSung: Record<string, unknown>;
   }): Promise<void> {
     await this.prisma.auditLog.create({
       data: {
-        actorId: data.actorId,
-        action: data.action,
-        entityType: data.entityType,
-        entityId: data.entityId,
-        metadata: data.metadata as Prisma.InputJsonValue,
+        maNguoiThucHien: data.maNguoiThucHien,
+        hanhDong: data.action,
+        loaiThucThe: data.loaiThucThe,
+        maThucThe: data.maThucThe,
+        duLieuBoSung: data.duLieuBoSung as Prisma.InputJsonValue,
       },
     });
   }

@@ -62,7 +62,7 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
     await app.init();
     prisma = app.get(PrismaService);
 
-    const passwordHash = await PasswordHasher.hash(password);
+    const matKhauBam = await PasswordHasher.hash(password);
 
     // 1. Create Users
     studentUserId = `usr-std-${runId}`;
@@ -73,40 +73,40 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
     await prisma.user.createMany({
       data: [
         {
-          id: studentUserId,
+          maTaiKhoan: studentUserId,
           email: `student-${runId}@campusjob.local`,
-          fullName: 'Student User',
-          passwordHash,
-          role: UserRole.STUDENT,
-          status: UserStatus.ACTIVE,
-          emailVerifiedAt: new Date(),
+          hoTen: 'Student User',
+          matKhauBam,
+          vaiTro: UserRole.STUDENT,
+          trangThai: UserStatus.ACTIVE,
+          thoiDiemXacMinhEmail: new Date(),
         },
         {
-          id: employer1UserId,
+          maTaiKhoan: employer1UserId,
           email: `employer1-${runId}@company1.com`,
-          fullName: 'Employer One',
-          passwordHash,
-          role: UserRole.EMPLOYER,
-          status: UserStatus.ACTIVE,
-          emailVerifiedAt: new Date(),
+          hoTen: 'Employer One',
+          matKhauBam,
+          vaiTro: UserRole.EMPLOYER,
+          trangThai: UserStatus.ACTIVE,
+          thoiDiemXacMinhEmail: new Date(),
         },
         {
-          id: employer2UserId,
+          maTaiKhoan: employer2UserId,
           email: `employer2-${runId}@company2.com`,
-          fullName: 'Employer Two',
-          passwordHash,
-          role: UserRole.EMPLOYER,
-          status: UserStatus.ACTIVE,
-          emailVerifiedAt: new Date(),
+          hoTen: 'Employer Two',
+          matKhauBam,
+          vaiTro: UserRole.EMPLOYER,
+          trangThai: UserStatus.ACTIVE,
+          thoiDiemXacMinhEmail: new Date(),
         },
         {
-          id: adminUserId,
+          maTaiKhoan: adminUserId,
           email: `admin-${runId}@campusjob.local`,
-          fullName: 'Admin User',
-          passwordHash,
-          role: UserRole.ADMIN,
-          status: UserStatus.ACTIVE,
-          emailVerifiedAt: new Date(),
+          hoTen: 'Admin User',
+          matKhauBam,
+          vaiTro: UserRole.ADMIN,
+          trangThai: UserStatus.ACTIVE,
+          thoiDiemXacMinhEmail: new Date(),
         },
       ],
     });
@@ -131,37 +131,37 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
 
     await prisma.company.create({
       data: {
-        id: company1Id,
-        name: `Company 1 ${runId}`,
-        taxId: `TAX1-${runId}`,
-        verificationStatus: CompanyVerificationStatus.VERIFIED,
+        maDoanhNghiep: company1Id,
+        tenDoanhNghiep: `Company 1 ${runId}`,
+        maSoThue: `TAX1-${runId}`,
+        trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
       },
     });
 
     await prisma.company.create({
       data: {
-        id: company2Id,
-        name: `Company 2 ${runId}`,
-        taxId: `TAX2-${runId}`,
-        verificationStatus: CompanyVerificationStatus.VERIFIED,
+        maDoanhNghiep: company2Id,
+        tenDoanhNghiep: `Company 2 ${runId}`,
+        maSoThue: `TAX2-${runId}`,
+        trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
       },
     });
 
     await prisma.companyMember.createMany({
       data: [
         {
-          id: `cm1-${runId}`,
-          companyId: company1Id,
-          userId: employer1UserId,
-          role: CompanyMemberRole.OWNER,
-          status: CompanyMemberStatus.ACTIVE,
+          maThanhVien: `cm1-${runId}`,
+          maDoanhNghiep: company1Id,
+          maTaiKhoan: employer1UserId,
+          vaiTro: CompanyMemberRole.OWNER,
+          trangThai: CompanyMemberStatus.ACTIVE,
         },
         {
-          id: `cm2-${runId}`,
-          companyId: company2Id,
-          userId: employer2UserId,
-          role: CompanyMemberRole.OWNER,
-          status: CompanyMemberStatus.ACTIVE,
+          maThanhVien: `cm2-${runId}`,
+          maDoanhNghiep: company2Id,
+          maTaiKhoan: employer2UserId,
+          vaiTro: CompanyMemberRole.OWNER,
+          trangThai: CompanyMemberStatus.ACTIVE,
         },
       ],
     });
@@ -173,22 +173,22 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
     await prisma.companyBranch.createMany({
       data: [
         {
-          id: branch1Id,
-          companyId: company1Id,
-          branchName: 'Branch 1',
-          addressLine: '123 St',
-          city: 'Ho Chi Minh',
-          country: 'Vietnam',
-          isHeadquarter: true,
+          maChiNhanh: branch1Id,
+          maDoanhNghiep: company1Id,
+          tenChiNhanh: 'Branch 1',
+          diaChi: '123 St',
+          thanhPho: 'Ho Chi Minh',
+          quocGia: 'Vietnam',
+          laTruSoChinh: true,
         },
         {
-          id: branch2Id,
-          companyId: company2Id,
-          branchName: 'Branch 2',
-          addressLine: '456 St',
-          city: 'Hanoi',
-          country: 'Vietnam',
-          isHeadquarter: true,
+          maChiNhanh: branch2Id,
+          maDoanhNghiep: company2Id,
+          tenChiNhanh: 'Branch 2',
+          diaChi: '456 St',
+          thanhPho: 'Hanoi',
+          quocGia: 'Vietnam',
+          laTruSoChinh: true,
         },
       ],
     });
@@ -202,34 +202,34 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
     await prisma.jobPosting.createMany({
       data: [
         {
-          id: job1Id,
-          companyId: company1Id,
-          branchId: branch1Id,
-          title: 'Software Engineer Co 1',
-          description: 'Job 1 description',
-          industry: 'IT',
-          type: JobType.FULL_TIME,
-          skills: ['NodeJS'],
-          quantity: 2,
-          isSalaryNegotiable: true,
-          deadline: future,
-          status: JobStatus.OPEN,
-          viewCount: 5,
+          maTin: job1Id,
+          maDoanhNghiep: company1Id,
+          maChiNhanh: branch1Id,
+          tieuDe: 'Software Engineer Co 1',
+          moTa: 'Job 1 description',
+          nganhNghe: 'IT',
+          loaiCongViec: JobType.FULL_TIME,
+          kyNangYeuCau: ['NodeJS'],
+          soLuongTuyen: 2,
+          luongThoaThuan: true,
+          hanNop: future,
+          trangThai: JobStatus.OPEN,
+          soLuotXem: 5,
         },
         {
-          id: job2Id,
-          companyId: company2Id,
-          branchId: branch2Id,
-          title: 'Software Engineer Co 2',
-          description: 'Job 2 description',
-          industry: 'IT',
-          type: JobType.FULL_TIME,
-          skills: ['React'],
-          quantity: 1,
-          isSalaryNegotiable: true,
-          deadline: future,
-          status: JobStatus.OPEN,
-          viewCount: 10,
+          maTin: job2Id,
+          maDoanhNghiep: company2Id,
+          maChiNhanh: branch2Id,
+          tieuDe: 'Software Engineer Co 2',
+          moTa: 'Job 2 description',
+          nganhNghe: 'IT',
+          loaiCongViec: JobType.FULL_TIME,
+          kyNangYeuCau: ['React'],
+          soLuongTuyen: 1,
+          luongThoaThuan: true,
+          hanNop: future,
+          trangThai: JobStatus.OPEN,
+          soLuotXem: 10,
         },
       ],
     });
@@ -238,28 +238,28 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
   afterAll(async () => {
     try {
       await prisma.jobViewLog.deleteMany({
-        where: { jobId: { in: [job1Id, job2Id] } },
+        where: { maTin: { in: [job1Id, job2Id] } },
       });
       await prisma.savedJob.deleteMany({
-        where: { studentId: studentUserId },
+        where: { maTaiKhoanSinhVien: studentUserId },
       });
       await prisma.jobPosting.deleteMany({
-        where: { id: { in: [job1Id, job2Id] } },
+        where: { maTin: { in: [job1Id, job2Id] } },
       });
       await prisma.companyBranch.deleteMany({
-        where: { id: { in: [branch1Id, branch2Id] } },
+        where: { maChiNhanh: { in: [branch1Id, branch2Id] } },
       });
       await prisma.companyMember.deleteMany({
-        where: { companyId: { in: [company1Id, company2Id] } },
+        where: { maDoanhNghiep: { in: [company1Id, company2Id] } },
       });
       await prisma.company.deleteMany({
-        where: { id: { in: [company1Id, company2Id] } },
+        where: { maDoanhNghiep: { in: [company1Id, company2Id] } },
       });
       await prisma.authSession.deleteMany({
-        where: { userId: { in: [studentUserId, employer1UserId, employer2UserId, adminUserId] } },
+        where: { maTaiKhoan: { in: [studentUserId, employer1UserId, employer2UserId, adminUserId] } },
       });
       await prisma.user.deleteMany({
-        where: { id: { in: [studentUserId, employer1UserId, employer2UserId, adminUserId] } },
+        where: { maTaiKhoan: { in: [studentUserId, employer1UserId, employer2UserId, adminUserId] } },
       });
     } catch (e) {
       console.warn('Cleanup error:', e);
@@ -335,7 +335,7 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
         .set('Authorization', `Bearer ${studentToken}`)
         .expect(200);
 
-      expect(res.body.jobIds).toContain(job1Id);
+      expect(res.body.danhSachMaTin).toContain(job1Id);
     });
 
     it('DELETE /api/v1/student/saved-jobs/:id với role STUDENT bỏ lưu thành công', async () => {
@@ -356,11 +356,11 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
         .expect(200);
 
       expect(res.body.job).toBeDefined();
-      expect(res.body.job.id).toBe(job1Id);
-      expect(res.body.job.viewCount).toBeDefined();
-      expect(typeof res.body.job.viewCount).toBe('number');
-      expect(res.body.job.saveCount).toBeDefined();
-      expect(typeof res.body.job.saveCount).toBe('number');
+      expect(res.body.job.maTin).toBe(job1Id);
+      expect(res.body.job.soLuotXem).toBeDefined();
+      expect(typeof res.body.job.soLuotXem).toBe('number');
+      expect(res.body.job.soLuotLuu).toBeDefined();
+      expect(typeof res.body.job.soLuotLuu).toBe('number');
     });
 
     it('Employer 2 xem job 1 (thuộc công ty 1 của người khác) -> 403 Forbidden', async () => {
@@ -416,9 +416,9 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
-      expect(res.body.jobId).toBe(job1Id);
-      expect(res.body.viewCount).toBeDefined();
-      expect(res.body.saveCount).toBeDefined();
+      expect(res.body.maTin).toBe(job1Id);
+      expect(res.body.soLuotXem).toBeDefined();
+      expect(res.body.soLuotLuu).toBeDefined();
     });
   });
 
@@ -432,8 +432,8 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
       expect(res.body.jobs.length).toBeGreaterThan(0);
 
       for (const job of res.body.jobs) {
-        expect(job.viewCount).toBeUndefined();
-        expect(job.saveCount).toBeUndefined();
+        expect(job.soLuotXem).toBeUndefined();
+        expect(job.soLuotLuu).toBeUndefined();
       }
     });
 
@@ -443,9 +443,9 @@ describe('M03 Session 4 Routes & RBAC Auth Guards (E2E)', () => {
         .expect(200);
 
       expect(res.body.job).toBeDefined();
-      expect(res.body.job.id).toBe(job1Id);
-      expect(res.body.job.viewCount).toBeUndefined();
-      expect(res.body.job.saveCount).toBeUndefined();
+      expect(res.body.job.maTin).toBe(job1Id);
+      expect(res.body.job.soLuotXem).toBeUndefined();
+      expect(res.body.job.soLuotLuu).toBeUndefined();
     });
   });
 });

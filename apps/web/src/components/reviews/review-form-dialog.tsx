@@ -15,8 +15,8 @@ export interface ReviewFormDialogProps {
   isOpen: boolean;
   onClose: () => void;
   /** Hồ sơ ứng tuyển (đã có kết quả cuối) làm căn cứ đánh giá. */
-  applicationId: string;
-  companyName?: string;
+  maPhieu: string;
+  tenDoanhNghiep?: string;
   onSubmitted?: () => void;
 }
 
@@ -24,9 +24,9 @@ export interface ReviewFormDialogProps {
  * Hộp thoại đánh giá doanh nghiệp (UC46). Nhúng vào trang Lịch sử ứng tuyển cho các hồ sơ đã có kết quả
  * cuối bằng cách truyền applicationId.
  */
-export function ReviewFormDialog({ isOpen, onClose, applicationId, companyName, onSubmitted }: ReviewFormDialogProps) {
-  const [rating, setRating] = React.useState(0);
-  const [comment, setComment] = React.useState('');
+export function ReviewFormDialog({ isOpen, onClose, maPhieu, tenDoanhNghiep, onSubmitted }: ReviewFormDialogProps) {
+  const [soSao, setRating] = React.useState(0);
+  const [noiDung, setComment] = React.useState('');
   const [ratingError, setRatingError] = React.useState<string | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -45,7 +45,7 @@ export function ReviewFormDialog({ isOpen, onClose, applicationId, companyName, 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
-    if (rating < 1) {
+    if (soSao < 1) {
       setRatingError('Vui lòng chọn số sao.');
       return;
     }
@@ -53,7 +53,7 @@ export function ReviewFormDialog({ isOpen, onClose, applicationId, companyName, 
     setFormError(null);
     setIsSubmitting(true);
     try {
-      await createReview({ applicationId, rating, comment: comment.trim() || undefined });
+      await createReview({ maPhieu, soSao, noiDung: noiDung.trim() || undefined });
       setDone(true);
       onSubmitted?.();
     } catch (error) {
@@ -68,7 +68,7 @@ export function ReviewFormDialog({ isOpen, onClose, applicationId, companyName, 
       isOpen={isOpen}
       onClose={onClose}
       title="Đánh giá doanh nghiệp"
-      description={companyName}
+      description={tenDoanhNghiep}
     >
       {done ? (
         <div className="space-y-4">
@@ -84,13 +84,13 @@ export function ReviewFormDialog({ isOpen, onClose, applicationId, companyName, 
           {formError && <Alert variant="destructive">{formError}</Alert>}
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-foreground/80">Số sao</p>
-            <StarRatingInput value={rating} onChange={setRating} disabled={isSubmitting} />
+            <StarRatingInput value={soSao} onChange={setRating} disabled={isSubmitting} />
             {ratingError && <p className="text-xs text-destructive">{ratingError}</p>}
           </div>
           <Textarea
             label="Nhận xét (không bắt buộc)"
             placeholder="Chia sẻ trải nghiệm của bạn trong quá trình ứng tuyển"
-            value={comment}
+            value={noiDung}
             onChange={(e) => setComment(e.target.value)}
             disabled={isSubmitting}
             maxLength={COMMENT_MAX}

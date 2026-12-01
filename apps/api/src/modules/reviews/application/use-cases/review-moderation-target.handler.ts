@@ -18,20 +18,20 @@ export class ReviewModerationTargetHandler implements IModerationTargetHandler {
   ) {}
 
   async applyDecision(context: ModerationDecisionContext): Promise<void> {
-    const visibility =
-      context.decision === ModerationDecisionType.HIDE
+    const cheDoHienThi =
+      context.ketQua === ModerationDecisionType.HIDE
         ? ReviewVisibility.HIDDEN
-        : context.decision === ModerationDecisionType.RESTORE
+        : context.ketQua === ModerationDecisionType.RESTORE
           ? ReviewVisibility.VISIBLE
           : null;
 
-    if (!visibility) {
-      throw new Error(`Unsupported decision for REVIEW: ${context.decision}`);
+    if (!cheDoHienThi) {
+      throw new Error(`Unsupported decision for REVIEW: ${context.ketQua}`);
     }
 
-    const found = await this.repository.setVisibility(context.targetId, visibility);
+    const found = await this.repository.setVisibility(context.maDoiTuong, cheDoHienThi);
     if (!found) {
-      throw new Error(`Review ${context.targetId} not found`);
+      throw new Error(`Review ${context.maDoiTuong} not found`);
     }
   }
 }

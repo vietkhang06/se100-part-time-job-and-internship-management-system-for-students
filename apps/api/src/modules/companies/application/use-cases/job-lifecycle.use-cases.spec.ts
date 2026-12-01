@@ -29,10 +29,10 @@ describe('S2-M03-04: Job Lifecycle Transitions & Expiration Rules', () => {
   let resumeJobUseCase: ResumeJobPostingUseCase;
   let closeJobUseCase: CloseJobPostingUseCase;
 
-  const ownerUserId = 'user-owner-1';
+  const maChuSoHuu = 'user-owner-1';
   const otherOwnerUserId = 'user-other-owner';
-  let companyId: string;
-  let branchId: string;
+  let maDoanhNghiep: string;
+  let maChiNhanh: string;
 
   beforeEach(async () => {
     companyRepo = new InMemoryCompanyRepository();
@@ -46,135 +46,135 @@ describe('S2-M03-04: Job Lifecycle Transitions & Expiration Rules', () => {
 
     // Setup company verified
     const company = await companyRepo.create({
-      name: 'Alpha Software',
-      taxId: '1112223334',
-      verificationStatus: 'VERIFIED',
+      tenDoanhNghiep: 'Alpha Software',
+      maSoThue: '1112223334',
+      trangThaiXacThuc: 'VERIFIED',
     });
-    companyId = company.id;
+    maDoanhNghiep = company.maDoanhNghiep;
 
     await memberRepo.create({
-      companyId,
-      userId: ownerUserId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep,
+      maTaiKhoan: maChuSoHuu,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
 
     const branch = await branchRepo.create({
-      companyId,
-      branchName: 'Main Branch',
-      addressLine: '100 Dien Bien Phu',
-      city: 'Da Nang',
+      maDoanhNghiep,
+      tenChiNhanh: 'Main Branch',
+      diaChi: '100 Dien Bien Phu',
+      thanhPho: 'Da Nang',
     });
-    branchId = branch.id;
+    maChiNhanh = branch.maChiNhanh;
 
     // Setup Other company
     const otherCompany = await companyRepo.create({
-      name: 'Beta Global',
-      taxId: '9998887776',
-      verificationStatus: 'VERIFIED',
+      tenDoanhNghiep: 'Beta Global',
+      maSoThue: '9998887776',
+      trangThaiXacThuc: 'VERIFIED',
     });
     await memberRepo.create({
-      companyId: otherCompany.id,
-      userId: otherOwnerUserId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep: otherCompany.maDoanhNghiep,
+      maTaiKhoan: otherOwnerUserId,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
   });
 
   describe('Pause Job (OPEN -> PAUSED)', () => {
     it('should successfully pause an OPEN job', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Software Architect',
-        description: 'Lead design',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['Architecture'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Software Architect',
+        moTa: 'Lead design',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Architecture'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.OPEN,
       });
 
-      const res = await pauseJobUseCase.execute(ownerUserId, job.id);
-      expect(res.job.status).toBe(JobStatus.PAUSED);
+      const res = await pauseJobUseCase.execute(maChuSoHuu, job.maTin);
+      expect(res.job.trangThai).toBe(JobStatus.PAUSED);
     });
 
     it('should be idempotent if job is already PAUSED', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Paused Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['DevOps'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.PAUSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Paused Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['DevOps'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.PAUSED,
       });
 
-      const res = await pauseJobUseCase.execute(ownerUserId, job.id);
-      expect(res.job.status).toBe(JobStatus.PAUSED);
+      const res = await pauseJobUseCase.execute(maChuSoHuu, job.maTin);
+      expect(res.job.trangThai).toBe(JobStatus.PAUSED);
     });
 
     it('should reject pause if job is not OPEN (e.g. PENDING_APPROVAL)', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Pending Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['QA'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.PENDING_APPROVAL,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Pending Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['QA'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.PENDING_APPROVAL,
       });
 
       await expect(
-        pauseJobUseCase.execute(ownerUserId, job.id),
+        pauseJobUseCase.execute(maChuSoHuu, job.maTin),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should automatically close job (CLOSED) and reject pause if job deadline is in the past (F6 Expiry Rule)', async () => {
       const expiredOpenJob = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Expired Open Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['QA'],
-        quantity: 1,
-        deadline: new Date(Date.now() - 3600000), // Expired 1 hour ago
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Expired Open Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['QA'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() - 3600000), // Expired 1 hour ago
+        trangThai: JobStatus.OPEN,
       });
 
       await expect(
-        pauseJobUseCase.execute(ownerUserId, expiredOpenJob.id),
+        pauseJobUseCase.execute(maChuSoHuu, expiredOpenJob.maTin),
       ).rejects.toThrow(BadRequestException);
 
-      const reloaded = await jobRepo.findById(expiredOpenJob.id);
-      expect(reloaded?.status).toBe(JobStatus.CLOSED);
+      const reloaded = await jobRepo.findById(expiredOpenJob.maTin);
+      expect(reloaded?.trangThai).toBe(JobStatus.CLOSED);
     });
 
     it('should deny pause if requested by another company owner', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Target Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['QA'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Target Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['QA'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.OPEN,
       });
 
       await expect(
-        pauseJobUseCase.execute(otherOwnerUserId, job.id),
+        pauseJobUseCase.execute(otherOwnerUserId, job.maTin),
       ).rejects.toThrow(ForbiddenException);
     });
   });
@@ -182,144 +182,144 @@ describe('S2-M03-04: Job Lifecycle Transitions & Expiration Rules', () => {
   describe('Resume Job (PAUSED -> OPEN) & Expiration & Company Gates', () => {
     it('should successfully resume a PAUSED job when unexpired and company verified', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Mobile Engineer Flutter',
-        description: 'Build cross platform apps',
-        industry: 'Mobile',
-        type: JobType.FULL_TIME,
-        skills: ['Flutter', 'Dart'],
-        quantity: 2,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.PAUSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Mobile Engineer Flutter',
+        moTa: 'Build cross platform apps',
+        nganhNghe: 'Mobile',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Flutter', 'Dart'],
+        soLuongTuyen: 2,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.PAUSED,
       });
 
-      const res = await resumeJobUseCase.execute(ownerUserId, job.id);
-      expect(res.job.status).toBe(JobStatus.OPEN);
+      const res = await resumeJobUseCase.execute(maChuSoHuu, job.maTin);
+      expect(res.job.trangThai).toBe(JobStatus.OPEN);
     });
 
     it('should be idempotent if job is already OPEN', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Open Job',
-        description: 'Description',
-        industry: 'Mobile',
-        type: JobType.FULL_TIME,
-        skills: ['Flutter'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Open Job',
+        moTa: 'Description',
+        nganhNghe: 'Mobile',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Flutter'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.OPEN,
       });
 
-      const res = await resumeJobUseCase.execute(ownerUserId, job.id);
-      expect(res.job.status).toBe(JobStatus.OPEN);
+      const res = await resumeJobUseCase.execute(maChuSoHuu, job.maTin);
+      expect(res.job.trangThai).toBe(JobStatus.OPEN);
     });
 
     it('should block resume and auto-close job to CLOSED if job deadline is in the past (F6 Expiry Rule)', async () => {
       const expiredJob = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Expired Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['Java'],
-        quantity: 1,
-        deadline: new Date(Date.now() - 3600000), // Expired 1 hour ago
-        status: JobStatus.PAUSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Expired Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Java'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() - 3600000), // Expired 1 hour ago
+        trangThai: JobStatus.PAUSED,
       });
 
       await expect(
-        resumeJobUseCase.execute(ownerUserId, expiredJob.id),
+        resumeJobUseCase.execute(maChuSoHuu, expiredJob.maTin),
       ).rejects.toThrow(BadRequestException);
 
-      const reloaded = await jobRepo.findById(expiredJob.id);
-      expect(reloaded?.status).toBe(JobStatus.CLOSED);
+      const reloaded = await jobRepo.findById(expiredJob.maTin);
+      expect(reloaded?.trangThai).toBe(JobStatus.CLOSED);
     });
 
     it('should reject resume with ForbiddenException if job was hidden by moderation (hiddenByModeration flag prevents bypass)', async () => {
       const moderatorHiddenJob = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Hidden Job by Mod',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['Java'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.PAUSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Hidden Job by Mod',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Java'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.PAUSED,
       });
 
-      await jobRepo.update(moderatorHiddenJob.id, {
-        hiddenByModeration: true,
+      await jobRepo.update(moderatorHiddenJob.maTin, {
+        biAnKiemDuyet: true,
       });
 
       await expect(
-        resumeJobUseCase.execute(ownerUserId, moderatorHiddenJob.id),
+        resumeJobUseCase.execute(maChuSoHuu, moderatorHiddenJob.maTin),
       ).rejects.toThrow(ForbiddenException);
 
-      const reloaded = await jobRepo.findById(moderatorHiddenJob.id);
-      expect(reloaded?.status).toBe(JobStatus.PAUSED);
-      expect(reloaded?.hiddenByModeration).toBe(true);
+      const reloaded = await jobRepo.findById(moderatorHiddenJob.maTin);
+      expect(reloaded?.trangThai).toBe(JobStatus.PAUSED);
+      expect(reloaded?.biAnKiemDuyet).toBe(true);
     });
 
     it('should block resume if company is not active/verified (Active Company Gate)', async () => {
       // Revert company to UNVERIFIED
-      const currentComp = (await companyRepo.findById(companyId))!;
+      const currentComp = (await companyRepo.findById(maDoanhNghiep))!;
       const unverifiedComp = new CompanyEntity({
-        id: currentComp.id,
-        name: currentComp.name,
-        taxId: currentComp.taxId,
-        legalName: currentComp.legalName,
-        representativeName: currentComp.representativeName,
-        website: currentComp.website,
-        industry: currentComp.industry,
-        companySize: currentComp.companySize,
-        description: currentComp.description,
-        logoUrl: currentComp.logoUrl,
-        email: currentComp.email,
-        phone: currentComp.phone,
-        address: currentComp.address,
-        verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+        maDoanhNghiep: currentComp.maDoanhNghiep,
+        tenDoanhNghiep: currentComp.tenDoanhNghiep,
+        maSoThue: currentComp.maSoThue,
+        tenPhapLy: currentComp.tenPhapLy,
+        tenNguoiDaiDien: currentComp.tenNguoiDaiDien,
+        trangWeb: currentComp.trangWeb,
+        linhVuc: currentComp.linhVuc,
+        quyMoNhanSu: currentComp.quyMoNhanSu,
+        moTa: currentComp.moTa,
+        duongDanLogo: currentComp.duongDanLogo,
+        emailLienHe: currentComp.emailLienHe,
+        dienThoaiLienHe: currentComp.dienThoaiLienHe,
+        diaChi: currentComp.diaChi,
+        trangThaiXacThuc: CompanyVerificationStatus.PENDING_REVIEW,
       });
       await companyRepo.save(unverifiedComp);
 
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Pending Company Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['Java'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.PAUSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Pending Company Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Java'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.PAUSED,
       });
 
       await expect(
-        resumeJobUseCase.execute(ownerUserId, job.id),
+        resumeJobUseCase.execute(maChuSoHuu, job.maTin),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should deny resume from another company owner', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Secret Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['Java'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.PAUSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Secret Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Java'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.PAUSED,
       });
 
       await expect(
-        resumeJobUseCase.execute(otherOwnerUserId, job.id),
+        resumeJobUseCase.execute(otherOwnerUserId, job.maTin),
       ).rejects.toThrow(ForbiddenException);
     });
   });
@@ -327,74 +327,74 @@ describe('S2-M03-04: Job Lifecycle Transitions & Expiration Rules', () => {
   describe('Close Job (OPEN/PAUSED/PENDING -> CLOSED)', () => {
     it('should close job from OPEN status', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Active Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['Go'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Active Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Go'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.OPEN,
       });
 
-      const res = await closeJobUseCase.execute(ownerUserId, job.id);
-      expect(res.job.status).toBe(JobStatus.CLOSED);
+      const res = await closeJobUseCase.execute(maChuSoHuu, job.maTin);
+      expect(res.job.trangThai).toBe(JobStatus.CLOSED);
     });
 
     it('should close job from PAUSED status', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Paused Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['Go'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.PAUSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Paused Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Go'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.PAUSED,
       });
 
-      const res = await closeJobUseCase.execute(ownerUserId, job.id);
-      expect(res.job.status).toBe(JobStatus.CLOSED);
+      const res = await closeJobUseCase.execute(maChuSoHuu, job.maTin);
+      expect(res.job.trangThai).toBe(JobStatus.CLOSED);
     });
 
     it('should be idempotent if job is already CLOSED', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Closed Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['Go'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.CLOSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Closed Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Go'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.CLOSED,
       });
 
-      const res = await closeJobUseCase.execute(ownerUserId, job.id);
-      expect(res.job.status).toBe(JobStatus.CLOSED);
+      const res = await closeJobUseCase.execute(maChuSoHuu, job.maTin);
+      expect(res.job.trangThai).toBe(JobStatus.CLOSED);
     });
 
     it('should deny close from another company owner', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Target Job',
-        description: 'Description',
-        industry: 'Tech',
-        type: JobType.FULL_TIME,
-        skills: ['Go'],
-        quantity: 1,
-        deadline: new Date(Date.now() + 7 * 86400000),
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Target Job',
+        moTa: 'Description',
+        nganhNghe: 'Tech',
+        loaiCongViec: JobType.FULL_TIME,
+        kyNangYeuCau: ['Go'],
+        soLuongTuyen: 1,
+        hanNop: new Date(Date.now() + 7 * 86400000),
+        trangThai: JobStatus.OPEN,
       });
 
       await expect(
-        closeJobUseCase.execute(otherOwnerUserId, job.id),
+        closeJobUseCase.execute(otherOwnerUserId, job.maTin),
       ).rejects.toThrow(ForbiddenException);
     });
   });

@@ -5,21 +5,21 @@ export const SAVED_JOB_REPOSITORY_TOKEN = Symbol('SAVED_JOB_REPOSITORY_TOKEN');
 export interface SavedJobWithDetails {
   savedJob: SavedJobEntity;
   isAvailable: boolean;
-  companyName: string;
-  companyLogoUrl?: string | null;
-  branchCity: string;
-  branchName: string;
+  tenDoanhNghiep: string;
+  duongDanLogoDoanhNghiep?: string | null;
+  thanhPhoChiNhanh: string;
+  tenChiNhanh: string;
 }
 
 export interface ISavedJobRepository {
-  save(studentId: string, jobId: string): Promise<SavedJobEntity>;
-  unsave(studentId: string, jobId: string): Promise<boolean>;
+  save(maTaiKhoanSinhVien: string, maTin: string): Promise<SavedJobEntity>;
+  unsave(maTaiKhoanSinhVien: string, maTin: string): Promise<boolean>;
   findByStudentId(
-    studentId: string,
+    maTaiKhoanSinhVien: string,
     options?: { page?: number; limit?: number },
   ): Promise<{ items: SavedJobWithDetails[]; total: number }>;
-  findSavedJobIds(studentId: string): Promise<string[]>;
-  isSaved(studentId: string, jobId: string): Promise<boolean>;
-  countByJobId(jobId: string): Promise<number>;
-  countByJobIds(jobIds: string[]): Promise<Record<string, number>>;
+  findSavedJobIds(maTaiKhoanSinhVien: string): Promise<string[]>;
+  isSaved(maTaiKhoanSinhVien: string, maTin: string): Promise<boolean>;
+  countByJobId(maTin: string): Promise<number>;
+  countByJobIds(danhSachMaTin: string[]): Promise<Record<string, number>>;
 }

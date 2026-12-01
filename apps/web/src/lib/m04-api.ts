@@ -4,26 +4,26 @@ import { request } from './m05-request';
 export type ApplicationStatus = 'SUBMITTED' | 'REVIEWING' | 'INTERVIEW_SCHEDULED' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
 
 export interface ApplicationHistory {
-  id: string;
-  actorId: string;
-  fromStatus: ApplicationStatus | null;
-  toStatus: ApplicationStatus;
-  reason: string | null;
-  createdAt: string;
+  maLichSu: string;
+  maNguoiThucHien: string;
+  trangThaiTruoc: ApplicationStatus | null;
+  trangThaiSau: ApplicationStatus;
+  lyDo: string | null;
+  thoiDiemTao: string;
 }
 
 export interface ApplicationItem {
-  id: string;
-  studentId: string;
-  jobId: string;
-  cvId: string;
-  cvSnapshot: CvSnapshotDto;
-  coverLetter: string | null;
-  status: ApplicationStatus;
-  rejectionReason: string | null;
-  createdAt: string;
+  maPhieu: string;
+  maTaiKhoanSinhVien: string;
+  maTin: string;
+  maCV: string;
+  banChupCV: CvSnapshotDto;
+  thuGioiThieu: string | null;
+  trangThai: ApplicationStatus;
+  lyDoTuChoi: string | null;
+  ngayNop: string;
   history?: ApplicationHistory[];
-  matchingScore?: { state: 'UNAVAILABLE'; reason: 'SKILLS_MISSING' | 'FORMULA_UNAPPROVED' } | { state: 'AVAILABLE'; value: number; formulaVersion: string };
+  matchingScore?: { state: 'UNAVAILABLE'; lyDo: 'SKILLS_MISSING' | 'FORMULA_UNAPPROVED' } | { state: 'AVAILABLE'; value: number; formulaVersion: string };
 }
 
 export interface CandidatePage {
@@ -32,25 +32,25 @@ export interface CandidatePage {
 }
 
 export interface ChangeRequest {
-  id: string;
-  interviewId: string;
-  proposedAt: string;
-  message: string | null;
-  decision: 'PENDING' | 'APPROVED' | 'REJECTED';
+  maYeuCau: string;
+  maPhongVan: string;
+  thoiDiemDeXuatDoiLich: string;
+  loiNhan: string | null;
+  quyetDinh: 'PENDING' | 'APPROVED' | 'REJECTED';
 }
 
 export interface InterviewView {
   interview: {
-    id: string;
-    applicationId: string;
-    scheduledAt: string;
-    mode: 'ONSITE' | 'ONLINE';
-    locationOrLink: string;
-    message: string | null;
-    confirmedAt: string | null;
-    result: 'ACCEPTED' | 'REJECTED' | null;
+    maPhongVan: string;
+    maPhieu: string;
+    thoiGian: string;
+    hinhThuc: 'ONSITE' | 'ONLINE';
+    diaDiemHoacLienKet: string;
+    loiNhan: string | null;
+    thoiDiemXacNhan: string | null;
+    ketQua: 'ACCEPTED' | 'REJECTED' | null;
   };
-  application: Pick<ApplicationItem, 'id' | 'studentId' | 'jobId' | 'status' | 'cvSnapshot'>;
+  application: Pick<ApplicationItem, 'maPhieu' | 'maTaiKhoanSinhVien' | 'maTin' | 'trangThai' | 'banChupCV'>;
   changeRequest: ChangeRequest | null;
 }
 
@@ -73,29 +73,29 @@ export const m04Api = {
   withdraw: (id: string) => request<ApplicationItem>(`/applications/me/${id}/withdraw`, { method: 'PATCH' }),
   studentInterviews: () => request<InterviewView[]>('/interviews/me'),
   confirmInterview: (id: string) => request(`/interviews/${id}/confirm`, { method: 'POST' }),
-  requestReschedule: (id: string, proposedAt: string, message: string) => request(`/interviews/${id}/change-request`, {
-    method: 'POST', body: JSON.stringify({ proposedAt, message: message || undefined }),
+  requestReschedule: (id: string, thoiDiemDeXuatDoiLich: string, loiNhan: string) => request(`/interviews/${id}/change-request`, {
+    method: 'POST', body: JSON.stringify({ thoiDiemDeXuatDoiLich, loiNhan: loiNhan || undefined }),
   }),
   employerJobs: () => request<JobPostingListResponseDto>('/employer/jobs?limit=100'),
-  candidates: (jobId: string, page = 1, sort: 'asc' | 'desc' = 'desc') =>
-    request<CandidatePage>(`/employer/jobs/${jobId}/applications?page=${page}&pageSize=20&sort=${sort}`),
+  candidates: (maTin: string, page = 1, sort: 'asc' | 'desc' = 'desc') =>
+    request<CandidatePage>(`/employer/jobs/${maTin}/applications?page=${page}&pageSize=20&sort=${sort}`),
   candidate: (id: string) => request<ApplicationItem>(`/employer/applications/${id}`),
   markViewed: (id: string) => request(`/employer/applications/${id}/viewed`, { method: 'PATCH' }),
-  reject: (id: string, reason: string) => request(`/employer/applications/${id}/reject`, {
-    method: 'PATCH', body: JSON.stringify({ reason }),
+  reject: (id: string, lyDo: string) => request(`/employer/applications/${id}/reject`, {
+    method: 'PATCH', body: JSON.stringify({ lyDo }),
   }),
-  invite: (id: string, input: { scheduledAt: string; mode: 'ONSITE' | 'ONLINE'; locationOrLink: string; message?: string }) =>
+  invite: (id: string, input: { thoiGian: string; hinhThuc: 'ONSITE' | 'ONLINE'; diaDiemHoacLienKet: string; loiNhan?: string }) =>
     request(`/employer/applications/${id}/interviews`, { method: 'POST', body: JSON.stringify(input) }),
-  employerInterviews: (jobId: string) => request<InterviewView[]>(`/employer/jobs/${jobId}/interviews`),
-  decideReschedule: (id: string, decision: 'APPROVED' | 'REJECTED') => request(`/employer/interviews/${id}/change-request`, {
-    method: 'PATCH', body: JSON.stringify({ decision }),
+  employerInterviews: (maTin: string) => request<InterviewView[]>(`/employer/jobs/${maTin}/interviews`),
+  decideReschedule: (id: string, ketQua: 'APPROVED' | 'REJECTED') => request(`/employer/interviews/${id}/change-request`, {
+    method: 'PATCH', body: JSON.stringify({ ketQua }),
   }),
-  result: (id: string, result: 'ACCEPTED' | 'REJECTED', reason?: string) => request(`/employer/interviews/${id}/result`, {
-    method: 'PATCH', body: JSON.stringify({ result, reason }),
+  result: (id: string, result: 'ACCEPTED' | 'REJECTED', lyDo?: string) => request(`/employer/interviews/${id}/result`, {
+    method: 'PATCH', body: JSON.stringify({ ketQua: result, lyDo }),
   }),
   publicJobs: () => request<PublicJobPostingListResponseDto>('/jobs?limit=50'),
   cvs: () => request<CvListResponseDto>('/students/cvs'),
-  apply: (jobId: string, cvId: string, coverLetter: string) => request(`/jobs/${jobId}/apply`, {
-    method: 'POST', body: JSON.stringify({ cvId, coverLetter: coverLetter || undefined }),
+  apply: (maTin: string, maCV: string, thuGioiThieu: string) => request(`/jobs/${maTin}/apply`, {
+    method: 'POST', body: JSON.stringify({ maCV, thuGioiThieu: thuGioiThieu || undefined }),
   }),
 };

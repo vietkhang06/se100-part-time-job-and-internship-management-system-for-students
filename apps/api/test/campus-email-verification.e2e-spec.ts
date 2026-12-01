@@ -41,26 +41,26 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
 
   const accounts = {
     studentA: {
-      id: '',
+      maTaiKhoan: '',
       profileId: '',
       email: `${PREFIX}student-a@campusjob.local`,
-      fullName: 'Sinh Viên A - COND-M02-01',
-      role: UserRole.STUDENT,
+      hoTen: 'Sinh Viên A - COND-M02-01',
+      vaiTro: UserRole.STUDENT,
       token: '',
     },
     studentB: {
-      id: '',
+      maTaiKhoan: '',
       profileId: '',
       email: `${PREFIX}student-b@campusjob.local`,
-      fullName: 'Sinh Viên B - COND-M02-01',
-      role: UserRole.STUDENT,
+      hoTen: 'Sinh Viên B - COND-M02-01',
+      vaiTro: UserRole.STUDENT,
       token: '',
     },
     employer: {
-      id: '',
+      maTaiKhoan: '',
       email: `${PREFIX}employer@campusjob.local`,
-      fullName: 'Employer - COND-M02-01',
-      role: UserRole.EMPLOYER,
+      hoTen: 'Employer - COND-M02-01',
+      vaiTro: UserRole.EMPLOYER,
       token: '',
     },
   };
@@ -77,28 +77,28 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
     const emails = Object.values(accounts).map((a) => a.email);
     const users = await prisma.user.findMany({
       where: { email: { in: emails } },
-      select: { id: true },
+      select: { maTaiKhoan: true },
     });
-    const userIds = users.map((u) => u.id);
+    const userIds = users.map((u) => u.maTaiKhoan);
 
     if (userIds.length > 0) {
       const profiles = await prisma.studentProfile.findMany({
-        where: { userId: { in: userIds } },
-        select: { id: true },
+        where: { maTaiKhoan: { in: userIds } },
+        select: { maHoSo: true },
       });
-      const profileIds = profiles.map((p) => p.id);
+      const profileIds = profiles.map((p) => p.maHoSo);
 
-      await prisma.auditLog.deleteMany({ where: { actorId: { in: userIds } } });
+      await prisma.auditLog.deleteMany({ where: { maNguoiThucHien: { in: userIds } } });
       if (profileIds.length > 0) {
         await prisma.campusEmailVerificationToken.deleteMany({
-          where: { studentProfileId: { in: profileIds } },
+          where: { maHoSo: { in: profileIds } },
         });
         await prisma.studentProfile.deleteMany({
-          where: { id: { in: profileIds } },
+          where: { maHoSo: { in: profileIds } },
         });
       }
-      await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
-      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+      await prisma.authSession.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+      await prisma.user.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
     }
   }
 
@@ -131,7 +131,7 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
     prisma = app.get(PrismaService);
     await cleanupDatabase();
 
-    const passwordHash = await argon2.hash(defaultPassword, {
+    const matKhauBam = await argon2.hash(defaultPassword, {
       type: argon2.argon2id,
     });
 
@@ -139,20 +139,20 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
       const user = await prisma.user.create({
         data: {
           email: acc.email,
-          fullName: acc.fullName,
-          passwordHash,
-          role: acc.role,
-          status: UserStatus.ACTIVE,
-          emailVerifiedAt: new Date(),
+          hoTen: acc.hoTen,
+          matKhauBam,
+          vaiTro: acc.vaiTro,
+          trangThai: UserStatus.ACTIVE,
+          thoiDiemXacMinhEmail: new Date(),
         },
       });
-      acc.id = user.id;
+      acc.maTaiKhoan = user.maTaiKhoan;
 
-      if (acc.role === UserRole.STUDENT) {
+      if (acc.vaiTro === UserRole.STUDENT) {
         const profile = await prisma.studentProfile.create({
-          data: { userId: user.id },
+          data: { maTaiKhoan: user.maTaiKhoan },
         });
-        (acc as { profileId: string }).profileId = profile.id;
+        (acc as { profileId: string }).profileId = profile.maHoSo;
       }
 
       acc.token = await loginUser(acc.email);
@@ -171,13 +171,13 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
   it('rejects unauthenticated (401) and non-STUDENT roles (403)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
-      .send({ campusEmail: '21520001@gm.uit.edu.vn' })
+      .send({ emailTruong: '21520001@gm.uit.edu.vn' })
       .expect(401);
 
     const empRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
       .set('Authorization', `Bearer ${accounts.employer.token}`)
-      .send({ campusEmail: '21520001@gm.uit.edu.vn' })
+      .send({ emailTruong: '21520001@gm.uit.edu.vn' })
       .expect(403);
 
     expect(empRes.body.code).toBe(AuthErrorCode.FORBIDDEN);
@@ -188,8 +188,8 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
       .patch('/api/v1/students/profile')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
       .send({
-        isCampusVerified: true,
-        campusEmail: '21520001@gm.uit.edu.vn',
+        daXacMinhTruong: true,
+        emailTruong: '21520001@gm.uit.edu.vn',
       })
       .expect(400);
 
@@ -198,15 +198,15 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
       .expect(200);
 
-    expect(profileRes.body.profile.isCampusVerified).toBe(false);
-    expect(profileRes.body.profile.campusEmail).toBeNull();
+    expect(profileRes.body.profile.daXacMinhTruong).toBe(false);
+    expect(profileRes.body.profile.emailTruong).toBeNull();
   });
 
   it('rejects disallowed domains (.com / spoofing)', async () => {
     const res1 = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail: 'student@gmail.com' })
+      .send({ emailTruong: 'student@gmail.com' })
       .expect(400);
     expect(res1.body.code).toBe(
       StudentProfileErrorCode.CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED,
@@ -215,7 +215,7 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
     const res2 = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail: 'student@uit.edu.vn.fake.com' })
+      .send({ emailTruong: 'student@uit.edu.vn.fake.com' })
       .expect(400);
     expect(res2.body.code).toBe(
       StudentProfileErrorCode.CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED,
@@ -223,16 +223,16 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
   });
 
   it('enforces OTP lifecycle: request does not auto-verify, rate-limits resend, rejects expired/wrong/reused OTP, and verifies on valid OTP', async () => {
-    const campusEmail = `${PREFIX}sv@gm.uit.edu.vn`;
+    const emailTruong = `${PREFIX}sv@gm.uit.edu.vn`;
 
     // 1. Request OTP
     const reqRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail })
+      .send({ emailTruong })
       .expect(200);
 
-    expect(reqRes.body.campusEmail).toBe(campusEmail);
+    expect(reqRes.body.emailTruong).toBe(emailTruong);
     expect(reqRes.body.resendCooldownSeconds).toBe(60);
     expect(dispatchedOtps).toHaveLength(1);
     const firstOtp = dispatchedOtps[0].otpCode;
@@ -242,14 +242,14 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
       .get('/api/v1/students/profile')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
       .expect(200);
-    expect(beforeConfirm.body.profile.isCampusVerified).toBe(false);
-    expect(beforeConfirm.body.profile.campusEmail).toBeNull();
+    expect(beforeConfirm.body.profile.daXacMinhTruong).toBe(false);
+    expect(beforeConfirm.body.profile.emailTruong).toBeNull();
 
     // 2. Immediate resend hits 60s cooldown -> 429
     const cooldownRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail })
+      .send({ emailTruong })
       .expect(429);
     expect(cooldownRes.body.code).toBe(
       StudentProfileErrorCode.CAMPUS_OTP_RATE_LIMITED,
@@ -260,32 +260,32 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
     const wrongRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/confirm')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail, otp: wrongOtp })
+      .send({ emailTruong, otp: wrongOtp })
       .expect(400);
     expect(wrongRes.body.code).toBe(StudentProfileErrorCode.CAMPUS_OTP_INVALID);
 
     // 4. Simulate expiration in DB -> 400 CAMPUS_OTP_EXPIRED
     await prisma.campusEmailVerificationToken.updateMany({
-      where: { studentProfileId: accounts.studentA.profileId, usedAt: null },
-      data: { expiresAt: new Date(Date.now() - 60_000) },
+      where: { maHoSo: accounts.studentA.profileId, thoiDiemSuDung: null },
+      data: { thoiDiemHetHan: new Date(Date.now() - 60_000) },
     });
     const expiredRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/confirm')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail, otp: firstOtp })
+      .send({ emailTruong, otp: firstOtp })
       .expect(400);
     expect(expiredRes.body.code).toBe(StudentProfileErrorCode.CAMPUS_OTP_EXPIRED);
 
     // 5. Backdate createdAt to bypass cooldown for new OTP request
     await prisma.campusEmailVerificationToken.updateMany({
-      where: { studentProfileId: accounts.studentA.profileId },
-      data: { createdAt: new Date(Date.now() - 120_000) },
+      where: { maHoSo: accounts.studentA.profileId },
+      data: { thoiDiemTao: new Date(Date.now() - 120_000) },
     });
 
     await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail })
+      .send({ emailTruong })
       .expect(200);
     expect(dispatchedOtps).toHaveLength(2);
     const secondOtp = dispatchedOtps[1].otpCode;
@@ -294,18 +294,18 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
     const confirmRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/confirm')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail, otp: secondOtp })
+      .send({ emailTruong, otp: secondOtp })
       .expect(200);
 
-    expect(confirmRes.body.profile.isCampusVerified).toBe(true);
-    expect(confirmRes.body.profile.campusEmail).toBe(campusEmail);
-    expect(confirmRes.body.campusVerifiedAt).toBeDefined();
+    expect(confirmRes.body.profile.daXacMinhTruong).toBe(true);
+    expect(confirmRes.body.profile.emailTruong).toBe(emailTruong);
+    expect(confirmRes.body.thoiDiemXacMinhTruong).toBeDefined();
 
     // 7. Reusing the same OTP must fail -> 400 CAMPUS_OTP_INVALID
     const reuseRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/confirm')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail, otp: secondOtp })
+      .send({ emailTruong, otp: secondOtp })
       .expect(400);
     expect(reuseRes.body.code).toBe(StudentProfileErrorCode.CAMPUS_OTP_INVALID);
 
@@ -313,7 +313,7 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
     const alreadyVerifiedRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
       .set('Authorization', `Bearer ${accounts.studentA.token}`)
-      .send({ campusEmail })
+      .send({ emailTruong })
       .expect(400);
     expect(alreadyVerifiedRes.body.code).toBe(
       StudentProfileErrorCode.CAMPUS_EMAIL_ALREADY_VERIFIED,
@@ -323,7 +323,7 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
     const conflictRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
       .set('Authorization', `Bearer ${accounts.studentB.token}`)
-      .send({ campusEmail })
+      .send({ emailTruong })
       .expect(409);
     expect(conflictRes.body.code).toBe(
       StudentProfileErrorCode.CAMPUS_EMAIL_ALREADY_IN_USE,
@@ -332,22 +332,22 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
     // 10. AuditLog recorded
     const audit = await prisma.auditLog.findFirst({
       where: {
-        actorId: accounts.studentA.id,
-        action: 'CAMPUS_EMAIL_VERIFIED',
-        entityType: 'StudentProfile',
-        entityId: accounts.studentA.profileId,
+        maNguoiThucHien: accounts.studentA.maTaiKhoan,
+        hanhDong: 'CAMPUS_EMAIL_VERIFIED',
+        loaiThucThe: 'StudentProfile',
+        maThucThe: accounts.studentA.profileId,
       },
     });
     expect(audit).not.toBeNull();
   });
 
   it('locks OTP after 5 failed attempts with 429 CAMPUS_OTP_MAX_ATTEMPTS', async () => {
-    const campusEmail = `${PREFIX}lock@gm.uit.edu.vn`;
+    const emailTruong = `${PREFIX}lock@gm.uit.edu.vn`;
 
     await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/request')
       .set('Authorization', `Bearer ${accounts.studentB.token}`)
-      .send({ campusEmail })
+      .send({ emailTruong })
       .expect(200);
 
     const latest = dispatchedOtps[dispatchedOtps.length - 1];
@@ -357,14 +357,14 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/students/campus-verification/confirm')
         .set('Authorization', `Bearer ${accounts.studentB.token}`)
-        .send({ campusEmail, otp: wrongOtp })
+        .send({ emailTruong, otp: wrongOtp })
         .expect(400);
     }
 
     const fifthRes = await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/confirm')
       .set('Authorization', `Bearer ${accounts.studentB.token}`)
-      .send({ campusEmail, otp: wrongOtp })
+      .send({ emailTruong, otp: wrongOtp })
       .expect(429);
     expect(fifthRes.body.code).toBe(
       StudentProfileErrorCode.CAMPUS_OTP_MAX_ATTEMPTS,
@@ -374,7 +374,7 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/students/campus-verification/confirm')
       .set('Authorization', `Bearer ${accounts.studentB.token}`)
-      .send({ campusEmail, otp: latest.otpCode })
+      .send({ emailTruong, otp: latest.otpCode })
       .expect(400);
   });
 });

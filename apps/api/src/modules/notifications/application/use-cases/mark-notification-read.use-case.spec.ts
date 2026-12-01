@@ -4,22 +4,22 @@ import { MarkNotificationReadUseCase } from './mark-notification-read.use-case';
 import { NotificationEntity } from '../../domain/entities/notification.entity';
 import { INotificationRepository } from '../../domain/repositories/notification.repository.interface';
 
-const make = (readAt: Date | null) =>
+const make = (thoiDiemDoc: Date | null) =>
   new NotificationEntity({
-    id: 'n1',
-    recipientId: 'u1',
-    eventType: 'JOB_APPROVED',
-    title: 't',
-    body: 'b',
-    payload: null,
-    dedupeKey: null,
-    readAt,
-    emailStatus: NotificationEmailStatus.NOT_REQUIRED,
-    emailAttempts: 0,
-    emailLastError: null,
-    emailSentAt: null,
-    emailNextRetryAt: null,
-    createdAt: new Date(),
+    maThongBao: 'n1',
+    maNguoiNhan: 'u1',
+    loaiSuKien: 'JOB_APPROVED',
+    tieuDe: 't',
+    noiDung: 'b',
+    duLieu: null,
+    khoaChongTrung: null,
+    thoiDiemDoc,
+    trangThaiEmail: NotificationEmailStatus.NOT_REQUIRED,
+    soLanGuiEmail: 0,
+    loiGuiEmailGanNhat: null,
+    thoiDiemGuiEmail: null,
+    thoiDiemThuLaiEmail: null,
+    thoiDiemTao: new Date(),
   });
 
 describe('MarkNotificationReadUseCase', () => {
@@ -40,14 +40,14 @@ describe('MarkNotificationReadUseCase', () => {
     repo.markRead.mockResolvedValue(make(new Date()));
 
     const dto = await useCase.execute('n1', 'u1');
-    expect(dto.isRead).toBe(true);
+    expect(dto.daDoc).toBe(true);
     expect(repo.markRead).toHaveBeenCalledWith('n1', 'u1', expect.any(Date));
   });
 
   it('is idempotent for already-read notifications', async () => {
     repo.findByIdForRecipient.mockResolvedValue(make(new Date()));
     const dto = await useCase.execute('n1', 'u1');
-    expect(dto.isRead).toBe(true);
+    expect(dto.daDoc).toBe(true);
     expect(repo.markRead).not.toHaveBeenCalled();
   });
 

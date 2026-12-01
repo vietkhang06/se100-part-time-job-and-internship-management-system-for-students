@@ -12,8 +12,8 @@ export class MarkAllNotificationsReadUseCase {
     private readonly notificationRepository: INotificationRepository,
   ) {}
 
-  async execute(recipientId: string): Promise<MarkAllReadResponseDto> {
-    const updatedCount = await this.notificationRepository.markAllRead(recipientId, new Date());
+  async execute(maNguoiNhan: string): Promise<MarkAllReadResponseDto> {
+    const updatedCount = await this.notificationRepository.markAllRead(maNguoiNhan, new Date());
     return { updatedCount };
   }
 }

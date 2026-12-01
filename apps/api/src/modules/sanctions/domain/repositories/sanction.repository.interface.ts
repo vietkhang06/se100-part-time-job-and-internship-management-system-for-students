@@ -5,21 +5,21 @@ import { SanctionEntity, SanctionEventProps } from '../entities/sanction.entity'
 export const SANCTION_REPOSITORY_TOKEN = Symbol('SANCTION_REPOSITORY_TOKEN');
 
 export interface CreateSanctionData {
-  id: string;
-  reportId: string;
-  targetType: SanctionTargetType;
-  targetId: string;
-  type: SanctionType;
-  reason: string;
-  startsAt: Date;
-  endsAt: Date | null;
-  imposedBy: string;
+  maCheTai: string;
+  maBaoCao: string;
+  loaiDoiTuong: SanctionTargetType;
+  maDoiTuong: string;
+  loaiCheTai: SanctionType;
+  lyDo: string;
+  thoiGianApDung: Date;
+  thoiDiemHetHan: Date | null;
+  maNguoiQuyetDinh: string;
 }
 
 export interface ListSanctionsFilter {
-  status?: SanctionStatus;
-  type?: SanctionType;
-  targetId?: string;
+  trangThai?: SanctionStatus;
+  loaiCheTai?: SanctionType;
+  maDoiTuong?: string;
   page: number;
   limit: number;
   now: Date;
@@ -36,8 +36,8 @@ export interface ISanctionRepository {
   findById(id: string): Promise<SanctionWithEvents | null>;
   list(filter: ListSanctionsFilter): Promise<{ items: SanctionEntity[]; total: number }>;
   listByTarget(
-    targetType: SanctionTargetType,
-    targetId: string,
+    loaiDoiTuong: SanctionTargetType,
+    maDoiTuong: string,
     page: number,
     limit: number,
   ): Promise<{ items: SanctionEntity[]; total: number }>;
@@ -47,21 +47,21 @@ export interface ISanctionRepository {
    * Ghi SanctionEvent(EXPIRED) + AuditLog cho chế tài ACTIVE đã quá `endsAt` mà chưa có sự kiện hết hạn.
    * Idempotent. `targetId` để chỉ xử lý một đối tượng. Trả số chế tài vừa được ghi nhận hết hạn.
    */
-  recordExpired(now: Date, targetId?: string): Promise<number>;
+  recordExpired(now: Date, maDoiTuong?: string): Promise<number>;
   findActiveByTarget(
-    targetType: SanctionTargetType,
-    targetId: string,
+    loaiDoiTuong: SanctionTargetType,
+    maDoiTuong: string,
     type: SanctionType,
     now: Date,
     transaction?: Prisma.TransactionClient,
   ): Promise<SanctionEntity | null>;
   /** Chỉ gỡ được chế tài đang ACTIVE. Một transaction: cập nhật + sự kiện LIFTED + audit. null nếu không còn ACTIVE. */
-  lift(id: string, actorId: string, reason: string, now: Date): Promise<SanctionEntity | null>;
+  lift(id: string, maNguoiThucHien: string, lyDo: string, now: Date): Promise<SanctionEntity | null>;
   recordAudit(data: {
-    actorId: string;
+    maNguoiThucHien: string;
     action: string;
-    entityType: string;
-    entityId: string;
-    metadata: Record<string, unknown>;
+    loaiThucThe: string;
+    maThucThe: string;
+    duLieuBoSung: Record<string, unknown>;
   }): Promise<void>;
 }

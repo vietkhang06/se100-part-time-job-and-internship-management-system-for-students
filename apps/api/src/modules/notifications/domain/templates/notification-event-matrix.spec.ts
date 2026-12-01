@@ -2,50 +2,50 @@ import { NotificationEventType } from '@campusjob/contracts';
 import { buildNotificationContent } from './notification-content';
 import { NOTIFICATION_EVENT_FIXTURES } from './notification-event.fixtures';
 
-const SENSITIVE_KEYS = ['email', 'phone', 'password', 'token', 'cvUrl', 'address', 'storageKey'];
+const SENSITIVE_KEYS = ['email', 'soDienThoai', 'password', 'token', 'cvUrl', 'diaChi', 'khoaLuuTru'];
 
 describe('C-20 notification event matrix (S3-M05-05)', () => {
   it('has exactly one fixture per NotificationEventType', () => {
-    const fixtureTypes = NOTIFICATION_EVENT_FIXTURES.map((f) => f.eventType).sort();
+    const fixtureTypes = NOTIFICATION_EVENT_FIXTURES.map((f) => f.loaiSuKien).sort();
     const enumTypes = Object.values(NotificationEventType).sort();
     expect(fixtureTypes).toEqual(enumTypes);
     expect(new Set(fixtureTypes).size).toBe(fixtureTypes.length);
   });
 
-  it.each(NOTIFICATION_EVENT_FIXTURES.map((f) => [f.eventType, f] as const))(
+  it.each(NOTIFICATION_EVENT_FIXTURES.map((f) => [f.loaiSuKien, f] as const))(
     '%s: email flag matches the notification template',
     (_type, fixture) => {
-      const content = buildNotificationContent(fixture.eventType, fixture.payload);
-      expect(content.sendEmail).toBe(fixture.sendEmail);
-      expect(content.title.length).toBeGreaterThan(0);
-      expect(content.body.length).toBeGreaterThan(0);
+      const noiDung = buildNotificationContent(fixture.loaiSuKien, fixture.duLieu);
+      expect(noiDung.sendEmail).toBe(fixture.sendEmail);
+      expect(noiDung.tieuDe.length).toBeGreaterThan(0);
+      expect(noiDung.noiDung.length).toBeGreaterThan(0);
     },
   );
 
-  it.each(NOTIFICATION_EVENT_FIXTURES.map((f) => [f.eventType, f] as const))(
+  it.each(NOTIFICATION_EVENT_FIXTURES.map((f) => [f.loaiSuKien, f] as const))(
     '%s: sample payload carries every required field and no sensitive field',
     (_type, fixture) => {
       for (const key of fixture.requiredPayload) {
-        expect(fixture.payload[key]).toBeDefined();
+        expect(fixture.duLieu[key]).toBeDefined();
       }
-      for (const key of Object.keys(fixture.payload)) {
+      for (const key of Object.keys(fixture.duLieu)) {
         expect(SENSITIVE_KEYS).not.toContain(key);
       }
     },
   );
 
-  it.each(NOTIFICATION_EVENT_FIXTURES.map((f) => [f.eventType, f] as const))(
+  it.each(NOTIFICATION_EVENT_FIXTURES.map((f) => [f.loaiSuKien, f] as const))(
     '%s: dedupe key starts with the event type and is stable per business object',
     (_type, fixture) => {
-      expect(fixture.dedupeKeyTemplate.startsWith(`${fixture.eventType}:`)).toBe(true);
+      expect(fixture.dedupeKeyTemplate.startsWith(`${fixture.loaiSuKien}:`)).toBe(true);
       expect(fixture.dedupeKeyTemplate).toMatch(/<\w+>/);
     },
   );
 
   it('requires a reason for rejecting or hiding a job', () => {
     for (const type of [NotificationEventType.JOB_REJECTED, NotificationEventType.JOB_HIDDEN]) {
-      const f = NOTIFICATION_EVENT_FIXTURES.find((x) => x.eventType === type)!;
-      expect(f.requiredPayload).toContain('reason');
+      const f = NOTIFICATION_EVENT_FIXTURES.find((x) => x.loaiSuKien === type)!;
+      expect(f.requiredPayload).toContain('lyDo');
     }
   });
 

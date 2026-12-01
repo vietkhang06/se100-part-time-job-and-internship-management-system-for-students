@@ -32,15 +32,15 @@ export interface VerdictDialogProps {
 interface FormErrors {
   action?: string;
   duration?: string;
-  reason?: string;
+  lyDo?: string;
   form?: string;
 }
 
 /** UC59 — Quản trị viên phán quyết cuối cho báo cáo đã có căn cứ: áp chế tài hoặc đóng không xử phạt. */
 export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
   const [action, setAction] = React.useState('');
-  const [durationDays, setDurationDays] = React.useState('');
-  const [reason, setReason] = React.useState('');
+  const [soNgayApDung, setDurationDays] = React.useState('');
+  const [lyDo, setReason] = React.useState('');
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -49,21 +49,21 @@ export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
     setDurationDays('');
     setReason('');
     setErrors({});
-  }, [report?.id]);
+  }, [report?.maBaoCao]);
 
-  const allowed = report ? (SANCTIONS_BY_REPORT_TARGET[report.targetType] ?? []) : [];
+  const allowed = report ? (SANCTIONS_BY_REPORT_TARGET[report.loaiDoiTuong] ?? []) : [];
   const isLock = action === 'APPLICATION_LOCK';
 
   const validate = (): boolean => {
     const next: FormErrors = {};
     if (!action) next.action = 'Vui lòng chọn hình thức xử lý.';
     if (isLock) {
-      const days = Number(durationDays);
-      if (!durationDays || !Number.isInteger(days) || days < LOCK_DAYS_MIN || days > LOCK_DAYS_MAX) {
+      const days = Number(soNgayApDung);
+      if (!soNgayApDung || !Number.isInteger(days) || days < LOCK_DAYS_MIN || days > LOCK_DAYS_MAX) {
         next.duration = `Nhập số ngày từ ${LOCK_DAYS_MIN} đến ${LOCK_DAYS_MAX}.`;
       }
     }
-    if (!reason.trim()) next.reason = 'Vui lòng nhập lý do.';
+    if (!lyDo.trim()) next.lyDo = 'Vui lòng nhập lý do.';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -75,13 +75,13 @@ export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
     setIsSubmitting(true);
     try {
       if (action === CLOSE_VALUE) {
-        await closeReportWithoutSanction(report.id, reason.trim());
+        await closeReportWithoutSanction(report.maBaoCao, lyDo.trim());
       } else {
         await applySanction({
-          reportId: report.id,
-          type: action,
-          reason: reason.trim(),
-          durationDays: isLock ? Number(durationDays) : undefined,
+          maBaoCao: report.maBaoCao,
+          loaiCheTai: action,
+          lyDo: lyDo.trim(),
+          soNgayApDung: isLock ? Number(soNgayApDung) : undefined,
         });
       }
       onDone();
@@ -111,7 +111,7 @@ export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
 
           {allowed.length === 0 && (
             <Alert variant="info">
-              Báo cáo về {report.targetType === 'JOB' ? 'tin tuyển dụng' : 'đánh giá'} được xử lý qua kiểm duyệt nội dung.
+              Báo cáo về {report.loaiDoiTuong === 'JOB' ? 'tin tuyển dụng' : 'đánh giá'} được xử lý qua kiểm duyệt nội dung.
               Bạn chỉ có thể đóng báo cáo mà không xử phạt.
             </Alert>
           )}
@@ -137,7 +137,7 @@ export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
                 type="number"
                 min={LOCK_DAYS_MIN}
                 max={LOCK_DAYS_MAX}
-                value={durationDays}
+                value={soNgayApDung}
                 onChange={(e) => setDurationDays(e.target.value)}
                 error={errors.duration}
                 disabled={isSubmitting}
@@ -145,9 +145,9 @@ export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
             )}
             <Textarea
               label="Lý do (gửi kèm thông báo cho các bên)"
-              value={reason}
+              value={lyDo}
               onChange={(e) => setReason(e.target.value)}
-              error={errors.reason}
+              error={errors.lyDo}
               disabled={isSubmitting}
               maxLength={REASON_MAX}
             />

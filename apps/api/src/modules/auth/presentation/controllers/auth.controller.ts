@@ -144,10 +144,10 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<LoginResponseDto> {
-    const userAgent = req.headers['user-agent'];
-    const ipAddress = req.ip || req.socket.remoteAddress;
+    const trinhDuyet = req.headers['user-agent'];
+    const diaChiIP = req.ip || req.socket.remoteAddress;
 
-    const result = await this.loginUseCase.execute(dto, userAgent, ipAddress);
+    const result = await this.loginUseCase.execute(dto, trinhDuyet, diaChiIP);
     this.setRefreshCookie(res, result.refreshToken);
 
     return {
@@ -168,10 +168,10 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<RefreshResponseDto> {
     const refreshToken = this.extractRefreshToken(req);
-    const userAgent = req.headers['user-agent'];
-    const ipAddress = req.ip || req.socket.remoteAddress;
+    const trinhDuyet = req.headers['user-agent'];
+    const diaChiIP = req.ip || req.socket.remoteAddress;
 
-    const result = await this.refreshUseCase.execute(refreshToken, userAgent, ipAddress);
+    const result = await this.refreshUseCase.execute(refreshToken, trinhDuyet, diaChiIP);
     this.setRefreshCookie(res, result.refreshToken);
 
     return {
@@ -203,10 +203,10 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'All sessions revoked successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async logoutAll(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<LogoutResponseDto> {
-    const result = await this.logoutAllUseCase.execute(userId);
+    const result = await this.logoutAllUseCase.execute(maTaiKhoan);
     this.clearRefreshCookie(res);
     return result;
   }
@@ -281,11 +281,11 @@ export class AuthController {
   @ApiResponse({ status: 400, description: 'Incorrect current password, weak new password, or same password' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async changePassword(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ChangePasswordResponseDto> {
-    const result = await this.changePasswordUseCase.execute(userId, dto);
+    const result = await this.changePasswordUseCase.execute(maTaiKhoan, dto);
     this.clearRefreshCookie(res);
     return result;
   }

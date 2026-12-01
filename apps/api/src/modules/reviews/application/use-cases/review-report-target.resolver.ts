@@ -16,9 +16,9 @@ export class ReviewReportTargetResolver implements IReportTargetResolver {
     private readonly repository: IReviewRepository,
   ) {}
 
-  async resolve(targetId: string): Promise<ResolvedReportTarget | null> {
-    const review = await this.repository.findById(targetId);
+  async resolve(maDoiTuong: string): Promise<ResolvedReportTarget | null> {
+    const review = await this.repository.findById(maDoiTuong);
     if (!review) return null;
-    return { ownerUserId: review.studentId, label: `Đánh giá ${review.rating} sao` };
+    return { maChuSoHuu: review.maTaiKhoanSinhVien, label: `Đánh giá ${review.soSao} sao` };
   }
 }

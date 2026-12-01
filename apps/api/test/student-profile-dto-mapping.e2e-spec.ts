@@ -25,32 +25,32 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Normalized Skills (e2e)', () =
 
   const accounts = {
     studentA: {
-      id: '',
+      maTaiKhoan: '',
       email: `${PREFIX}student-a@campusjob.local`,
-      fullName: 'Sinh Viên A - S4-M02-01',
-      phone: '0901112233',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
+      hoTen: 'Sinh Viên A - S4-M02-01',
+      soDienThoai: '0901112233',
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
       token: '',
       profileId: '',
     },
     studentB: {
-      id: '',
+      maTaiKhoan: '',
       email: `${PREFIX}student-b@campusjob.local`,
-      fullName: 'Sinh Viên B - S4-M02-01',
-      phone: '0904445566',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
+      hoTen: 'Sinh Viên B - S4-M02-01',
+      soDienThoai: '0904445566',
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
       token: '',
       profileId: '',
     },
     employer: {
-      id: '',
+      maTaiKhoan: '',
       email: `${PREFIX}employer@campusjob.local`,
-      fullName: 'Nhà Tuyển Dụng - S4-M02-01',
-      phone: '0907778899',
-      role: UserRole.EMPLOYER,
-      status: UserStatus.ACTIVE,
+      hoTen: 'Nhà Tuyển Dụng - S4-M02-01',
+      soDienThoai: '0907778899',
+      vaiTro: UserRole.EMPLOYER,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
   };
@@ -67,25 +67,25 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Normalized Skills (e2e)', () =
     const emails = Object.values(accounts).map((a) => a.email);
     const users = await prisma.user.findMany({
       where: { email: { in: emails } },
-      select: { id: true },
+      select: { maTaiKhoan: true },
     });
-    const userIds = users.map((u) => u.id);
+    const userIds = users.map((u) => u.maTaiKhoan);
 
     if (userIds.length > 0) {
       const profiles = await prisma.studentProfile.findMany({
-        where: { userId: { in: userIds } },
-        select: { id: true },
+        where: { maTaiKhoan: { in: userIds } },
+        select: { maHoSo: true },
       });
-      const profileIds = profiles.map((p) => p.id);
+      const profileIds = profiles.map((p) => p.maHoSo);
 
       if (profileIds.length > 0) {
-        await prisma.cv.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-        await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-        await prisma.studentProfile.deleteMany({ where: { id: { in: profileIds } } });
+        await prisma.cv.deleteMany({ where: { maHoSo: { in: profileIds } } });
+        await prisma.studentSkill.deleteMany({ where: { maHoSo: { in: profileIds } } });
+        await prisma.studentProfile.deleteMany({ where: { maHoSo: { in: profileIds } } });
       }
 
-      await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
-      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+      await prisma.authSession.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+      await prisma.user.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
     }
   }
 
@@ -111,49 +111,49 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Normalized Skills (e2e)', () =
 
     await cleanupDatabase();
 
-    const passwordHash = await argon2.hash(defaultPassword, { type: argon2.argon2id });
+    const matKhauBam = await argon2.hash(defaultPassword, { type: argon2.argon2id });
 
     // Seed test users
     for (const [key, acc] of Object.entries(accounts)) {
       const user = await prisma.user.create({
         data: {
           email: acc.email,
-          fullName: acc.fullName,
-          phone: acc.phone,
-          passwordHash,
-          role: acc.role,
-          status: acc.status,
-          emailVerifiedAt: new Date(),
+          hoTen: acc.hoTen,
+          soDienThoai: acc.soDienThoai,
+          matKhauBam,
+          vaiTro: acc.vaiTro,
+          trangThai: acc.trangThai,
+          thoiDiemXacMinhEmail: new Date(),
         },
       });
-      acc.id = user.id;
+      acc.maTaiKhoan = user.maTaiKhoan;
 
-      if (acc.role === UserRole.STUDENT) {
+      if (acc.vaiTro === UserRole.STUDENT) {
         const profile = await prisma.studentProfile.create({
           data: {
-            userId: user.id,
-            university: key === 'studentA' ? 'Đại học Bách Khoa TP.HCM' : 'Đại học KHTN',
-            major: key === 'studentA' ? 'Khoa học Máy tính' : 'Hệ thống Thông tin',
-            graduationYear: 2026,
-            jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-            bio: `Tiểu sử mẫu của ${acc.fullName}`,
+            maTaiKhoan: user.maTaiKhoan,
+            truong: key === 'studentA' ? 'Đại học Bách Khoa TP.HCM' : 'Đại học KHTN',
+            chuyenNganh: key === 'studentA' ? 'Khoa học Máy tính' : 'Hệ thống Thông tin',
+            namTotNghiep: 2026,
+            trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+            gioiThieu: `Tiểu sử mẫu của ${acc.hoTen}`,
           },
         });
-        (acc as { profileId: string }).profileId = profile.id;
+        (acc as { profileId: string }).profileId = profile.maHoSo;
 
         // Seed normalized skills via StudentSkill relation for studentA
         if (key === 'studentA') {
           const skillNames = ['TypeScript', 'NestJS', 'PostgreSQL'];
           for (const sName of skillNames) {
             const skill = await prisma.skill.upsert({
-              where: { normalizedName: sName.toLowerCase() },
+              where: { tenChuanHoa: sName.toLowerCase() },
               update: {},
-              create: { name: sName, normalizedName: sName.toLowerCase() },
+              create: { tenKyNang: sName, tenChuanHoa: sName.toLowerCase() },
             });
             await prisma.studentSkill.create({
               data: {
-                studentProfileId: profile.id,
-                skillId: skill.id,
+                maHoSo: profile.maHoSo,
+                maKyNang: skill.maKyNang,
               },
             });
           }
@@ -185,31 +185,31 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Normalized Skills (e2e)', () =
       const profile: StudentProfileDto = res.body.profile;
 
       // Identity & Contact
-      expect(profile.id).toBe(accounts.studentA.profileId);
-      expect(profile.userId).toBe(accounts.studentA.id);
-      expect(profile.fullName).toBe(accounts.studentA.fullName);
+      expect(profile.maHoSo).toBe(accounts.studentA.profileId);
+      expect(profile.maTaiKhoan).toBe(accounts.studentA.maTaiKhoan);
+      expect(profile.hoTen).toBe(accounts.studentA.hoTen);
       expect(profile.email).toBe(accounts.studentA.email);
-      expect(profile.phone).toBe(accounts.studentA.phone);
+      expect(profile.soDienThoai).toBe(accounts.studentA.soDienThoai);
 
       // Academic & Career
-      expect(profile.university).toBe('Đại học Bách Khoa TP.HCM');
-      expect(profile.major).toBe('Khoa học Máy tính');
-      expect(profile.graduationYear).toBe(2026);
-      expect(profile.jobSeekingStatus).toBe(JobSeekingStatus.ACTIVELY_LOOKING);
-      expect(profile.bio).toContain('Sinh Viên A');
+      expect(profile.truong).toBe('Đại học Bách Khoa TP.HCM');
+      expect(profile.chuyenNganh).toBe('Khoa học Máy tính');
+      expect(profile.namTotNghiep).toBe(2026);
+      expect(profile.trangThaiTimViec).toBe(JobSeekingStatus.ACTIVELY_LOOKING);
+      expect(profile.gioiThieu).toContain('Sinh Viên A');
 
       // Normalized Skills mapped from StudentSkill relation
-      expect(Array.isArray(profile.skills)).toBe(true);
-      expect(profile.skills.sort()).toEqual(['NestJS', 'PostgreSQL', 'TypeScript'].sort());
+      expect(Array.isArray(profile.kyNang)).toBe(true);
+      expect(profile.kyNang.sort()).toEqual(['NestJS', 'PostgreSQL', 'TypeScript'].sort());
 
       // Safe defaults for non-persisted fields (ADR-015: no fake data)
-      expect(profile.avatarUrl).toBeNull();
-      expect(profile.isCampusVerified).toBe(false);
-      expect(profile.campusEmail).toBeNull();
+      expect(profile.duongDanAnhDaiDien).toBeNull();
+      expect(profile.daXacMinhTruong).toBe(false);
+      expect(profile.emailTruong).toBeNull();
 
       // Timestamps
-      expect(profile.createdAt).toBeDefined();
-      expect(profile.updatedAt).toBeDefined();
+      expect(profile.thoiDiemTao).toBeDefined();
+      expect(profile.thoiDiemCapNhat).toBeDefined();
     });
 
     it('S4-M02-01-E2E-02: should return empty skills array when student has no skills linked', async () => {
@@ -219,8 +219,8 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Normalized Skills (e2e)', () =
         .expect(200);
 
       expect(res.body.profile).toBeDefined();
-      expect(Array.isArray(res.body.profile.skills)).toBe(true);
-      expect(res.body.profile.skills).toHaveLength(0);
+      expect(Array.isArray(res.body.profile.kyNang)).toBe(true);
+      expect(res.body.profile.kyNang).toHaveLength(0);
     });
 
     it('S4-M02-01-E2E-03: should reject unauthenticated request with 401 UNAUTHORIZED', async () => {
@@ -247,10 +247,10 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Normalized Skills (e2e)', () =
   describe('2. PATCH /api/v1/students/profile (Safe Update & Relation Protection)', () => {
     it('S4-M02-01-E2E-05: should update profile and reconcile StudentSkill associations correctly', async () => {
       const updatePayload = {
-        university: 'Đại học Quốc gia TP.HCM',
-        bio: 'Đã cập nhật tiểu sử cho Sprint 4',
-        jobSeekingStatus: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
-        skills: ['React', 'NextJS', 'TypeScript'],
+        truong: 'Đại học Quốc gia TP.HCM',
+        gioiThieu: 'Đã cập nhật tiểu sử cho Sprint 4',
+        trangThaiTimViec: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
+        kyNang: ['React', 'NextJS', 'TypeScript'],
       };
 
       const res = await request(app.getHttpServer())
@@ -260,25 +260,25 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Normalized Skills (e2e)', () =
         .expect(200);
 
       const profile: StudentProfileDto = res.body.profile;
-      expect(profile.university).toBe('Đại học Quốc gia TP.HCM');
-      expect(profile.bio).toBe('Đã cập nhật tiểu sử cho Sprint 4');
-      expect(profile.jobSeekingStatus).toBe(JobSeekingStatus.OPEN_FOR_OPPORTUNITIES);
-      expect(profile.skills.sort()).toEqual(['NextJS', 'React', 'TypeScript'].sort());
+      expect(profile.truong).toBe('Đại học Quốc gia TP.HCM');
+      expect(profile.gioiThieu).toBe('Đã cập nhật tiểu sử cho Sprint 4');
+      expect(profile.trangThaiTimViec).toBe(JobSeekingStatus.OPEN_FOR_OPPORTUNITIES);
+      expect(profile.kyNang.sort()).toEqual(['NextJS', 'React', 'TypeScript'].sort());
 
       // Direct Database Assertion: verify StudentSkill table contains exactly 3 skills
       const dbStudentSkills = await prisma.studentSkill.findMany({
-        where: { studentProfileId: accounts.studentA.profileId },
+        where: { maHoSo: accounts.studentA.profileId },
         include: { skill: true },
       });
-      const skillNamesInDb = dbStudentSkills.map((ss) => ss.skill.name);
+      const skillNamesInDb = dbStudentSkills.map((ss) => ss.skill.tenKyNang);
       expect(skillNamesInDb.sort()).toEqual(['NextJS', 'React', 'TypeScript'].sort());
     });
 
     it('S4-M02-01-E2E-06: should reject payload with forbidden or relation fields (anti-tampering)', async () => {
       const maliciousPayload = {
-        userId: accounts.studentB.id, // Attempt to hijack identity
-        studentSkills: [{ id: 'fake-id' }], // Attempt to inject relation
-        avatarUrl: 'https://malicious.example.com/avatar.png', // Field outside scope
+        maTaiKhoan: accounts.studentB.maTaiKhoan, // Attempt to hijack identity
+        studentSkills: [{ maKyNang: 'fake-id' }], // Attempt to inject relation
+        duongDanAnhDaiDien: 'https://malicious.example.com/avatar.png', // Field outside scope
       };
 
       const res = await request(app.getHttpServer())
@@ -295,11 +295,11 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Normalized Skills (e2e)', () =
       const res = await request(app.getHttpServer())
         .patch('/api/v1/students/profile')
         .set('Authorization', `Bearer ${accounts.studentB.token}`)
-        .send({ bio: 'Bio của Student B riêng biệt' })
+        .send({ gioiThieu: 'Bio của Student B riêng biệt' })
         .expect(200);
 
-      expect(res.body.profile.userId).toBe(accounts.studentB.id);
-      expect(res.body.profile.bio).toBe('Bio của Student B riêng biệt');
+      expect(res.body.profile.maTaiKhoan).toBe(accounts.studentB.maTaiKhoan);
+      expect(res.body.profile.gioiThieu).toBe('Bio của Student B riêng biệt');
 
       // Verify Student A's profile is intact
       const checkA = await request(app.getHttpServer())
@@ -307,8 +307,8 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Normalized Skills (e2e)', () =
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .expect(200);
 
-      expect(checkA.body.profile.userId).toBe(accounts.studentA.id);
-      expect(checkA.body.profile.bio).not.toBe('Bio của Student B riêng biệt');
+      expect(checkA.body.profile.maTaiKhoan).toBe(accounts.studentA.maTaiKhoan);
+      expect(checkA.body.profile.gioiThieu).not.toBe('Bio của Student B riêng biệt');
     });
   });
 });

@@ -36,13 +36,13 @@ describe('VerifyEmailUseCase', () => {
 
   it('should successfully verify email with valid token', async () => {
     const rawToken = 'valid-verification-token-string';
-    const tokenHash = TokenUtils.hashToken(rawToken);
+    const maBamToken = TokenUtils.hashToken(rawToken);
 
     tokenRepository.findByTokenHash.mockResolvedValue(
       new EmailVerificationTokenEntity(
         'token-1',
         'user-1',
-        tokenHash,
+        maBamToken,
         new Date(Date.now() + 3600000), // 1h in future
         null,
       ),
@@ -68,7 +68,7 @@ describe('VerifyEmailUseCase', () => {
     expect(result.message).toContain('Email verified successfully');
     expect(result.email).toBe('student@example.com');
     expect(tokenRepository.consumeTokenAndVerifyUser).toHaveBeenCalledWith(
-      tokenHash,
+      maBamToken,
       'user-1',
     );
   });
@@ -83,13 +83,13 @@ describe('VerifyEmailUseCase', () => {
 
   it('should reject expired token', async () => {
     const rawToken = 'expired-token';
-    const tokenHash = TokenUtils.hashToken(rawToken);
+    const maBamToken = TokenUtils.hashToken(rawToken);
 
     tokenRepository.findByTokenHash.mockResolvedValue(
       new EmailVerificationTokenEntity(
         'token-1',
         'user-1',
-        tokenHash,
+        maBamToken,
         new Date(Date.now() - 3600000), // 1h in past
         null,
       ),
@@ -103,13 +103,13 @@ describe('VerifyEmailUseCase', () => {
 
   it('should reject already used token', async () => {
     const rawToken = 'used-token';
-    const tokenHash = TokenUtils.hashToken(rawToken);
+    const maBamToken = TokenUtils.hashToken(rawToken);
 
     tokenRepository.findByTokenHash.mockResolvedValue(
       new EmailVerificationTokenEntity(
         'token-1',
         'user-1',
-        tokenHash,
+        maBamToken,
         new Date(Date.now() + 3600000),
         new Date(), // already used
       ),
@@ -122,13 +122,13 @@ describe('VerifyEmailUseCase', () => {
 
   it('should reject when concurrent request consumes the token first', async () => {
     const rawToken = 'concurrent-token';
-    const tokenHash = TokenUtils.hashToken(rawToken);
+    const maBamToken = TokenUtils.hashToken(rawToken);
 
     tokenRepository.findByTokenHash.mockResolvedValue(
       new EmailVerificationTokenEntity(
         'token-1',
         'user-1',
-        tokenHash,
+        maBamToken,
         new Date(Date.now() + 3600000),
         null,
       ),

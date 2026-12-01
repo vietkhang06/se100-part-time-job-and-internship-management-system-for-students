@@ -31,30 +31,30 @@ export class CloseReportWithoutSanctionUseCase {
   ) {}
 
   /** UC59 — Quản trị viên phán quyết cuối là KHÔNG xử phạt (kèm lý do) và đóng báo cáo. */
-  async execute(admin: { id: string }, reportId: string, reason: string): Promise<{ reportId: string }> {
-    const text = reason?.trim();
+  async execute(admin: { maTaiKhoan: string }, maBaoCao: string, lyDo: string): Promise<{ maBaoCao: string }> {
+    const text = lyDo?.trim();
     if (!text) {
       throw new BadRequestException({ message: 'Cần nhập lý do.', code: 'SANCTION_REASON_REQUIRED' });
     }
 
-    const report = await this.reports.findById(reportId);
+    const report = await this.reports.findById(maBaoCao);
     if (!report) {
       throw new NotFoundException({ message: 'Không tìm thấy báo cáo.', code: 'SANCTION_REPORT_NOT_FOUND' });
     }
-    if (report.status === ViolationReportStatus.RESOLVED) {
+    if (report.trangThai === ViolationReportStatus.RESOLVED) {
       throw new ConflictException({
         message: 'Báo cáo này đã được phán quyết.',
         code: 'SANCTION_REPORT_ALREADY_RESOLVED',
       });
     }
-    if (report.status !== ViolationReportStatus.SUBSTANTIATED) {
+    if (report.trangThai !== ViolationReportStatus.SUBSTANTIATED) {
       throw new ConflictException({
         message: 'Chỉ phán quyết các báo cáo đã được xác nhận có căn cứ.',
         code: 'SANCTION_REPORT_NOT_SUBSTANTIATED',
       });
     }
 
-    const closed = await this.reports.markResolved(reportId, new Date());
+    const closed = await this.reports.markResolved(maBaoCao, new Date());
     if (!closed) {
       throw new ConflictException({
         message: 'Báo cáo này vừa được phán quyết bởi người khác.',
@@ -63,23 +63,23 @@ export class CloseReportWithoutSanctionUseCase {
     }
 
     await this.repository.recordAudit({
-      actorId: admin.id,
+      maNguoiThucHien: admin.maTaiKhoan,
       action: 'REPORT_CLOSED_WITHOUT_SANCTION',
-      entityType: 'ViolationReport',
-      entityId: reportId,
-      metadata: { reason: text },
+      loaiThucThe: 'ViolationReport',
+      maThucThe: maBaoCao,
+      duLieuBoSung: { lyDo: text },
     });
 
     try {
       await this.notifications.publish({
-        eventType: NotificationEventType.REPORT_RESOLVED,
-        recipientId: report.reporterId,
-        payload: { reportId, outcome: 'CLOSED_WITHOUT_SANCTION', reason: text },
-        dedupeKey: `${NotificationEventType.REPORT_RESOLVED}:${reportId}`,
+        loaiSuKien: NotificationEventType.REPORT_RESOLVED,
+        maNguoiNhan: report.maNguoiBaoCao,
+        duLieu: { maBaoCao, outcome: 'CLOSED_WITHOUT_SANCTION', lyDo: text },
+        khoaChongTrung: `${NotificationEventType.REPORT_RESOLVED}:${maBaoCao}`,
       });
     } catch (err: unknown) {
-      this.logger.error(`Notify reporter for report ${reportId} failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.logger.error(`Notify reporter for report ${maBaoCao} failed: ${err instanceof Error ? err.message : String(err)}`);
     }
-    return { reportId };
+    return { maBaoCao };
   }
 }

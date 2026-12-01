@@ -9,25 +9,25 @@ export interface CompanyMemberWithUser {
   member: CompanyMemberEntity;
   user: {
     email: string;
-    fullName: string;
+    hoTen: string;
   };
 }
 
 export interface ICompanyMemberRepository {
   findByCompanyAndUser(
-    companyId: string,
-    userId: string,
+    maDoanhNghiep: string,
+    maTaiKhoan: string,
   ): Promise<CompanyMemberEntity | null>;
-  findActiveByUserId(userId: string): Promise<CompanyMemberEntity | null>;
-  findAllByUserId(userId: string): Promise<CompanyMemberEntity[]>;
+  findActiveByUserId(maTaiKhoan: string): Promise<CompanyMemberEntity | null>;
+  findAllByUserId(maTaiKhoan: string): Promise<CompanyMemberEntity[]>;
   findActiveMembersByCompanyId(
-    companyId: string,
+    maDoanhNghiep: string,
   ): Promise<CompanyMemberWithUser[]>;
   create(data: {
-    companyId: string;
-    userId: string;
-    role?: CompanyMemberRole;
-    status?: CompanyMemberStatus;
+    maDoanhNghiep: string;
+    maTaiKhoan: string;
+    vaiTro?: CompanyMemberRole;
+    trangThai?: CompanyMemberStatus;
   }): Promise<CompanyMemberEntity>;
   save(member: CompanyMemberEntity): Promise<CompanyMemberEntity>;
 }

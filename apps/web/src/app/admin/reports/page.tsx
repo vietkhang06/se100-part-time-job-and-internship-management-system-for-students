@@ -111,8 +111,8 @@ function ReportQueueTab() {
   const load = React.useCallback(
     () =>
       listModerationQueue({
-        status: status || 'PENDING',
-        targetType: 'REPORT',
+        trangThai: status || 'PENDING',
+        loaiDoiTuong: 'REPORT',
         page,
         limit: 10,
       }),
@@ -169,28 +169,28 @@ function ReportQueueTab() {
       ) : (
         <div className="space-y-3" aria-busy={isLoading}>
           {items.map((item) => (
-            <Card key={item.id} className="p-4">
+            <Card key={item.maMucKiemDuyet} className="p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline">
-                      {TARGET_TYPE_LABEL[item.targetType] ?? item.targetType}
+                      {TARGET_TYPE_LABEL[item.loaiDoiTuong] ?? item.loaiDoiTuong}
                     </Badge>
-                    <Badge variant={STATUS_VARIANT[item.status] ?? 'outline'}>
-                      {STATUS_LABEL[item.status] ?? item.status}
+                    <Badge variant={STATUS_VARIANT[item.trangThai] ?? 'outline'}>
+                      {STATUS_LABEL[item.trangThai] ?? item.trangThai}
                     </Badge>
-                    {item.round > 1 && (
-                      <Badge variant="secondary">Vòng {item.round}</Badge>
+                    {item.vongDuyet > 1 && (
+                      <Badge variant="secondary">Vòng {item.vongDuyet}</Badge>
                     )}
                   </div>
                   <p className="truncate text-sm font-semibold text-foreground">
-                    {item.summary ?? `Báo cáo #${item.targetId.slice(0, 8)}`}
+                    {item.tomTat ?? `Báo cáo #${item.maDoiTuong.slice(0, 8)}`}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Mã đối tượng: <span className="font-mono">{item.targetId}</span> · Vào hàng
-                    chờ: {formatDateTime(item.enqueuedAt)}
-                    {item.assigneeId
-                      ? item.assigneeId === user?.id
+                    Mã đối tượng: <span className="font-mono">{item.maDoiTuong}</span> · Vào hàng
+                    chờ: {formatDateTime(item.thoiDiemXepHang)}
+                    {item.maNguoiPhuTrach
+                      ? item.maNguoiPhuTrach === user?.maTaiKhoan
                         ? ' · Bạn đã nhận'
                         : ' · Có người nhận'
                       : ' · Chưa ai nhận'}
@@ -199,10 +199,10 @@ function ReportQueueTab() {
                 <Button
                   type="button"
                   size="sm"
-                  variant={item.status === 'PENDING' ? 'primary' : 'outline'}
-                  onClick={() => setSelectedId(item.id)}
+                  variant={item.trangThai === 'PENDING' ? 'primary' : 'outline'}
+                  onClick={() => setSelectedId(item.maMucKiemDuyet)}
                 >
-                  {item.status === 'PENDING' ? 'Thẩm tra' : 'Xem'}
+                  {item.trangThai === 'PENDING' ? 'Thẩm tra' : 'Xem'}
                 </Button>
               </div>
             </Card>
@@ -213,8 +213,8 @@ function ReportQueueTab() {
       {data && <Pager meta={data.meta} isLoading={isLoading} onPage={setPage} />}
 
       <ModerationItemDialog
-        itemId={selectedId}
-        currentUserId={user?.id ?? ''}
+        maMucKiemDuyet={selectedId}
+        currentUserId={user?.maTaiKhoan ?? ''}
         isAdmin={true}
         onClose={() => setSelectedId(null)}
         onChanged={() => void reload()}
@@ -259,25 +259,25 @@ function AwaitingVerdictTab() {
       ) : (
         <div className="space-y-3" aria-busy={isLoading}>
           {reports.map((report) => (
-            <Card key={report.id} className="p-4">
+            <Card key={report.maBaoCao} className="p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline">
-                      {VIOLATION_TARGET_LABEL[report.targetType] ?? report.targetType}
+                      {VIOLATION_TARGET_LABEL[report.loaiDoiTuong] ?? report.loaiDoiTuong}
                     </Badge>
                     <Badge variant="destructive">
-                      {REPORT_STATUS_LABEL[report.status] ?? report.status}
+                      {REPORT_STATUS_LABEL[report.trangThai] ?? report.trangThai}
                     </Badge>
                     <span className="text-sm font-medium">
-                      {VIOLATION_REASON_LABEL[report.reason] ?? report.reason}
+                      {VIOLATION_REASON_LABEL[report.loaiViPham] ?? report.loaiViPham}
                     </span>
                   </div>
                   <p className="truncate text-sm text-muted-foreground">
-                    {report.targetLabel ?? report.targetId} · {report.evidenceCount} bằng chứng
+                    {report.tenDoiTuong ?? report.maDoiTuong} · {report.soMinhChung} bằng chứng
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Thẩm tra lúc {formatDateTime(report.moderatedAt)}
+                    Thẩm tra lúc {formatDateTime(report.thoiDiemKiemDuyet)}
                   </p>
                 </div>
                 <Button type="button" size="sm" onClick={() => setSelected(report)}>

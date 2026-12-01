@@ -26,8 +26,8 @@ export class LiftSanctionUseCase {
   ) {}
 
   /** UC57 — Quản trị viên gỡ chế tài đang hiệu lực (kèm lý do, được lưu vào lịch sử). */
-  async execute(admin: { id: string }, id: string, reason: string, now: Date = new Date()): Promise<SanctionDetailDto> {
-    const text = reason?.trim();
+  async execute(admin: { maTaiKhoan: string }, id: string, lyDo: string, now: Date = new Date()): Promise<SanctionDetailDto> {
+    const text = lyDo?.trim();
     if (!text) {
       throw new BadRequestException({ message: 'Cần nhập lý do gỡ.', code: 'SANCTION_REASON_REQUIRED' });
     }
@@ -44,7 +44,7 @@ export class LiftSanctionUseCase {
       });
     }
 
-    if (sanction.type === SanctionType.COMPANY_SUSPENSION) {
+    if (sanction.loaiCheTai === SanctionType.COMPANY_SUSPENSION) {
       const handler = this.companyHandlers.get();
       if (!handler) {
         throw new ServiceUnavailableException({
@@ -53,9 +53,9 @@ export class LiftSanctionUseCase {
         });
       }
       try {
-        await handler.unsuspend(sanction.targetId, sanction.id);
+        await handler.unsuspend(sanction.maDoiTuong, sanction.maCheTai);
       } catch (err: unknown) {
-        this.logger.error(`Unsuspend company ${sanction.targetId} failed: ${err instanceof Error ? err.message : String(err)}`);
+        this.logger.error(`Unsuspend company ${sanction.maDoiTuong} failed: ${err instanceof Error ? err.message : String(err)}`);
         throw new BadGatewayException({
           message: 'Không thể gỡ đình chỉ doanh nghiệp lúc này. Vui lòng thử lại.',
           code: 'SANCTION_TARGET_SYNC_FAILED',
@@ -63,7 +63,7 @@ export class LiftSanctionUseCase {
       }
     }
 
-    const lifted = await this.repository.lift(id, admin.id, text, now);
+    const lifted = await this.repository.lift(id, admin.maTaiKhoan, text, now);
     if (!lifted) {
       throw new ConflictException({
         message: 'Chế tài này vừa được gỡ bởi người khác.',

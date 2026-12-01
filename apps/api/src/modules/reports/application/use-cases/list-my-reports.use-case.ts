@@ -15,11 +15,11 @@ export class ListMyReportsUseCase {
 
   /** UC48 — danh sách và trạng thái báo cáo do chính người dùng đã gửi. */
   async execute(
-    reporterId: string,
+    maNguoiBaoCao: string,
     page: number,
     limit: number,
   ): Promise<PaginatedResponse<ViolationReportDto>> {
-    const { items, total } = await this.repository.listByReporter(reporterId, page, limit);
+    const { items, total } = await this.repository.listByReporter(maNguoiBaoCao, page, limit);
     const totalPages = Math.max(1, Math.ceil(total / limit));
     return {
       data: items.map(toReportDto),

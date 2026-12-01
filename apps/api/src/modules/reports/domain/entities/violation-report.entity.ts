@@ -5,58 +5,58 @@ import {
 } from '@campusjob/contracts';
 
 export interface ViolationEvidenceProps {
-  id: string;
-  kind: 'URL' | 'FILE';
-  url: string | null;
-  note: string | null;
+  maMinhChung: string;
+  loaiMinhChung: 'URL' | 'FILE';
+  duongDanThamChieu: string | null;
+  ghiChu: string | null;
 }
 
 export interface ViolationReportProps {
-  id: string;
-  reporterId: string;
-  targetType: ViolationTargetType;
-  targetId: string;
-  targetLabel: string | null;
-  reason: ViolationReason;
-  description: string;
-  status: ViolationReportStatus;
-  evidence: ViolationEvidenceProps[];
-  moderatedAt: Date | null;
-  resolvedAt: Date | null;
-  createdAt: Date;
+  maBaoCao: string;
+  maNguoiBaoCao: string;
+  loaiDoiTuong: ViolationTargetType;
+  maDoiTuong: string;
+  tenDoiTuong: string | null;
+  loaiViPham: ViolationReason;
+  noiDung: string;
+  trangThai: ViolationReportStatus;
+  minhChung: ViolationEvidenceProps[];
+  thoiDiemKiemDuyet: Date | null;
+  thoiDiemXuLy: Date | null;
+  thoiDiemGui: Date;
 }
 
 export class ViolationReportEntity {
-  readonly id: string;
-  readonly reporterId: string;
-  readonly targetType: ViolationTargetType;
-  readonly targetId: string;
-  readonly targetLabel: string | null;
-  readonly reason: ViolationReason;
-  readonly description: string;
-  readonly status: ViolationReportStatus;
-  readonly evidence: ViolationEvidenceProps[];
-  readonly moderatedAt: Date | null;
-  readonly resolvedAt: Date | null;
-  readonly createdAt: Date;
+  readonly maBaoCao: string;
+  readonly maNguoiBaoCao: string;
+  readonly loaiDoiTuong: ViolationTargetType;
+  readonly maDoiTuong: string;
+  readonly tenDoiTuong: string | null;
+  readonly loaiViPham: ViolationReason;
+  readonly noiDung: string;
+  readonly trangThai: ViolationReportStatus;
+  readonly minhChung: ViolationEvidenceProps[];
+  readonly thoiDiemKiemDuyet: Date | null;
+  readonly thoiDiemXuLy: Date | null;
+  readonly thoiDiemGui: Date;
 
   constructor(props: ViolationReportProps) {
-    this.id = props.id;
-    this.reporterId = props.reporterId;
-    this.targetType = props.targetType;
-    this.targetId = props.targetId;
-    this.targetLabel = props.targetLabel;
-    this.reason = props.reason;
-    this.description = props.description;
-    this.status = props.status;
-    this.evidence = props.evidence;
-    this.moderatedAt = props.moderatedAt;
-    this.resolvedAt = props.resolvedAt;
-    this.createdAt = props.createdAt;
+    this.maBaoCao = props.maBaoCao;
+    this.maNguoiBaoCao = props.maNguoiBaoCao;
+    this.loaiDoiTuong = props.loaiDoiTuong;
+    this.maDoiTuong = props.maDoiTuong;
+    this.tenDoiTuong = props.tenDoiTuong;
+    this.loaiViPham = props.loaiViPham;
+    this.noiDung = props.noiDung;
+    this.trangThai = props.trangThai;
+    this.minhChung = props.minhChung;
+    this.thoiDiemKiemDuyet = props.thoiDiemKiemDuyet;
+    this.thoiDiemXuLy = props.thoiDiemXuLy;
+    this.thoiDiemGui = props.thoiDiemGui;
   }
 
   /** Báo cáo chưa có bằng chứng đính kèm: vẫn được tiếp nhận nhưng được gắn cờ cho người thẩm tra. */
   hasEvidence(): boolean {
-    return this.evidence.length > 0;
+    return this.minhChung.length > 0;
   }
 }

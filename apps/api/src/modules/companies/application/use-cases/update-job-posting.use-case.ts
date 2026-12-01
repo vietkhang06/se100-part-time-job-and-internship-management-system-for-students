@@ -37,11 +37,11 @@ export class UpdateJobPostingUseCase {
   ) {}
 
   async execute(
-    userId: string,
-    jobId: string,
+    maTaiKhoan: string,
+    maTin: string,
     dto: UpdateJobPostingDto,
   ): Promise<JobPostingResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -61,7 +61,7 @@ export class UpdateJobPostingUseCase {
       });
     }
 
-    const job = await this.jobRepo.findById(jobId);
+    const job = await this.jobRepo.findById(maTin);
     if (!job) {
       throw new NotFoundException({
         statusCode: 404,
@@ -72,7 +72,7 @@ export class UpdateJobPostingUseCase {
     }
 
     // Kiểm tra quyền sở hữu đối với tin tuyển dụng (Tenant Isolation)
-    if (job.companyId !== membership.companyId) {
+    if (job.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền chỉnh sửa tin tuyển dụng của doanh nghiệp khác.',
@@ -81,7 +81,7 @@ export class UpdateJobPostingUseCase {
       });
     }
 
-    if (job.status === JobStatus.CLOSED) {
+    if (job.trangThai === JobStatus.CLOSED) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Tin tuyển dụng đã đóng không thể chỉnh sửa thông tin.',
@@ -91,9 +91,9 @@ export class UpdateJobPostingUseCase {
     }
 
     // Nếu đổi chi nhánh, kiểm tra chi nhánh mới có thuộc doanh nghiệp không
-    if (dto.branchId && dto.branchId !== job.branchId) {
-      const branch = await this.branchRepo.findById(dto.branchId);
-      if (!branch || branch.companyId !== membership.companyId) {
+    if (dto.maChiNhanh && dto.maChiNhanh !== job.maChiNhanh) {
+      const branch = await this.branchRepo.findById(dto.maChiNhanh);
+      if (!branch || branch.maDoanhNghiep !== membership.maDoanhNghiep) {
         throw new ForbiddenException({
           statusCode: 403,
           message:
@@ -105,8 +105,8 @@ export class UpdateJobPostingUseCase {
     }
 
     let parsedDeadline: Date | undefined;
-    if (dto.deadline) {
-      parsedDeadline = new Date(dto.deadline);
+    if (dto.hanNop) {
+      parsedDeadline = new Date(dto.hanNop);
       if (isNaN(parsedDeadline.getTime())) {
         throw new BadRequestException({
           statusCode: 400,
@@ -125,8 +125,8 @@ export class UpdateJobPostingUseCase {
       }
     }
 
-    const newSalaryMin = dto.salaryMin !== undefined ? dto.salaryMin : job.salaryMin;
-    const newSalaryMax = dto.salaryMax !== undefined ? dto.salaryMax : job.salaryMax;
+    const newSalaryMin = dto.luongToiThieu !== undefined ? dto.luongToiThieu : job.luongToiThieu;
+    const newSalaryMax = dto.luongToiDa !== undefined ? dto.luongToiDa : job.luongToiDa;
     if (
       newSalaryMin !== null &&
       newSalaryMax !== null &&
@@ -142,21 +142,21 @@ export class UpdateJobPostingUseCase {
       });
     }
 
-    const updated = await this.jobRepo.update(jobId, {
-      branchId: dto.branchId,
-      title: dto.title?.trim(),
-      description: dto.description?.trim(),
-      industry: dto.industry?.trim(),
-      type: dto.type,
-      skills: dto.skills,
-      quantity: dto.quantity,
-      salary: dto.salary !== undefined ? dto.salary?.trim() ?? null : undefined,
-      salaryMin: dto.salaryMin,
-      salaryMax: dto.salaryMax,
-      isSalaryNegotiable: dto.isSalaryNegotiable,
-      schedule: dto.schedule !== undefined ? dto.schedule?.trim() ?? null : undefined,
-      benefits: dto.benefits !== undefined ? dto.benefits?.trim() ?? null : undefined,
-      deadline: parsedDeadline,
+    const updated = await this.jobRepo.update(maTin, {
+      maChiNhanh: dto.maChiNhanh,
+      tieuDe: dto.tieuDe?.trim(),
+      moTa: dto.moTa?.trim(),
+      nganhNghe: dto.nganhNghe?.trim(),
+      loaiCongViec: dto.loaiCongViec,
+      kyNangYeuCau: dto.kyNangYeuCau,
+      soLuongTuyen: dto.soLuongTuyen,
+      mucLuongHienThi: dto.mucLuongHienThi !== undefined ? dto.mucLuongHienThi?.trim() ?? null : undefined,
+      luongToiThieu: dto.luongToiThieu,
+      luongToiDa: dto.luongToiDa,
+      luongThoaThuan: dto.luongThoaThuan,
+      lichLamViec: dto.lichLamViec !== undefined ? dto.lichLamViec?.trim() ?? null : undefined,
+      quyenLoi: dto.quyenLoi !== undefined ? dto.quyenLoi?.trim() ?? null : undefined,
+      hanNop: parsedDeadline,
     });
 
     return { job: updated.toDto() };

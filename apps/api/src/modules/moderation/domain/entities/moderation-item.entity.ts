@@ -1,87 +1,87 @@
 import { ModerationDecisionType, ModerationStatus, ModerationTargetType } from '@campusjob/contracts';
 
 export interface ModerationItemProps {
-  id: string;
-  targetType: ModerationTargetType;
-  targetId: string;
-  round: number;
-  status: ModerationStatus;
-  summary: string | null;
-  submitterId: string | null;
-  assigneeId: string | null;
-  assignedAt: Date | null;
-  enqueuedAt: Date;
-  decidedAt: Date | null;
+  maMucKiemDuyet: string;
+  loaiDoiTuong: ModerationTargetType;
+  maDoiTuong: string;
+  vongDuyet: number;
+  trangThai: ModerationStatus;
+  tomTat: string | null;
+  maNguoiGui: string | null;
+  maNguoiPhuTrach: string | null;
+  thoiDiemPhanCong: Date | null;
+  thoiDiemXepHang: Date;
+  thoiDiemQuyetDinh: Date | null;
 }
 
 export class ModerationItemEntity {
-  readonly id: string;
-  readonly targetType: ModerationTargetType;
-  readonly targetId: string;
-  readonly round: number;
-  readonly status: ModerationStatus;
-  readonly summary: string | null;
-  readonly submitterId: string | null;
-  readonly assigneeId: string | null;
-  readonly assignedAt: Date | null;
-  readonly enqueuedAt: Date;
-  readonly decidedAt: Date | null;
+  readonly maMucKiemDuyet: string;
+  readonly loaiDoiTuong: ModerationTargetType;
+  readonly maDoiTuong: string;
+  readonly vongDuyet: number;
+  readonly trangThai: ModerationStatus;
+  readonly tomTat: string | null;
+  readonly maNguoiGui: string | null;
+  readonly maNguoiPhuTrach: string | null;
+  readonly thoiDiemPhanCong: Date | null;
+  readonly thoiDiemXepHang: Date;
+  readonly thoiDiemQuyetDinh: Date | null;
 
   constructor(props: ModerationItemProps) {
-    this.id = props.id;
-    this.targetType = props.targetType;
-    this.targetId = props.targetId;
-    this.round = props.round;
-    this.status = props.status;
-    this.summary = props.summary;
-    this.submitterId = props.submitterId;
-    this.assigneeId = props.assigneeId;
-    this.assignedAt = props.assignedAt;
-    this.enqueuedAt = props.enqueuedAt;
-    this.decidedAt = props.decidedAt;
+    this.maMucKiemDuyet = props.maMucKiemDuyet;
+    this.loaiDoiTuong = props.loaiDoiTuong;
+    this.maDoiTuong = props.maDoiTuong;
+    this.vongDuyet = props.vongDuyet;
+    this.trangThai = props.trangThai;
+    this.tomTat = props.tomTat;
+    this.maNguoiGui = props.maNguoiGui;
+    this.maNguoiPhuTrach = props.maNguoiPhuTrach;
+    this.thoiDiemPhanCong = props.thoiDiemPhanCong;
+    this.thoiDiemXepHang = props.thoiDiemXepHang;
+    this.thoiDiemQuyetDinh = props.thoiDiemQuyetDinh;
   }
 
   isPending(): boolean {
-    return this.status === ModerationStatus.PENDING;
+    return this.trangThai === ModerationStatus.PENDING;
   }
 }
 
 export interface ModerationDecisionProps {
-  id: string;
-  itemId: string;
-  decision: ModerationDecisionType;
-  reason: string | null;
-  proposedAction: string | null;
-  reviewerId: string;
-  targetSyncedAt: Date | null;
-  targetSyncError: string | null;
-  createdAt: Date;
+  maLuotDuyet: string;
+  maMucKiemDuyet: string;
+  ketQua: ModerationDecisionType;
+  lyDo: string | null;
+  hanhDongDeXuat: string | null;
+  maNguoiDuyet: string;
+  thoiDiemDongBoDoiTuong: Date | null;
+  loiDongBoDoiTuong: string | null;
+  thoiDiem: Date;
 }
 
 export class ModerationDecisionEntity {
-  readonly id: string;
-  readonly itemId: string;
-  readonly decision: ModerationDecisionType;
-  readonly reason: string | null;
-  readonly proposedAction: string | null;
-  readonly reviewerId: string;
-  readonly targetSyncedAt: Date | null;
-  readonly targetSyncError: string | null;
-  readonly createdAt: Date;
+  readonly maLuotDuyet: string;
+  readonly maMucKiemDuyet: string;
+  readonly ketQua: ModerationDecisionType;
+  readonly lyDo: string | null;
+  readonly hanhDongDeXuat: string | null;
+  readonly maNguoiDuyet: string;
+  readonly thoiDiemDongBoDoiTuong: Date | null;
+  readonly loiDongBoDoiTuong: string | null;
+  readonly thoiDiem: Date;
 
   constructor(props: ModerationDecisionProps) {
-    this.id = props.id;
-    this.itemId = props.itemId;
-    this.decision = props.decision;
-    this.reason = props.reason;
-    this.proposedAction = props.proposedAction;
-    this.reviewerId = props.reviewerId;
-    this.targetSyncedAt = props.targetSyncedAt;
-    this.targetSyncError = props.targetSyncError;
-    this.createdAt = props.createdAt;
+    this.maLuotDuyet = props.maLuotDuyet;
+    this.maMucKiemDuyet = props.maMucKiemDuyet;
+    this.ketQua = props.ketQua;
+    this.lyDo = props.lyDo;
+    this.hanhDongDeXuat = props.hanhDongDeXuat;
+    this.maNguoiDuyet = props.maNguoiDuyet;
+    this.thoiDiemDongBoDoiTuong = props.thoiDiemDongBoDoiTuong;
+    this.loiDongBoDoiTuong = props.loiDongBoDoiTuong;
+    this.thoiDiem = props.thoiDiem;
   }
 
   isTargetSynced(): boolean {
-    return this.targetSyncedAt !== null;
+    return this.thoiDiemDongBoDoiTuong !== null;
   }
 }

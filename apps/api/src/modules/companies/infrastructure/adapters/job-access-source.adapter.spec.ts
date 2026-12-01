@@ -22,8 +22,8 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
   let memberRepo: InMemoryCompanyMemberRepository;
   let branchRepo: InMemoryCompanyBranchRepository;
 
-  const companyId = 'company-1';
-  const branchId = 'branch-1';
+  const maDoanhNghiep = 'company-1';
+  const maChiNhanh = 'branch-1';
   const employerUserId = 'user-employer-1';
   const futureDeadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const pastDeadline = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -43,49 +43,49 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
 
     // Seed verified company
     const company = new CompanyEntity({
-      id: companyId,
-      name: 'Acme Corp',
-      taxId: '1234567890',
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+      maDoanhNghiep: maDoanhNghiep,
+      tenDoanhNghiep: 'Acme Corp',
+      maSoThue: '1234567890',
+      trangThaiXacThuc: CompanyVerificationStatus.VERIFIED,
     });
     await companyRepo.save(company);
 
     // Seed branch belonging to company
     const branch = new CompanyBranchEntity({
-      id: branchId,
-      companyId,
-      branchName: 'Headquarter',
-      addressLine: '123 Main St',
-      city: 'Ho Chi Minh',
-      isHeadquarter: true,
+      maChiNhanh: maChiNhanh,
+      maDoanhNghiep,
+      tenChiNhanh: 'Headquarter',
+      diaChi: '123 Main St',
+      thanhPho: 'Ho Chi Minh',
+      laTruSoChinh: true,
     });
     await branchRepo.save(branch);
 
     // Seed active company member (employer)
     await memberRepo.create({
-      companyId,
-      userId: employerUserId,
-      role: CompanyMemberRole.OWNER,
-      status: CompanyMemberStatus.ACTIVE,
+      maDoanhNghiep,
+      maTaiKhoan: employerUserId,
+      vaiTro: CompanyMemberRole.OWNER,
+      trangThai: CompanyMemberStatus.ACTIVE,
     });
   });
 
   describe('assertAcceptingApplications', () => {
     it('cho phép nộp đơn khi toàn bộ điều kiện hợp lệ (OPEN, unexpired, company VERIFIED, branch matches, unhidden)', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Software Engineer',
-        description: 'Join our team',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['TypeScript', 'NestJS'],
-        quantity: 3,
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Software Engineer',
+        moTa: 'Join our team',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['TypeScript', 'NestJS'],
+        soLuongTuyen: 3,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
-      await expect(adapter.assertAcceptingApplications(job.id)).resolves.toBeUndefined();
+      await expect(adapter.assertAcceptingApplications(job.maTin)).resolves.toBeUndefined();
     });
 
     it('bị chặn khi tin không tồn tại -> NOT_FOUND', async () => {
@@ -96,164 +96,164 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
 
     it('bị chặn và tự động cập nhật CLOSED khi tin đã hết hạn -> INVALID_STATE', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Expired Job',
-        description: 'Old job',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['Java'],
-        quantity: 1,
-        deadline: pastDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Expired Job',
+        moTa: 'Old job',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['Java'],
+        soLuongTuyen: 1,
+        hanNop: pastDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
-      await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
+      await expect(adapter.assertAcceptingApplications(job.maTin)).rejects.toThrow(
         new M04WorkflowError('INVALID_STATE'),
       );
 
       // Kiểm tra trạng thái đã tự động lưu thành CLOSED
-      const updated = await jobRepo.findById(job.id);
-      expect(updated?.status).toBe(JobStatus.CLOSED);
+      const updated = await jobRepo.findById(job.maTin);
+      expect(updated?.trangThai).toBe(JobStatus.CLOSED);
     });
 
     it('bị chặn khi tin đang PENDING_APPROVAL -> INVALID_STATE', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Pending Job',
-        description: 'Awaiting moderation',
-        industry: 'IT',
-        type: JobType.INTERNSHIP,
-        skills: ['Python'],
-        quantity: 2,
-        deadline: futureDeadline,
-        status: JobStatus.PENDING_APPROVAL,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Pending Job',
+        moTa: 'Awaiting moderation',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.INTERNSHIP,
+        kyNangYeuCau: ['Python'],
+        soLuongTuyen: 2,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.PENDING_APPROVAL,
       });
 
-      await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
+      await expect(adapter.assertAcceptingApplications(job.maTin)).rejects.toThrow(
         new M04WorkflowError('INVALID_STATE'),
       );
     });
 
     it('bị chặn khi tin đang PAUSED -> INVALID_STATE', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Paused Job',
-        description: 'Temporarily paused',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['Go'],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.PAUSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Paused Job',
+        moTa: 'Temporarily paused',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['Go'],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.PAUSED,
       });
 
-      await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
+      await expect(adapter.assertAcceptingApplications(job.maTin)).rejects.toThrow(
         new M04WorkflowError('INVALID_STATE'),
       );
     });
 
     it('bị chặn khi tin đã CLOSED -> INVALID_STATE', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Closed Job',
-        description: 'Finished',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['C++'],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.CLOSED,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Closed Job',
+        moTa: 'Finished',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['C++'],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.CLOSED,
       });
 
-      await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
+      await expect(adapter.assertAcceptingApplications(job.maTin)).rejects.toThrow(
         new M04WorkflowError('INVALID_STATE'),
       );
     });
 
     it('bị chặn khi tin bị kiểm duyệt ẩn (hiddenByModeration = true) -> INVALID_STATE', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Hidden Job',
-        description: 'Violating terms',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['SQL'],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
-        hiddenByModeration: true,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Hidden Job',
+        moTa: 'Violating terms',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['SQL'],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
+        biAnKiemDuyet: true,
       });
 
-      await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
+      await expect(adapter.assertAcceptingApplications(job.maTin)).rejects.toThrow(
         new M04WorkflowError('INVALID_STATE'),
       );
     });
 
     it('bị chặn khi doanh nghiệp chưa được duyệt (UNVERIFIED / PENDING_REVIEW / REJECTED) -> INVALID_STATE', async () => {
       const unverifiedComp = new CompanyEntity({
-        id: 'company-unverified',
-        name: 'Unverified Co',
-        taxId: '9999999999',
-        verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+        maDoanhNghiep: 'company-unverified',
+        tenDoanhNghiep: 'Unverified Co',
+        maSoThue: '9999999999',
+        trangThaiXacThuc: CompanyVerificationStatus.PENDING_REVIEW,
       });
       await companyRepo.save(unverifiedComp);
 
       const unverifiedBranch = new CompanyBranchEntity({
-        id: 'branch-unverified',
-        companyId: 'company-unverified',
-        branchName: 'Branch 2',
-        addressLine: '456 St',
-        city: 'Da Nang',
+        maChiNhanh: 'branch-unverified',
+        maDoanhNghiep: 'company-unverified',
+        tenChiNhanh: 'Branch 2',
+        diaChi: '456 St',
+        thanhPho: 'Da Nang',
       });
       await branchRepo.save(unverifiedBranch);
 
       const job = await jobRepo.create({
-        companyId: 'company-unverified',
-        branchId: 'branch-unverified',
-        title: 'Job at Unverified Company',
-        description: 'Desc',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['Ruby'],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep: 'company-unverified',
+        maChiNhanh: 'branch-unverified',
+        tieuDe: 'Job at Unverified Company',
+        moTa: 'Desc',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['Ruby'],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
-      await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
+      await expect(adapter.assertAcceptingApplications(job.maTin)).rejects.toThrow(
         new M04WorkflowError('INVALID_STATE'),
       );
     });
 
     it('bị chặn khi chi nhánh không thuộc sở hữu của doanh nghiệp -> INVALID_STATE', async () => {
       const otherBranch = new CompanyBranchEntity({
-        id: 'branch-other',
-        companyId: 'other-company',
-        branchName: 'Foreign Branch',
-        addressLine: '999 Other St',
-        city: 'Hanoi',
+        maChiNhanh: 'branch-other',
+        maDoanhNghiep: 'other-company',
+        tenChiNhanh: 'Foreign Branch',
+        diaChi: '999 Other St',
+        thanhPho: 'Hanoi',
       });
       await branchRepo.save(otherBranch);
 
       const job = await jobRepo.create({
-        companyId,
-        branchId: 'branch-other', // Chi nhánh của cty khác
-        title: 'Cross Branch Job',
-        description: 'Illegal branch assignment',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['NodeJS'],
-        quantity: 1,
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh: 'branch-other', // Chi nhánh của cty khác
+        tieuDe: 'Cross Branch Job',
+        moTa: 'Illegal branch assignment',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['NodeJS'],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
-      await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
+      await expect(adapter.assertAcceptingApplications(job.maTin)).rejects.toThrow(
         new M04WorkflowError('INVALID_STATE'),
       );
     });
@@ -262,18 +262,18 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
   describe('assertManagedBy', () => {
     it('thành công khi user là active member của doanh nghiệp sở hữu tin', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Owned Job',
-        description: 'Owned',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['PHP'],
-        quantity: 1,
-        deadline: futureDeadline,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Owned Job',
+        moTa: 'Owned',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['PHP'],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
       });
 
-      await expect(adapter.assertManagedBy(job.id, employerUserId)).resolves.toBeUndefined();
+      await expect(adapter.assertManagedBy(job.maTin, employerUserId)).resolves.toBeUndefined();
     });
 
     it('bị từ chối (NOT_FOUND) khi tin không tồn tại', async () => {
@@ -284,18 +284,18 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
 
     it('bị từ chối (FORBIDDEN) khi user không thuộc doanh nghiệp sở hữu tin', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Owned Job',
-        description: 'Owned',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['PHP'],
-        quantity: 1,
-        deadline: futureDeadline,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Owned Job',
+        moTa: 'Owned',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['PHP'],
+        soLuongTuyen: 1,
+        hanNop: futureDeadline,
       });
 
-      await expect(adapter.assertManagedBy(job.id, 'foreign-user-id')).rejects.toThrow(
+      await expect(adapter.assertManagedBy(job.maTin, 'foreign-user-id')).rejects.toThrow(
         new M04WorkflowError('FORBIDDEN'),
       );
     });
@@ -304,95 +304,95 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
   describe('getEligibility (C-07 Snapshot DTO)', () => {
     it('trả đúng thông tin chuẩn hóa cho M04', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Full Stack Dev',
-        description: 'Develop apps',
-        industry: 'IT',
-        type: JobType.INTERNSHIP,
-        skills: ['React', 'NestJS'],
-        quantity: 5,
-        deadline: futureDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Full Stack Dev',
+        moTa: 'Develop apps',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.INTERNSHIP,
+        kyNangYeuCau: ['React', 'NestJS'],
+        soLuongTuyen: 5,
+        hanNop: futureDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
-      const result = await adapter.getEligibility(job.id);
+      const result = await adapter.getEligibility(job.maTin);
 
-      expect(result.jobId).toBe(job.id);
-      expect(result.companyId).toBe(companyId);
-      expect(result.companyName).toBe('Acme Corp');
-      expect(result.branchId).toBe(branchId);
-      expect(result.title).toBe('Full Stack Dev');
-      expect(result.quantity).toBe(5);
-      expect(result.status).toBe(JobStatus.OPEN);
-      expect(result.acceptingApplications).toBe(true);
+      expect(result.maTin).toBe(job.maTin);
+      expect(result.maDoanhNghiep).toBe(maDoanhNghiep);
+      expect(result.tenDoanhNghiep).toBe('Acme Corp');
+      expect(result.maChiNhanh).toBe(maChiNhanh);
+      expect(result.tieuDe).toBe('Full Stack Dev');
+      expect(result.soLuongTuyen).toBe(5);
+      expect(result.trangThai).toBe(JobStatus.OPEN);
+      expect(result.dangNhanUngTuyen).toBe(true);
     });
 
     it('trả acceptingApplications = false khi tin đã hết hạn', async () => {
       const job = await jobRepo.create({
-        companyId,
-        branchId,
-        title: 'Past Dev',
-        description: 'Old',
-        industry: 'IT',
-        type: JobType.PART_TIME,
-        skills: ['C'],
-        quantity: 1,
-        deadline: pastDeadline,
-        status: JobStatus.OPEN,
+        maDoanhNghiep,
+        maChiNhanh,
+        tieuDe: 'Past Dev',
+        moTa: 'Old',
+        nganhNghe: 'IT',
+        loaiCongViec: JobType.PART_TIME,
+        kyNangYeuCau: ['C'],
+        soLuongTuyen: 1,
+        hanNop: pastDeadline,
+        trangThai: JobStatus.OPEN,
       });
 
-      const result = await adapter.getEligibility(job.id);
+      const result = await adapter.getEligibility(job.maTin);
 
-      expect(result.status).toBe(JobStatus.CLOSED);
-      expect(result.acceptingApplications).toBe(false);
+      expect(result.trangThai).toBe(JobStatus.CLOSED);
+      expect(result.dangNhanUngTuyen).toBe(false);
     });
   });
 
   describe('M04 production context and close suggestion', () => {
     it('returns job context with only active manager recipients', async () => {
       const job = await jobRepo.create({
-        companyId, branchId, title: 'Backend Intern', description: 'Build APIs',
-        industry: 'IT', type: JobType.INTERNSHIP, skills: ['NestJS'], quantity: 2,
-        deadline: futureDeadline, status: JobStatus.OPEN,
+        maDoanhNghiep, maChiNhanh, tieuDe: 'Backend Intern', moTa: 'Build APIs',
+        nganhNghe: 'IT', loaiCongViec: JobType.INTERNSHIP, kyNangYeuCau: ['NestJS'], soLuongTuyen: 2,
+        hanNop: futureDeadline, trangThai: JobStatus.OPEN,
       });
       await memberRepo.create({
-        companyId, userId: 'ordinary-member', role: CompanyMemberRole.MEMBER,
-        status: CompanyMemberStatus.ACTIVE,
+        maDoanhNghiep, maTaiKhoan: 'ordinary-member', vaiTro: CompanyMemberRole.MEMBER,
+        trangThai: CompanyMemberStatus.ACTIVE,
       });
 
-      await expect(adapter.getApplicationContext(job.id)).resolves.toEqual({
-        id: job.id,
-        title: 'Backend Intern',
-        companyId,
-        companyName: 'Acme Corp',
-        requiredSkills: ['NestJS'],
-        targetCount: 2,
-        managerUserIds: [employerUserId],
+      await expect(adapter.getApplicationContext(job.maTin)).resolves.toEqual({
+        maTin: job.maTin,
+        tieuDe: 'Backend Intern',
+        maDoanhNghiep,
+        tenDoanhNghiep: 'Acme Corp',
+        kyNangYeuCau: ['NestJS'],
+        chiTieuTuyen: 2,
+        maNguoiQuanLy: [employerUserId],
       });
     });
 
     it('persists a close suggestion only after the target is reached', async () => {
       const job = await jobRepo.create({
-        companyId, branchId, title: 'Filled Job', description: 'Filled',
-        industry: 'IT', type: JobType.PART_TIME, skills: [], quantity: 2,
-        deadline: futureDeadline, status: JobStatus.OPEN,
+        maDoanhNghiep, maChiNhanh, tieuDe: 'Filled Job', moTa: 'Filled',
+        nganhNghe: 'IT', loaiCongViec: JobType.PART_TIME, kyNangYeuCau: [], soLuongTuyen: 2,
+        hanNop: futureDeadline, trangThai: JobStatus.OPEN,
       });
-      const prisma = { jobCloseSuggestion: { create: jest.fn().mockResolvedValue({ id: 'suggestion-1' }) } };
+      const prisma = { jobCloseSuggestion: { create: jest.fn().mockResolvedValue({ maTin: 'suggestion-1' }) } };
       const adapterWithPersistence = new JobAccessSourceAdapter(
         jobRepo, companyRepo, memberRepo, branchRepo, prisma as never,
       );
 
       await expect(adapterWithPersistence.suggestClosingWhenFilled({
-        jobId: job.id, applicationId: 'application-1', acceptedCount: 1,
+        maTin: job.maTin, maPhieu: 'application-1', soLuongTrungTuyen: 1,
       })).resolves.toBe(false);
       expect(prisma.jobCloseSuggestion.create).not.toHaveBeenCalled();
 
       await expect(adapterWithPersistence.suggestClosingWhenFilled({
-        jobId: job.id, applicationId: 'application-2', acceptedCount: 2,
+        maTin: job.maTin, maPhieu: 'application-2', soLuongTrungTuyen: 2,
       })).resolves.toBe(true);
       expect(prisma.jobCloseSuggestion.create).toHaveBeenCalledWith({ data: {
-        jobId: job.id, applicationId: 'application-2', acceptedCount: 2, targetCount: 2,
+        maTin: job.maTin, maPhieu: 'application-2', soLuongTrungTuyen: 2, chiTieuTuyen: 2,
       } });
     });
   });

@@ -57,17 +57,17 @@ export class CreateViolationReportUseCase {
 
   /** UC49 — gửi báo cáo, kiểm tra đối tượng, chặn trùng, rồi chuyển sang hàng chờ kiểm duyệt. */
   async execute(
-    reporter: { id: string; role: UserRole },
+    reporter: { maTaiKhoan: string; vaiTro: UserRole },
     input: CreateViolationReportDto,
   ): Promise<ViolationReportDto> {
-    if (!canReportTarget(reporter.role, input.targetType)) {
+    if (!canReportTarget(reporter.vaiTro, input.loaiDoiTuong)) {
       throw new BadRequestException({
         message: 'Bạn không thể báo cáo loại đối tượng này.',
         code: 'REPORT_TARGET_NOT_ALLOWED',
       });
     }
 
-    const resolver = this.resolvers.get(input.targetType);
+    const resolver = this.resolvers.get(input.loaiDoiTuong);
     if (!resolver) {
       // Fail-closed: chưa kiểm tra được đối tượng thì không nhận báo cáo "mù".
       throw new ServiceUnavailableException({
@@ -76,14 +76,14 @@ export class CreateViolationReportUseCase {
       });
     }
 
-    const target = await resolver.resolve(input.targetId);
+    const target = await resolver.resolve(input.maDoiTuong);
     if (!target) {
       throw new NotFoundException({
         message: 'Không tìm thấy đối tượng cần báo cáo.',
         code: 'REPORT_TARGET_NOT_FOUND',
       });
     }
-    if (target.ownerUserId && target.ownerUserId === reporter.id) {
+    if (target.maChuSoHuu && target.maChuSoHuu === reporter.maTaiKhoan) {
       throw new BadRequestException({
         message: 'Bạn không thể báo cáo chính mình.',
         code: 'REPORT_SELF_TARGET',
@@ -91,14 +91,14 @@ export class CreateViolationReportUseCase {
     }
 
     const { report, duplicate } = await this.repository.create({
-      reporterId: reporter.id,
-      targetType: input.targetType,
-      targetId: input.targetId,
-      targetLabel: target.label.slice(0, 200),
-      reason: input.reason,
-      description: input.description.trim(),
-      openKey: buildOpenKey(reporter.id, input.targetType, input.targetId),
-      evidence: (input.evidence ?? []).map((e) => ({ url: e.url, note: e.note?.trim() || null })),
+      maNguoiBaoCao: reporter.maTaiKhoan,
+      loaiDoiTuong: input.loaiDoiTuong,
+      maDoiTuong: input.maDoiTuong,
+      tenDoiTuong: target.label.slice(0, 200),
+      loaiViPham: input.loaiViPham,
+      noiDung: input.noiDung.trim(),
+      khoaBaoCaoMo: buildOpenKey(reporter.maTaiKhoan, input.loaiDoiTuong, input.maDoiTuong),
+      minhChung: (input.minhChung ?? []).map((e) => ({ duongDanThamChieu: e.duongDanThamChieu, ghiChu: e.ghiChu?.trim() || null })),
     });
 
     if (duplicate || !report) {
@@ -108,25 +108,25 @@ export class CreateViolationReportUseCase {
       });
     }
 
-    await this.acknowledge(report.id, reporter.id);
-    const status = await this.forwardToModeration(report.id, reporter.id, input, target.label);
-    if (input.targetType === ViolationTargetType.REVIEW) {
-      await this.flagReviewForModeration(input.targetId, target.label);
+    await this.acknowledge(report.maBaoCao, reporter.maTaiKhoan);
+    const status = await this.forwardToModeration(report.maBaoCao, reporter.maTaiKhoan, input, target.label);
+    if (input.loaiDoiTuong === ViolationTargetType.REVIEW) {
+      await this.flagReviewForModeration(input.maDoiTuong, target.label);
     }
 
-    return toReportDto({ ...report, status } as typeof report);
+    return toReportDto({ ...report, trangThai: status } as typeof report);
   }
 
-  private async acknowledge(reportId: string, reporterId: string): Promise<void> {
+  private async acknowledge(maBaoCao: string, maNguoiBaoCao: string): Promise<void> {
     try {
       await this.notifications.publish({
-        eventType: NotificationEventType.REPORT_RECEIVED,
-        recipientId: reporterId,
-        payload: { reportId },
-        dedupeKey: `${NotificationEventType.REPORT_RECEIVED}:${reportId}`,
+        loaiSuKien: NotificationEventType.REPORT_RECEIVED,
+        maNguoiNhan: maNguoiBaoCao,
+        duLieu: { maBaoCao },
+        khoaChongTrung: `${NotificationEventType.REPORT_RECEIVED}:${maBaoCao}`,
       });
     } catch (err: unknown) {
-      this.logger.error(`Ack notification for report ${reportId} failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.logger.error(`Ack notification for report ${maBaoCao} failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
@@ -135,24 +135,24 @@ export class CreateViolationReportUseCase {
    * (có thể chuyển lại sau) thay vì làm hỏng yêu cầu của người dùng.
    */
   private async forwardToModeration(
-    reportId: string,
-    reporterId: string,
+    maBaoCao: string,
+    maNguoiBaoCao: string,
     input: CreateViolationReportDto,
-    targetLabel: string,
+    tenDoiTuong: string,
   ) {
     try {
       await this.moderationQueue.enqueue({
-        targetType: ModerationTargetType.REPORT,
-        targetId: reportId,
-        submitterId: reporterId,
-        summary: `[${REASON_LABEL[input.reason]}] ${input.targetType}: ${targetLabel}${
-          input.evidence?.length ? '' : ' (chưa có bằng chứng)'
+        loaiDoiTuong: ModerationTargetType.REPORT,
+        maDoiTuong: maBaoCao,
+        maNguoiGui: maNguoiBaoCao,
+        tomTat: `[${REASON_LABEL[input.loaiViPham]}] ${input.loaiDoiTuong}: ${tenDoiTuong}${
+          input.minhChung?.length ? '' : ' (chưa có bằng chứng)'
         }`,
       });
-      await this.repository.markUnderReview(reportId);
+      await this.repository.markUnderReview(maBaoCao);
       return 'UNDER_REVIEW' as const;
     } catch (err: unknown) {
-      this.logger.error(`Forward report ${reportId} to moderation failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.logger.error(`Forward report ${maBaoCao} to moderation failed: ${err instanceof Error ? err.message : String(err)}`);
       return 'SUBMITTED' as const;
     }
   }
@@ -161,15 +161,15 @@ export class CreateViolationReportUseCase {
    * UC53: đánh giá bị báo cáo thì đồng thời vào hàng chờ kiểm duyệt để Kiểm duyệt viên ẩn/khôi phục.
    * Không bắt buộc thành công: báo cáo đã lưu, lỗi ở đây chỉ được ghi log.
    */
-  private async flagReviewForModeration(reviewId: string, label: string): Promise<void> {
+  private async flagReviewForModeration(maDanhGia: string, label: string): Promise<void> {
     try {
       await this.moderationQueue.enqueue({
-        targetType: ModerationTargetType.REVIEW,
-        targetId: reviewId,
-        summary: `Đánh giá bị báo cáo: ${label}`,
+        loaiDoiTuong: ModerationTargetType.REVIEW,
+        maDoiTuong: maDanhGia,
+        tomTat: `Đánh giá bị báo cáo: ${label}`,
       });
     } catch (err: unknown) {
-      this.logger.error(`Enqueue reported review ${reviewId} failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.logger.error(`Enqueue reported review ${maDanhGia} failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 }

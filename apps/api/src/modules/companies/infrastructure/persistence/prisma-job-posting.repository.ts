@@ -20,55 +20,55 @@ export class PrismaJobPostingRepository
 
   private toDomain(raw: any): JobPostingEntity {
     return new JobPostingEntity({
-      id: raw.id,
-      companyId: raw.companyId,
-      branchId: raw.branchId,
-      title: raw.title,
-      description: raw.description,
-      industry: raw.industry,
-      type: raw.type as JobType,
-      skills: raw.skills,
-      quantity: raw.quantity,
-      salary: raw.salary,
-      salaryMin: raw.salaryMin ? Number(raw.salaryMin) : null,
-      salaryMax: raw.salaryMax ? Number(raw.salaryMax) : null,
-      isSalaryNegotiable: raw.isSalaryNegotiable,
-      schedule: raw.schedule,
-      benefits: raw.benefits,
-      deadline: raw.deadline,
-      status: raw.status as JobStatus,
-      viewCount: raw.viewCount,
-      rejectionReason: raw.rejectionReason ?? null,
-      rejectedAt: raw.rejectedAt ?? null,
-      hiddenByModeration: raw.hiddenByModeration ?? false,
-      createdAt: raw.createdAt,
-      updatedAt: raw.updatedAt,
+      maTin: raw.maTin,
+      maDoanhNghiep: raw.maDoanhNghiep,
+      maChiNhanh: raw.maChiNhanh,
+      tieuDe: raw.tieuDe,
+      moTa: raw.moTa,
+      nganhNghe: raw.nganhNghe,
+      loaiCongViec: raw.loaiCongViec as JobType,
+      kyNangYeuCau: raw.kyNangYeuCau,
+      soLuongTuyen: raw.soLuongTuyen,
+      mucLuongHienThi: raw.mucLuongHienThi,
+      luongToiThieu: raw.luongToiThieu ? Number(raw.luongToiThieu) : null,
+      luongToiDa: raw.luongToiDa ? Number(raw.luongToiDa) : null,
+      luongThoaThuan: raw.luongThoaThuan,
+      lichLamViec: raw.lichLamViec,
+      quyenLoi: raw.quyenLoi,
+      hanNop: raw.hanNop,
+      trangThai: raw.trangThai as JobStatus,
+      soLuotXem: raw.soLuotXem,
+      lyDoTuChoi: raw.lyDoTuChoi ?? null,
+      thoiDiemTuChoi: raw.thoiDiemTuChoi ?? null,
+      biAnKiemDuyet: raw.biAnKiemDuyet ?? false,
+      thoiDiemTao: raw.thoiDiemTao,
+      thoiDiemCapNhat: raw.thoiDiemCapNhat,
     });
   }
 
   async create(data: CreateJobPostingData): Promise<JobPostingEntity> {
     const row = await this.prisma.jobPosting.create({
       data: {
-        companyId: data.companyId,
-        branchId: data.branchId,
-        title: data.title,
-        description: data.description,
-        industry: data.industry,
-        type: data.type as any,
-        skills: data.skills,
-        quantity: data.quantity,
-        salary: data.salary ?? null,
-        salaryMin: data.salaryMin !== undefined && data.salaryMin !== null ? new Prisma.Decimal(data.salaryMin) : null,
-        salaryMax: data.salaryMax !== undefined && data.salaryMax !== null ? new Prisma.Decimal(data.salaryMax) : null,
-        isSalaryNegotiable: data.isSalaryNegotiable ?? false,
-        schedule: data.schedule ?? null,
-        benefits: data.benefits ?? null,
-        deadline: data.deadline,
-        status: (data.status ?? JobStatus.PENDING_APPROVAL) as any,
-        viewCount: 0,
-        rejectionReason: data.rejectionReason ?? null,
-        rejectedAt: data.rejectedAt ?? null,
-        hiddenByModeration: data.hiddenByModeration ?? false,
+        maDoanhNghiep: data.maDoanhNghiep,
+        maChiNhanh: data.maChiNhanh,
+        tieuDe: data.tieuDe,
+        moTa: data.moTa,
+        nganhNghe: data.nganhNghe,
+        loaiCongViec: data.loaiCongViec as any,
+        kyNangYeuCau: data.kyNangYeuCau,
+        soLuongTuyen: data.soLuongTuyen,
+        mucLuongHienThi: data.mucLuongHienThi ?? null,
+        luongToiThieu: data.luongToiThieu !== undefined && data.luongToiThieu !== null ? new Prisma.Decimal(data.luongToiThieu) : null,
+        luongToiDa: data.luongToiDa !== undefined && data.luongToiDa !== null ? new Prisma.Decimal(data.luongToiDa) : null,
+        luongThoaThuan: data.luongThoaThuan ?? false,
+        lichLamViec: data.lichLamViec ?? null,
+        quyenLoi: data.quyenLoi ?? null,
+        hanNop: data.hanNop,
+        trangThai: (data.trangThai ?? JobStatus.PENDING_APPROVAL) as any,
+        soLuotXem: 0,
+        lyDoTuChoi: data.lyDoTuChoi ?? null,
+        thoiDiemTuChoi: data.thoiDiemTuChoi ?? null,
+        biAnKiemDuyet: data.biAnKiemDuyet ?? false,
       },
     });
     return this.toDomain(row);
@@ -76,16 +76,16 @@ export class PrismaJobPostingRepository
 
   async findById(id: string): Promise<JobPostingEntity | null> {
     const row = await this.prisma.jobPosting.findUnique({
-      where: { id },
+      where: { maTin: id },
     });
     return row ? this.toDomain(row) : null;
   }
 
   async findByCompanyId(
-    companyId: string,
+    maDoanhNghiep: string,
     options?: { status?: JobStatus; page?: number; limit?: number },
   ): Promise<{ jobs: JobPostingEntity[]; total: number }> {
-    const where: any = { companyId };
+    const where: any = { maDoanhNghiep };
     if (options?.status) {
       where.status = options.status;
     }
@@ -97,7 +97,7 @@ export class PrismaJobPostingRepository
     const [rows, total] = await Promise.all([
       this.prisma.jobPosting.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { thoiDiemTao: 'desc' },
         skip,
         take: limit,
       }),
@@ -112,54 +112,54 @@ export class PrismaJobPostingRepository
 
   async update(id: string, data: UpdateJobPostingData): Promise<JobPostingEntity> {
     const updateData: any = {};
-    if (data.branchId !== undefined) updateData.branchId = data.branchId;
-    if (data.title !== undefined) updateData.title = data.title;
-    if (data.description !== undefined) updateData.description = data.description;
-    if (data.industry !== undefined) updateData.industry = data.industry;
-    if (data.type !== undefined) updateData.type = data.type;
-    if (data.skills !== undefined) updateData.skills = data.skills;
-    if (data.quantity !== undefined) updateData.quantity = data.quantity;
-    if (data.salary !== undefined) updateData.salary = data.salary;
-    if (data.salaryMin !== undefined) {
-      updateData.salaryMin = data.salaryMin !== null ? new Prisma.Decimal(data.salaryMin) : null;
+    if (data.maChiNhanh !== undefined) updateData.maChiNhanh = data.maChiNhanh;
+    if (data.tieuDe !== undefined) updateData.tieuDe = data.tieuDe;
+    if (data.moTa !== undefined) updateData.moTa = data.moTa;
+    if (data.nganhNghe !== undefined) updateData.nganhNghe = data.nganhNghe;
+    if (data.loaiCongViec !== undefined) updateData.loaiCongViec = data.loaiCongViec;
+    if (data.kyNangYeuCau !== undefined) updateData.kyNangYeuCau = data.kyNangYeuCau;
+    if (data.soLuongTuyen !== undefined) updateData.soLuongTuyen = data.soLuongTuyen;
+    if (data.mucLuongHienThi !== undefined) updateData.mucLuongHienThi = data.mucLuongHienThi;
+    if (data.luongToiThieu !== undefined) {
+      updateData.luongToiThieu = data.luongToiThieu !== null ? new Prisma.Decimal(data.luongToiThieu) : null;
     }
-    if (data.salaryMax !== undefined) {
-      updateData.salaryMax = data.salaryMax !== null ? new Prisma.Decimal(data.salaryMax) : null;
+    if (data.luongToiDa !== undefined) {
+      updateData.luongToiDa = data.luongToiDa !== null ? new Prisma.Decimal(data.luongToiDa) : null;
     }
-    if (data.isSalaryNegotiable !== undefined) updateData.isSalaryNegotiable = data.isSalaryNegotiable;
-    if (data.schedule !== undefined) updateData.schedule = data.schedule;
-    if (data.benefits !== undefined) updateData.benefits = data.benefits;
-    if (data.deadline !== undefined) updateData.deadline = data.deadline;
-    if (data.status !== undefined) updateData.status = data.status;
-    if (data.rejectionReason !== undefined) updateData.rejectionReason = data.rejectionReason;
-    if (data.rejectedAt !== undefined) updateData.rejectedAt = data.rejectedAt;
-    if (data.hiddenByModeration !== undefined) updateData.hiddenByModeration = data.hiddenByModeration;
+    if (data.luongThoaThuan !== undefined) updateData.luongThoaThuan = data.luongThoaThuan;
+    if (data.lichLamViec !== undefined) updateData.lichLamViec = data.lichLamViec;
+    if (data.quyenLoi !== undefined) updateData.quyenLoi = data.quyenLoi;
+    if (data.hanNop !== undefined) updateData.hanNop = data.hanNop;
+    if (data.trangThai !== undefined) updateData.trangThai = data.trangThai;
+    if (data.lyDoTuChoi !== undefined) updateData.lyDoTuChoi = data.lyDoTuChoi;
+    if (data.thoiDiemTuChoi !== undefined) updateData.thoiDiemTuChoi = data.thoiDiemTuChoi;
+    if (data.biAnKiemDuyet !== undefined) updateData.biAnKiemDuyet = data.biAnKiemDuyet;
 
     const row = await this.prisma.jobPosting.update({
-      where: { id },
+      where: { maTin: id },
       data: updateData,
     });
     return this.toDomain(row);
   }
 
-  async countByBranchId(branchId: string): Promise<number> {
+  async countByBranchId(maChiNhanh: string): Promise<number> {
     return this.prisma.jobPosting.count({
-      where: { branchId },
+      where: { maChiNhanh },
     });
   }
 
   // IJobBranchUsageChecker implementation
-  async isBranchInUse(branchId: string): Promise<boolean> {
-    const count = await this.countByBranchId(branchId);
+  async isBranchInUse(maChiNhanh: string): Promise<boolean> {
+    const count = await this.countByBranchId(maChiNhanh);
     return count > 0;
   }
 
-  async assertBranchBelongsToCompany(branchId: string, companyId: string): Promise<void> {
+  async assertBranchBelongsToCompany(maChiNhanh: string, maDoanhNghiep: string): Promise<void> {
     const count = await this.prisma.companyBranch.count({
-      where: { id: branchId, companyId },
+      where: { maChiNhanh, maDoanhNghiep },
     });
     if (count === 0) {
-      throw new Error(`Chi nhánh ${branchId} không thuộc doanh nghiệp ${companyId}`);
+      throw new Error(`Chi nhánh ${maChiNhanh} không thuộc doanh nghiệp ${maDoanhNghiep}`);
     }
   }
 
@@ -175,56 +175,56 @@ export class PrismaJobPostingRepository
     const skip = (page - 1) * limit;
 
     const where: Prisma.JobPostingWhereInput = {
-      status: JobStatus.OPEN as any,
-      deadline: { gt: now },
-      hiddenByModeration: false,
+      trangThai: JobStatus.OPEN as any,
+      hanNop: { gt: now },
+      biAnKiemDuyet: false,
       company: {
-        verificationStatus: CompanyVerificationStatus.VERIFIED as any,
+        trangThaiXacThuc: CompanyVerificationStatus.VERIFIED as any,
       },
     };
 
     if (options.keyword) {
       where.OR = [
-        { title: { contains: options.keyword, mode: 'insensitive' } },
-        { description: { contains: options.keyword, mode: 'insensitive' } },
+        { tieuDe: { contains: options.keyword, mode: 'insensitive' } },
+        { moTa: { contains: options.keyword, mode: 'insensitive' } },
       ];
     }
 
-    if (options.industry) {
-      where.industry = { equals: options.industry, mode: 'insensitive' };
+    if (options.nganhNghe) {
+      where.nganhNghe = { equals: options.nganhNghe, mode: 'insensitive' };
     }
 
-    if (options.type) {
-      where.type = options.type as any;
+    if (options.loaiCongViec) {
+      where.loaiCongViec = options.loaiCongViec as any;
     }
 
-    if (options.city) {
+    if (options.thanhPho) {
       where.branch = {
-        city: { contains: options.city, mode: 'insensitive' },
+        thanhPho: { contains: options.thanhPho, mode: 'insensitive' },
       };
     }
 
-    if (options.schedule) {
-      where.schedule = { contains: options.schedule, mode: 'insensitive' };
+    if (options.lichLamViec) {
+      where.lichLamViec = { contains: options.lichLamViec, mode: 'insensitive' };
     }
 
     const andConditions: Prisma.JobPostingWhereInput[] = [];
 
-    if (options.salaryMin !== undefined) {
+    if (options.luongToiThieu !== undefined) {
       andConditions.push({
         OR: [
-          { isSalaryNegotiable: true },
-          { salaryMax: { gte: new Prisma.Decimal(options.salaryMin) } },
-          { salaryMin: { gte: new Prisma.Decimal(options.salaryMin) } },
+          { luongThoaThuan: true },
+          { luongToiDa: { gte: new Prisma.Decimal(options.luongToiThieu) } },
+          { luongToiThieu: { gte: new Prisma.Decimal(options.luongToiThieu) } },
         ],
       });
     }
 
-    if (options.salaryMax !== undefined) {
+    if (options.luongToiDa !== undefined) {
       andConditions.push({
         OR: [
-          { isSalaryNegotiable: true },
-          { salaryMin: { lte: new Prisma.Decimal(options.salaryMax) } },
+          { luongThoaThuan: true },
+          { luongToiThieu: { lte: new Prisma.Decimal(options.luongToiDa) } },
         ],
       });
     }
@@ -240,7 +240,7 @@ export class PrismaJobPostingRepository
           company: true,
           branch: true,
         },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: [{ thoiDiemTao: 'desc' }, { maTin: 'desc' }],
         skip,
         take: limit,
       }),
@@ -250,10 +250,10 @@ export class PrismaJobPostingRepository
     return {
       jobs: rows.map((r) => ({
         job: this.toDomain(r),
-        companyName: r.company?.name ?? 'Unknown Company',
-        companyLogoUrl: r.company?.logoUrl ?? null,
-        branchCity: r.branch?.city ?? '',
-        branchName: r.branch?.branchName ?? '',
+        tenDoanhNghiep: r.company?.tenDoanhNghiep ?? 'Unknown Company',
+        duongDanLogoDoanhNghiep: r.company?.duongDanLogo ?? null,
+        thanhPhoChiNhanh: r.branch?.thanhPho ?? '',
+        tenChiNhanh: r.branch?.tenChiNhanh ?? '',
       })),
       total,
     };
@@ -264,7 +264,7 @@ export class PrismaJobPostingRepository
    */
   async findPublicById(id: string): Promise<PublicJobWithDetails | null> {
     const row = await this.prisma.jobPosting.findUnique({
-      where: { id },
+      where: { maTin: id },
       include: {
         company: true,
         branch: true,
@@ -274,48 +274,48 @@ export class PrismaJobPostingRepository
     if (!row) return null;
 
     const now = new Date();
-    if (row.deadline.getTime() <= now.getTime()) {
-      if (row.status !== JobStatus.CLOSED) {
+    if (row.hanNop.getTime() <= now.getTime()) {
+      if (row.trangThai !== JobStatus.CLOSED) {
         await this.prisma.jobPosting.update({
-          where: { id },
-          data: { status: JobStatus.CLOSED as any },
+          where: { maTin: id },
+          data: { trangThai: JobStatus.CLOSED as any },
         });
       }
       return null;
     }
 
     if (
-      row.status !== JobStatus.OPEN ||
-      row.hiddenByModeration ||
-      row.company?.verificationStatus !== CompanyVerificationStatus.VERIFIED
+      row.trangThai !== JobStatus.OPEN ||
+      row.biAnKiemDuyet ||
+      row.company?.trangThaiXacThuc !== CompanyVerificationStatus.VERIFIED
     ) {
       return null;
     }
 
     return {
       job: this.toDomain(row),
-      companyName: row.company?.name ?? 'Unknown Company',
-      companyLogoUrl: row.company?.logoUrl ?? null,
-      branchCity: row.branch?.city ?? '',
-      branchName: row.branch?.branchName ?? '',
+      tenDoanhNghiep: row.company?.tenDoanhNghiep ?? 'Unknown Company',
+      duongDanLogoDoanhNghiep: row.company?.duongDanLogo ?? null,
+      thanhPhoChiNhanh: row.branch?.thanhPho ?? '',
+      tenChiNhanh: row.branch?.tenChiNhanh ?? '',
     };
   }
 
-  async recordPublicView(jobId: string, viewerKey: string): Promise<boolean> {
-    const viewDate = new Date().toISOString().slice(0, 10);
+  async recordPublicView(maTin: string, khoaNguoiXem: string): Promise<boolean> {
+    const ngayXem = new Date().toISOString().slice(0, 10);
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.jobViewLog.create({
           data: {
-            jobId,
-            viewerKey,
-            viewDate,
+            maTin,
+            khoaNguoiXem,
+            ngayXem,
           },
         });
         await tx.jobPosting.update({
-          where: { id: jobId },
+          where: { maTin: maTin },
           data: {
-            viewCount: { increment: 1 },
+            soLuotXem: { increment: 1 },
           },
         });
       });
@@ -331,11 +331,11 @@ export class PrismaJobPostingRepository
   async closeExpiredJobs(now: Date = new Date()): Promise<number> {
     const result = await this.prisma.jobPosting.updateMany({
       where: {
-        status: { not: JobStatus.CLOSED as any },
-        deadline: { lt: now },
+        trangThai: { not: JobStatus.CLOSED as any },
+        hanNop: { lt: now },
       },
       data: {
-        status: JobStatus.CLOSED as any,
+        trangThai: JobStatus.CLOSED as any,
       },
     });
     return result.count;
@@ -345,13 +345,13 @@ export class PrismaJobPostingRepository
     const upperLimit = new Date(now.getTime() + withinDays * 24 * 3600 * 1000);
     const rows = await this.prisma.jobPosting.findMany({
       where: {
-        status: JobStatus.OPEN as any,
-        deadline: {
+        trangThai: JobStatus.OPEN as any,
+        hanNop: {
           gt: now,
           lte: upperLimit,
         },
       },
-      orderBy: { deadline: 'asc' },
+      orderBy: { hanNop: 'asc' },
     });
     return rows.map((r) => this.toDomain(r));
   }
@@ -361,13 +361,13 @@ export class PrismaJobPostingRepository
     totalViews: number;
     totalSaves: number;
     jobs: Array<{
-      jobId: string;
-      title: string;
-      companyId: string;
-      companyName: string;
-      status: JobStatus;
-      viewCount: number;
-      saveCount: number;
+      maTin: string;
+      tieuDe: string;
+      maDoanhNghiep: string;
+      tenDoanhNghiep: string;
+      trangThai: JobStatus;
+      soLuotXem: number;
+      soLuotLuu: number;
     }>;
   }> {
     const [rows, savedCounts] = await Promise.all([
@@ -378,22 +378,22 @@ export class PrismaJobPostingRepository
             select: { savedJobs: true },
           },
         },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: [{ thoiDiemTao: 'desc' }, { maTin: 'desc' }],
       }),
       this.prisma.savedJob.count(),
     ]);
 
     let totalViews = 0;
     const jobs = rows.map((r) => {
-      totalViews += r.viewCount;
+      totalViews += r.soLuotXem;
       return {
-        jobId: r.id,
-        title: r.title,
-        companyId: r.companyId,
-        companyName: r.company?.name ?? 'Unknown Company',
-        status: r.status as JobStatus,
-        viewCount: r.viewCount,
-        saveCount: r._count.savedJobs,
+        maTin: r.maTin,
+        tieuDe: r.tieuDe,
+        maDoanhNghiep: r.maDoanhNghiep,
+        tenDoanhNghiep: r.company?.tenDoanhNghiep ?? 'Unknown Company',
+        trangThai: r.trangThai as JobStatus,
+        soLuotXem: r.soLuotXem,
+        soLuotLuu: r._count.savedJobs,
       };
     });
 
@@ -405,17 +405,17 @@ export class PrismaJobPostingRepository
     };
   }
 
-  async getSingleJobMetrics(jobId: string): Promise<{
-    jobId: string;
-    title: string;
-    companyId: string;
-    companyName: string;
-    status: JobStatus;
-    viewCount: number;
-    saveCount: number;
+  async getSingleJobMetrics(maTin: string): Promise<{
+    maTin: string;
+    tieuDe: string;
+    maDoanhNghiep: string;
+    tenDoanhNghiep: string;
+    trangThai: JobStatus;
+    soLuotXem: number;
+    soLuotLuu: number;
   } | null> {
     const row = await this.prisma.jobPosting.findUnique({
-      where: { id: jobId },
+      where: { maTin: maTin },
       include: {
         company: true,
         _count: {
@@ -427,13 +427,13 @@ export class PrismaJobPostingRepository
     if (!row) return null;
 
     return {
-      jobId: row.id,
-      title: row.title,
-      companyId: row.companyId,
-      companyName: row.company?.name ?? 'Unknown Company',
-      status: row.status as JobStatus,
-      viewCount: row.viewCount,
-      saveCount: row._count.savedJobs,
+      maTin: row.maTin,
+      tieuDe: row.tieuDe,
+      maDoanhNghiep: row.maDoanhNghiep,
+      tenDoanhNghiep: row.company?.tenDoanhNghiep ?? 'Unknown Company',
+      trangThai: row.trangThai as JobStatus,
+      soLuotXem: row.soLuotXem,
+      soLuotLuu: row._count.savedJobs,
     };
   }
 }

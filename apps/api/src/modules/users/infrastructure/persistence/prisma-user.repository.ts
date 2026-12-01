@@ -11,22 +11,22 @@ export class PrismaUserRepository implements IUserRepository {
 
   private toDomain(raw: User): UserEntity {
     return new UserEntity(
-      raw.id,
+      raw.maTaiKhoan,
       raw.email,
-      raw.passwordHash,
-      raw.fullName,
-      raw.role as UserRole,
-      raw.status as UserStatus,
-      raw.phone,
-      raw.emailVerifiedAt,
-      raw.createdAt,
-      raw.updatedAt,
-      raw.accessTokenVersion,
+      raw.matKhauBam,
+      raw.hoTen,
+      raw.vaiTro as UserRole,
+      raw.trangThai as UserStatus,
+      raw.soDienThoai,
+      raw.thoiDiemXacMinhEmail,
+      raw.thoiDiemTao,
+      raw.thoiDiemCapNhat,
+      raw.phienBanToken,
     );
   }
 
   async findById(id: string): Promise<UserEntity | null> {
-    const raw = await this.prisma.user.findUnique({ where: { id } });
+    const raw = await this.prisma.user.findUnique({ where: { maTaiKhoan: id } });
     return raw ? this.toDomain(raw) : null;
   }
 
@@ -41,12 +41,12 @@ export class PrismaUserRepository implements IUserRepository {
     const raw = await this.prisma.user.create({
       data: {
         email: user.email.toLowerCase().trim(),
-        passwordHash: user.passwordHash,
-        fullName: user.fullName,
-        phone: user.phone ?? null,
-        role: user.role,
-        status: user.status,
-        emailVerifiedAt: user.emailVerifiedAt ?? null,
+        matKhauBam: user.matKhauBam,
+        hoTen: user.hoTen,
+        soDienThoai: user.soDienThoai ?? null,
+        vaiTro: user.vaiTro,
+        trangThai: user.trangThai,
+        thoiDiemXacMinhEmail: user.thoiDiemXacMinhEmail ?? null,
       },
     });
     return this.toDomain(raw);
@@ -54,91 +54,91 @@ export class PrismaUserRepository implements IUserRepository {
 
   async createWithVerificationToken(
     user: CreateUserData,
-    tokenHash: string,
-    expiresAt: Date,
+    maBamToken: string,
+    thoiDiemHetHan: Date,
   ): Promise<{ user: UserEntity; tokenId: string }> {
     return await this.prisma.$transaction(async (tx) => {
       const createdUser = await tx.user.create({
         data: {
           email: user.email.toLowerCase().trim(),
-          passwordHash: user.passwordHash,
-          fullName: user.fullName,
-          phone: user.phone ?? null,
-          role: user.role,
-          status: user.status,
-          emailVerifiedAt: user.emailVerifiedAt ?? null,
+          matKhauBam: user.matKhauBam,
+          hoTen: user.hoTen,
+          soDienThoai: user.soDienThoai ?? null,
+          vaiTro: user.vaiTro,
+          trangThai: user.trangThai,
+          thoiDiemXacMinhEmail: user.thoiDiemXacMinhEmail ?? null,
         },
       });
 
       const tokenRecord = await tx.emailVerificationToken.create({
         data: {
-          userId: createdUser.id,
-          tokenHash,
-          expiresAt,
+          maTaiKhoan: createdUser.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan,
         },
       });
 
       await tx.auditLog.create({
         data: {
-          actorId: createdUser.id,
-          action: 'USER_REGISTERED',
-          entityType: 'User',
-          entityId: createdUser.id,
-          metadata: { role: createdUser.role },
+          maNguoiThucHien: createdUser.maTaiKhoan,
+          hanhDong: 'USER_REGISTERED',
+          loaiThucThe: 'User',
+          maThucThe: createdUser.maTaiKhoan,
+          duLieuBoSung: { vaiTro: createdUser.vaiTro },
         },
       });
 
       return {
         user: this.toDomain(createdUser),
-        tokenId: tokenRecord.id,
+        tokenId: tokenRecord.maToken,
       };
     });
   }
 
-  async updateStatus(id: string, status: UserEntity['status']): Promise<UserEntity> {
+  async updateStatus(id: string, status: UserEntity['trangThai']): Promise<UserEntity> {
     const raw = await this.prisma.user.update({
-      where: { id },
-      data: { status },
+      where: { maTaiKhoan: id },
+      data: { trangThai: status },
     });
     return this.toDomain(raw);
   }
 
-  async updatePassword(id: string, passwordHash: string): Promise<UserEntity> {
+  async updatePassword(id: string, matKhauBam: string): Promise<UserEntity> {
     const raw = await this.prisma.user.update({
-      where: { id },
-      data: { passwordHash },
+      where: { maTaiKhoan: id },
+      data: { matKhauBam },
     });
     return this.toDomain(raw);
   }
 
   async changePasswordAndRevokeSessions(
-    userId: string,
+    maTaiKhoan: string,
     newPasswordHash: string,
   ): Promise<void> {
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({
-        where: { id: userId },
-        data: { passwordHash: newPasswordHash },
+        where: { maTaiKhoan: maTaiKhoan },
+        data: { matKhauBam: newPasswordHash },
       });
 
       await tx.authSession.updateMany({
         where: {
-          userId,
-          revokedAt: null,
+          maTaiKhoan,
+          thoiDiemThuHoi: null,
         },
         data: {
-          revokedAt: now,
+          thoiDiemThuHoi: now,
         },
       });
 
       await tx.auditLog.create({
         data: {
-          actorId: userId,
-          action: 'PASSWORD_CHANGED',
-          entityType: 'User',
-          entityId: userId,
-          metadata: { note: 'Password changed by user and existing sessions revoked' },
+          maNguoiThucHien: maTaiKhoan,
+          hanhDong: 'PASSWORD_CHANGED',
+          loaiThucThe: 'User',
+          maThucThe: maTaiKhoan,
+          duLieuBoSung: { ghiChu: 'Password changed by user and existing sessions revoked' },
         },
       });
     });

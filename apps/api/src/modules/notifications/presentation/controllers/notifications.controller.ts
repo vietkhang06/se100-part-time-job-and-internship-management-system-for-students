@@ -47,25 +47,25 @@ export class NotificationsController {
   @ApiOperation({ summary: 'UC62 — Xem thông báo của tôi (phân trang)' })
   @ApiResponse({ status: 200, description: 'Danh sách thông báo, mới nhất trước' })
   async list(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Query() query: ListNotificationsQueryDto,
   ): Promise<PaginatedResponse<NotificationDto>> {
-    return this.listMyNotifications.execute(userId, query);
+    return this.listMyNotifications.execute(maTaiKhoan, query);
   }
 
   @Get('unread-count')
   @ApiOperation({ summary: 'Số thông báo chưa đọc (badge)' })
-  async unreadCount(@CurrentUser('id') userId: string): Promise<UnreadCountResponseDto> {
-    return this.getUnreadCount.execute(userId);
+  async unreadCount(@CurrentUser('maTaiKhoan') maTaiKhoan: string): Promise<UnreadCountResponseDto> {
+    return this.getUnreadCount.execute(maTaiKhoan);
   }
 
   @Get('preferences')
   @ApiOperation({ summary: 'S6-M05-03 — Xem tùy chọn nhận email thông báo của tôi' })
   @ApiResponse({ status: 200, description: 'Danh sách tùy chọn email theo loại thông báo' })
   async getPreferences(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
   ): Promise<NotificationEmailPreferenceDto[]> {
-    return this.getPreferencesUseCase.execute(userId);
+    return this.getPreferencesUseCase.execute(maTaiKhoan);
   }
 
   @Patch('preferences')
@@ -74,17 +74,17 @@ export class NotificationsController {
   @ApiResponse({ status: 200, description: 'Tùy chọn email đã được cập nhật' })
   @ApiResponse({ status: 400, description: 'Loại sự kiện không hợp lệ hoặc không hỗ trợ gửi email' })
   async updatePreference(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: UpdateNotificationEmailPreferenceDto,
   ): Promise<NotificationEmailPreferenceDto> {
-    return this.updatePreferenceUseCase.execute(userId, dto);
+    return this.updatePreferenceUseCase.execute(maTaiKhoan, dto);
   }
 
   @Patch('read-all')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'UC63 — Đánh dấu tất cả đã đọc' })
-  async readAll(@CurrentUser('id') userId: string): Promise<MarkAllReadResponseDto> {
-    return this.markAllNotificationsRead.execute(userId);
+  async readAll(@CurrentUser('maTaiKhoan') maTaiKhoan: string): Promise<MarkAllReadResponseDto> {
+    return this.markAllNotificationsRead.execute(maTaiKhoan);
   }
 
   @Patch(':id/read')
@@ -92,9 +92,9 @@ export class NotificationsController {
   @ApiOperation({ summary: 'UC63 — Đánh dấu một thông báo đã đọc (idempotent)' })
   @ApiResponse({ status: 404, description: 'Không tồn tại hoặc không thuộc về người dùng' })
   async readOne(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<NotificationDto> {
-    return this.markNotificationRead.execute(id, userId);
+    return this.markNotificationRead.execute(id, maTaiKhoan);
   }
 }

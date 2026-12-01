@@ -30,71 +30,71 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
   const defaultPassword = 'SecurePassword123!@#';
 
   interface TestAccount {
-    id: string;
+    maTaiKhoan: string;
     email: string;
-    role: UserRole;
-    status: UserStatus;
+    vaiTro: UserRole;
+    trangThai: UserStatus;
     token: string;
     profileId?: string;
     cv1Id?: string;
     cv2Id?: string;
-    cvId?: string;
+    maCV?: string;
   }
 
   const accounts: Record<string, TestAccount> = {
     studentA: {
-      id: '',
+      maTaiKhoan: '',
       email: 'm02-int-student-a@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
       token: '',
       profileId: '',
       cv1Id: '',
       cv2Id: '',
     },
     studentB: {
-      id: '',
+      maTaiKhoan: '',
       email: 'm02-int-student-b@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
       token: '',
       profileId: '',
-      cvId: '',
+      maCV: '',
     },
     employer: {
-      id: '',
+      maTaiKhoan: '',
       email: 'm02-int-employer@campusjob.local',
-      role: UserRole.EMPLOYER,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.EMPLOYER,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     moderator: {
-      id: '',
+      maTaiKhoan: '',
       email: 'm02-int-moderator@campusjob.local',
-      role: UserRole.MODERATOR,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.MODERATOR,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     admin: {
-      id: '',
+      maTaiKhoan: '',
       email: 'm02-int-admin@campusjob.local',
-      role: UserRole.ADMIN,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.ADMIN,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     suspendedStudent: {
-      id: '',
+      maTaiKhoan: '',
       email: 'm02-int-suspended@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.SUSPENDED,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.SUSPENDED,
       token: '',
       profileId: '',
     },
     lockedStudent: {
-      id: '',
+      maTaiKhoan: '',
       email: 'm02-int-locked@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.LOCKED,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.LOCKED,
       token: '',
       profileId: '',
     },
@@ -104,19 +104,19 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
   let createdApplicationId = '';
 
   const stubJobAccessSource: JobAccessSource = {
-    async assertAcceptingApplications(jobId: string): Promise<void> {
-      if (jobId === testJobId) return;
+    async assertAcceptingApplications(maTin: string): Promise<void> {
+      if (maTin === testJobId) return;
       throw new M04WorkflowError('NOT_FOUND');
     },
     async assertManagedBy(): Promise<void> {
       return;
     },
-    async getApplicationContext(jobId: string) {
-      if (jobId !== testJobId) throw new M04WorkflowError('NOT_FOUND');
+    async getApplicationContext(maTin: string) {
+      if (maTin !== testJobId) throw new M04WorkflowError('NOT_FOUND');
       return {
-        id: jobId, title: 'M02 integration job', companyId: 'm02-int-company',
-        companyName: 'M02 Integration Company', requiredSkills: [], targetCount: 1,
-        managerUserIds: [],
+        maTin: maTin, tieuDe: 'M02 integration job', maDoanhNghiep: 'm02-int-company',
+        tenDoanhNghiep: 'M02 Integration Company', kyNangYeuCau: [], chiTieuTuyen: 1,
+        maNguoiQuanLy: [],
       };
     },
     async suggestClosingWhenFilled(): Promise<boolean> {
@@ -155,68 +155,68 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     const allEmails = Object.values(accounts).map((a) => a.email);
     const existingUsers = await prisma.user.findMany({
       where: { email: { in: allEmails } },
-      select: { id: true },
+      select: { maTaiKhoan: true },
     });
-    const userIds = existingUsers.map((u) => u.id);
+    const userIds = existingUsers.map((u) => u.maTaiKhoan);
     if (userIds.length > 0) {
-      await prisma.application.deleteMany({ where: { studentId: { in: userIds } } });
+      await prisma.application.deleteMany({ where: { maTaiKhoanSinhVien: { in: userIds } } });
       const studentIds = userIds;
-      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: studentIds } } });
-      const profileIds = profiles.map((p) => p.id);
-      await prisma.cv.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-      await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-      await prisma.studentProfile.deleteMany({ where: { userId: { in: userIds } } });
-      await prisma.fileAsset.deleteMany({ where: { ownerUserId: { in: userIds } } });
-      await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
-      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+      const profiles = await prisma.studentProfile.findMany({ where: { maTaiKhoan: { in: studentIds } } });
+      const profileIds = profiles.map((p) => p.maHoSo);
+      await prisma.cv.deleteMany({ where: { maHoSo: { in: profileIds } } });
+      await prisma.studentSkill.deleteMany({ where: { maHoSo: { in: profileIds } } });
+      await prisma.studentProfile.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+      await prisma.fileAsset.deleteMany({ where: { maChuSoHuu: { in: userIds } } });
+      await prisma.authSession.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+      await prisma.user.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
     }
 
     // Khởi tạo các tài khoản người dùng mẫu
-    const passwordHash = await PasswordHasher.hash(defaultPassword);
+    const matKhauBam = await PasswordHasher.hash(defaultPassword);
     for (const [key, acc] of Object.entries(accounts)) {
       const user = await prisma.user.create({
         data: {
           email: acc.email,
-          fullName: `User ${key}`,
-          role: acc.role,
-          status: acc.status,
-          passwordHash,
-          emailVerifiedAt: new Date(),
+          hoTen: `User ${key}`,
+          vaiTro: acc.vaiTro,
+          trangThai: acc.trangThai,
+          matKhauBam,
+          thoiDiemXacMinhEmail: new Date(),
         },
       });
-      acc.id = user.id;
+      acc.maTaiKhoan = user.maTaiKhoan;
 
-      if (acc.role === UserRole.STUDENT) {
+      if (acc.vaiTro === UserRole.STUDENT) {
         const profile = await prisma.studentProfile.create({
           data: {
-            userId: user.id,
-            university: 'Đại học Bách Khoa TP.HCM',
-            major: 'Khoa học Máy tính',
-            graduationYear: 2026,
-            jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+            maTaiKhoan: user.maTaiKhoan,
+            truong: 'Đại học Bách Khoa TP.HCM',
+            chuyenNganh: 'Khoa học Máy tính',
+            namTotNghiep: 2026,
+            trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
           },
         });
-        acc.profileId = profile.id;
+        acc.profileId = profile.maHoSo;
 
         const skillNames = ['TypeScript', 'NestJS'];
         for (const skillName of skillNames) {
-          const normalizedName = skillName.trim().toLowerCase();
+          const tenChuanHoa = skillName.trim().toLowerCase();
           const skill = await prisma.skill.upsert({
-            where: { normalizedName },
+            where: { tenChuanHoa },
             update: {},
-            create: { name: skillName.trim(), normalizedName },
+            create: { tenKyNang: skillName.trim(), tenChuanHoa },
           });
           await prisma.studentSkill.upsert({
             where: {
-              studentProfileId_skillId: {
-                studentProfileId: profile.id,
-                skillId: skill.id,
+              maHoSo_maKyNang: {
+                maHoSo: profile.maHoSo,
+                maKyNang: skill.maKyNang,
               },
             },
             update: {},
             create: {
-              studentProfileId: profile.id,
-              skillId: skill.id,
+              maHoSo: profile.maHoSo,
+              maKyNang: skill.maKyNang,
             },
           });
         }
@@ -231,13 +231,13 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     accounts.admin.token = await loginUser(accounts.admin.email);
 
     // For suspended & locked users, issue tokens by temporarily setting ACTIVE, logging in, then reverting
-    await prisma.user.update({ where: { id: accounts.suspendedStudent.id }, data: { status: UserStatus.ACTIVE } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.suspendedStudent.maTaiKhoan }, data: { trangThai: UserStatus.ACTIVE } });
     accounts.suspendedStudent.token = await loginUser(accounts.suspendedStudent.email);
-    await prisma.user.update({ where: { id: accounts.suspendedStudent.id }, data: { status: UserStatus.SUSPENDED } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.suspendedStudent.maTaiKhoan }, data: { trangThai: UserStatus.SUSPENDED } });
 
-    await prisma.user.update({ where: { id: accounts.lockedStudent.id }, data: { status: UserStatus.ACTIVE } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.lockedStudent.maTaiKhoan }, data: { trangThai: UserStatus.ACTIVE } });
     accounts.lockedStudent.token = await loginUser(accounts.lockedStudent.email);
-    await prisma.user.update({ where: { id: accounts.lockedStudent.id }, data: { status: UserStatus.LOCKED } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.lockedStudent.maTaiKhoan }, data: { trangThai: UserStatus.LOCKED } });
 
     // Khởi tạo M04Workflow với real CvSnapshotSource adapter từ M02
     const cvSnapshotSource = app.get<GetCvSnapshotUseCase>(CV_SNAPSHOT_SOURCE_TOKEN);
@@ -250,20 +250,20 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     const allEmails = Object.values(accounts).map((a) => a.email);
     const existingUsers = await prisma.user.findMany({
       where: { email: { in: allEmails } },
-      select: { id: true },
+      select: { maTaiKhoan: true },
     });
-    const userIds = existingUsers.map((u) => u.id);
+    const userIds = existingUsers.map((u) => u.maTaiKhoan);
     if (userIds.length > 0) {
-      await prisma.application.deleteMany({ where: { studentId: { in: userIds } } });
+      await prisma.application.deleteMany({ where: { maTaiKhoanSinhVien: { in: userIds } } });
       const studentIds = userIds;
-      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: studentIds } } });
-      const profileIds = profiles.map((p) => p.id);
-      await prisma.cv.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-      await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-      await prisma.studentProfile.deleteMany({ where: { userId: { in: userIds } } });
-      await prisma.fileAsset.deleteMany({ where: { ownerUserId: { in: userIds } } });
-      await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
-      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+      const profiles = await prisma.studentProfile.findMany({ where: { maTaiKhoan: { in: studentIds } } });
+      const profileIds = profiles.map((p) => p.maHoSo);
+      await prisma.cv.deleteMany({ where: { maHoSo: { in: profileIds } } });
+      await prisma.studentSkill.deleteMany({ where: { maHoSo: { in: profileIds } } });
+      await prisma.studentProfile.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+      await prisma.fileAsset.deleteMany({ where: { maChuSoHuu: { in: userIds } } });
+      await prisma.authSession.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+      await prisma.user.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
     }
     await app.close();
   });
@@ -315,7 +315,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       const res = await request(app.getHttpServer())
         .patch('/api/v1/students/profile')
         .set('Authorization', `Bearer ${accounts.lockedStudent.token}`)
-        .send({ bio: 'Hack bio' })
+        .send({ gioiThieu: 'Hack bio' })
         .expect(403);
       expect(res.body.code).toBe(AuthErrorCode.ACCOUNT_LOCKED);
     });
@@ -333,7 +333,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .expect(200);
 
       expect(getRes.body.profile).toBeDefined();
-      expect(getRes.body.profile.userId).toBe(accounts.studentA.id);
+      expect(getRes.body.profile.maTaiKhoan).toBe(accounts.studentA.maTaiKhoan);
       expect(getRes.body.profile.email).toBe(accounts.studentA.email);
 
       // 2. Cập nhật Profile
@@ -341,14 +341,14 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .patch('/api/v1/students/profile')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .send({
-          bio: 'Kỹ sư phần mềm tương lai chuyên về NestJS và Clean Architecture',
-          skills: ['NestJS', 'PostgreSQL', 'Docker'],
-          jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+          gioiThieu: 'Kỹ sư phần mềm tương lai chuyên về NestJS và Clean Architecture',
+          kyNang: ['NestJS', 'PostgreSQL', 'Docker'],
+          trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
         })
         .expect(200);
 
-      expect(patchRes.body.profile.bio).toContain('Kỹ sư phần mềm tương lai');
-      expect(patchRes.body.profile.skills).toEqual(['NestJS', 'PostgreSQL', 'Docker']);
+      expect(patchRes.body.profile.gioiThieu).toContain('Kỹ sư phần mềm tương lai');
+      expect(patchRes.body.profile.kyNang).toEqual(['NestJS', 'PostgreSQL', 'Docker']);
     });
 
     it('INT-07B (R-M02-02): Hỗ trợ studentCode (MSSV) optional/null và tách biệt upload/replace/stream/delete avatar khỏi CV file', async () => {
@@ -356,23 +356,23 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       const setCodeRes = await request(app.getHttpServer())
         .patch('/api/v1/students/profile')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
-        .send({ studentCode: '  21520001  ' })
+        .send({ maSinhVien: '  21520001  ' })
         .expect(200);
-      expect(setCodeRes.body.profile.studentCode).toBe('21520001');
+      expect(setCodeRes.body.profile.maSinhVien).toBe('21520001');
 
       // Xóa studentCode về null vẫn hợp lệ
       const clearCodeRes = await request(app.getHttpServer())
         .patch('/api/v1/students/profile')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
-        .send({ studentCode: '   ' })
+        .send({ maSinhVien: '   ' })
         .expect(200);
-      expect(clearCodeRes.body.profile.studentCode).toBeNull();
+      expect(clearCodeRes.body.profile.maSinhVien).toBeNull();
 
       // Đặt lại MSSV để kiểm tra tồn tại bền vững cùng avatar
       await request(app.getHttpServer())
         .patch('/api/v1/students/profile')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
-        .send({ studentCode: 'uit-21520001' })
+        .send({ maSinhVien: 'uit-21520001' })
         .expect(200);
 
       // 2. Từ chối upload tệp CV PDF vào endpoint avatar (không nhầm avatar với CV)
@@ -414,15 +414,15 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         })
         .expect(200);
 
-      const firstAvatarUrl = uploadRes.body.profile.avatarUrl as string;
+      const firstAvatarUrl = uploadRes.body.profile.duongDanAnhDaiDien as string;
       expect(firstAvatarUrl).toMatch(/^\/api\/v1\/students\/profile\/avatar(\?v=\d+)?$/);
 
       const profileAfterUpload = await prisma.studentProfile.findUniqueOrThrow({
-        where: { userId: accounts.studentA.id },
+        where: { maTaiKhoan: accounts.studentA.maTaiKhoan },
         include: { avatarFileAsset: true },
       });
-      const firstAssetId = profileAfterUpload.avatarFileAssetId!;
-      const firstStorageKey = profileAfterUpload.avatarFileAsset!.storageKey;
+      const firstAssetId = profileAfterUpload.maTepAnhDaiDien!;
+      const firstStorageKey = profileAfterUpload.avatarFileAsset!.khoaLuuTru;
       expect(firstAvatarUrl).not.toContain(firstStorageKey);
       expect(firstAvatarUrl).not.toContain(firstAssetId);
 
@@ -431,16 +431,16 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .get('/api/v1/students/profile')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .expect(200);
-      expect(reloadRes.body.profile.studentCode).toBe('UIT-21520001');
-      expect(reloadRes.body.profile.avatarUrl).toBe(firstAvatarUrl);
+      expect(reloadRes.body.profile.maSinhVien).toBe('UIT-21520001');
+      expect(reloadRes.body.profile.duongDanAnhDaiDien).toBe(firstAvatarUrl);
 
       // 5. Không thể gắn FileAsset của avatar vào CV
       await request(app.getHttpServer())
         .post('/api/v1/students/cvs')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .send({
-          title: 'CV cố tình dùng nhầm avatar',
-          fileAssetId: firstAssetId,
+          tenCV: 'CV cố tình dùng nhầm avatar',
+          maTep: firstAssetId,
         })
         .expect(400);
 
@@ -485,7 +485,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .delete('/api/v1/students/profile/avatar')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .expect(200);
-      expect(deleteRes.body.profile.avatarUrl).toBeNull();
+      expect(deleteRes.body.profile.duongDanAnhDaiDien).toBeNull();
 
       await request(app.getHttpServer())
         .get('/api/v1/students/profile/avatar')
@@ -503,20 +503,20 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .post('/api/v1/students/cvs')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .send({
-          title: 'CV Backend Engineer - Student A',
-          summary: 'Kinh nghiệm lập trình TypeScript và NestJS',
-          fileUrl: 'https://storage.campusjob.vn/cvs/student-a-backend.pdf',
-          skills: ['TypeScript', 'NestJS', 'PostgreSQL'],
-          educations: [
+          tenCV: 'CV Backend Engineer - Student A',
+          tomTat: 'Kinh nghiệm lập trình TypeScript và NestJS',
+          duongDanTep: 'https://storage.campusjob.vn/cvs/student-a-backend.pdf',
+          kyNang: ['TypeScript', 'NestJS', 'PostgreSQL'],
+          hocVan: [
             {
               school: 'ĐH Bách Khoa',
-              major: 'CNTT',
+              chuyenNganh: 'CNTT',
               startDate: '2021-09',
               endDate: '2025-06',
               gpa: '3.6',
             },
           ],
-          experiences: [
+          kinhNghiem: [
             {
               company: 'Công ty Công nghệ CampusJob',
               position: 'Backend Intern',
@@ -525,17 +525,17 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
               description: 'Phát triển REST API bằng NestJS và Prisma',
             },
           ],
-          projects: [
+          duAn: [
             {
               name: 'Nền tảng Tuyển dụng Sinh viên',
-              role: 'Backend Developer',
+              vaiTro: 'Backend Developer',
               startDate: '2025-01',
               endDate: '2025-05',
               url: 'https://github.com/campusjob/platform',
               description: 'Xây dựng phân hệ Hồ sơ & Ứng tuyển bất biến',
             },
           ],
-          certifications: [
+          chungChi: [
             {
               name: 'AWS Certified Developer',
               issuer: 'Amazon Web Services',
@@ -547,21 +547,21 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .expect(201);
 
       expect(res.body.cv).toBeDefined();
-      expect(res.body.cv.id).toBeDefined();
-      expect(res.body.cv.isDefault).toBe(true);
-      expect(res.body.cv.studentId).toBe(accounts.studentA.profileId);
-      accounts.studentA.cv1Id = res.body.cv.id;
+      expect(res.body.cv.maCV).toBeDefined();
+      expect(res.body.cv.macDinh).toBe(true);
+      expect(res.body.cv.maTaiKhoanSinhVien).toBe(accounts.studentA.profileId);
+      accounts.studentA.cv1Id = res.body.cv.maCV;
 
       // Đồng thời sinh viên B cũng tạo 1 CV riêng của B
       const resB = await request(app.getHttpServer())
         .post('/api/v1/students/cvs')
         .set('Authorization', `Bearer ${accounts.studentB.token}`)
         .send({
-          title: 'CV Frontend Developer - Student B',
-          skills: ['React', 'Next.js'],
+          tenCV: 'CV Frontend Developer - Student B',
+          kyNang: ['React', 'Next.js'],
         })
         .expect(201);
-      accounts.studentB.cvId = resB.body.cv.id;
+      accounts.studentB.maCV = resB.body.cv.maCV;
     });
 
     it('INT-09: UC31 - Sinh viên A chỉ thấy đúng CV của mình, không thấy CV của Sinh viên B', async () => {
@@ -571,9 +571,9 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .expect(200);
 
       expect(res.body.data).toBeDefined();
-      const cvIds = res.body.data.map((cv: { id: string }) => cv.id);
+      const cvIds = res.body.data.map((cv: { maCV: string }) => cv.maCV);
       expect(cvIds).toContain(accounts.studentA.cv1Id);
-      expect(cvIds).not.toContain(accounts.studentB.cvId);
+      expect(cvIds).not.toContain(accounts.studentB.maCV);
     });
 
     it('INT-10: Anti-IDOR (Xem) - Sinh viên B cố xem chi tiết CV của Sinh viên A bị chặn 404', async () => {
@@ -589,7 +589,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       const res = await request(app.getHttpServer())
         .patch(`/api/v1/students/cvs/${accounts.studentA.cv1Id}`)
         .set('Authorization', `Bearer ${accounts.studentB.token}`)
-        .send({ title: 'Hacked Title' })
+        .send({ tenCV: 'Hacked Title' })
         .expect(404);
 
       expect(res.body.code).toBe(CvErrorCode.CV_NOT_FOUND);
@@ -599,7 +599,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       const res = await request(app.getHttpServer())
         .patch(`/api/v1/students/cvs/${accounts.studentA.cv1Id}/default`)
         .set('Authorization', `Bearer ${accounts.studentB.token}`)
-        .send({ isDefault: true })
+        .send({ macDinh: true })
         .expect(404);
 
       expect(res.body.code).toBe(CvErrorCode.CV_NOT_FOUND);
@@ -634,17 +634,17 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .post('/api/v1/students/cvs')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .send({
-          title: 'CV Fullstack Dev - Student A (CV2)',
-          skills: ['Node.js', 'React'],
+          tenCV: 'CV Fullstack Dev - Student A (CV2)',
+          kyNang: ['Node.js', 'React'],
         })
         .expect(201);
-      accounts.studentA.cv2Id = resCreate.body.cv.id;
+      accounts.studentA.cv2Id = resCreate.body.cv.maCV;
 
       // 2. Đặt CV2 làm mặc định
       await request(app.getHttpServer())
         .patch(`/api/v1/students/cvs/${accounts.studentA.cv2Id}/default`)
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
-        .send({ isDefault: true })
+        .send({ macDinh: true })
         .expect(200);
 
       // 3. Kiểm tra danh sách: CV2 là default: true, CV1 là default: false
@@ -653,10 +653,10 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .expect(200);
 
-      const cv1 = listRes.body.data.find((c: { id: string; isDefault: boolean }) => c.id === accounts.studentA.cv1Id);
-      const cv2 = listRes.body.data.find((c: { id: string; isDefault: boolean }) => c.id === accounts.studentA.cv2Id);
-      expect(cv1.isDefault).toBe(false);
-      expect(cv2.isDefault).toBe(true);
+      const cv1 = listRes.body.data.find((c: { maCV: string; macDinh: boolean }) => c.maCV === accounts.studentA.cv1Id);
+      const cv2 = listRes.body.data.find((c: { maCV: string; macDinh: boolean }) => c.maCV === accounts.studentA.cv2Id);
+      expect(cv1.macDinh).toBe(false);
+      expect(cv2.macDinh).toBe(true);
     });
 
     it('INT-16: Chặn tạo quá giới hạn tối đa 10 CV trên cùng một sinh viên (400 CV_LIMIT_EXCEEDED)', async () => {
@@ -665,7 +665,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         await request(app.getHttpServer())
           .post('/api/v1/students/cvs')
           .set('Authorization', `Bearer ${accounts.studentA.token}`)
-          .send({ title: `CV Thử nghiệm số ${i}` })
+          .send({ tenCV: `CV Thử nghiệm số ${i}` })
           .expect(201);
       }
 
@@ -673,7 +673,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       const res = await request(app.getHttpServer())
         .post('/api/v1/students/cvs')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
-        .send({ title: 'CV thứ 11 vượt giới hạn' })
+        .send({ tenCV: 'CV thứ 11 vượt giới hạn' })
         .expect(400);
 
       expect(res.body.code).toBe(CvErrorCode.CV_LIMIT_EXCEEDED);
@@ -687,50 +687,50 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     it('INT-17: M04 nộp đơn thành công khi tiêu thụ CvSnapshotSource từ M02 và ghi đủ 16 trường theo C-03', async () => {
       // Sinh viên A nộp đơn ứng tuyển với cv1Id
       const application = await m04Workflow.submit(
-        accounts.studentA.id,
+        accounts.studentA.maTaiKhoan,
         testJobId,
         accounts.studentA.cv1Id!,
         'Em xin nộp đơn ứng tuyển vị trí Backend Intern',
       );
 
       expect(application).toBeDefined();
-      expect(application.id).toBeDefined();
-      createdApplicationId = application.id;
-      expect(application.studentId).toBe(accounts.studentA.id);
-      expect(application.cvId).toBe(accounts.studentA.cv1Id);
+      expect(application.maPhieu).toBeDefined();
+      createdApplicationId = application.maPhieu;
+      expect(application.maTaiKhoanSinhVien).toBe(accounts.studentA.maTaiKhoan);
+      expect(application.maCV).toBe(accounts.studentA.cv1Id);
 
       // Snapshot được M04 lưu giữ trong PostgreSQL với đầy đủ các trường chuẩn Contract C-03
-      const snap = application.cvSnapshot;
+      const snap = application.banChupCV;
       expect(snap).toBeDefined();
-      expect(typeof snap.snapshotId).toBe('string');
-      expect(snap.originalCvId).toBe(accounts.studentA.cv1Id);
-      expect(snap.studentId).toBe(accounts.studentA.id);
-      expect(snap.fullName).toBe('User studentA');
+      expect(typeof snap.maBanChup).toBe('string');
+      expect(snap.maCV).toBe(accounts.studentA.cv1Id);
+      expect(snap.maTaiKhoanSinhVien).toBe(accounts.studentA.maTaiKhoan);
+      expect(snap.hoTen).toBe('User studentA');
       expect(snap.email).toBe(accounts.studentA.email);
-      expect(snap.phone).toBeNull();
-      expect(snap.title).toBe('CV Backend Engineer - Student A');
-      expect(snap.summary).toBe('Kinh nghiệm lập trình TypeScript và NestJS');
-      expect(snap.fileUrl).toBe('https://storage.campusjob.vn/cvs/student-a-backend.pdf');
-      expect(snap.fileAssetId).toBeNull();
-      expect(snap.skills).toEqual(['TypeScript', 'NestJS', 'PostgreSQL']);
-      expect(snap.educations).toHaveLength(1);
-      expect(snap.educations[0].school).toBe('ĐH Bách Khoa');
-      expect(snap.experiences).toHaveLength(1);
-      expect(snap.experiences[0].company).toBe('Công ty Công nghệ CampusJob');
-      expect(snap.projects).toHaveLength(1);
-      expect(snap.projects[0].name).toBe('Nền tảng Tuyển dụng Sinh viên');
-      expect(snap.certifications).toHaveLength(1);
-      expect(snap.certifications[0].name).toBe('AWS Certified Developer');
-      expect(snap.capturedAt).toBeDefined();
+      expect(snap.soDienThoai).toBeNull();
+      expect(snap.tenCV).toBe('CV Backend Engineer - Student A');
+      expect(snap.tomTat).toBe('Kinh nghiệm lập trình TypeScript và NestJS');
+      expect(snap.duongDanTep).toBe('https://storage.campusjob.vn/cvs/student-a-backend.pdf');
+      expect(snap.maTep).toBeNull();
+      expect(snap.kyNang).toEqual(['TypeScript', 'NestJS', 'PostgreSQL']);
+      expect(snap.hocVan).toHaveLength(1);
+      expect(snap.hocVan[0].school).toBe('ĐH Bách Khoa');
+      expect(snap.kinhNghiem).toHaveLength(1);
+      expect(snap.kinhNghiem[0].company).toBe('Công ty Công nghệ CampusJob');
+      expect(snap.duAn).toHaveLength(1);
+      expect(snap.duAn[0].name).toBe('Nền tảng Tuyển dụng Sinh viên');
+      expect(snap.chungChi).toHaveLength(1);
+      expect(snap.chungChi[0].name).toBe('AWS Certified Developer');
+      expect(snap.thoiDiemTao).toBeDefined();
     });
 
     it('INT-18: M04 từ chối và trả đúng mã lỗi Contract khi nộp CV người khác, CV không tồn tại hoặc thiếu StudentProfile', async () => {
       // 1. Sinh viên A truyền cvId của sinh viên B -> 404 CV_NOT_FOUND (Anti-IDOR)
       await expect(
         m04Workflow.submit(
-          accounts.studentA.id,
+          accounts.studentA.maTaiKhoan,
           testJobId,
-          accounts.studentB.cvId!,
+          accounts.studentB.maCV!,
           'Nộp đơn bằng CV người khác',
         ),
       ).rejects.toMatchObject({
@@ -743,7 +743,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       // 2. Sinh viên A truyền cvId không tồn tại -> 404 CV_NOT_FOUND
       await expect(
         m04Workflow.submit(
-          accounts.studentA.id,
+          accounts.studentA.maTaiKhoan,
           testJobId,
           '00000000-0000-0000-0000-000000000000',
           'Nộp đơn bằng CV không tồn tại',
@@ -758,7 +758,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       // 3. Tài khoản chưa có StudentProfile (ví dụ employer.id) -> 404 STUDENT_PROFILE_NOT_FOUND
       await expect(
         m04Workflow.submit(
-          accounts.employer.id,
+          accounts.employer.maTaiKhoan,
           testJobId,
           accounts.studentA.cv1Id!,
           'Tài khoản không có StudentProfile',
@@ -772,7 +772,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
 
       // 4. Tham số cvId rỗng -> 400 VALIDATION_ERROR
       await expect(
-        m04Workflow.submit(accounts.studentA.id, testJobId, '   ', 'Thiếu cvId'),
+        m04Workflow.submit(accounts.studentA.maTaiKhoan, testJobId, '   ', 'Thiếu cvId'),
       ).rejects.toMatchObject({
         response: expect.objectContaining({
           statusCode: 400,
@@ -787,33 +787,33 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .patch(`/api/v1/students/cvs/${accounts.studentA.cv1Id}`)
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .send({
-          title: 'CV AI & Data Engineer (Đã đổi ngành hoàn toàn)',
-          summary: 'Tóm tắt mới đã thay đổi',
-          skills: ['Python', 'PyTorch', 'TensorFlow'],
-          educations: [],
-          experiences: [],
-          projects: [],
-          certifications: [],
+          tenCV: 'CV AI & Data Engineer (Đã đổi ngành hoàn toàn)',
+          tomTat: 'Tóm tắt mới đã thay đổi',
+          kyNang: ['Python', 'PyTorch', 'TensorFlow'],
+          hocVan: [],
+          kinhNghiem: [],
+          duAn: [],
+          chungChi: [],
         })
         .expect(200);
 
       // 2. M04 truy vấn lại chi tiết đơn ứng tuyển của sinh viên A và từ góc nhìn Nhà tuyển dụng (UC37)
-      const appRecord = await m04Workflow.getMine(accounts.studentA.id, createdApplicationId);
+      const appRecord = await m04Workflow.getMine(accounts.studentA.maTaiKhoan, createdApplicationId);
       const employerView = await m04Workflow.getCandidateDetail(
-        accounts.employer.id,
+        accounts.employer.maTaiKhoan,
         createdApplicationId,
       );
 
       // 3. Khẳng định: Snapshot trong hồ sơ vẫn mang giá trị ban đầu tại thời điểm nộp đơn
-      expect(appRecord.cvSnapshot.title).toBe('CV Backend Engineer - Student A');
-      expect(appRecord.cvSnapshot.summary).toBe('Kinh nghiệm lập trình TypeScript và NestJS');
-      expect(appRecord.cvSnapshot.skills).toEqual(['TypeScript', 'NestJS', 'PostgreSQL']);
-      expect(appRecord.cvSnapshot.skills).not.toContain('PyTorch');
-      expect(appRecord.cvSnapshot.educations).toHaveLength(1);
-      expect(appRecord.cvSnapshot.experiences).toHaveLength(1);
-      expect(appRecord.cvSnapshot.projects).toHaveLength(1);
-      expect(appRecord.cvSnapshot.certifications).toHaveLength(1);
-      expect(employerView.cvSnapshot).toEqual(appRecord.cvSnapshot);
+      expect(appRecord.banChupCV.tenCV).toBe('CV Backend Engineer - Student A');
+      expect(appRecord.banChupCV.tomTat).toBe('Kinh nghiệm lập trình TypeScript và NestJS');
+      expect(appRecord.banChupCV.kyNang).toEqual(['TypeScript', 'NestJS', 'PostgreSQL']);
+      expect(appRecord.banChupCV.kyNang).not.toContain('PyTorch');
+      expect(appRecord.banChupCV.hocVan).toHaveLength(1);
+      expect(appRecord.banChupCV.kinhNghiem).toHaveLength(1);
+      expect(appRecord.banChupCV.duAn).toHaveLength(1);
+      expect(appRecord.banChupCV.chungChi).toHaveLength(1);
+      expect(employerView.banChupCV).toEqual(appRecord.banChupCV);
     });
 
     it('INT-20: UC35 & UC37 (S4-M02-03) - Đơn ứng tuyển trong M04 vẫn giữ nguyên toàn bộ snapshot sau khi chính CV gốc đã nộp bị xóa', async () => {
@@ -825,8 +825,8 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       expect(conflictRes.body.code).toBe(CvErrorCode.CV_IN_USE_CANNOT_DELETE);
 
       // 2. Sinh viên A rút đơn ứng tuyển (chuyển sang trạng thái kết thúc WITHDRAWN)
-      const withdrawn = await m04Workflow.withdraw(accounts.studentA.id, createdApplicationId);
-      expect(withdrawn.status).toBe('WITHDRAWN');
+      const withdrawn = await m04Workflow.withdraw(accounts.studentA.maTaiKhoan, createdApplicationId);
+      expect(withdrawn.trangThai).toBe('WITHDRAWN');
 
       // 3. Sau khi đơn ứng tuyển đã kết thúc, sinh viên A xóa chính CV gốc (cv1Id) đã dùng để nộp đơn
       await request(app.getHttpServer())
@@ -842,24 +842,24 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
 
       // 4. Khẳng định: Đơn ứng tuyển trong M04 vẫn bảo toàn nguyên vẹn 100% dữ liệu cvSnapshot đã nộp!
       const appRecordAfterDelete = await m04Workflow.getMineDetail(
-        accounts.studentA.id,
+        accounts.studentA.maTaiKhoan,
         createdApplicationId,
       );
       expect(appRecordAfterDelete).toBeDefined();
-      expect(appRecordAfterDelete.cvSnapshot.originalCvId).toBe(accounts.studentA.cv1Id);
-      expect(appRecordAfterDelete.cvSnapshot.title).toBe('CV Backend Engineer - Student A');
-      expect(appRecordAfterDelete.cvSnapshot.summary).toBe(
+      expect(appRecordAfterDelete.banChupCV.maCV).toBe(accounts.studentA.cv1Id);
+      expect(appRecordAfterDelete.banChupCV.tenCV).toBe('CV Backend Engineer - Student A');
+      expect(appRecordAfterDelete.banChupCV.tomTat).toBe(
         'Kinh nghiệm lập trình TypeScript và NestJS',
       );
-      expect(appRecordAfterDelete.cvSnapshot.skills).toEqual([
+      expect(appRecordAfterDelete.banChupCV.kyNang).toEqual([
         'TypeScript',
         'NestJS',
         'PostgreSQL',
       ]);
-      expect(appRecordAfterDelete.cvSnapshot.educations).toHaveLength(1);
-      expect(appRecordAfterDelete.cvSnapshot.experiences).toHaveLength(1);
-      expect(appRecordAfterDelete.cvSnapshot.projects).toHaveLength(1);
-      expect(appRecordAfterDelete.cvSnapshot.certifications).toHaveLength(1);
+      expect(appRecordAfterDelete.banChupCV.hocVan).toHaveLength(1);
+      expect(appRecordAfterDelete.banChupCV.kinhNghiem).toHaveLength(1);
+      expect(appRecordAfterDelete.banChupCV.duAn).toHaveLength(1);
+      expect(appRecordAfterDelete.banChupCV.chungChi).toHaveLength(1);
     });
   });
 });

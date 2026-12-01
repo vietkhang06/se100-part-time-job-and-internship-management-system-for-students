@@ -20,29 +20,29 @@ export class InMemoryJobPostingRepository
   async create(data: CreateJobPostingData): Promise<JobPostingEntity> {
     const id = `job-${this.idCounter++}`;
     const entity = new JobPostingEntity({
-      id,
-      companyId: data.companyId,
-      branchId: data.branchId,
-      title: data.title,
-      description: data.description,
-      industry: data.industry,
-      type: data.type,
-      skills: data.skills,
-      quantity: data.quantity,
-      salary: data.salary,
-      salaryMin: data.salaryMin,
-      salaryMax: data.salaryMax,
-      isSalaryNegotiable: data.isSalaryNegotiable,
-      schedule: data.schedule,
-      benefits: data.benefits,
-      deadline: data.deadline,
-      status: data.status ?? JobStatus.PENDING_APPROVAL,
-      rejectionReason: data.rejectionReason ?? null,
-      rejectedAt: data.rejectedAt ?? null,
-      hiddenByModeration: data.hiddenByModeration ?? false,
-      viewCount: 0,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      maTin: id,
+      maDoanhNghiep: data.maDoanhNghiep,
+      maChiNhanh: data.maChiNhanh,
+      tieuDe: data.tieuDe,
+      moTa: data.moTa,
+      nganhNghe: data.nganhNghe,
+      loaiCongViec: data.loaiCongViec,
+      kyNangYeuCau: data.kyNangYeuCau,
+      soLuongTuyen: data.soLuongTuyen,
+      mucLuongHienThi: data.mucLuongHienThi,
+      luongToiThieu: data.luongToiThieu,
+      luongToiDa: data.luongToiDa,
+      luongThoaThuan: data.luongThoaThuan,
+      lichLamViec: data.lichLamViec,
+      quyenLoi: data.quyenLoi,
+      hanNop: data.hanNop,
+      trangThai: data.trangThai ?? JobStatus.PENDING_APPROVAL,
+      lyDoTuChoi: data.lyDoTuChoi ?? null,
+      thoiDiemTuChoi: data.thoiDiemTuChoi ?? null,
+      biAnKiemDuyet: data.biAnKiemDuyet ?? false,
+      soLuotXem: 0,
+      thoiDiemTao: new Date(),
+      thoiDiemCapNhat: new Date(),
     });
     this.jobs.set(id, entity);
     return entity;
@@ -54,18 +54,18 @@ export class InMemoryJobPostingRepository
   }
 
   async findByCompanyId(
-    companyId: string,
+    maDoanhNghiep: string,
     options?: { status?: JobStatus; page?: number; limit?: number },
   ): Promise<{ jobs: JobPostingEntity[]; total: number }> {
     let matched = Array.from(this.jobs.values()).filter(
-      (j) => j.companyId === companyId,
+      (j) => j.maDoanhNghiep === maDoanhNghiep,
     );
 
     if (options?.status) {
-      matched = matched.filter((j) => j.status === options.status);
+      matched = matched.filter((j) => j.trangThai === options.status);
     }
 
-    matched.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    matched.sort((a, b) => b.thoiDiemTao.getTime() - a.thoiDiemTao.getTime());
 
     const total = matched.length;
     const page = options?.page ?? 1;
@@ -86,46 +86,46 @@ export class InMemoryJobPostingRepository
     }
 
     const updated = new JobPostingEntity({
-      id: existing.id,
-      companyId: existing.companyId,
-      branchId: data.branchId ?? existing.branchId,
-      title: data.title ?? existing.title,
-      description: data.description ?? existing.description,
-      industry: data.industry ?? existing.industry,
-      type: data.type ?? existing.type,
-      skills: data.skills ?? existing.skills,
-      quantity: data.quantity ?? existing.quantity,
-      salary: data.salary !== undefined ? data.salary : existing.salary,
-      salaryMin: data.salaryMin !== undefined ? data.salaryMin : existing.salaryMin,
-      salaryMax: data.salaryMax !== undefined ? data.salaryMax : existing.salaryMax,
-      isSalaryNegotiable: data.isSalaryNegotiable !== undefined ? data.isSalaryNegotiable : existing.isSalaryNegotiable,
-      schedule: data.schedule !== undefined ? data.schedule : existing.schedule,
-      benefits: data.benefits !== undefined ? data.benefits : existing.benefits,
-      deadline: data.deadline ?? existing.deadline,
-      status: data.status ?? existing.status,
-      rejectionReason: data.rejectionReason !== undefined ? data.rejectionReason : existing.rejectionReason,
-      rejectedAt: data.rejectedAt !== undefined ? data.rejectedAt : existing.rejectedAt,
-      hiddenByModeration: data.hiddenByModeration !== undefined ? data.hiddenByModeration : existing.hiddenByModeration,
-      viewCount: existing.viewCount,
-      createdAt: existing.createdAt,
-      updatedAt: new Date(),
+      maTin: existing.maTin,
+      maDoanhNghiep: existing.maDoanhNghiep,
+      maChiNhanh: data.maChiNhanh ?? existing.maChiNhanh,
+      tieuDe: data.tieuDe ?? existing.tieuDe,
+      moTa: data.moTa ?? existing.moTa,
+      nganhNghe: data.nganhNghe ?? existing.nganhNghe,
+      loaiCongViec: data.loaiCongViec ?? existing.loaiCongViec,
+      kyNangYeuCau: data.kyNangYeuCau ?? existing.kyNangYeuCau,
+      soLuongTuyen: data.soLuongTuyen ?? existing.soLuongTuyen,
+      mucLuongHienThi: data.mucLuongHienThi !== undefined ? data.mucLuongHienThi : existing.mucLuongHienThi,
+      luongToiThieu: data.luongToiThieu !== undefined ? data.luongToiThieu : existing.luongToiThieu,
+      luongToiDa: data.luongToiDa !== undefined ? data.luongToiDa : existing.luongToiDa,
+      luongThoaThuan: data.luongThoaThuan !== undefined ? data.luongThoaThuan : existing.luongThoaThuan,
+      lichLamViec: data.lichLamViec !== undefined ? data.lichLamViec : existing.lichLamViec,
+      quyenLoi: data.quyenLoi !== undefined ? data.quyenLoi : existing.quyenLoi,
+      hanNop: data.hanNop ?? existing.hanNop,
+      trangThai: data.trangThai ?? existing.trangThai,
+      lyDoTuChoi: data.lyDoTuChoi !== undefined ? data.lyDoTuChoi : existing.lyDoTuChoi,
+      thoiDiemTuChoi: data.thoiDiemTuChoi !== undefined ? data.thoiDiemTuChoi : existing.thoiDiemTuChoi,
+      biAnKiemDuyet: data.biAnKiemDuyet !== undefined ? data.biAnKiemDuyet : existing.biAnKiemDuyet,
+      soLuotXem: existing.soLuotXem,
+      thoiDiemTao: existing.thoiDiemTao,
+      thoiDiemCapNhat: new Date(),
     });
 
     this.jobs.set(id, updated);
     return updated;
   }
 
-  async countByBranchId(branchId: string): Promise<number> {
-    return Array.from(this.jobs.values()).filter((j) => j.branchId === branchId).length;
+  async countByBranchId(maChiNhanh: string): Promise<number> {
+    return Array.from(this.jobs.values()).filter((j) => j.maChiNhanh === maChiNhanh).length;
   }
 
   // IJobBranchUsageChecker implementation
-  async isBranchInUse(branchId: string): Promise<boolean> {
-    const count = await this.countByBranchId(branchId);
+  async isBranchInUse(maChiNhanh: string): Promise<boolean> {
+    const count = await this.countByBranchId(maChiNhanh);
     return count > 0;
   }
 
-  async assertBranchBelongsToCompany(branchId: string, companyId: string): Promise<void> {
+  async assertBranchBelongsToCompany(maChiNhanh: string, maDoanhNghiep: string): Promise<void> {
     // Verified by repository / use case
   }
 
@@ -134,44 +134,44 @@ export class InMemoryJobPostingRepository
   ): Promise<{ jobs: PublicJobWithDetails[]; total: number }> {
     const now = new Date();
     let matched = Array.from(this.jobs.values()).filter((j) => {
-      if (j.status !== JobStatus.OPEN) return false;
-      if (j.deadline.getTime() <= now.getTime()) return false;
-      if (j.hiddenByModeration) return false;
+      if (j.trangThai !== JobStatus.OPEN) return false;
+      if (j.hanNop.getTime() <= now.getTime()) return false;
+      if (j.biAnKiemDuyet) return false;
       if (options.keyword) {
         const kw = options.keyword.toLowerCase();
-        const matchTitle = j.title.toLowerCase().includes(kw);
-        const matchDesc = j.description.toLowerCase().includes(kw);
+        const matchTitle = j.tieuDe.toLowerCase().includes(kw);
+        const matchDesc = j.moTa.toLowerCase().includes(kw);
         if (!matchTitle && !matchDesc) return false;
       }
-      if (options.industry && j.industry.toLowerCase() !== options.industry.toLowerCase()) {
+      if (options.nganhNghe && j.nganhNghe.toLowerCase() !== options.nganhNghe.toLowerCase()) {
         return false;
       }
-      if (options.type && j.type !== options.type) {
+      if (options.loaiCongViec && j.loaiCongViec !== options.loaiCongViec) {
         return false;
       }
-      if (options.schedule) {
-        if (!j.schedule || !j.schedule.toLowerCase().includes(options.schedule.toLowerCase())) {
+      if (options.lichLamViec) {
+        if (!j.lichLamViec || !j.lichLamViec.toLowerCase().includes(options.lichLamViec.toLowerCase())) {
           return false;
         }
       }
-      if (options.salaryMin !== undefined) {
-        if (!j.isSalaryNegotiable) {
-          if (j.salaryMax !== null && j.salaryMax < options.salaryMin) return false;
-          if (j.salaryMin !== null && j.salaryMin < options.salaryMin && j.salaryMax === null) return false;
+      if (options.luongToiThieu !== undefined) {
+        if (!j.luongThoaThuan) {
+          if (j.luongToiDa !== null && j.luongToiDa < options.luongToiThieu) return false;
+          if (j.luongToiThieu !== null && j.luongToiThieu < options.luongToiThieu && j.luongToiDa === null) return false;
         }
       }
-      if (options.salaryMax !== undefined) {
-        if (!j.isSalaryNegotiable) {
-          if (j.salaryMin !== null && j.salaryMin > options.salaryMax) return false;
+      if (options.luongToiDa !== undefined) {
+        if (!j.luongThoaThuan) {
+          if (j.luongToiThieu !== null && j.luongToiThieu > options.luongToiDa) return false;
         }
       }
       return true;
     });
 
     matched.sort((a, b) => {
-      const timeDiff = b.createdAt.getTime() - a.createdAt.getTime();
+      const timeDiff = b.thoiDiemTao.getTime() - a.thoiDiemTao.getTime();
       if (timeDiff !== 0) return timeDiff;
-      return b.id.localeCompare(a.id);
+      return b.maTin.localeCompare(a.maTin);
     });
 
     const total = matched.length;
@@ -183,10 +183,10 @@ export class InMemoryJobPostingRepository
     return {
       jobs: paged.map((j) => ({
         job: new JobPostingEntity(j),
-        companyName: 'Test Company',
-        companyLogoUrl: null,
-        branchCity: 'Ho Chi Minh',
-        branchName: 'Headquarter',
+        tenDoanhNghiep: 'Test Company',
+        duongDanLogoDoanhNghiep: null,
+        thanhPhoChiNhanh: 'Ho Chi Minh',
+        tenChiNhanh: 'Headquarter',
       })),
       total,
     };
@@ -197,38 +197,38 @@ export class InMemoryJobPostingRepository
     if (!job) return null;
 
     const now = new Date();
-    if (job.deadline.getTime() <= now.getTime()) {
-      if (job.status !== JobStatus.CLOSED) {
-        await this.update(job.id, { status: JobStatus.CLOSED });
+    if (job.hanNop.getTime() <= now.getTime()) {
+      if (job.trangThai !== JobStatus.CLOSED) {
+        await this.update(job.maTin, { trangThai: JobStatus.CLOSED });
       }
       return null;
     }
 
-    if (job.status !== JobStatus.OPEN || job.hiddenByModeration) {
+    if (job.trangThai !== JobStatus.OPEN || job.biAnKiemDuyet) {
       return null;
     }
 
     return {
       job: new JobPostingEntity(job),
-      companyName: 'Test Company',
-      companyLogoUrl: null,
-      branchCity: 'Ho Chi Minh',
-      branchName: 'Headquarter',
+      tenDoanhNghiep: 'Test Company',
+      duongDanLogoDoanhNghiep: null,
+      thanhPhoChiNhanh: 'Ho Chi Minh',
+      tenChiNhanh: 'Headquarter',
     };
   }
 
   private views: Set<string> = new Set();
 
-  async recordPublicView(jobId: string, viewerKey: string): Promise<boolean> {
-    const job = this.jobs.get(jobId);
+  async recordPublicView(maTin: string, khoaNguoiXem: string): Promise<boolean> {
+    const job = this.jobs.get(maTin);
     if (!job) return false;
     const today = new Date().toISOString().slice(0, 10);
-    const logKey = `${jobId}:${viewerKey}:${today}`;
+    const logKey = `${maTin}:${khoaNguoiXem}:${today}`;
     if (this.views.has(logKey)) {
       return false;
     }
     this.views.add(logKey);
-    (job as any).viewCount = (job.viewCount || 0) + 1;
+    (job as any).soLuotXem = (job.soLuotXem || 0) + 1;
     return true;
   }
 
@@ -236,8 +236,8 @@ export class InMemoryJobPostingRepository
     const now = new Date();
     let count = 0;
     for (const job of this.jobs.values()) {
-      if (job.status !== JobStatus.CLOSED && job.deadline.getTime() < now.getTime()) {
-        (job as any).status = JobStatus.CLOSED;
+      if (job.trangThai !== JobStatus.CLOSED && job.hanNop.getTime() < now.getTime()) {
+        (job as any).trangThai = JobStatus.CLOSED;
         count++;
       }
     }
@@ -252,9 +252,9 @@ export class InMemoryJobPostingRepository
     const expiring: JobPostingEntity[] = [];
     for (const job of this.jobs.values()) {
       if (
-        job.status === JobStatus.OPEN &&
-        job.deadline.getTime() > now.getTime() &&
-        job.deadline.getTime() <= threshold.getTime()
+        job.trangThai === JobStatus.OPEN &&
+        job.hanNop.getTime() > now.getTime() &&
+        job.hanNop.getTime() <= threshold.getTime()
       ) {
         expiring.push(new JobPostingEntity(job));
       }
@@ -267,26 +267,26 @@ export class InMemoryJobPostingRepository
     totalViews: number;
     totalSaves: number;
     jobs: {
-      jobId: string;
-      title: string;
-      companyId: string;
-      companyName: string;
-      status: JobStatus;
-      viewCount: number;
-      saveCount: number;
+      maTin: string;
+      tieuDe: string;
+      maDoanhNghiep: string;
+      tenDoanhNghiep: string;
+      trangThai: JobStatus;
+      soLuotXem: number;
+      soLuotLuu: number;
     }[];
   }> {
     const all = Array.from(this.jobs.values());
     const totalJobs = all.length;
-    const totalViews = all.reduce((sum, j) => sum + (j.viewCount || 0), 0);
+    const totalViews = all.reduce((sum, j) => sum + (j.soLuotXem || 0), 0);
     const jobs = all.map((j) => ({
-      jobId: j.id,
-      title: j.title,
-      companyId: j.companyId,
-      companyName: 'Test Company',
-      status: j.status,
-      viewCount: j.viewCount || 0,
-      saveCount: 0,
+      maTin: j.maTin,
+      tieuDe: j.tieuDe,
+      maDoanhNghiep: j.maDoanhNghiep,
+      tenDoanhNghiep: 'Test Company',
+      trangThai: j.trangThai,
+      soLuotXem: j.soLuotXem || 0,
+      soLuotLuu: 0,
     }));
     return {
       totalJobs,
@@ -297,26 +297,26 @@ export class InMemoryJobPostingRepository
   }
 
   async getSingleJobMetrics(
-    jobId: string,
+    maTin: string,
   ): Promise<{
-    jobId: string;
-    title: string;
-    companyId: string;
-    companyName: string;
-    status: JobStatus;
-    viewCount: number;
-    saveCount: number;
+    maTin: string;
+    tieuDe: string;
+    maDoanhNghiep: string;
+    tenDoanhNghiep: string;
+    trangThai: JobStatus;
+    soLuotXem: number;
+    soLuotLuu: number;
   } | null> {
-    const job = this.jobs.get(jobId);
+    const job = this.jobs.get(maTin);
     if (!job) return null;
     return {
-      jobId: job.id,
-      title: job.title,
-      companyId: job.companyId,
-      companyName: 'Test Company',
-      status: job.status,
-      viewCount: job.viewCount || 0,
-      saveCount: 0,
+      maTin: job.maTin,
+      tieuDe: job.tieuDe,
+      maDoanhNghiep: job.maDoanhNghiep,
+      tenDoanhNghiep: 'Test Company',
+      trangThai: job.trangThai,
+      soLuotXem: job.soLuotXem || 0,
+      soLuotLuu: 0,
     };
   }
 
@@ -327,6 +327,6 @@ export class InMemoryJobPostingRepository
   }
 
   seed(entity: JobPostingEntity): void {
-    this.jobs.set(entity.id, entity);
+    this.jobs.set(entity.maTin, entity);
   }
 }

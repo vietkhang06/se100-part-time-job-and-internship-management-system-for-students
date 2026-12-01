@@ -52,20 +52,20 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
     testStudentUser = await prisma.user.create({
       data: {
         email: `student-${Date.now()}@example.com`,
-        passwordHash: 'dummy_hash',
-        fullName: 'Nguyễn Văn Test',
-        role: 'STUDENT',
-        status: 'ACTIVE',
+        matKhauBam: 'dummy_hash',
+        hoTen: 'Nguyễn Văn Test',
+        vaiTro: 'STUDENT',
+        trangThai: 'ACTIVE',
       },
     });
 
     testStudentProfile = await prisma.studentProfile.create({
       data: {
-        userId: testStudentUser.id,
-        university: 'ĐH Bách Khoa',
-        major: 'KTPM',
-        graduationYear: 2026,
-        jobSeekingStatus: 'ACTIVELY_LOOKING',
+        maTaiKhoan: testStudentUser.maTaiKhoan,
+        truong: 'ĐH Bách Khoa',
+        chuyenNganh: 'KTPM',
+        namTotNghiep: 2026,
+        trangThaiTimViec: 'ACTIVELY_LOOKING',
       },
     });
   }, 45000);
@@ -74,11 +74,11 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
     // Cleanup seeded records
     try {
       if (testStudentUser && testStudentProfile) {
-        await prisma.cv.deleteMany({ where: { studentProfileId: testStudentProfile.id } });
-        await prisma.fileAsset.deleteMany({ where: { ownerUserId: testStudentUser.id } });
-        await prisma.studentSkill.deleteMany({ where: { studentProfileId: testStudentProfile.id } });
-        await prisma.studentProfile.deleteMany({ where: { userId: testStudentUser.id } });
-        await prisma.user.deleteMany({ where: { id: testStudentUser.id } });
+        await prisma.cv.deleteMany({ where: { maHoSo: testStudentProfile.maHoSo } });
+        await prisma.fileAsset.deleteMany({ where: { maChuSoHuu: testStudentUser.maTaiKhoan } });
+        await prisma.studentSkill.deleteMany({ where: { maHoSo: testStudentProfile.maHoSo } });
+        await prisma.studentProfile.deleteMany({ where: { maTaiKhoan: testStudentUser.maTaiKhoan } });
+        await prisma.user.deleteMany({ where: { maTaiKhoan: testStudentUser.maTaiKhoan } });
       }
     } catch {}
 
@@ -109,10 +109,10 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
       // 1. Create a physical file asset in storage and DB
       const asset = await fileAssetService.storeFileAsset({
         buffer: Buffer.from('%PDF-1.7 Authentic PDF test content for Scenario A'),
-        originalFilename: 'scenario_a_cv.pdf',
-        mimeType: 'application/pdf',
-        ownerUserId: testStudentUser.id,
-        status: FileAssetStatus.PENDING_UPLOAD,
+        tenGoc: 'scenario_a_cv.pdf',
+        loaiMime: 'application/pdf',
+        maChuSoHuu: testStudentUser.maTaiKhoan,
+        trangThai: FileAssetStatus.PENDING_UPLOAD,
       });
 
       let deletionLockAcquired = false;
@@ -128,7 +128,7 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
       // Thread A: Deletion transaction that acquires lock and pauses
       const deletionPromise = prisma.$transaction(async (tx) => {
         // Step 1: Mandatory row lock
-        await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${asset.id} FOR UPDATE`;
+        await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "maTep" = ${asset.maTep} FOR UPDATE`;
         deletionLockAcquired = true;
 
         // Pause while holding the row lock until attachment thread has attempted to acquire
@@ -136,8 +136,8 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
 
         // Transition to PENDING_DELETION
         await tx.fileAsset.update({
-          where: { id: asset.id },
-          data: { status: FileAssetStatus.PENDING_DELETION },
+          where: { maTep: asset.maTep },
+          data: { trangThai: FileAssetStatus.PENDING_DELETION },
         });
 
         return { outcome: 'TRANSITIONED' };
@@ -153,11 +153,11 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
         attachmentAttemptStarted = true;
         try {
           await cvRepository.create({
-            studentProfileId: testStudentProfile.id,
-            title: 'CV Scenario A Concurrent',
-            isDefault: false,
-            fileAssetId: asset.id,
-            skills: ['TypeScript'],
+            maHoSo: testStudentProfile.maHoSo,
+            tenCV: 'CV Scenario A Concurrent',
+            macDinh: false,
+            maTep: asset.maTep,
+            kyNang: ['TypeScript'],
           });
         } catch (err: unknown) {
           attachmentError = err;
@@ -177,28 +177,27 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
       // Attachment should now unblock, see PENDING_DELETION, and fail with BadRequestException
       await attachmentPromise;
       expect(attachmentError).not.toBeNull();
-      expect(attachmentError.status).toBe(400);
-      expect(attachmentError.message).toContain('chờ xóa');
+      expect(attachmentError).toMatchObject({ status: 400, message: expect.stringContaining('chờ xóa') });
 
       // Verify invariant: No CV record was created pointing to the asset
       const cvRecord = await prisma.cv.findUnique({
-        where: { fileAssetId: asset.id },
+        where: { maTep: asset.maTep },
       });
       expect(cvRecord).toBeNull();
 
       // Clean up asset
-      await storageService.delete(asset.storageKey).catch(() => {});
-      await prisma.fileAsset.delete({ where: { id: asset.id } }).catch(() => {});
+      await storageService.delete(asset.khoaLuuTru).catch(() => {});
+      await prisma.fileAsset.delete({ where: { maTep: asset.maTep } }).catch(() => {});
     }, 30000);
 
     it('Scenario B: Attachment acquires lock first -> Deletion waits -> Attachment commits PERMANENT -> Deletion detects reference and preserves file', async () => {
       // 1. Create a physical file asset in storage and DB
       const asset = await fileAssetService.storeFileAsset({
         buffer: Buffer.from('%PDF-1.7 Authentic PDF test content for Scenario B'),
-        originalFilename: 'scenario_b_cv.pdf',
-        mimeType: 'application/pdf',
-        ownerUserId: testStudentUser.id,
-        status: FileAssetStatus.PENDING_UPLOAD,
+        tenGoc: 'scenario_b_cv.pdf',
+        loaiMime: 'application/pdf',
+        maChuSoHuu: testStudentUser.maTaiKhoan,
+        trangThai: FileAssetStatus.PENDING_UPLOAD,
       });
 
       let attachmentLockAcquired = false;
@@ -214,7 +213,7 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
       // Thread B: Attachment transaction that acquires lock and pauses
       const attachmentPromise = prisma.$transaction(async (tx) => {
         // Step 1: Mandatory row lock
-        await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${asset.id} FOR UPDATE`;
+        await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "maTep" = ${asset.maTep} FOR UPDATE`;
         attachmentLockAcquired = true;
 
         // Pause while holding the lock
@@ -222,17 +221,17 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
 
         // Promote to PERMANENT and create CV referencing fileAssetId
         await tx.fileAsset.update({
-          where: { id: asset.id },
-          data: { status: FileAssetStatus.PERMANENT },
+          where: { maTep: asset.maTep },
+          data: { trangThai: FileAssetStatus.PERMANENT },
         });
 
         const createdCv = await tx.cv.create({
           data: {
-            studentProfileId: testStudentProfile.id,
-            title: 'CV Scenario B Concurrent',
-            isDefault: false,
-            fileAssetId: asset.id,
-            skills: ['PostgreSQL', 'Prisma'],
+            maHoSo: testStudentProfile.maHoSo,
+            tenCV: 'CV Scenario B Concurrent',
+            macDinh: false,
+            maTep: asset.maTep,
+            kyNang: ['PostgreSQL', 'Prisma'],
           },
         });
 
@@ -247,7 +246,8 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
       // Thread A: Concurrent deletion attempt
       const deletionPromise = (async () => {
         deletionAttemptStarted = true;
-        deletionResult = await fileAssetService.deleteFileAsset(asset.id, testStudentUser.id);
+        deletionResult = await fileAssetService.deleteFileAsset(asset.maTep, testStudentUser.maTaiKhoan);
+        return deletionResult;
       })();
 
       // Wait a short duration to ensure Deletion has executed and is blocked waiting for row lock
@@ -258,23 +258,23 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
       // Now release Attachment to commit PERMANENT and CV creation
       releaseAttachment!();
       const attachedCv = await attachmentPromise;
-      expect(attachedCv.fileAssetId).toBe(asset.id);
+      expect(attachedCv.maTep).toBe(asset.maTep);
 
       // Deletion should now unblock, see active CV reference, and return STILL_REFERENCED
-      await deletionPromise;
+      const completedDeletion = await deletionPromise;
       expect(deletionResult).not.toBeNull();
-      expect(deletionResult.deleted).toBe(false);
-      expect(deletionResult.outcome).toBe('STILL_REFERENCED');
-      expect(deletionResult.status).toBe('IN_USE');
+      expect(completedDeletion.deleted).toBe(false);
+      expect(completedDeletion.outcome).toBe('STILL_REFERENCED');
+      expect(completedDeletion.trangThai).toBe('IN_USE');
 
       // Verify physical file was PRESERVED in storage
-      const fileStillExists = await storageService.exists(asset.storageKey);
+      const fileStillExists = await storageService.exists(asset.khoaLuuTru);
       expect(fileStillExists).toBe(true);
 
       // Clean up CV and asset
-      await prisma.cv.delete({ where: { id: attachedCv.id } });
-      await fileAssetService.deleteFileAsset(asset.id, testStudentUser.id);
-      const fileDeletedAfterCvDetached = await storageService.exists(asset.storageKey);
+      await prisma.cv.delete({ where: { maCV: attachedCv.maCV } });
+      await fileAssetService.deleteFileAsset(asset.maTep, testStudentUser.maTaiKhoan);
+      const fileDeletedAfterCvDetached = await storageService.exists(asset.khoaLuuTru);
       expect(fileDeletedAfterCvDetached).toBe(false);
     }, 30000);
   });
@@ -289,7 +289,8 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
 
     it('should reject missing file payload when invoked directly on use case with 400', async () => {
       const uploadUseCase = app.get(UploadCvFileUseCase);
-      await expect(uploadUseCase.execute(testStudentUser.id, null)).rejects.toThrow('Vui lòng chọn tệp');
+      // @ts-expect-error Exercise malformed input at the runtime boundary.
+      await expect(uploadUseCase.execute(testStudentUser.maTaiKhoan, null)).rejects.toThrow('Vui lòng chọn tệp');
     });
 
     it('should reject spoofed binary (e.g. Windows PE disguised as PDF) with 400', async () => {
@@ -300,7 +301,7 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
         mimetype: 'application/pdf',
       };
 
-      await expect(uploadUseCase.execute(testStudentUser.id, spoofedPayload)).rejects.toThrow(
+      await expect(uploadUseCase.execute(testStudentUser.maTaiKhoan, spoofedPayload)).rejects.toThrow(
         'Nội dung tệp không hợp lệ hoặc không khớp với định dạng PDF/DOC/DOCX được hỗ trợ.',
       );
     });
@@ -313,21 +314,21 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
         mimetype: 'application/pdf',
       };
 
-      const result = await uploadUseCase.execute(testStudentUser.id, validPdfPayload);
+      const result = await uploadUseCase.execute(testStudentUser.maTaiKhoan, validPdfPayload);
 
-      expect(result).toHaveProperty('id');
-      expect(result.originalName).toBe('my_authentic_resume.pdf');
-      expect(result.mimeType).toBe('application/pdf');
-      expect(result.status).toBe(FileAssetStatus.PENDING_UPLOAD);
-      expect(result).toHaveProperty('checksumSha256');
+      expect(result).toHaveProperty('maTep');
+      expect(result.tenGoc).toBe('my_authentic_resume.pdf');
+      expect(result.loaiMime).toBe('application/pdf');
+      expect(result.trangThai).toBe(FileAssetStatus.PENDING_UPLOAD);
+      expect(result).toHaveProperty('maBamSha256');
 
       // Verify physical file was written and can be read
-      const readBuffer = await storageService.read(result.storageKey);
+      const readBuffer = await storageService.read(result.khoaLuuTru);
       expect(readBuffer.toString()).toContain('%PDF-1.7');
 
       // Clean up
-      await storageService.delete(result.storageKey);
-      await prisma.fileAsset.delete({ where: { id: result.id } });
+      await storageService.delete(result.khoaLuuTru);
+      await prisma.fileAsset.delete({ where: { maTep: result.maTep } });
     });
   });
 
@@ -336,54 +337,54 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
       // 1. Create a skill with valid canonical normalizedName
       const skill = await prisma.skill.create({
         data: {
-          name: 'Node.js Backend',
-          normalizedName: 'nodejs backend',
+          tenKyNang: 'Node.js Backend',
+          tenChuanHoa: 'nodejs backend',
         },
       });
 
-      expect(skill.normalizedName).toBe('nodejs backend');
+      expect(skill.tenChuanHoa).toBe('nodejs backend');
 
       // 2. Verify that non-canonical normalizedName violates CHECK constraint
       await expect(
         prisma.skill.create({
           data: {
-            name: 'Invalid Skill',
-            normalizedName: '  UPPERCASE AND UNTRIMMED  ',
+            tenKyNang: 'Invalid Skill',
+            tenChuanHoa: '  UPPERCASE AND UNTRIMMED  ',
           },
         }),
       ).rejects.toThrow();
 
       // Clean up
-      await prisma.skill.delete({ where: { id: skill.id } });
+      await prisma.skill.delete({ where: { maKyNang: skill.maKyNang } });
     });
 
     it('should enforce unique default CV constraint via database partial index', async () => {
       // Create first default CV
       const cv1 = await prisma.cv.create({
         data: {
-          studentProfileId: testStudentProfile.id,
-          title: 'Default CV 1',
-          isDefault: true,
-          skills: ['Node.js'],
+          maHoSo: testStudentProfile.maHoSo,
+          tenCV: 'Default CV 1',
+          macDinh: true,
+          kyNang: ['Node.js'],
         },
       });
 
-      expect(cv1.isDefault).toBe(true);
+      expect(cv1.macDinh).toBe(true);
 
       // Attempting to directly insert a second default CV bypassing application logic must be rejected by PostgreSQL partial unique index
       await expect(
         prisma.cv.create({
           data: {
-            studentProfileId: testStudentProfile.id,
-            title: 'Default CV 2 Violating Index',
-            isDefault: true,
-            skills: ['React'],
+            maHoSo: testStudentProfile.maHoSo,
+            tenCV: 'Default CV 2 Violating Index',
+            macDinh: true,
+            kyNang: ['React'],
           },
         }),
       ).rejects.toThrow();
 
       // Clean up
-      await prisma.cv.delete({ where: { id: cv1.id } });
+      await prisma.cv.delete({ where: { maCV: cv1.maCV } });
     });
   });
 });

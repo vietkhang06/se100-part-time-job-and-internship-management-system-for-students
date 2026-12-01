@@ -66,10 +66,10 @@ export class CompanyBranchesController {
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({ status: 403, description: 'Không có quyền tạo chi nhánh' })
   async create(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: CreateCompanyBranchDto,
   ): Promise<CompanyBranchResponseDto> {
-    return this.createBranchUseCase.execute(userId, dto);
+    return this.createBranchUseCase.execute(maTaiKhoan, dto);
   }
 
   /**
@@ -82,9 +82,9 @@ export class CompanyBranchesController {
   @ApiResponse({ status: 200, description: 'Danh sách chi nhánh' })
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   async list(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
   ): Promise<CompanyBranchListResponseDto> {
-    return this.listBranchesUseCase.execute(userId);
+    return this.listBranchesUseCase.execute(maTaiKhoan);
   }
 
   /**
@@ -93,15 +93,15 @@ export class CompanyBranchesController {
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Xem chi tiết một chi nhánh (bảo vệ tenant isolation)' })
-  @ApiParam({ name: 'id', description: 'ID chi nhánh' })
+  @ApiParam({ name: 'maChiNhanh', description: 'ID chi nhánh' })
   @ApiResponse({ status: 200, description: 'Thông tin chi nhánh' })
   @ApiResponse({ status: 403, description: 'Không thuộc quyền sở hữu doanh nghiệp' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy chi nhánh' })
   async getDetail(
-    @CurrentUser('id') userId: string,
-    @Param('id') branchId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @Param('id') maChiNhanh: string,
   ): Promise<CompanyBranchResponseDto> {
-    return this.getBranchDetailUseCase.execute(userId, branchId);
+    return this.getBranchDetailUseCase.execute(maTaiKhoan, maChiNhanh);
   }
 
   /**
@@ -110,17 +110,17 @@ export class CompanyBranchesController {
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Cập nhật thông tin chi nhánh' })
-  @ApiParam({ name: 'id', description: 'ID chi nhánh' })
+  @ApiParam({ name: 'maChiNhanh', description: 'ID chi nhánh' })
   @ApiResponse({ status: 200, description: 'Cập nhật chi nhánh thành công' })
   @ApiResponse({ status: 400, description: 'Dữ liệu không hợp lệ hoặc tọa độ ngoài phạm vi' })
   @ApiResponse({ status: 403, description: 'Không có quyền chỉnh sửa chi nhánh này' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy chi nhánh' })
   async update(
-    @CurrentUser('id') userId: string,
-    @Param('id') branchId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @Param('id') maChiNhanh: string,
     @Body() dto: UpdateCompanyBranchDto,
   ): Promise<CompanyBranchResponseDto> {
-    return this.updateBranchUseCase.execute(userId, branchId, dto);
+    return this.updateBranchUseCase.execute(maTaiKhoan, maChiNhanh, dto);
   }
 
   /**
@@ -132,7 +132,7 @@ export class CompanyBranchesController {
   @ApiOperation({
     summary: 'Xóa chi nhánh (từ chối xóa nếu đang được tin tuyển dụng tham chiếu)',
   })
-  @ApiParam({ name: 'id', description: 'ID chi nhánh' })
+  @ApiParam({ name: 'maChiNhanh', description: 'ID chi nhánh' })
   @ApiResponse({ status: 200, description: 'Xóa chi nhánh thành công' })
   @ApiResponse({ status: 403, description: 'Không có quyền xóa chi nhánh này' })
   @ApiResponse({ status: 404, description: 'Không tìm thấy chi nhánh' })
@@ -141,9 +141,9 @@ export class CompanyBranchesController {
     description: 'Chi nhánh đang được gắn với tin tuyển dụng (Conflict)',
   })
   async delete(
-    @CurrentUser('id') userId: string,
-    @Param('id') branchId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @Param('id') maChiNhanh: string,
   ): Promise<DeleteCompanyBranchResponseDto> {
-    return this.deleteBranchUseCase.execute(userId, branchId);
+    return this.deleteBranchUseCase.execute(maTaiKhoan, maChiNhanh);
   }
 }

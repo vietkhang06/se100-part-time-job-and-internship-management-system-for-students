@@ -16,10 +16,10 @@ export class ApplicationReviewSourceAdapter implements IApplicationReviewSource,
     this.registry.registerApplicationSource(this);
   }
 
-  async getOwnedApplication(studentId: string, applicationId: string) {
-    const application = await this.repository.getApplication(applicationId);
-    return application?.studentId === studentId
-      ? { applicationId: application.id, jobId: application.jobId, status: application.status }
+  async getOwnedApplication(maTaiKhoanSinhVien: string, maPhieu: string) {
+    const application = await this.repository.getApplication(maPhieu);
+    return application?.maTaiKhoanSinhVien === maTaiKhoanSinhVien
+      ? { maPhieu: application.maPhieu, maTin: application.maTin, trangThai: application.trangThai }
       : null;
   }
 }

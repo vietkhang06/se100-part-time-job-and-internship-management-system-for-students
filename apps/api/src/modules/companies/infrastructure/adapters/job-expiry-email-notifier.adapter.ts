@@ -18,13 +18,13 @@ export class JobExpiryEmailNotifierAdapter implements IJobExpiryNotifier {
   ) {}
 
   async sendExpiryReminder(data: JobExpiryReminderData): Promise<void> {
-    const formattedDeadline = data.deadline.toISOString().slice(0, 10);
+    const formattedDeadline = data.hanNop.toISOString().slice(0, 10);
 
-    const subject = `[Nhắc nhở] Tin tuyển dụng "${data.jobTitle}" sẽ hết hạn sau ${data.daysRemaining} ngày`;
+    const subject = `[Nhắc nhở] Tin tuyển dụng "${data.tieuDeTin}" sẽ hết hạn sau ${data.daysRemaining} ngày`;
     const html = `
       <div style="font-family: sans-serif; line-height: 1.6;">
         <h2>Kính gửi ${data.recipientName},</h2>
-        <p>Tin tuyển dụng <strong>${data.jobTitle}</strong> của doanh nghiệp <strong>${data.companyName}</strong> sắp hết hạn nhận hồ sơ.</p>
+        <p>Tin tuyển dụng <strong>${data.tieuDeTin}</strong> của doanh nghiệp <strong>${data.tenDoanhNghiep}</strong> sắp hết hạn nhận hồ sơ.</p>
         <p><strong>Hạn nộp hồ sơ:</strong> ${formattedDeadline} (còn ${data.daysRemaining} ngày).</p>
         <p>Sau thời hạn này, tin tuyển dụng sẽ tự động chuyển sang trạng thái <strong>Đã đóng</strong> và không còn nhận đơn ứng tuyển mới.</p>
         <p>Trân trọng,<br/>Đội ngũ Hỗ trợ CampusJob</p>

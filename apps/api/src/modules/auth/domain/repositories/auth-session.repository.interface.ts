@@ -3,22 +3,22 @@ import { AuthSessionEntity } from '../entities/auth-session.entity';
 export const AUTH_SESSION_REPOSITORY_TOKEN = Symbol('AUTH_SESSION_REPOSITORY_TOKEN');
 
 export interface CreateAuthSessionData {
-  userId: string;
-  accessTokenVersion: number;
-  tokenHash: string;
-  tokenFamily: string;
-  expiresAt: Date;
-  userAgent?: string | null;
-  ipAddress?: string | null;
+  maTaiKhoan: string;
+  phienBanToken: number;
+  maBamToken: string;
+  nhomToken: string;
+  thoiDiemHetHan: Date;
+  trinhDuyet?: string | null;
+  diaChiIP?: string | null;
 }
 
 export interface IAuthSessionRepository {
   create(data: CreateAuthSessionData): Promise<AuthSessionEntity>;
-  findByTokenHash(tokenHash: string): Promise<AuthSessionEntity | null>;
+  findByTokenHash(maBamToken: string): Promise<AuthSessionEntity | null>;
   findById(id: string): Promise<AuthSessionEntity | null>;
   revokeById(id: string): Promise<void>;
-  revokeFamily(tokenFamily: string): Promise<void>;
-  revokeAllForUser(userId: string): Promise<void>;
+  revokeFamily(nhomToken: string): Promise<void>;
+  revokeAllForUser(maTaiKhoan: string): Promise<void>;
   rotateSession(
     oldSessionId: string,
     newSessionData: CreateAuthSessionData,

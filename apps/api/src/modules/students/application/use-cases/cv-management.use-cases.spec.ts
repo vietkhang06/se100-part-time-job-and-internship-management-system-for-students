@@ -44,8 +44,8 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
 
   const cvA1 = new CvEntity(
     'cv-a1-id',
-    studentAProfile.id,
-    studentAProfile.userId,
+    studentAProfile.maHoSo,
+    studentAProfile.maTaiKhoan,
     'CV Lập trình viên Backend Node.js',
     'Tóm tắt A1',
     true, // default
@@ -61,8 +61,8 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
 
   const cvA2 = new CvEntity(
     'cv-a2-id',
-    studentAProfile.id,
-    studentAProfile.userId,
+    studentAProfile.maHoSo,
+    studentAProfile.maTaiKhoan,
     'CV Kỹ sư Dữ liệu',
     'Tóm tắt A2',
     false,
@@ -107,20 +107,20 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       mockCvRepo.findByStudentProfileId.mockResolvedValue([cvA1, cvA2]);
 
       const useCase = new ListCvsUseCase(mockCvRepo, mockProfileRepo);
-      const result = await useCase.execute(studentAProfile.userId);
+      const result = await useCase.execute(studentAProfile.maTaiKhoan);
 
       expect(mockProfileRepo.createOrFind).toHaveBeenCalledWith('user-a-id');
       expect(mockCvRepo.findByStudentProfileId).toHaveBeenCalledWith('profile-a-id');
       expect(result.total).toBe(2);
-      expect(result.data[0].id).toBe('cv-a1-id');
+      expect(result.data[0].maCV).toBe('cv-a1-id');
       expect(result.data[0].fileAsset).toBeNull();
     });
 
     it('UC31/UC32 – Trả về thông tin fileAsset summary khi CV có tệp đính kèm', async () => {
       const cvWithMeta = new CvEntity(
         'cv-meta-id',
-        studentAProfile.id,
-        studentAProfile.userId,
+        studentAProfile.maHoSo,
+        studentAProfile.maTaiKhoan,
         'CV Kèm Metadata',
         null,
         false,
@@ -134,11 +134,11 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
         new Date('2026-10-14T00:00:00Z'),
         'asset-meta-1',
         {
-          id: 'asset-meta-1',
-          originalName: 'my-backend-cv.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 245760,
-          status: FileAssetStatus.PERMANENT,
+          maTep: 'asset-meta-1',
+          tenGoc: 'my-backend-cv.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 245760,
+          trangThai: FileAssetStatus.PERMANENT,
         },
       );
       mockProfileRepo.createOrFind.mockResolvedValue(studentAProfile);
@@ -147,12 +147,12 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       mockCvRepo.findById.mockResolvedValue(cvWithMeta);
 
       const listUseCase = new ListCvsUseCase(mockCvRepo, mockProfileRepo);
-      const listRes = await listUseCase.execute(studentAProfile.userId);
-      expect(listRes.data[0].fileAsset?.originalName).toBe('my-backend-cv.pdf');
+      const listRes = await listUseCase.execute(studentAProfile.maTaiKhoan);
+      expect(listRes.data[0].fileAsset?.tenGoc).toBe('my-backend-cv.pdf');
 
       const detailUseCase = new GetCvDetailUseCase(mockCvRepo, mockProfileRepo);
-      const detailRes = await detailUseCase.execute(studentAProfile.userId, 'cv-meta-id');
-      expect(detailRes.cv.fileAsset?.sizeBytes).toBe(245760);
+      const detailRes = await detailUseCase.execute(studentAProfile.maTaiKhoan, 'cv-meta-id');
+      expect(detailRes.cv.fileAsset?.kichThuocByte).toBe(245760);
     });
 
     it('UC32 – GetCvDetailUseCase từ chối khi sinh viên B cố tình xem CV của sinh viên A (chống IDOR)', async () => {
@@ -173,7 +173,7 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       const useCase = new UpdateCvUseCase(mockCvRepo, mockProfileRepo);
 
       await expect(
-        useCase.execute('user-b-id', 'cv-a1-id', { title: 'Hacked Title' }),
+        useCase.execute('user-b-id', 'cv-a1-id', { tenCV: 'Hacked Title' }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -196,8 +196,8 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
 
       const createdCv = new CvEntity(
         'new-cv-id',
-        studentAProfile.id,
-        studentAProfile.userId,
+        studentAProfile.maHoSo,
+        studentAProfile.maTaiKhoan,
         'CV Đầu Tiên',
         null,
         true, // Đã được gán true
@@ -206,14 +206,14 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
 
       const useCase = new CreateCvUseCase(mockCvRepo, mockProfileRepo);
       const result = await useCase.execute('user-a-id', {
-        title: 'CV Đầu Tiên',
-        isDefault: false, // Sinh viên truyền false nhưng hệ thống phải cưỡng chế true
+        tenCV: 'CV Đầu Tiên',
+        macDinh: false, // Sinh viên truyền false nhưng hệ thống phải cưỡng chế true
       });
 
       expect(mockCvRepo.create).toHaveBeenCalledWith(
-        expect.objectContaining({ isDefault: true }),
+        expect.objectContaining({ macDinh: true }),
       );
-      expect(result.cv.isDefault).toBe(true);
+      expect(result.cv.macDinh).toBe(true);
     });
 
     it('UC33 – Từ chối tạo CV mới khi đã đủ 10 CV (CV_LIMIT_EXCEEDED)', async () => {
@@ -223,7 +223,7 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       const useCase = new CreateCvUseCase(mockCvRepo, mockProfileRepo);
 
       await expect(
-        useCase.execute('user-a-id', { title: 'CV thứ 11' }),
+        useCase.execute('user-a-id', { tenCV: 'CV thứ 11' }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -235,7 +235,7 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       const useCase = new UpdateCvUseCase(mockCvRepo, mockProfileRepo);
 
       await expect(
-        useCase.execute('user-a-id', 'cv-a1-id', { isDefault: false }),
+        useCase.execute('user-a-id', 'cv-a1-id', { macDinh: false }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -248,7 +248,7 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       const result = await useCase.execute('user-a-id', 'cv-a2-id');
 
       expect(mockCvRepo.setDefault).toHaveBeenCalledWith('profile-a-id', 'cv-a2-id');
-      expect(result.isDefault).toBe(true);
+      expect(result.macDinh).toBe(true);
     });
 
     it('UC35 – Xóa CV mặc định: tự động chuyển quyền mặc định sang CV còn lại gần nhất', async () => {
@@ -289,18 +289,18 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       mockCvRepo.create.mockResolvedValue(cvA2);
 
       const mockFileAssetService = Object.assign(Object.create(FileAssetService.prototype) as FileAssetService, {
-        verifyOwnership: jest.fn().mockResolvedValue({ id: 'file-asset-uuid-1', ownerUserId: 'user-a-id' }),
+        verifyOwnership: jest.fn().mockResolvedValue({ maTep: 'file-asset-uuid-1', maChuSoHuu: 'user-a-id' }),
       });
 
       const useCase = new CreateCvUseCase(mockCvRepo, mockProfileRepo, mockFileAssetService);
       const res = await useCase.execute('user-a-id', {
-        title: 'CV Mới Kèm File',
-        fileAssetId: 'file-asset-uuid-1',
+        tenCV: 'CV Mới Kèm File',
+        maTep: 'file-asset-uuid-1',
       });
 
       expect(mockFileAssetService.verifyOwnership).toHaveBeenCalledWith('file-asset-uuid-1', 'user-a-id');
       expect(mockCvRepo.create).toHaveBeenCalled();
-      expect(res.cv.id).toBe(cvA2.id);
+      expect(res.cv.maCV).toBe(cvA2.maCV);
     });
 
     it('R-M02-02 – Từ chối gắn FileAsset ảnh đại diện (image/png|jpeg|webp) vào CV khi tạo hoặc cập nhật CV', async () => {
@@ -310,26 +310,26 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
 
       const mockFileAssetService = Object.assign(Object.create(FileAssetService.prototype) as FileAssetService, {
         verifyOwnership: jest.fn().mockResolvedValue({
-          id: 'avatar-asset-uuid-1',
-          ownerUserId: 'user-a-id',
-          mimeType: 'image/png',
-          status: FileAssetStatus.PERMANENT,
+          maTep: 'avatar-asset-uuid-1',
+          maChuSoHuu: 'user-a-id',
+          loaiMime: 'image/png',
+          trangThai: FileAssetStatus.PERMANENT,
         }),
       });
 
       const createUseCase = new CreateCvUseCase(mockCvRepo, mockProfileRepo, mockFileAssetService);
       await expect(
         createUseCase.execute('user-a-id', {
-          title: 'CV Gắn Nhầm Avatar',
-          fileAssetId: 'avatar-asset-uuid-1',
+          tenCV: 'CV Gắn Nhầm Avatar',
+          maTep: 'avatar-asset-uuid-1',
         }),
       ).rejects.toThrow(BadRequestException);
       expect(mockCvRepo.create).not.toHaveBeenCalled();
 
       const updateUseCase = new UpdateCvUseCase(mockCvRepo, mockProfileRepo, mockFileAssetService);
       await expect(
-        updateUseCase.execute('user-a-id', cvA2.id, {
-          fileAssetId: 'avatar-asset-uuid-1',
+        updateUseCase.execute('user-a-id', cvA2.maCV, {
+          maTep: 'avatar-asset-uuid-1',
         }),
       ).rejects.toThrow(BadRequestException);
       expect(mockCvRepo.update).not.toHaveBeenCalled();
@@ -346,9 +346,9 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       const useCase = new UpdateCvUseCase(mockCvRepo, mockProfileRepo, mockFileAssetService);
 
       await expect(
-        useCase.execute('user-a-id', cvA2.id, {
-          title: 'CV Hack File',
-          fileAssetId: 'foreign-file-asset-id',
+        useCase.execute('user-a-id', cvA2.maCV, {
+          tenCV: 'CV Hack File',
+          maTep: 'foreign-file-asset-id',
         }),
       ).rejects.toThrow(ForbiddenException);
     });
@@ -356,8 +356,8 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
     it('UC35 – Xóa CV có đính kèm fileAssetId kích hoạt dọn dẹp an toàn qua FileAssetService', async () => {
       const cvWithFile = new CvEntity(
         'cv-file-id',
-        studentAProfile.id,
-        studentAProfile.userId,
+        studentAProfile.maHoSo,
+        studentAProfile.maTaiKhoan,
         'CV Có File',
         null,
         false,
@@ -377,7 +377,7 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       mockCvRepo.isCvInUse.mockResolvedValue(false);
 
       const mockFileAssetService = Object.assign(Object.create(FileAssetService.prototype) as FileAssetService, {
-        deleteFileAsset: jest.fn().mockResolvedValue({ deleted: true, status: 'DELETED' }),
+        deleteFileAsset: jest.fn().mockResolvedValue({ deleted: true, trangThai: 'DELETED' }),
       });
 
       const useCase = new DeleteCvUseCase(mockCvRepo, mockProfileRepo, mockFileAssetService);
@@ -391,8 +391,8 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
     it('UC35 – Khi dọn dẹp file thất bại, use case ghi nhận cảnh báo mà vẫn hoàn tất việc xóa CV', async () => {
       const cvWithFile = new CvEntity(
         'cv-file-id-fail',
-        studentAProfile.id,
-        studentAProfile.userId,
+        studentAProfile.maHoSo,
+        studentAProfile.maTaiKhoan,
         'CV Có File Lỗi Storage',
         null,
         false,

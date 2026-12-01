@@ -3,29 +3,29 @@ import { ModerationDecisionEntity, ModerationItemEntity } from '../../domain/ent
 
 export function toItemDto(item: ModerationItemEntity): ModerationItemDto {
   return {
-    id: item.id,
-    targetType: item.targetType,
-    targetId: item.targetId,
-    round: item.round,
-    status: item.status,
-    summary: item.summary,
-    submitterId: item.submitterId,
-    assigneeId: item.assigneeId,
-    assignedAt: item.assignedAt ? item.assignedAt.toISOString() : null,
-    enqueuedAt: item.enqueuedAt.toISOString(),
-    decidedAt: item.decidedAt ? item.decidedAt.toISOString() : null,
+    maMucKiemDuyet: item.maMucKiemDuyet,
+    loaiDoiTuong: item.loaiDoiTuong,
+    maDoiTuong: item.maDoiTuong,
+    vongDuyet: item.vongDuyet,
+    trangThai: item.trangThai,
+    tomTat: item.tomTat,
+    maNguoiGui: item.maNguoiGui,
+    maNguoiPhuTrach: item.maNguoiPhuTrach,
+    thoiDiemPhanCong: item.thoiDiemPhanCong ? item.thoiDiemPhanCong.toISOString() : null,
+    thoiDiemXepHang: item.thoiDiemXepHang.toISOString(),
+    thoiDiemQuyetDinh: item.thoiDiemQuyetDinh ? item.thoiDiemQuyetDinh.toISOString() : null,
   };
 }
 
 export function toDecisionDto(d: ModerationDecisionEntity): ModerationDecisionDto {
   return {
-    id: d.id,
-    decision: d.decision,
-    reason: d.reason,
-    proposedAction: d.proposedAction,
-    reviewerId: d.reviewerId,
-    createdAt: d.createdAt.toISOString(),
-    targetSynced: d.isTargetSynced(),
+    maLuotDuyet: d.maLuotDuyet,
+    ketQua: d.ketQua,
+    lyDo: d.lyDo,
+    hanhDongDeXuat: d.hanhDongDeXuat,
+    maNguoiDuyet: d.maNguoiDuyet,
+    thoiDiem: d.thoiDiem.toISOString(),
+    daDongBoDoiTuong: d.isTargetSynced(),
   };
 }
 

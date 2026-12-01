@@ -8,148 +8,148 @@ import {
 } from './m04-ports';
 
 const snapshot: CvSnapshotDto = {
-  snapshotId: 'snap-1', originalCvId: 'cv-1', studentId: 'student-a',
-  fullName: 'Candidate A', email: 'a@example.org', title: 'CV A',
-  educations: [], experiences: [], skills: ['typescript'], projects: [],
-  certifications: [], capturedAt: '2026-10-14T00:00:00.000Z',
+  maBanChup: 'snap-1', maCV: 'cv-1', maTaiKhoanSinhVien: 'student-a',
+  hoTen: 'Candidate A', email: 'a@example.org', tenCV: 'CV A',
+  hocVan: [], kinhNghiem: [], kyNang: ['typescript'], duAn: [],
+  chungChi: [], thoiDiemTao: '2026-10-14T00:00:00.000Z',
 };
 
 class MemoryRepository implements M04Repository {
   applications = new Map<string, ApplicationRecord>();
   interviews = new Map<string, InterviewRecord>();
   changes = new Map<string, ChangeRequestRecord>();
-  history: { applicationId: string; from: ApplicationStatus | null; to: ApplicationStatus }[] = [];
+  history: { maPhieu: string; from: ApplicationStatus | null; to: ApplicationStatus }[] = [];
   emitted: M04EventDraft[] = [];
 
   async createApplication(input: {
-    studentId: string; jobId: string; cvId: string; cvSnapshot: CvSnapshotDto; coverLetter: string | null;
+    maTaiKhoanSinhVien: string; maTin: string; maCV: string; banChupCV: CvSnapshotDto; thuGioiThieu: string | null;
   }, events: readonly M04EventDraft[] = [], assertAllowed?: (transaction: Prisma.TransactionClient) => Promise<void>): Promise<ApplicationRecord> {
     await assertAllowed?.({} as Prisma.TransactionClient);
-    if ([...this.applications.values()].some((a) => a.studentId === input.studentId && a.jobId === input.jobId)) {
+    if ([...this.applications.values()].some((a) => a.maTaiKhoanSinhVien === input.maTaiKhoanSinhVien && a.maTin === input.maTin)) {
       throw new M04WorkflowError('DUPLICATE_APPLICATION');
     }
     const activeCount = [...this.applications.values()].filter(
       (a) =>
-        a.studentId === input.studentId &&
-        [ApplicationStatus.SUBMITTED, ApplicationStatus.REVIEWING, ApplicationStatus.INTERVIEW_SCHEDULED].includes(a.status),
+        a.maTaiKhoanSinhVien === input.maTaiKhoanSinhVien &&
+        [ApplicationStatus.SUBMITTED, ApplicationStatus.REVIEWING, ApplicationStatus.INTERVIEW_SCHEDULED].includes(a.trangThai),
     ).length;
     if (activeCount >= 5) {
       throw new M04WorkflowError('QUOTA_EXCEEDED');
     }
     const row: ApplicationRecord = {
-      ...input, id: `app-${this.applications.size + 1}`, status: ApplicationStatus.SUBMITTED,
-      rejectionReason: null, createdAt: new Date('2026-10-14T00:00:00.000Z'),
+      ...input, maPhieu: `app-${this.applications.size + 1}`, trangThai: ApplicationStatus.SUBMITTED,
+      lyDoTuChoi: null, ngayNop: new Date('2026-10-14T00:00:00.000Z'),
     };
-    this.applications.set(row.id, row);
-    this.history.push({ applicationId: row.id, from: null, to: row.status });
+    this.applications.set(row.maPhieu, row);
+    this.history.push({ maPhieu: row.maPhieu, from: null, to: row.trangThai });
     this.emitted.push(...events);
     return row;
   }
   async getApplication(id: string) { return this.applications.get(id) ?? null; }
   async getApplicationHistory(id: string) {
-    return this.history.filter((item) => item.applicationId === id).map((item, index) => ({
-      id: `history-${index + 1}`, actorId: 'actor', fromStatus: item.from,
-      toStatus: item.to, reason: null, createdAt: new Date(index),
+    return this.history.filter((item) => item.maPhieu === id).map((item, index) => ({
+      maLichSu: `history-${index + 1}`, maNguoiThucHien: 'actor', trangThaiTruoc: item.from,
+      trangThaiSau: item.to, lyDo: null, thoiDiemTao: new Date(index),
     }));
   }
-  async listStudentApplications(studentId: string) {
-    return [...this.applications.values()].filter((a) => a.studentId === studentId);
+  async listStudentApplications(maTaiKhoanSinhVien: string) {
+    return [...this.applications.values()].filter((a) => a.maTaiKhoanSinhVien === maTaiKhoanSinhVien);
   }
-  async listJobApplications(jobId: string) {
-    return [...this.applications.values()].filter((a) => a.jobId === jobId);
+  async listJobApplications(maTin: string) {
+    return [...this.applications.values()].filter((a) => a.maTin === maTin);
   }
   async changeApplicationStatus(input: {
-    id: string; expected: ApplicationStatus; next: ApplicationStatus; actorId: string; reason?: string;
+    maPhieu: string; expected: ApplicationStatus; next: ApplicationStatus; maNguoiThucHien: string; lyDo?: string;
   }, events: readonly M04EventDraft[] = []) {
-    const old = this.applications.get(input.id);
-    if (!old || old.status !== input.expected) throw new M04WorkflowError('CONCURRENT_CHANGE');
-    const row = { ...old, status: input.next, rejectionReason: input.reason ?? old.rejectionReason };
-    this.applications.set(input.id, row);
-    this.history.push({ applicationId: input.id, from: old.status, to: input.next });
+    const old = this.applications.get(input.maPhieu);
+    if (!old || old.trangThai !== input.expected) throw new M04WorkflowError('CONCURRENT_CHANGE');
+    const row = { ...old, trangThai: input.next, lyDoTuChoi: input.lyDo ?? old.lyDoTuChoi };
+    this.applications.set(input.maPhieu, row);
+    this.history.push({ maPhieu: input.maPhieu, from: old.trangThai, to: input.next });
     this.emitted.push(...events);
     return row;
   }
   async createInterview(input: {
-    applicationId: string; actorId: string; scheduledAt: Date; mode: 'ONSITE' | 'ONLINE';
-    locationOrLink: string; message: string | null;
+    maPhieu: string; maNguoiThucHien: string; thoiGian: Date; hinhThuc: 'ONSITE' | 'ONLINE';
+    diaDiemHoacLienKet: string; loiNhan: string | null;
   }, events: readonly M04EventDraft[] = []) {
-    await this.changeApplicationStatus({ id: input.applicationId, expected: ApplicationStatus.REVIEWING,
-      next: ApplicationStatus.INTERVIEW_SCHEDULED, actorId: input.actorId });
+    await this.changeApplicationStatus({ maPhieu: input.maPhieu, expected: ApplicationStatus.REVIEWING,
+      next: ApplicationStatus.INTERVIEW_SCHEDULED, maNguoiThucHien: input.maNguoiThucHien });
     const row: InterviewRecord = {
-      id: `interview-${this.interviews.size + 1}`, applicationId: input.applicationId,
-      scheduledAt: input.scheduledAt, mode: input.mode, locationOrLink: input.locationOrLink,
-      message: input.message, confirmedAt: null, result: null,
+      maPhongVan: `interview-${this.interviews.size + 1}`, maPhieu: input.maPhieu,
+      thoiGian: input.thoiGian, hinhThuc: input.hinhThuc, diaDiemHoacLienKet: input.diaDiemHoacLienKet,
+      loiNhan: input.loiNhan, thoiDiemXacNhan: null, ketQua: null,
     };
-    this.interviews.set(row.id, row);
+    this.interviews.set(row.maPhongVan, row);
     this.emitted.push(...events);
     return row;
   }
   async getInterview(id: string) { return this.interviews.get(id) ?? null; }
-  async listStudentInterviews(studentId: string) {
+  async listStudentInterviews(maTaiKhoanSinhVien: string) {
     return [...this.interviews.values()].filter(
-      (i) => this.applications.get(i.applicationId)?.studentId === studentId,
+      (i) => this.applications.get(i.maPhieu)?.maTaiKhoanSinhVien === maTaiKhoanSinhVien,
     );
   }
-  async listStudentInterviewViews(studentId: string) {
-    const interviews = await this.listStudentInterviews(studentId);
+  async listStudentInterviewViews(maTaiKhoanSinhVien: string) {
+    const interviews = await this.listStudentInterviews(maTaiKhoanSinhVien);
     return interviews.map((interview) => ({
       interview,
-      application: this.applications.get(interview.applicationId)!,
-      changeRequest: this.changes.get(interview.id) ?? null,
+      application: this.applications.get(interview.maPhieu)!,
+      changeRequest: this.changes.get(interview.maPhongVan) ?? null,
     }));
   }
-  async listJobInterviewViews(jobId: string) {
+  async listJobInterviewViews(maTin: string) {
     return [...this.interviews.values()]
-      .filter((interview) => this.applications.get(interview.applicationId)?.jobId === jobId)
+      .filter((interview) => this.applications.get(interview.maPhieu)?.maTin === maTin)
       .map((interview) => ({
         interview,
-        application: this.applications.get(interview.applicationId)!,
-        changeRequest: this.changes.get(interview.id) ?? null,
+        application: this.applications.get(interview.maPhieu)!,
+        changeRequest: this.changes.get(interview.maPhongVan) ?? null,
       }));
   }
   async confirmInterview(id: string, at: Date, events: readonly M04EventDraft[] = []) {
     const old = this.interviews.get(id);
-    if (!old || old.confirmedAt || old.result || old.scheduledAt <= at) throw new M04WorkflowError('CONCURRENT_CHANGE');
-    const row = { ...old, confirmedAt: at };
+    if (!old || old.thoiDiemXacNhan || old.ketQua || old.thoiGian <= at) throw new M04WorkflowError('CONCURRENT_CHANGE');
+    const row = { ...old, thoiDiemXacNhan: at };
     this.interviews.set(id, row);
     this.emitted.push(...events);
     return row;
   }
-  async getChangeRequest(interviewId: string) { return this.changes.get(interviewId) ?? null; }
+  async getChangeRequest(maPhongVan: string) { return this.changes.get(maPhongVan) ?? null; }
   async createChangeRequest(
-    input: { interviewId: string; proposedAt: Date; message: string | null },
+    input: { maPhongVan: string; thoiDiemDeXuatDoiLich: Date; loiNhan: string | null },
     events: readonly M04EventDraft[] = [],
   ) {
-    if (this.changes.has(input.interviewId)) throw new M04WorkflowError('CONCURRENT_CHANGE');
-    const row: ChangeRequestRecord = { ...input, id: 'change-1', decision: 'PENDING' };
-    this.changes.set(input.interviewId, row);
+    if (this.changes.has(input.maPhongVan)) throw new M04WorkflowError('CONCURRENT_CHANGE');
+    const row: ChangeRequestRecord = { ...input, maYeuCau: 'change-1', quyetDinh: 'PENDING' };
+    this.changes.set(input.maPhongVan, row);
     this.emitted.push(...events);
     return row;
   }
   async decideChangeRequest(input: {
-    interviewId: string; decision: 'APPROVED' | 'REJECTED'; decidedBy: string; at: Date;
+    maPhongVan: string; quyetDinh: 'APPROVED' | 'REJECTED'; maNguoiQuyetDinh: string; at: Date;
   }, events: readonly M04EventDraft[] = []) {
-    const old = this.changes.get(input.interviewId);
-    if (!old || old.decision !== 'PENDING') throw new M04WorkflowError('CONCURRENT_CHANGE');
-    const row: ChangeRequestRecord = { ...old, decision: input.decision };
-    this.changes.set(input.interviewId, row);
-    if (input.decision === 'APPROVED') {
-      const interview = this.interviews.get(input.interviewId)!;
-      this.interviews.set(input.interviewId, { ...interview, scheduledAt: row.proposedAt });
+    const old = this.changes.get(input.maPhongVan);
+    if (!old || old.quyetDinh !== 'PENDING') throw new M04WorkflowError('CONCURRENT_CHANGE');
+    const row: ChangeRequestRecord = { ...old, quyetDinh: input.quyetDinh };
+    this.changes.set(input.maPhongVan, row);
+    if (input.quyetDinh === 'APPROVED') {
+      const interview = this.interviews.get(input.maPhongVan)!;
+      this.interviews.set(input.maPhongVan, { ...interview, thoiGian: row.thoiDiemDeXuatDoiLich });
     }
     this.emitted.push(...events);
     return row;
   }
   async recordInterviewResult(input: {
-    interviewId: string; result: 'ACCEPTED' | 'REJECTED'; actorId: string; at: Date; reason?: string;
+    maPhongVan: string; ketQua: 'ACCEPTED' | 'REJECTED'; maNguoiThucHien: string; at: Date; lyDo?: string;
   }, events: readonly M04EventDraft[] = []) {
-    const old = this.interviews.get(input.interviewId);
-    if (!old || old.result || old.scheduledAt > input.at) throw new M04WorkflowError('CONCURRENT_CHANGE');
-    await this.changeApplicationStatus({ id: old.applicationId, expected: ApplicationStatus.INTERVIEW_SCHEDULED,
-      next: input.result === 'ACCEPTED' ? ApplicationStatus.ACCEPTED : ApplicationStatus.REJECTED,
-      actorId: input.actorId, reason: input.reason });
-    const row: InterviewRecord = { ...old, result: input.result };
-    this.interviews.set(input.interviewId, row);
+    const old = this.interviews.get(input.maPhongVan);
+    if (!old || old.ketQua || old.thoiGian > input.at) throw new M04WorkflowError('CONCURRENT_CHANGE');
+    await this.changeApplicationStatus({ maPhieu: old.maPhieu, expected: ApplicationStatus.INTERVIEW_SCHEDULED,
+      next: input.ketQua === 'ACCEPTED' ? ApplicationStatus.ACCEPTED : ApplicationStatus.REJECTED,
+      maNguoiThucHien: input.maNguoiThucHien, lyDo: input.lyDo });
+    const row: InterviewRecord = { ...old, ketQua: input.ketQua };
+    this.interviews.set(input.maPhongVan, row);
     this.emitted.push(...events);
     return row;
   }
@@ -162,21 +162,21 @@ describe('M04 workflow with contract fixtures', () => {
   let owner: string;
   let returnedSnapshot: CvSnapshotDto;
   const jobs: JobAccessSource = {
-    assertAcceptingApplications: async (jobId) => {
-      if (!jobId.startsWith('job-')) throw new M04WorkflowError('INVALID_INPUT');
+    assertAcceptingApplications: async (maTin) => {
+      if (!maTin.startsWith('job-')) throw new M04WorkflowError('INVALID_INPUT');
     },
-    assertManagedBy: async (jobId, employerId) => {
-      if (!jobId.startsWith('job-') || employerId !== owner) throw new M04WorkflowError('FORBIDDEN');
+    assertManagedBy: async (maTin, maNhaTuyenDung) => {
+      if (!maTin.startsWith('job-') || maNhaTuyenDung !== owner) throw new M04WorkflowError('FORBIDDEN');
     },
-    getApplicationContext: async (jobId) => ({
-      id: jobId, title: `Title ${jobId}`, companyId: 'company-a', companyName: 'Company A',
-      requiredSkills: ['typescript'], targetCount: 1, managerUserIds: [owner],
+    getApplicationContext: async (maTin) => ({
+      maTin: maTin, tieuDe: `Title ${maTin}`, maDoanhNghiep: 'company-a', tenDoanhNghiep: 'Company A',
+      kyNangYeuCau: ['typescript'], chiTieuTuyen: 1, maNguoiQuanLy: [owner],
     }),
-    suggestClosingWhenFilled: async ({ acceptedCount }) => acceptedCount >= 1,
+    suggestClosingWhenFilled: async ({ soLuongTrungTuyen }) => soLuongTrungTuyen >= 1,
   };
   const cvs: CvSnapshotSource = {
-    getOwnedSnapshot: async (studentId, cvId) => {
-      if (studentId !== 'student-a' || cvId !== 'cv-1') throw new M04WorkflowError('NOT_FOUND');
+    getOwnedSnapshot: async (maTaiKhoanSinhVien, maCV) => {
+      if (maTaiKhoanSinhVien !== 'student-a' || maCV !== 'cv-1') throw new M04WorkflowError('NOT_FOUND');
       return returnedSnapshot;
     },
   };
@@ -193,11 +193,11 @@ describe('M04 workflow with contract fixtures', () => {
 
   it('submits a frozen CV snapshot once and hides another student’s application', async () => {
     const app = await workflow.submit('student-a', 'job-a', 'cv-1', ' Hello ');
-    expect(app.coverLetter).toBe('Hello');
-    expect(app.cvSnapshot).toEqual(snapshot);
-    expect(repository.history).toEqual([{ applicationId: app.id, from: null, to: ApplicationStatus.SUBMITTED }]);
+    expect(app.thuGioiThieu).toBe('Hello');
+    expect(app.banChupCV).toEqual(snapshot);
+    expect(repository.history).toEqual([{ maPhieu: app.maPhieu, from: null, to: ApplicationStatus.SUBMITTED }]);
     await expect(workflow.submit('student-a', 'job-a', 'cv-1')).rejects.toMatchObject({ code: 'DUPLICATE_APPLICATION' });
-    await expect(workflow.getMine('student-b', app.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(workflow.getMine('student-b', app.maPhieu)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await workflow.listMine('student-a')).toHaveLength(1);
     expect(await workflow.listMine('student-b')).toHaveLength(0);
   });
@@ -215,15 +215,15 @@ describe('M04 workflow with contract fixtures', () => {
     });
 
     // Student withdraws one in-progress application -> freeing an active slot
-    await workflow.withdraw('student-a', app5.id);
+    await workflow.withdraw('student-a', app5.maPhieu);
 
     // Now submitting a new job should succeed
     const app6 = await workflow.submit('student-a', 'job-6', 'cv-1');
-    expect(app6.status).toBe(ApplicationStatus.SUBMITTED);
+    expect(app6.trangThai).toBe(ApplicationStatus.SUBMITTED);
   });
 
   it('rejects a CV snapshot that does not match the actor and selected CV', async () => {
-    returnedSnapshot = { ...snapshot, studentId: 'student-b' };
+    returnedSnapshot = { ...snapshot, maTaiKhoanSinhVien: 'student-b' };
     await expect(workflow.submit('student-a', 'job-a', 'cv-1')).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect(repository.applications.size).toBe(0);
   });
@@ -261,7 +261,7 @@ describe('M04 workflow with contract fixtures', () => {
     });
 
     await expect(workflow.submit('student-a', 'job-a', 'cv-1')).resolves.toMatchObject({
-      status: ApplicationStatus.SUBMITTED,
+      trangThai: ApplicationStatus.SUBMITTED,
     });
   });
 
@@ -285,50 +285,50 @@ describe('M04 workflow with contract fixtures', () => {
 
   it('allows only the managing employer to view and process a candidate', async () => {
     const app = await workflow.submit('student-a', 'job-a', 'cv-1');
-    await expect(workflow.getCandidate('employer-b', app.id)).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    await expect(workflow.markViewed('employer-b', app.id)).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    expect((await workflow.markViewed('employer-a', app.id)).status).toBe(ApplicationStatus.REVIEWING);
-    await expect(workflow.reject('employer-a', app.id, '  ')).rejects.toMatchObject({ code: 'INVALID_INPUT' });
-    expect((await workflow.reject('employer-a', app.id, 'Not a fit')).status).toBe(ApplicationStatus.REJECTED);
+    await expect(workflow.getCandidate('employer-b', app.maPhieu)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(workflow.markViewed('employer-b', app.maPhieu)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect((await workflow.markViewed('employer-a', app.maPhieu)).trangThai).toBe(ApplicationStatus.REVIEWING);
+    await expect(workflow.reject('employer-a', app.maPhieu, '  ')).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    expect((await workflow.reject('employer-a', app.maPhieu, 'Not a fit')).trangThai).toBe(ApplicationStatus.REJECTED);
     expect(repository.history.map((h) => h.to)).toEqual([
       ApplicationStatus.SUBMITTED, ApplicationStatus.REVIEWING, ApplicationStatus.REJECTED,
     ]);
-    await expect(workflow.withdraw('student-a', app.id)).rejects.toThrow();
+    await expect(workflow.withdraw('student-a', app.maPhieu)).rejects.toThrow();
   });
 
   it('supports candidate withdrawal only before an interview', async () => {
     const app = await workflow.submit('student-a', 'job-a', 'cv-1');
-    expect((await workflow.withdraw('student-a', app.id)).status).toBe(ApplicationStatus.WITHDRAWN);
-    await expect(workflow.markViewed('employer-a', app.id)).rejects.toThrow();
+    expect((await workflow.withdraw('student-a', app.maPhieu)).trangThai).toBe(ApplicationStatus.WITHDRAWN);
+    await expect(workflow.markViewed('employer-a', app.maPhieu)).rejects.toThrow();
   });
 
   it('keeps invitation, confirmation, one reschedule and final result linked to the application', async () => {
     const app = await workflow.submit('student-a', 'job-a', 'cv-1');
-    await workflow.markViewed('employer-a', app.id);
+    await workflow.markViewed('employer-a', app.maPhieu);
     const first = new Date('2026-10-15T10:00:00.000Z');
     const second = new Date('2026-10-16T10:00:00.000Z');
-    const interview = await workflow.invite('employer-a', app.id, {
-      scheduledAt: first, mode: 'ONLINE', locationOrLink: 'https://example.org/room',
+    const interview = await workflow.invite('employer-a', app.maPhieu, {
+      thoiGian: first, hinhThuc: 'ONLINE', diaDiemHoacLienKet: 'https://example.org/room',
     });
-    expect((await workflow.getMine('student-a', app.id)).status).toBe(ApplicationStatus.INTERVIEW_SCHEDULED);
-    await expect(workflow.confirmInterview('student-b', interview.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    expect((await workflow.confirmInterview('student-a', interview.id)).confirmedAt).toEqual(current);
-    await workflow.requestReschedule('student-a', interview.id, second, 'Exam');
-    await expect(workflow.requestReschedule('student-a', interview.id, second)).rejects.toThrow();
-    await expect(workflow.decideReschedule('employer-b', interview.id, 'APPROVED')).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    expect((await workflow.decideReschedule('employer-a', interview.id, 'APPROVED')).decision).toBe('APPROVED');
-    expect((await repository.getInterview(interview.id))?.scheduledAt).toEqual(second);
-    await expect(workflow.decideReschedule('employer-a', interview.id, 'APPROVED')).rejects.toThrow();
-    await expect(workflow.recordResult('employer-a', interview.id, 'ACCEPTED')).rejects.toThrow();
+    expect((await workflow.getMine('student-a', app.maPhieu)).trangThai).toBe(ApplicationStatus.INTERVIEW_SCHEDULED);
+    await expect(workflow.confirmInterview('student-b', interview.maPhongVan)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect((await workflow.confirmInterview('student-a', interview.maPhongVan)).thoiDiemXacNhan).toEqual(current);
+    await workflow.requestReschedule('student-a', interview.maPhongVan, second, 'Exam');
+    await expect(workflow.requestReschedule('student-a', interview.maPhongVan, second)).rejects.toThrow();
+    await expect(workflow.decideReschedule('employer-b', interview.maPhongVan, 'APPROVED')).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect((await workflow.decideReschedule('employer-a', interview.maPhongVan, 'APPROVED')).quyetDinh).toBe('APPROVED');
+    expect((await repository.getInterview(interview.maPhongVan))?.thoiGian).toEqual(second);
+    await expect(workflow.decideReschedule('employer-a', interview.maPhongVan, 'APPROVED')).rejects.toThrow();
+    await expect(workflow.recordResult('employer-a', interview.maPhongVan, 'ACCEPTED')).rejects.toThrow();
     current = new Date('2026-10-17T10:00:00.000Z');
-    expect((await workflow.recordResult('employer-a', interview.id, 'ACCEPTED')).result).toBe('ACCEPTED');
-    expect((await workflow.getMine('student-a', app.id)).status).toBe(ApplicationStatus.ACCEPTED);
-    await expect(workflow.recordResult('employer-a', interview.id, 'REJECTED')).rejects.toThrow();
+    expect((await workflow.recordResult('employer-a', interview.maPhongVan, 'ACCEPTED')).ketQua).toBe('ACCEPTED');
+    expect((await workflow.getMine('student-a', app.maPhieu)).trangThai).toBe(ApplicationStatus.ACCEPTED);
+    await expect(workflow.recordResult('employer-a', interview.maPhongVan, 'REJECTED')).rejects.toThrow();
     expect(repository.history.map((h) => h.to)).toEqual([
       ApplicationStatus.SUBMITTED, ApplicationStatus.REVIEWING,
       ApplicationStatus.INTERVIEW_SCHEDULED, ApplicationStatus.ACCEPTED,
     ]);
-    expect(repository.emitted.map((event) => event.eventType)).toEqual([
+    expect(repository.emitted.map((event) => event.loaiSuKien)).toEqual([
       NotificationEventType.APPLICATION_SUBMITTED,
       NotificationEventType.APPLICATION_STATUS_CHANGED,
       NotificationEventType.INTERVIEW_INVITED,
@@ -339,7 +339,7 @@ describe('M04 workflow with contract fixtures', () => {
       NotificationEventType.APPLICATION_STATUS_CHANGED,
       'JOB_CLOSE_SUGGESTED',
     ]);
-    expect(repository.emitted.every((event) => event.actorId && event.recipientId)).toBe(true);
-    expect(repository.emitted.slice(-3, -1).every((event) => event.recipientId === 'student-a')).toBe(true);
+    expect(repository.emitted.every((event) => event.maNguoiThucHien && event.maNguoiNhan)).toBe(true);
+    expect(repository.emitted.slice(-3, -1).every((event) => event.maNguoiNhan === 'student-a')).toBe(true);
   });
 });

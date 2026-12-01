@@ -23,10 +23,10 @@ export class SetDefaultCvUseCase {
   ) {}
 
   async execute(
-    userId: string,
-    cvId: string,
+    maTaiKhoan: string,
+    maCV: string,
   ): Promise<SetDefaultCvResponseDto> {
-    const profile = await this.profileRepo.findByUserId(userId);
+    const profile = await this.profileRepo.findByUserId(maTaiKhoan);
     if (!profile) {
       throw new NotFoundException({
         statusCode: 404,
@@ -36,8 +36,8 @@ export class SetDefaultCvUseCase {
       });
     }
 
-    const cv = await this.cvRepo.findById(cvId);
-    if (!cv || cv.studentProfileId !== profile.id) {
+    const cv = await this.cvRepo.findById(maCV);
+    if (!cv || cv.maHoSo !== profile.maHoSo) {
       throw new NotFoundException({
         statusCode: 404,
         message: 'Không tìm thấy CV hoặc bạn không có quyền truy cập.',
@@ -46,12 +46,12 @@ export class SetDefaultCvUseCase {
       });
     }
 
-    await this.cvRepo.setDefault(profile.id, cvId);
+    await this.cvRepo.setDefault(profile.maHoSo, maCV);
 
     return {
       message: 'Đã đặt làm CV mặc định thành công.',
-      cvId,
-      isDefault: true,
+      maCV,
+      macDinh: true,
     };
   }
 }

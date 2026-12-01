@@ -39,64 +39,64 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
   // Test accounts
   const accounts = {
     studentA: {
-      id: '',
+      maTaiKhoan: '',
       email: 'cma-student-a@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
       token: '',
       profileId: '',
-      cvId: '',
+      maCV: '',
     },
     studentB: {
-      id: '',
+      maTaiKhoan: '',
       email: 'cma-student-b@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
       token: '',
       profileId: '',
-      cvId: '',
+      maCV: '',
     },
     employerA: {
-      id: '',
+      maTaiKhoan: '',
       email: 'cma-employer-a@campusjob.local',
-      role: UserRole.EMPLOYER,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.EMPLOYER,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     employerB: {
-      id: '',
+      maTaiKhoan: '',
       email: 'cma-employer-b@campusjob.local',
-      role: UserRole.EMPLOYER,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.EMPLOYER,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     moderator: {
-      id: '',
+      maTaiKhoan: '',
       email: 'cma-moderator@campusjob.local',
-      role: UserRole.MODERATOR,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.MODERATOR,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     admin: {
-      id: '',
+      maTaiKhoan: '',
       email: 'cma-admin@campusjob.local',
-      role: UserRole.ADMIN,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.ADMIN,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     suspendedStudent: {
-      id: '',
+      maTaiKhoan: '',
       email: 'cma-suspended-student@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.SUSPENDED,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.SUSPENDED,
       token: '',
       profileId: '',
     },
     lockedStudent: {
-      id: '',
+      maTaiKhoan: '',
       email: 'cma-locked-student@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.LOCKED,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.LOCKED,
       token: '',
       profileId: '',
     },
@@ -108,43 +108,43 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
 
   // Contract Test Adapter for CvSnapshotSource
   const testCvSnapshotSource: CvSnapshotSource = {
-    async getOwnedSnapshot(studentId: string, cvId: string): Promise<CvSnapshotDto> {
-      if (cvId === accounts.studentA.cvId) {
+    async getOwnedSnapshot(maTaiKhoanSinhVien: string, maCV: string): Promise<CvSnapshotDto> {
+      if (maCV === accounts.studentA.maCV) {
         return {
-          snapshotId: 'cma-snapshot-a',
-          originalCvId: accounts.studentA.cvId,
-          studentId: accounts.studentA.id,
-          fullName: 'Student A',
+          maBanChup: 'cma-snapshot-a',
+          maCV: accounts.studentA.maCV,
+          maTaiKhoanSinhVien: accounts.studentA.maTaiKhoan,
+          hoTen: 'Student A',
           email: accounts.studentA.email,
-          phone: '0901234567',
-          title: 'CV Student A',
-          summary: 'Summary A',
-          educations: [],
-          experiences: [],
-          skills: ['TypeScript', 'NestJS'],
-          projects: [],
-          certifications: [],
-          fileUrl: null,
-          capturedAt: new Date().toISOString(),
+          soDienThoai: '0901234567',
+          tenCV: 'CV Student A',
+          tomTat: 'Summary A',
+          hocVan: [],
+          kinhNghiem: [],
+          kyNang: ['TypeScript', 'NestJS'],
+          duAn: [],
+          chungChi: [],
+          duongDanTep: null,
+          thoiDiemTao: new Date().toISOString(),
         };
       }
-      if (cvId === accounts.studentB.cvId) {
+      if (maCV === accounts.studentB.maCV) {
         return {
-          snapshotId: 'cma-snapshot-b',
-          originalCvId: accounts.studentB.cvId,
-          studentId: accounts.studentB.id,
-          fullName: 'Student B',
+          maBanChup: 'cma-snapshot-b',
+          maCV: accounts.studentB.maCV,
+          maTaiKhoanSinhVien: accounts.studentB.maTaiKhoan,
+          hoTen: 'Student B',
           email: accounts.studentB.email,
-          phone: '0909876543',
-          title: 'CV Student B',
-          summary: 'Summary B',
-          educations: [],
-          experiences: [],
-          skills: ['React', 'Next.js'],
-          projects: [],
-          certifications: [],
-          fileUrl: null,
-          capturedAt: new Date().toISOString(),
+          soDienThoai: '0909876543',
+          tenCV: 'CV Student B',
+          tomTat: 'Summary B',
+          hocVan: [],
+          kinhNghiem: [],
+          kyNang: ['React', 'Next.js'],
+          duAn: [],
+          chungChi: [],
+          duongDanTep: null,
+          thoiDiemTao: new Date().toISOString(),
         };
       }
       throw new M04WorkflowError('NOT_FOUND');
@@ -153,22 +153,22 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
 
   // Contract Test Adapter for JobAccessSource
   const testJobAccessSource: JobAccessSource = {
-    async assertAcceptingApplications(jobId: string): Promise<void> {
-      if (jobId === testJobIdA) return;
+    async assertAcceptingApplications(maTin: string): Promise<void> {
+      if (maTin === testJobIdA) return;
       throw new M04WorkflowError('NOT_FOUND');
     },
-    async assertManagedBy(jobId: string, employerUserId: string): Promise<void> {
-      if (jobId === testJobIdA && employerUserId === accounts.employerA.id) {
+    async assertManagedBy(maTin: string, employerUserId: string): Promise<void> {
+      if (maTin === testJobIdA && employerUserId === accounts.employerA.maTaiKhoan) {
         return;
       }
       throw new M04WorkflowError('FORBIDDEN');
     },
-    async getApplicationContext(jobId: string) {
-      if (jobId !== testJobIdA) throw new M04WorkflowError('NOT_FOUND');
+    async getApplicationContext(maTin: string) {
+      if (maTin !== testJobIdA) throw new M04WorkflowError('NOT_FOUND');
       return {
-        id: jobId, title: 'Cross-module authorization job', companyId: 'cross-module-company',
-        companyName: 'Cross-module Company', requiredSkills: [], targetCount: 1,
-        managerUserIds: [accounts.employerA.id],
+        maTin: maTin, tieuDe: 'Cross-module authorization job', maDoanhNghiep: 'cross-module-company',
+        tenDoanhNghiep: 'Cross-module Company', kyNangYeuCau: [], chiTieuTuyen: 1,
+        maNguoiQuanLy: [accounts.employerA.maTaiKhoan],
       };
     },
     async suggestClosingWhenFilled(): Promise<boolean> {
@@ -192,57 +192,57 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
         where: { email: acc.email },
         create: {
           email: acc.email,
-          passwordHash: hash,
-          fullName: `User ${key}`,
-          role: acc.role,
-          status: acc.status,
-          emailVerifiedAt: new Date(),
+          matKhauBam: hash,
+          hoTen: `User ${key}`,
+          vaiTro: acc.vaiTro,
+          trangThai: acc.trangThai,
+          thoiDiemXacMinhEmail: new Date(),
         },
         update: {
-          passwordHash: hash,
-          status: acc.status,
-          emailVerifiedAt: new Date(),
+          matKhauBam: hash,
+          trangThai: acc.trangThai,
+          thoiDiemXacMinhEmail: new Date(),
         },
       });
-      acc.id = user.id;
+      acc.maTaiKhoan = user.maTaiKhoan;
 
       // Seed StudentProfile for students
-      if (acc.role === UserRole.STUDENT) {
+      if (acc.vaiTro === UserRole.STUDENT) {
         const profile = await prisma.studentProfile.upsert({
-          where: { userId: user.id },
+          where: { maTaiKhoan: user.maTaiKhoan },
           create: {
-            userId: user.id,
-            university: 'Đại học Bách Khoa',
-            major: 'Khoa học máy tính',
-            graduationYear: 2026,
+            maTaiKhoan: user.maTaiKhoan,
+            truong: 'Đại học Bách Khoa',
+            chuyenNganh: 'Khoa học máy tính',
+            namTotNghiep: 2026,
           },
           update: {},
         });
-        Object.assign(acc, { profileId: profile.id });
+        Object.assign(acc, { profileId: profile.maHoSo });
       }
     }
 
     // Seed CV for Student A
     const cvA = await prisma.cv.create({
       data: {
-        studentProfileId: accounts.studentA.profileId,
-        title: 'CV Backend Node.js - Student A',
-        isDefault: true,
-        skills: ['TypeScript', 'NestJS'],
+        maHoSo: accounts.studentA.profileId,
+        tenCV: 'CV Backend Node.js - Student A',
+        macDinh: true,
+        kyNang: ['TypeScript', 'NestJS'],
       },
     });
-    accounts.studentA.cvId = cvA.id;
+    accounts.studentA.maCV = cvA.maCV;
 
     // Seed CV for Student B
     const cvB = await prisma.cv.create({
       data: {
-        studentProfileId: accounts.studentB.profileId,
-        title: 'CV Frontend React - Student B',
-        isDefault: true,
-        skills: ['React', 'Next.js'],
+        maHoSo: accounts.studentB.profileId,
+        tenCV: 'CV Frontend React - Student B',
+        macDinh: true,
+        kyNang: ['React', 'Next.js'],
       },
     });
-    accounts.studentB.cvId = cvB.id;
+    accounts.studentB.maCV = cvB.maCV;
 
     // Obtain tokens
     accounts.studentA.token = await loginAndGetToken(accounts.studentA.email);
@@ -253,45 +253,45 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
     accounts.admin.token = await loginAndGetToken(accounts.admin.email);
 
     // For suspended & locked users, issue tokens by temporarily setting ACTIVE, logging in, then reverting
-    await prisma.user.update({ where: { id: accounts.suspendedStudent.id }, data: { status: UserStatus.ACTIVE } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.suspendedStudent.maTaiKhoan }, data: { trangThai: UserStatus.ACTIVE } });
     accounts.suspendedStudent.token = await loginAndGetToken(accounts.suspendedStudent.email);
-    await prisma.user.update({ where: { id: accounts.suspendedStudent.id }, data: { status: UserStatus.SUSPENDED } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.suspendedStudent.maTaiKhoan }, data: { trangThai: UserStatus.SUSPENDED } });
 
-    await prisma.user.update({ where: { id: accounts.lockedStudent.id }, data: { status: UserStatus.ACTIVE } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.lockedStudent.maTaiKhoan }, data: { trangThai: UserStatus.ACTIVE } });
     accounts.lockedStudent.token = await loginAndGetToken(accounts.lockedStudent.email);
-    await prisma.user.update({ where: { id: accounts.lockedStudent.id }, data: { status: UserStatus.LOCKED } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.lockedStudent.maTaiKhoan }, data: { trangThai: UserStatus.LOCKED } });
   }
 
   async function cleanupTestData() {
     try {
       const allEmails = Object.values(accounts).map((a) => a.email);
-      const userIds = (await prisma.user.findMany({ where: { email: { in: allEmails } }, select: { id: true } })).map((u) => u.id);
+      const userIds = (await prisma.user.findMany({ where: { email: { in: allEmails } }, select: { maTaiKhoan: true } })).map((u) => u.maTaiKhoan);
 
       if (userIds.length > 0) {
         // Delete M04 records
         await prisma.applicationStatusHistory.deleteMany({
-          where: { actorId: { in: userIds } },
+          where: { maNguoiThucHien: { in: userIds } },
         });
         await prisma.application.deleteMany({
-          where: { studentId: { in: userIds } },
+          where: { maTaiKhoanSinhVien: { in: userIds } },
         });
 
         // Delete CVs
-        const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: userIds } }, select: { id: true } });
-        const profileIds = profiles.map((p) => p.id);
+        const profiles = await prisma.studentProfile.findMany({ where: { maTaiKhoan: { in: userIds } }, select: { maHoSo: true } });
+        const profileIds = profiles.map((p) => p.maHoSo);
         if (profileIds.length > 0) {
-          await prisma.cv.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-          await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-          await prisma.studentProfile.deleteMany({ where: { id: { in: profileIds } } });
+          await prisma.cv.deleteMany({ where: { maHoSo: { in: profileIds } } });
+          await prisma.studentSkill.deleteMany({ where: { maHoSo: { in: profileIds } } });
+          await prisma.studentProfile.deleteMany({ where: { maHoSo: { in: profileIds } } });
         }
 
         // Delete Auth sessions and tokens
-        await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
-        await prisma.passwordResetToken.deleteMany({ where: { userId: { in: userIds } } });
-        await prisma.emailVerificationToken.deleteMany({ where: { userId: { in: userIds } } });
+        await prisma.authSession.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+        await prisma.passwordResetToken.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+        await prisma.emailVerificationToken.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
 
         // Delete users
-        await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+        await prisma.user.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
       }
     } catch {
       // Ignore cleanup error on teardown
@@ -391,14 +391,14 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
         .expect(200);
 
       expect(Array.isArray(res.body.data)).toBe(true);
-      const cvIds = res.body.data.map((c: { id: string }) => c.id);
-      expect(cvIds).toContain(accounts.studentA.cvId);
-      expect(cvIds).not.toContain(accounts.studentB.cvId);
+      const cvIds = res.body.data.map((c: { maCV: string }) => c.maCV);
+      expect(cvIds).toContain(accounts.studentA.maCV);
+      expect(cvIds).not.toContain(accounts.studentB.maCV);
     });
 
     it('T06: should reject Student B accessing Student A CV detail with 404 CV_NOT_FOUND (Contract C-05 Anti-IDOR)', async () => {
       const res = await request(app.getHttpServer())
-        .get(`/api/v1/students/cvs/${accounts.studentA.cvId}`)
+        .get(`/api/v1/students/cvs/${accounts.studentA.maCV}`)
         .set('Authorization', `Bearer ${accounts.studentB.token}`)
         .expect(404);
 
@@ -407,9 +407,9 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
 
     it('T07: should reject Student B updating Student A CV with 404 CV_NOT_FOUND (Contract C-05 Anti-IDOR)', async () => {
       const res = await request(app.getHttpServer())
-        .patch(`/api/v1/students/cvs/${accounts.studentA.cvId}`)
+        .patch(`/api/v1/students/cvs/${accounts.studentA.maCV}`)
         .set('Authorization', `Bearer ${accounts.studentB.token}`)
-        .send({ title: 'Hacked Title By Student B' })
+        .send({ tenCV: 'Hacked Title By Student B' })
         .expect(404);
 
       expect(res.body.code).toBe(CvErrorCode.CV_NOT_FOUND);
@@ -417,7 +417,7 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
 
     it('T08: should reject Student B setting Student A CV as default with 404 CV_NOT_FOUND (Contract C-05 Anti-IDOR)', async () => {
       const res = await request(app.getHttpServer())
-        .patch(`/api/v1/students/cvs/${accounts.studentA.cvId}/default`)
+        .patch(`/api/v1/students/cvs/${accounts.studentA.maCV}/default`)
         .set('Authorization', `Bearer ${accounts.studentB.token}`)
         .expect(404);
 
@@ -426,7 +426,7 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
 
     it('T09: should reject Student B deleting Student A CV with 404 CV_NOT_FOUND (Contract C-05 Anti-IDOR)', async () => {
       const res = await request(app.getHttpServer())
-        .delete(`/api/v1/students/cvs/${accounts.studentA.cvId}`)
+        .delete(`/api/v1/students/cvs/${accounts.studentA.maCV}`)
         .set('Authorization', `Bearer ${accounts.studentB.token}`)
         .expect(404);
 
@@ -446,7 +446,7 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
       const res = await request(app.getHttpServer())
         .patch('/api/v1/students/profile')
         .set('Authorization', `Bearer ${accounts.suspendedStudent.token}`)
-        .send({ bio: 'Suspended bio update attempt' })
+        .send({ gioiThieu: 'Suspended bio update attempt' })
         .expect(403);
 
       expect(res.body.code).toBe(AuthErrorCode.ACCOUNT_SUSPENDED);
@@ -456,7 +456,7 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
       const res = await request(app.getHttpServer())
         .patch('/api/v1/students/profile')
         .set('Authorization', `Bearer ${accounts.lockedStudent.token}`)
-        .send({ bio: 'Locked bio update attempt' })
+        .send({ gioiThieu: 'Locked bio update attempt' })
         .expect(403);
 
       expect(res.body.code).toBe(AuthErrorCode.ACCOUNT_LOCKED);
@@ -473,7 +473,7 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
       const res = await request(m04App.getHttpServer())
         .post(`/api/v1/jobs/${testJobIdA}/apply`)
         .set('Authorization', `Bearer ${accounts.employerA.token}`)
-        .send({ cvId: accounts.studentA.cvId, coverLetter: 'Employer applying' })
+        .send({ maCV: accounts.studentA.maCV, thuGioiThieu: 'Employer applying' })
         .expect(403);
 
       expect(res.body.code).toBe(AuthErrorCode.FORBIDDEN);
@@ -483,7 +483,7 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
       const res = await request(m04App.getHttpServer())
         .post(`/api/v1/jobs/${testJobIdA}/apply`)
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
-        .send({ cvId: accounts.studentB.cvId, coverLetter: 'Using foreign CV' })
+        .send({ maCV: accounts.studentB.maCV, thuGioiThieu: 'Using foreign CV' })
         .expect(403);
 
       expect(res.body.code).toBe('FORBIDDEN');
@@ -493,20 +493,20 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
       const res = await request(m04App.getHttpServer())
         .post(`/api/v1/jobs/${testJobIdA}/apply`)
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
-        .send({ cvId: accounts.studentA.cvId, coverLetter: 'Legitimate Application' })
+        .send({ maCV: accounts.studentA.maCV, thuGioiThieu: 'Legitimate Application' })
         .expect(201);
 
-      expect(res.body.id).toBeDefined();
-      expect(res.body.studentId).toBe(accounts.studentA.id);
-      expect(res.body.jobId).toBe(testJobIdA);
-      expect(res.body.status).toBe('SUBMITTED');
+      expect(res.body.maPhieu).toBeDefined();
+      expect(res.body.maTaiKhoanSinhVien).toBe(accounts.studentA.maTaiKhoan);
+      expect(res.body.maTin).toBe(testJobIdA);
+      expect(res.body.trangThai).toBe('SUBMITTED');
 
-      createdApplicationIdA = res.body.id;
+      createdApplicationIdA = res.body.maPhieu;
 
       // Verify persisted record in PostgreSQL
-      const persisted = await prisma.application.findUnique({ where: { id: createdApplicationIdA } });
+      const persisted = await prisma.application.findUnique({ where: { maPhieu: createdApplicationIdA } });
       expect(persisted).not.toBeNull();
-      expect(persisted!.studentId).toBe(accounts.studentA.id);
+      expect(persisted!.maTaiKhoanSinhVien).toBe(accounts.studentA.maTaiKhoan);
     });
 
     it('T16: should reject EMPLOYER accessing student applications/me detail with 403 FORBIDDEN', async () => {
@@ -576,7 +576,7 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
       const res = await request(m04App.getHttpServer())
         .patch(`/api/v1/employer/applications/${createdApplicationIdA}/reject`)
         .set('Authorization', `Bearer ${accounts.employerB.token}`)
-        .send({ reason: 'Unauthorized rejection attempt' })
+        .send({ lyDo: 'Unauthorized rejection attempt' })
         .expect(403);
 
       expect(res.body.code).toBe('FORBIDDEN');

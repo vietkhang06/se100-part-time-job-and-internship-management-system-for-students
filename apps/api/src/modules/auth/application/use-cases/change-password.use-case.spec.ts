@@ -25,12 +25,12 @@ describe('ChangePasswordUseCase', () => {
 
   it('should successfully change password with valid current password and strong new password', async () => {
     const currentPassword = 'CurrentSecurePass123!';
-    const passwordHash = await PasswordHasher.hash(currentPassword);
+    const matKhauBam = await PasswordHasher.hash(currentPassword);
 
     const user = new UserEntity(
       'user-1',
       'user@example.com',
-      passwordHash,
+      matKhauBam,
       'John Doe',
       UserRole.STUDENT,
       UserStatus.ACTIVE,
@@ -79,12 +79,12 @@ describe('ChangePasswordUseCase', () => {
   });
 
   it('should throw BadRequestException with INVALID_CREDENTIALS when current password is incorrect', async () => {
-    const passwordHash = await PasswordHasher.hash('CorrectPass123!');
+    const matKhauBam = await PasswordHasher.hash('CorrectPass123!');
 
     const user = new UserEntity(
       'user-1',
       'user@example.com',
-      passwordHash,
+      matKhauBam,
       'John Doe',
       UserRole.STUDENT,
       UserStatus.ACTIVE,
@@ -109,12 +109,12 @@ describe('ChangePasswordUseCase', () => {
 
   it('should throw BadRequestException with VALIDATION_ERROR when new password is identical to current password', async () => {
     const password = 'IdenticalPassword123!';
-    const passwordHash = await PasswordHasher.hash(password);
+    const matKhauBam = await PasswordHasher.hash(password);
 
     const user = new UserEntity(
       'user-1',
       'user@example.com',
-      passwordHash,
+      matKhauBam,
       'John Doe',
       UserRole.STUDENT,
       UserStatus.ACTIVE,
@@ -139,12 +139,12 @@ describe('ChangePasswordUseCase', () => {
 
   it('should throw BadRequestException with WEAK_PASSWORD when new password does not satisfy complexity policy', async () => {
     const currentPassword = 'CurrentSecurePass123!';
-    const passwordHash = await PasswordHasher.hash(currentPassword);
+    const matKhauBam = await PasswordHasher.hash(currentPassword);
 
     const user = new UserEntity(
       'user-1',
       'user@example.com',
-      passwordHash,
+      matKhauBam,
       'John Doe',
       UserRole.STUDENT,
       UserStatus.ACTIVE,

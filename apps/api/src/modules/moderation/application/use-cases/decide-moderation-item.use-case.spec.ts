@@ -17,35 +17,35 @@ import {
 
 const item = (over: Partial<ConstructorParameters<typeof ModerationItemEntity>[0]> = {}) =>
   new ModerationItemEntity({
-    id: 'i1',
-    targetType: T.JOB,
-    targetId: 'job1',
-    round: 1,
-    status: S.PENDING,
-    summary: 'Thực tập Backend',
-    submitterId: 'emp1',
-    assigneeId: null,
-    assignedAt: null,
-    enqueuedAt: new Date(),
-    decidedAt: null,
+    maMucKiemDuyet: 'i1',
+    loaiDoiTuong: T.JOB,
+    maDoiTuong: 'job1',
+    vongDuyet: 1,
+    trangThai: S.PENDING,
+    tomTat: 'Thực tập Backend',
+    maNguoiGui: 'emp1',
+    maNguoiPhuTrach: null,
+    thoiDiemPhanCong: null,
+    thoiDiemXepHang: new Date(),
+    thoiDiemQuyetDinh: null,
     ...over,
   });
 
-const decision = (d: D) =>
+const ketQua = (d: D) =>
   new ModerationDecisionEntity({
-    id: 'd1',
-    itemId: 'i1',
-    decision: d,
-    reason: null,
-    proposedAction: null,
-    reviewerId: 'mod1',
-    targetSyncedAt: null,
-    targetSyncError: null,
-    createdAt: new Date(),
+    maLuotDuyet: 'd1',
+    maMucKiemDuyet: 'i1',
+    ketQua: d,
+    lyDo: null,
+    hanhDongDeXuat: null,
+    maNguoiDuyet: 'mod1',
+    thoiDiemDongBoDoiTuong: null,
+    loiDongBoDoiTuong: null,
+    thoiDiem: new Date(),
   });
 
 describe('DecideModerationItemUseCase', () => {
-  const moderator = { id: 'mod1', role: UserRole.MODERATOR };
+  const moderator = { maTaiKhoan: 'mod1', vaiTro: UserRole.MODERATOR };
   let repo: jest.Mocked<IModerationRepository>;
   let handlers: ModerationTargetHandlerRegistry;
   let handler: { applyDecision: jest.Mock };
@@ -71,29 +71,29 @@ describe('DecideModerationItemUseCase', () => {
   });
 
   const approveSaved = () =>
-    repo.decide.mockResolvedValue({ item: item({ status: S.APPROVED }), decision: decision(D.APPROVE) });
+    repo.decide.mockResolvedValue({ item: item({ trangThai: S.APPROVED }), ketQua: ketQua(D.APPROVE) });
 
   it('approves a job, syncs to target and notifies the employer', async () => {
     approveSaved();
-    const result = await useCase.execute('i1', moderator, { decision: D.APPROVE });
+    const result = await useCase.execute('i1', moderator, { ketQua: D.APPROVE });
 
     expect(repo.decide).toHaveBeenCalledWith(
-      expect.objectContaining({ decision: D.APPROVE, newStatus: S.APPROVED, reviewerId: 'mod1' }),
+      expect.objectContaining({ ketQua: D.APPROVE, trangThaiMoi: S.APPROVED, maNguoiDuyet: 'mod1' }),
     );
     expect(handler.applyDecision).toHaveBeenCalledWith(
-      expect.objectContaining({ targetType: T.JOB, targetId: 'job1', decision: D.APPROVE }),
+      expect.objectContaining({ loaiDoiTuong: T.JOB, maDoiTuong: 'job1', ketQua: D.APPROVE }),
     );
     expect(repo.markDecisionSynced).toHaveBeenCalledWith('d1', expect.any(Date));
     expect(notifications.publish).toHaveBeenCalledWith(
       expect.objectContaining({
-        eventType: NotificationEventType.JOB_APPROVED,
-        recipientId: 'emp1',
-        dedupeKey: 'JOB_APPROVED:job1:d1',
-        payload: expect.objectContaining({ jobId: 'job1', moderationItemId: 'i1' }),
+        loaiSuKien: NotificationEventType.JOB_APPROVED,
+        maNguoiNhan: 'emp1',
+        khoaChongTrung: 'JOB_APPROVED:job1:d1',
+        duLieu: expect.objectContaining({ maTin: 'job1', maMucKiemDuyet: 'i1' }),
       }),
     );
-    expect(result.decision.targetSynced).toBe(true);
-    expect(result.item.status).toBe(S.APPROVED);
+    expect(result.ketQua.daDongBoDoiTuong).toBe(true);
+    expect(result.item.trangThai).toBe(S.APPROVED);
   });
 
   it('keeps the decision but marks it unsynced when no handler is registered', async () => {
@@ -101,36 +101,36 @@ describe('DecideModerationItemUseCase', () => {
     useCase = new DecideModerationItemUseCase(repo, empty, notifications);
     approveSaved();
 
-    const result = await useCase.execute('i1', moderator, { decision: D.APPROVE });
+    const result = await useCase.execute('i1', moderator, { ketQua: D.APPROVE });
     expect(repo.markDecisionSyncFailed).toHaveBeenCalledWith('d1', 'NO_HANDLER_REGISTERED');
-    expect(result.decision.targetSynced).toBe(false);
+    expect(result.ketQua.daDongBoDoiTuong).toBe(false);
   });
 
   it('keeps the decision when the target handler throws', async () => {
     approveSaved();
     handler.applyDecision.mockRejectedValue(new Error('M03 down'));
 
-    const result = await useCase.execute('i1', moderator, { decision: D.APPROVE });
+    const result = await useCase.execute('i1', moderator, { ketQua: D.APPROVE });
     expect(repo.markDecisionSyncFailed).toHaveBeenCalledWith('d1', 'M03 down');
-    expect(result.decision.targetSynced).toBe(false);
+    expect(result.ketQua.daDongBoDoiTuong).toBe(false);
   });
 
   it('does not fail the decision when notification publishing throws', async () => {
     approveSaved();
     notifications.publish.mockRejectedValue(new Error('boom'));
-    await expect(useCase.execute('i1', moderator, { decision: D.APPROVE })).resolves.toBeDefined();
+    await expect(useCase.execute('i1', moderator, { ketQua: D.APPROVE })).resolves.toBeDefined();
   });
 
   it('rejects unknown item with 404', async () => {
     repo.findById.mockResolvedValue(null);
-    await expect(useCase.execute('x', moderator, { decision: D.APPROVE })).rejects.toBeInstanceOf(
+    await expect(useCase.execute('x', moderator, { ketQua: D.APPROVE })).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   it('returns 409 when item was already decided', async () => {
-    repo.findById.mockResolvedValue({ item: item({ status: S.APPROVED }), decisions: [] });
-    await expect(useCase.execute('i1', moderator, { decision: D.REJECT, reason: 'x' })).rejects.toBeInstanceOf(
+    repo.findById.mockResolvedValue({ item: item({ trangThai: S.APPROVED }), decisions: [] });
+    await expect(useCase.execute('i1', moderator, { ketQua: D.REJECT, lyDo: 'x' })).rejects.toBeInstanceOf(
       ConflictException,
     );
     expect(repo.decide).not.toHaveBeenCalled();
@@ -138,57 +138,57 @@ describe('DecideModerationItemUseCase', () => {
 
   it('returns 409 when another reviewer wins the race', async () => {
     repo.decide.mockResolvedValue(null);
-    await expect(useCase.execute('i1', moderator, { decision: D.APPROVE })).rejects.toBeInstanceOf(
+    await expect(useCase.execute('i1', moderator, { ketQua: D.APPROVE })).rejects.toBeInstanceOf(
       ConflictException,
     );
   });
 
   it('rejects a decision type that does not fit the target type', async () => {
-    await expect(useCase.execute('i1', moderator, { decision: D.RESTORE })).rejects.toBeInstanceOf(
+    await expect(useCase.execute('i1', moderator, { ketQua: D.RESTORE })).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
 
   it('requires a reason when rejecting', async () => {
-    await expect(useCase.execute('i1', moderator, { decision: D.REJECT, reason: '   ' })).rejects.toBeInstanceOf(
+    await expect(useCase.execute('i1', moderator, { ketQua: D.REJECT, lyDo: '   ' })).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
 
   it('rejects proposedAction on non-report items', async () => {
     await expect(
-      useCase.execute('i1', moderator, { decision: D.APPROVE, proposedAction: 'Khóa tài khoản' }),
+      useCase.execute('i1', moderator, { ketQua: D.APPROVE, hanhDongDeXuat: 'Khóa tài khoản' }),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('forbids a moderator from deciding an item assigned to someone else', async () => {
-    repo.findById.mockResolvedValue({ item: item({ assigneeId: 'mod2' }), decisions: [] });
-    await expect(useCase.execute('i1', moderator, { decision: D.APPROVE })).rejects.toBeInstanceOf(
+    repo.findById.mockResolvedValue({ item: item({ maNguoiPhuTrach: 'mod2' }), decisions: [] });
+    await expect(useCase.execute('i1', moderator, { ketQua: D.APPROVE })).rejects.toBeInstanceOf(
       ForbiddenException,
     );
     expect(repo.decide).not.toHaveBeenCalled();
   });
 
   it('lets an admin decide an item assigned to someone else', async () => {
-    repo.findById.mockResolvedValue({ item: item({ assigneeId: 'mod2' }), decisions: [] });
+    repo.findById.mockResolvedValue({ item: item({ maNguoiPhuTrach: 'mod2' }), decisions: [] });
     approveSaved();
     await expect(
-      useCase.execute('i1', { id: 'adm1', role: UserRole.ADMIN }, { decision: D.APPROVE }),
+      useCase.execute('i1', { maTaiKhoan: 'adm1', vaiTro: UserRole.ADMIN }, { ketQua: D.APPROVE }),
     ).resolves.toBeDefined();
   });
 
   it('does not notify for REPORT items (triage is preliminary, UC52)', async () => {
-    repo.findById.mockResolvedValue({ item: item({ targetType: T.REPORT }), decisions: [] });
+    repo.findById.mockResolvedValue({ item: item({ loaiDoiTuong: T.REPORT }), decisions: [] });
     repo.decide.mockResolvedValue({
-      item: item({ targetType: T.REPORT, status: S.SUBSTANTIATED }),
-      decision: decision(D.SUBSTANTIATE),
+      item: item({ loaiDoiTuong: T.REPORT, trangThai: S.SUBSTANTIATED }),
+      ketQua: ketQua(D.SUBSTANTIATE),
     });
     handlers.register(T.REPORT, handler);
 
     await useCase.execute('i1', moderator, {
-      decision: D.SUBSTANTIATE,
-      reason: 'Có bằng chứng',
-      proposedAction: 'Đề xuất khóa tạm thời',
+      ketQua: D.SUBSTANTIATE,
+      lyDo: 'Có bằng chứng',
+      hanhDongDeXuat: 'Đề xuất khóa tạm thời',
     });
     expect(notifications.publish).not.toHaveBeenCalled();
   });

@@ -1,8 +1,8 @@
 import { ApplicationStatus } from './application-state';
 
 export type PriorApplication = Readonly<{
-  jobId: string;
-  status: ApplicationStatus;
+  maTin: string;
+  trangThai: ApplicationStatus;
 }>;
 
 /** Maximum number of in-progress (active) applications a student can hold simultaneously */
@@ -37,7 +37,7 @@ export function countActiveApplications(
   priorApplications: readonly PriorApplication[],
 ): number {
   return priorApplications.filter((application) =>
-    ACTIVE_APPLICATION_STATUSES.includes(application.status),
+    ACTIVE_APPLICATION_STATUSES.includes(application.trangThai),
   ).length;
 }
 
@@ -48,10 +48,10 @@ export function countActiveApplications(
  * Terminal states (ACCEPTED, REJECTED, WITHDRAWN) do not count towards the quota.
  */
 export function assertCanSubmitApplication(
-  jobId: string,
+  maTin: string,
   priorApplications: readonly PriorApplication[],
 ): void {
-  const previousForJob = priorApplications.find((application) => application.jobId === jobId);
+  const previousForJob = priorApplications.find((application) => application.maTin === maTin);
   if (previousForJob) {
     throw new ApplicationSubmissionPolicyError('APPLICATION_ALREADY_EXISTS_FOR_JOB');
   }

@@ -1,177 +1,177 @@
 import { CompanyBranchDto, PublicCompanyBranchDto } from '@campusjob/contracts';
 
 export interface CompanyBranchProps {
-  id: string;
-  companyId: string;
-  branchName: string;
-  addressLine: string;
-  ward?: string | null;
-  district?: string | null;
-  city: string;
-  country?: string;
-  phone?: string | null;
+  maChiNhanh: string;
+  maDoanhNghiep: string;
+  tenChiNhanh: string;
+  diaChi: string;
+  phuongXa?: string | null;
+  quanHuyen?: string | null;
+  thanhPho: string;
+  quocGia?: string;
+  soDienThoai?: string | null;
   email?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  isHeadquarter?: boolean;
-  createdAt?: Date;
-  updatedAt?: Date;
+  viDo?: number | null;
+  kinhDo?: number | null;
+  laTruSoChinh?: boolean;
+  thoiDiemTao?: Date;
+  thoiDiemCapNhat?: Date;
 }
 
 export class CompanyBranchEntity {
-  private readonly _id: string;
-  private readonly _companyId: string;
-  private _branchName: string;
-  private _addressLine: string;
-  private _ward: string | null;
-  private _district: string | null;
-  private _city: string;
-  private _country: string;
-  private _phone: string | null;
+  private readonly _maChiNhanh: string;
+  private readonly _maDoanhNghiep: string;
+  private _tenChiNhanh: string;
+  private _diaChi: string;
+  private _phuongXa: string | null;
+  private _quanHuyen: string | null;
+  private _thanhPho: string;
+  private _quocGia: string;
+  private _soDienThoai: string | null;
   private _email: string | null;
-  private _latitude: number | null;
-  private _longitude: number | null;
-  private _isHeadquarter: boolean;
-  private readonly _createdAt: Date;
-  private _updatedAt: Date;
+  private _viDo: number | null;
+  private _kinhDo: number | null;
+  private _laTruSoChinh: boolean;
+  private readonly _thoiDiemTao: Date;
+  private _thoiDiemCapNhat: Date;
 
   constructor(props: CompanyBranchProps) {
-    this._id = props.id;
-    this._companyId = props.companyId;
-    this._branchName = props.branchName;
-    this._addressLine = props.addressLine;
-    this._ward = props.ward ?? null;
-    this._district = props.district ?? null;
-    this._city = props.city;
-    this._country = props.country ?? 'Vietnam';
-    this._phone = props.phone ?? null;
+    this._maChiNhanh = props.maChiNhanh;
+    this._maDoanhNghiep = props.maDoanhNghiep;
+    this._tenChiNhanh = props.tenChiNhanh;
+    this._diaChi = props.diaChi;
+    this._phuongXa = props.phuongXa ?? null;
+    this._quanHuyen = props.quanHuyen ?? null;
+    this._thanhPho = props.thanhPho;
+    this._quocGia = props.quocGia ?? 'Vietnam';
+    this._soDienThoai = props.soDienThoai ?? null;
     this._email = props.email ?? null;
-    this._latitude = props.latitude ?? null;
-    this._longitude = props.longitude ?? null;
-    this._isHeadquarter = props.isHeadquarter ?? false;
-    this._createdAt = props.createdAt ?? new Date();
-    this._updatedAt = props.updatedAt ?? new Date();
+    this._viDo = props.viDo ?? null;
+    this._kinhDo = props.kinhDo ?? null;
+    this._laTruSoChinh = props.laTruSoChinh ?? false;
+    this._thoiDiemTao = props.thoiDiemTao ?? new Date();
+    this._thoiDiemCapNhat = props.thoiDiemCapNhat ?? new Date();
   }
 
-  get id(): string {
-    return this._id;
+  get maChiNhanh(): string {
+    return this._maChiNhanh;
   }
 
-  get companyId(): string {
-    return this._companyId;
+  get maDoanhNghiep(): string {
+    return this._maDoanhNghiep;
   }
 
-  get branchName(): string {
-    return this._branchName;
+  get tenChiNhanh(): string {
+    return this._tenChiNhanh;
   }
 
-  get addressLine(): string {
-    return this._addressLine;
+  get diaChi(): string {
+    return this._diaChi;
   }
 
-  get ward(): string | null {
-    return this._ward;
+  get phuongXa(): string | null {
+    return this._phuongXa;
   }
 
-  get district(): string | null {
-    return this._district;
+  get quanHuyen(): string | null {
+    return this._quanHuyen;
   }
 
-  get city(): string {
-    return this._city;
+  get thanhPho(): string {
+    return this._thanhPho;
   }
 
-  get country(): string {
-    return this._country;
+  get quocGia(): string {
+    return this._quocGia;
   }
 
-  get phone(): string | null {
-    return this._phone;
+  get soDienThoai(): string | null {
+    return this._soDienThoai;
   }
 
   get email(): string | null {
     return this._email;
   }
 
-  get latitude(): number | null {
-    return this._latitude;
+  get viDo(): number | null {
+    return this._viDo;
   }
 
-  get longitude(): number | null {
-    return this._longitude;
+  get kinhDo(): number | null {
+    return this._kinhDo;
   }
 
-  get isHeadquarter(): boolean {
-    return this._isHeadquarter;
+  get laTruSoChinh(): boolean {
+    return this._laTruSoChinh;
   }
 
-  get createdAt(): Date {
-    return this._createdAt;
+  get thoiDiemTao(): Date {
+    return this._thoiDiemTao;
   }
 
-  get updatedAt(): Date {
-    return this._updatedAt;
+  get thoiDiemCapNhat(): Date {
+    return this._thoiDiemCapNhat;
   }
 
   update(data: {
-    branchName?: string;
-    addressLine?: string;
-    ward?: string | null;
-    district?: string | null;
-    city?: string;
-    country?: string;
-    phone?: string | null;
+    tenChiNhanh?: string;
+    diaChi?: string;
+    phuongXa?: string | null;
+    quanHuyen?: string | null;
+    thanhPho?: string;
+    quocGia?: string;
+    soDienThoai?: string | null;
     email?: string | null;
-    latitude?: number | null;
-    longitude?: number | null;
-    isHeadquarter?: boolean;
+    viDo?: number | null;
+    kinhDo?: number | null;
+    laTruSoChinh?: boolean;
   }): void {
-    if (data.branchName !== undefined) this._branchName = data.branchName;
-    if (data.addressLine !== undefined) this._addressLine = data.addressLine;
-    if (data.ward !== undefined) this._ward = data.ward;
-    if (data.district !== undefined) this._district = data.district;
-    if (data.city !== undefined) this._city = data.city;
-    if (data.country !== undefined) this._country = data.country;
-    if (data.phone !== undefined) this._phone = data.phone;
+    if (data.tenChiNhanh !== undefined) this._tenChiNhanh = data.tenChiNhanh;
+    if (data.diaChi !== undefined) this._diaChi = data.diaChi;
+    if (data.phuongXa !== undefined) this._phuongXa = data.phuongXa;
+    if (data.quanHuyen !== undefined) this._quanHuyen = data.quanHuyen;
+    if (data.thanhPho !== undefined) this._thanhPho = data.thanhPho;
+    if (data.quocGia !== undefined) this._quocGia = data.quocGia;
+    if (data.soDienThoai !== undefined) this._soDienThoai = data.soDienThoai;
     if (data.email !== undefined) this._email = data.email;
-    if (data.latitude !== undefined) this._latitude = data.latitude;
-    if (data.longitude !== undefined) this._longitude = data.longitude;
-    if (data.isHeadquarter !== undefined) this._isHeadquarter = data.isHeadquarter;
+    if (data.viDo !== undefined) this._viDo = data.viDo;
+    if (data.kinhDo !== undefined) this._kinhDo = data.kinhDo;
+    if (data.laTruSoChinh !== undefined) this._laTruSoChinh = data.laTruSoChinh;
 
-    this._updatedAt = new Date();
+    this._thoiDiemCapNhat = new Date();
   }
 
   toDto(): CompanyBranchDto {
     return {
-      id: this._id,
-      companyId: this._companyId,
-      branchName: this._branchName,
-      addressLine: this._addressLine,
-      ward: this._ward,
-      district: this._district,
-      city: this._city,
-      country: this._country,
-      phone: this._phone,
+      maChiNhanh: this._maChiNhanh,
+      maDoanhNghiep: this._maDoanhNghiep,
+      tenChiNhanh: this._tenChiNhanh,
+      diaChi: this._diaChi,
+      phuongXa: this._phuongXa,
+      quanHuyen: this._quanHuyen,
+      thanhPho: this._thanhPho,
+      quocGia: this._quocGia,
+      soDienThoai: this._soDienThoai,
       email: this._email,
-      latitude: this._latitude,
-      longitude: this._longitude,
-      isHeadquarter: this._isHeadquarter,
-      createdAt: this._createdAt.toISOString(),
-      updatedAt: this._updatedAt.toISOString(),
+      viDo: this._viDo,
+      kinhDo: this._kinhDo,
+      laTruSoChinh: this._laTruSoChinh,
+      thoiDiemTao: this._thoiDiemTao.toISOString(),
+      thoiDiemCapNhat: this._thoiDiemCapNhat.toISOString(),
     };
   }
   toPublicDto(): PublicCompanyBranchDto {
     return {
-      id: this._id,
-      companyId: this._companyId,
-      branchName: this._branchName,
-      addressLine: this._addressLine,
-      ward: this._ward,
-      district: this._district,
-      city: this._city,
-      country: this._country,
-      phone: this._phone,
-      isHeadquarter: this._isHeadquarter,
+      maChiNhanh: this._maChiNhanh,
+      maDoanhNghiep: this._maDoanhNghiep,
+      tenChiNhanh: this._tenChiNhanh,
+      diaChi: this._diaChi,
+      phuongXa: this._phuongXa,
+      quanHuyen: this._quanHuyen,
+      thanhPho: this._thanhPho,
+      quocGia: this._quocGia,
+      soDienThoai: this._soDienThoai,
+      laTruSoChinh: this._laTruSoChinh,
     };
   }
 }

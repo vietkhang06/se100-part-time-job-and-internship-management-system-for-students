@@ -31,11 +31,11 @@ export class UpdateCvUseCase {
   ) {}
 
   async execute(
-    userId: string,
-    cvId: string,
+    maTaiKhoan: string,
+    maCV: string,
     dto: UpdateCvDto,
   ): Promise<CvResponseDto> {
-    const profile = await this.profileRepo.findByUserId(userId);
+    const profile = await this.profileRepo.findByUserId(maTaiKhoan);
     if (!profile) {
       throw new NotFoundException({
         statusCode: 404,
@@ -45,8 +45,8 @@ export class UpdateCvUseCase {
       });
     }
 
-    const existingCv = await this.cvRepo.findById(cvId);
-    if (!existingCv || existingCv.studentProfileId !== profile.id) {
+    const existingCv = await this.cvRepo.findById(maCV);
+    if (!existingCv || existingCv.maHoSo !== profile.maHoSo) {
       throw new NotFoundException({
         statusCode: 404,
         message: 'Không tìm thấy CV hoặc bạn không có quyền truy cập.',
@@ -56,8 +56,8 @@ export class UpdateCvUseCase {
     }
 
     // Default Invariant: Nếu là CV mặc định duy nhất, cấm hủy cờ isDefault: false
-    if (dto.isDefault === false && existingCv.isDefault) {
-      const totalCount = await this.cvRepo.countByStudentProfileId(profile.id);
+    if (dto.macDinh === false && existingCv.macDinh) {
+      const totalCount = await this.cvRepo.countByStudentProfileId(profile.maHoSo);
       if (totalCount === 1) {
         throw new BadRequestException({
           statusCode: 400,
@@ -70,9 +70,9 @@ export class UpdateCvUseCase {
     }
 
     // Xác thực quyền sở hữu và loại tệp CV nếu client gửi fileAssetId mới
-    if (dto.fileAssetId && dto.fileAssetId !== existingCv.fileAssetId && this.fileAssetService) {
-      const asset = await this.fileAssetService.verifyOwnership(dto.fileAssetId, userId);
-      if (typeof asset?.mimeType === 'string' && !isAllowedCvDocumentMimeType(asset.mimeType)) {
+    if (dto.maTep && dto.maTep !== existingCv.maTep && this.fileAssetService) {
+      const asset = await this.fileAssetService.verifyOwnership(dto.maTep, maTaiKhoan);
+      if (typeof asset?.loaiMime === 'string' && !isAllowedCvDocumentMimeType(asset.loaiMime)) {
         throw new BadRequestException({
           statusCode: 400,
           message:
@@ -83,32 +83,32 @@ export class UpdateCvUseCase {
       }
     }
 
-    const updated = await this.cvRepo.update(cvId, {
-      title: dto.title,
-      summary: dto.summary,
-      isDefault: dto.isDefault,
-      fileUrl: dto.fileUrl,
-      fileAssetId: dto.fileAssetId,
-      skills: dto.skills,
-      educations: dto.educations,
-      experiences: dto.experiences,
-      projects: dto.projects,
-      certifications: dto.certifications,
+    const updated = await this.cvRepo.update(maCV, {
+      tenCV: dto.tenCV,
+      tomTat: dto.tomTat,
+      macDinh: dto.macDinh,
+      duongDanTep: dto.duongDanTep,
+      maTep: dto.maTep,
+      kyNang: dto.kyNang,
+      hocVan: dto.hocVan,
+      kinhNghiem: dto.kinhNghiem,
+      duAn: dto.duAn,
+      chungChi: dto.chungChi,
     });
 
     // Nếu thay đổi fileAssetId và fileAsset cũ không còn dùng, dọn dẹp file cũ
     if (
-      existingCv.fileAssetId &&
-      dto.fileAssetId !== undefined &&
-      dto.fileAssetId !== existingCv.fileAssetId &&
+      existingCv.maTep &&
+      dto.maTep !== undefined &&
+      dto.maTep !== existingCv.maTep &&
       this.fileAssetService
     ) {
-      await this.fileAssetService.deleteFileAsset(existingCv.fileAssetId, userId).catch(() => {});
+      await this.fileAssetService.deleteFileAsset(existingCv.maTep, maTaiKhoan).catch(() => {});
     }
 
     return {
       message: 'Cập nhật CV thành công.',
-      cv: mapCvToDto(updated, profile.id, profile.userId),
+      cv: mapCvToDto(updated, profile.maHoSo, profile.maTaiKhoan),
     };
   }
 }

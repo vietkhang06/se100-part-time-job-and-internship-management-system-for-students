@@ -65,7 +65,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
   let cookieName: string;
   let jwtSecret: string;
 
-  /** Every email the API "sent" during this run 
+  /** Every email the API "sent" during this run
    * (captured instead of going over SMTP). */
   const outbox: SentMail[] = [];
 
@@ -115,13 +115,13 @@ describe('Auth flow (e2e): happy path & error paths', () => {
   async function cleanup() {
     const users = await prisma.user.findMany({
       where: { email: { endsWith: `@${TEST_DOMAIN}` } },
-      select: { id: true },
+      select: { maTaiKhoan: true },
     });
-    const ids = users.map((u) => u.id);
+    const ids = users.map((u) => u.maTaiKhoan);
     if (ids.length === 0) return;
-    await prisma.auditLog.deleteMany({ where: { actorId: { in: ids } } });
+    await prisma.auditLog.deleteMany({ where: { maNguoiThucHien: { in: ids } } });
     // Sessions / verification tokens / reset tokens are removed by ON DELETE CASCADE.
-    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+    await prisma.user.deleteMany({ where: { maTaiKhoan: { in: ids } } });
   }
 
   // -------------------------------------------------------------------------
@@ -132,8 +132,8 @@ describe('Auth flow (e2e): happy path & error paths', () => {
   const registerBody = (email: string, overrides: Record<string, unknown> = {}) => ({
     email,
     password: PASSWORD,
-    fullName: 'E2E Flow User',
-    role: UserRole.STUDENT,
+    hoTen: 'E2E Flow User',
+    vaiTro: UserRole.STUDENT,
     ...overrides,
   });
 
@@ -205,15 +205,15 @@ describe('Auth flow (e2e): happy path & error paths', () => {
     const mails = mailsTo(email);
     expect(mails).toHaveLength(1);
     const { token } = parseVerificationMail(mails[0]);
-    return { res, userId: res.body.user.id as string, token };
+    return { res, maTaiKhoan: res.body.user.maTaiKhoan as string, token };
   }
 
   /** register -> email -> verify, entirely through the public API. */
   async function createVerifiedUser(label: string) {
     const email = uniqueEmail(label);
-    const { userId, token } = await registerAndGetToken(email);
+    const { maTaiKhoan, token } = await registerAndGetToken(email);
     await verifyEmail(token).expect(200);
-    return { email, userId };
+    return { email, maTaiKhoan };
   }
 
   async function loginAs(email: string) {
@@ -223,15 +223,15 @@ describe('Auth flow (e2e): happy path & error paths', () => {
     return {
       res,
       accessToken: res.body.accessToken as string,
-      userId: res.body.user.id as string,
+      maTaiKhoan: res.body.user.maTaiKhoan as string,
       cookie,
     };
   }
 
-  const activeSessionCount = (userId: string) =>
-    prisma.authSession.count({ where: { userId, revokedAt: null } });
+  const activeSessionCount = (maTaiKhoan: string) =>
+    prisma.authSession.count({ where: { maTaiKhoan, thoiDiemThuHoi: null } });
 
-  const totalSessionCount = (userId: string) => prisma.authSession.count({ where: { userId } });
+  const totalSessionCount = (maTaiKhoan: string) => prisma.authSession.count({ where: { maTaiKhoan } });
 
   /** Contract of the global exception filter (ApiErrorResponse). */
   function expectApiError(res: supertest.Response, status: number, messagePattern?: RegExp) {
@@ -259,34 +259,34 @@ describe('Auth flow (e2e): happy path & error paths', () => {
   describe('Happy path: register -> email -> verify -> login -> refresh -> logout', () => {
     const email = uniqueEmail('journey');
     const state: {
-      userId: string;
+      maTaiKhoan: string;
       verificationToken: string;
       accessToken: string;
       cookie?: ParsedCookie;
       refreshedCookie?: ParsedCookie;
       refreshedAccessToken: string;
-    } = { userId: '', verificationToken: '', accessToken: '', refreshedAccessToken: '' };
+    } = { maTaiKhoan: '', verificationToken: '', accessToken: '', refreshedAccessToken: '' };
 
     it('1. registers the account as PENDING_VERIFICATION without leaking secrets', async () => {
-      const res = await register(email, { phone: '0912345678' }).expect(201);
+      const res = await register(email, { soDienThoai: '0912345678' }).expect(201);
 
       expect(res.body.message).toBeDefined();
       expect(res.body.user).toMatchObject({
         email,
-        role: UserRole.STUDENT,
-        status: UserStatus.PENDING_VERIFICATION,
-        emailVerified: false,
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.PENDING_VERIFICATION,
+        daXacMinhEmail: false,
       });
-      expect(res.body.user.id).toEqual(expect.any(String));
-      expect(res.body.user.passwordHash).toBeUndefined();
+      expect(res.body.user.maTaiKhoan).toEqual(expect.any(String));
+      expect(res.body.user.matKhauBam).toBeUndefined();
       expect(res.body.accessToken).toBeUndefined();
       expect(findCookie(res, cookieName)).toBeUndefined(); // registering must not log the user in
-      state.userId = res.body.user.id;
+      state.maTaiKhoan = res.body.user.maTaiKhoan;
 
-      const dbUser = await prisma.user.findUniqueOrThrow({ where: { id: state.userId } });
-      expect(dbUser.passwordHash).not.toBe(PASSWORD);
-      expect(await PasswordHasher.verify(dbUser.passwordHash, PASSWORD)).toBe(true);
-      expect(dbUser.emailVerifiedAt).toBeNull();
+      const dbUser = await prisma.user.findUniqueOrThrow({ where: { maTaiKhoan: state.maTaiKhoan } });
+      expect(dbUser.matKhauBam).not.toBe(PASSWORD);
+      expect(await PasswordHasher.verify(dbUser.matKhauBam, PASSWORD)).toBe(true);
+      expect(dbUser.thoiDiemXacMinhEmail).toBeNull();
     });
 
     it('2. delivers exactly one verification email whose link carries the token', async () => {
@@ -305,12 +305,12 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       state.verificationToken = token;
 
       // Only the hash is stored; the raw token exists only in the email.
-      const stored = await prisma.emailVerificationToken.findMany({ where: { userId: state.userId } });
+      const stored = await prisma.emailVerificationToken.findMany({ where: { maTaiKhoan: state.maTaiKhoan } });
       expect(stored).toHaveLength(1);
-      expect(stored[0].tokenHash).toBe(TokenUtils.hashToken(token));
-      expect(stored[0].tokenHash).not.toBe(token);
-      expect(stored[0].usedAt).toBeNull();
-      expect(stored[0].expiresAt.getTime()).toBeGreaterThan(Date.now());
+      expect(stored[0].maBamToken).toBe(TokenUtils.hashToken(token));
+      expect(stored[0].maBamToken).not.toBe(token);
+      expect(stored[0].thoiDiemSuDung).toBeNull();
+      expect(stored[0].thoiDiemHetHan.getTime()).toBeGreaterThan(Date.now());
     });
 
     it('3. refuses login (403) while the email is still unverified', async () => {
@@ -319,21 +319,21 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       expectApiError(res, 403, /xác minh/i);
       expect(findCookie(res, cookieName)).toBeUndefined();
       expect(res.body.accessToken).toBeUndefined();
-      expect(await totalSessionCount(state.userId)).toBe(0);
+      expect(await totalSessionCount(state.maTaiKhoan)).toBe(0);
     });
 
     it('4. verifies the email using the token from the email and activates the account', async () => {
       const res = await verifyEmail(state.verificationToken).expect(200);
       expect(res.body.email).toBe(email);
 
-      const dbUser = await prisma.user.findUniqueOrThrow({ where: { id: state.userId } });
-      expect(dbUser.status).toBe(UserStatus.ACTIVE);
-      expect(dbUser.emailVerifiedAt).not.toBeNull();
+      const dbUser = await prisma.user.findUniqueOrThrow({ where: { maTaiKhoan: state.maTaiKhoan } });
+      expect(dbUser.trangThai).toBe(UserStatus.ACTIVE);
+      expect(dbUser.thoiDiemXacMinhEmail).not.toBeNull();
 
       const tokenRow = await prisma.emailVerificationToken.findUniqueOrThrow({
-        where: { tokenHash: TokenUtils.hashToken(state.verificationToken) },
+        where: { maBamToken: TokenUtils.hashToken(state.verificationToken) },
       });
-      expect(tokenRow.usedAt).not.toBeNull();
+      expect(tokenRow.thoiDiemSuDung).not.toBeNull();
     });
 
     it('5. does not accept the same verification link a second time', async () => {
@@ -347,11 +347,11 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       expect(res.body.accessToken).toEqual(expect.any(String));
       expect(res.body.refreshToken).toBeUndefined(); // refresh token is cookie-only, never in the body
       expect(res.body.user).toMatchObject({
-        id: state.userId,
+        maTaiKhoan: state.maTaiKhoan,
         email,
-        role: UserRole.STUDENT,
-        status: UserStatus.ACTIVE,
-        emailVerified: true,
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.ACTIVE,
+        daXacMinhEmail: true,
       });
       expect(JSON.stringify(res.body)).not.toMatch(/passwordHash/);
 
@@ -364,10 +364,10 @@ describe('Auth flow (e2e): happy path & error paths', () => {
 
       // The DB stores only the hash of the refresh token.
       const session = await prisma.authSession.findFirstOrThrow({
-        where: { tokenHash: TokenUtils.hashToken(cookie!.value) },
+        where: { maBamToken: TokenUtils.hashToken(cookie!.value) },
       });
-      expect(session.userId).toBe(state.userId);
-      expect(session.revokedAt).toBeNull();
+      expect(session.maTaiKhoan).toBe(state.maTaiKhoan);
+      expect(session.thoiDiemThuHoi).toBeNull();
 
       state.accessToken = res.body.accessToken;
       state.cookie = cookie;
@@ -375,7 +375,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
 
     it('7. GET /me returns the logged-in user for the issued access token', async () => {
       const res = await me(state.accessToken).expect(200);
-      expect(res.body.user).toMatchObject({ id: state.userId, email, role: UserRole.STUDENT });
+      expect(res.body.user).toMatchObject({ maTaiKhoan: state.maTaiKhoan, email, vaiTro: UserRole.STUDENT });
     });
 
     it('8. refreshes: rotates the refresh token (same family) and issues a new access token', async () => {
@@ -383,7 +383,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
 
       expect(res.body.accessToken).toEqual(expect.any(String));
       expect(res.body.accessToken).not.toBe(state.accessToken);
-      expect(res.body.user.id).toBe(state.userId);
+      expect(res.body.user.maTaiKhoan).toBe(state.maTaiKhoan);
 
       const newCookie = findCookie(res, cookieName);
       expect(newCookie).toBeDefined();
@@ -391,14 +391,14 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       expect(newCookie!.raw).toMatch(/HttpOnly/i);
 
       const oldSession = await prisma.authSession.findFirstOrThrow({
-        where: { tokenHash: TokenUtils.hashToken(state.cookie!.value) },
+        where: { maBamToken: TokenUtils.hashToken(state.cookie!.value) },
       });
       const newSession = await prisma.authSession.findFirstOrThrow({
-        where: { tokenHash: TokenUtils.hashToken(newCookie!.value) },
+        where: { maBamToken: TokenUtils.hashToken(newCookie!.value) },
       });
-      expect(oldSession.revokedAt).not.toBeNull();
-      expect(newSession.revokedAt).toBeNull();
-      expect(newSession.tokenFamily).toBe(oldSession.tokenFamily);
+      expect(oldSession.thoiDiemThuHoi).not.toBeNull();
+      expect(newSession.thoiDiemThuHoi).toBeNull();
+      expect(newSession.nhomToken).toBe(oldSession.nhomToken);
 
       // The new access token really works.
       await me(res.body.accessToken).expect(200);
@@ -416,7 +416,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       expect(cleared!.value).toBe('');
       expect(cleared!.raw).toMatch(/Expires=Thu, 01 Jan 1970/i);
 
-      expect(await activeSessionCount(state.userId)).toBe(0);
+      expect(await activeSessionCount(state.maTaiKhoan)).toBe(0);
 
       const afterLogout = await refresh(state.refreshedCookie);
       expectApiError(afterLogout, 401);
@@ -426,7 +426,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
     it('10. can log in again after logout (a fresh session is created)', async () => {
       const again = await loginAs(email);
       expect(again.cookie.value).not.toBe(state.refreshedCookie!.value);
-      expect(await activeSessionCount(state.userId)).toBe(1);
+      expect(await activeSessionCount(state.maTaiKhoan)).toBe(1);
     });
 
     // Known gap, intentionally not asserted either way: JwtStrategy does not check the
@@ -455,14 +455,14 @@ describe('Auth flow (e2e): happy path & error paths', () => {
     ])('rejects a duplicate email with 409 (%s)', async (_label, getEmail) => {
       const mailsBefore = outbox.length;
 
-      const res = await register(getEmail(), { password: 'AnotherSecret456!@#', fullName: 'Attacker' });
+      const res = await register(getEmail(), { password: 'AnotherSecret456!@#', hoTen: 'Attacker' });
 
       expectApiError(res, 409, /already registered/i);
       expect(outbox.length).toBe(mailsBefore); // no email is sent for a rejected registration
     });
 
     it('does not overwrite the existing account when a duplicate registration is attempted', async () => {
-      await register(verifiedEmail, { password: 'AnotherSecret456!@#', fullName: 'Attacker' }).expect(409);
+      await register(verifiedEmail, { password: 'AnotherSecret456!@#', hoTen: 'Attacker' }).expect(409);
 
       expect(await prisma.user.count({ where: { email: verifiedEmail } })).toBe(1);
       await login(verifiedEmail, PASSWORD).expect(200); // original password still works
@@ -484,12 +484,12 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       ['password without special character', { password: 'weakpassword' }],
       ['password shorter than 8 characters', { password: 'Ab1!' }],
       ['password without uppercase letter', { password: 'lowercase123!@#' }],
-      ['missing fullName', { fullName: undefined }],
-      ['ADMIN role (privilege escalation)', { role: UserRole.ADMIN }],
-      ['MODERATOR role (privilege escalation)', { role: UserRole.MODERATOR }],
-      ['unknown role', { role: 'SUPERUSER' }],
+      ['missing fullName', { hoTen: undefined }],
+      ['ADMIN role (privilege escalation)', { vaiTro: UserRole.ADMIN }],
+      ['MODERATOR role (privilege escalation)', { vaiTro: UserRole.MODERATOR }],
+      ['unknown role', { vaiTro: 'SUPERUSER' }],
       ['mass assignment: status=ACTIVE', { status: UserStatus.ACTIVE }],
-      ['mass assignment: emailVerifiedAt', { emailVerifiedAt: new Date().toISOString() }],
+      ['mass assignment: emailVerifiedAt', { thoiDiemXacMinhEmail: new Date().toISOString() }],
     ];
 
     it.each(invalidCases)('rejects invalid registration with 400 (%s)', async (label, overrides) => {
@@ -533,7 +533,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
 
     it('rejects a tampered / truncated copy of a real emailed token and keeps the real one usable', async () => {
       const email = uniqueEmail('verify-tampered');
-      const { userId, token } = await registerAndGetToken(email);
+      const { maTaiKhoan, token } = await registerAndGetToken(email);
 
       const flipped = token.slice(0, -1) + (token.endsWith('0') ? '1' : '0');
       expectApiError(await verifyEmail(flipped), 400, /invalid/i);
@@ -541,7 +541,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       expectApiError(await verifyEmail(token + 'ab'), 400, /invalid/i);
 
       // failed attempts did not burn the genuine token or activate the user
-      expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).status).toBe(
+      expect((await prisma.user.findUniqueOrThrow({ where: { maTaiKhoan: maTaiKhoan } })).trangThai).toBe(
         UserStatus.PENDING_VERIFICATION,
       );
       await verifyEmail(token).expect(200);
@@ -549,18 +549,18 @@ describe('Auth flow (e2e): happy path & error paths', () => {
 
     it('rejects an expired token, keeps the account locked out, then recovers via resend', async () => {
       const email = uniqueEmail('verify-expired');
-      const { userId, token: expiredToken } = await registerAndGetToken(email);
+      const { maTaiKhoan, token: expiredToken } = await registerAndGetToken(email);
 
       // The only thing we fast-forward is time: the 24h expiry of the genuinely emailed token.
       await prisma.emailVerificationToken.updateMany({
-        where: { userId },
-        data: { expiresAt: new Date(Date.now() - 60_000), createdAt: new Date(Date.now() - 61_000) },
+        where: { maTaiKhoan },
+        data: { thoiDiemHetHan: new Date(Date.now() - 60_000), thoiDiemTao: new Date(Date.now() - 61_000) },
       });
 
       expectApiError(await verifyEmail(expiredToken), 400, /expired/i);
-      const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-      expect(user.status).toBe(UserStatus.PENDING_VERIFICATION);
-      expect(user.emailVerifiedAt).toBeNull();
+      const user = await prisma.user.findUniqueOrThrow({ where: { maTaiKhoan: maTaiKhoan } });
+      expect(user.trangThai).toBe(UserStatus.PENDING_VERIFICATION);
+      expect(user.thoiDiemXacMinhEmail).toBeNull();
       expectApiError(await login(email), 403);
 
       // Recovery: request a new link (cooldown has passed because createdAt is > 60s old)
@@ -577,11 +577,11 @@ describe('Auth flow (e2e): happy path & error paths', () => {
 
     it('invalidates the previous link when a new one is requested', async () => {
       const email = uniqueEmail('verify-resend');
-      const { userId, token: firstToken } = await registerAndGetToken(email);
+      const { maTaiKhoan, token: firstToken } = await registerAndGetToken(email);
 
       await prisma.emailVerificationToken.updateMany({
-        where: { userId },
-        data: { createdAt: new Date(Date.now() - 61_000) }, // skip the 60s cooldown only
+        where: { maTaiKhoan },
+        data: { thoiDiemTao: new Date(Date.now() - 61_000) }, // skip the 60s cooldown only
       });
       await resend(email).expect(200);
       const { token: secondToken } = parseVerificationMail(mailsTo(email)[1]);
@@ -631,14 +631,14 @@ describe('Auth flow (e2e): happy path & error paths', () => {
   // 4. LOGIN — wrong password and other credential errors
   // =========================================================================
   describe('Login: wrong credentials', () => {
-    let user: { email: string; userId: string };
+    let user: { email: string; maTaiKhoan: string };
 
     beforeAll(async () => {
       user = await createVerifiedUser('login-errors');
     });
 
     it('rejects a wrong password with 401, sets no cookie and creates no session', async () => {
-      const sessionsBefore = await totalSessionCount(user.userId);
+      const sessionsBefore = await totalSessionCount(user.maTaiKhoan);
 
       const res = await login(user.email, WRONG_PASSWORD);
 
@@ -646,7 +646,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       expect(res.body.accessToken).toBeUndefined();
       expect(findCookie(res, cookieName)).toBeUndefined();
       expect(JSON.stringify(res.body)).not.toContain(WRONG_PASSWORD);
-      expect(await totalSessionCount(user.userId)).toBe(sessionsBefore);
+      expect(await totalSessionCount(user.maTaiKhoan)).toBe(sessionsBefore);
     });
 
     it('returns the same 401 message for wrong password and unknown email (no account enumeration)', async () => {
@@ -668,9 +668,9 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       ['missing email', { password: PASSWORD }],
       ['invalid email format', { email: 'not-an-email', password: PASSWORD }],
       ['non-string password', { email: 'someone@example.com', password: 12345 }],
-      ['unexpected extra field', { email: 'someone@example.com', password: PASSWORD, role: 'ADMIN' }],
-    ])('rejects a malformed login body with 400 (%s)', async (_label, body) => {
-      expectApiError(await http().post(`${API}/login`).send(body), 400);
+      ['unexpected extra field', { email: 'someone@example.com', password: PASSWORD, vaiTro: 'ADMIN' }],
+    ])('rejects a malformed login body with 400 (%s)', async (_label, noiDung) => {
+      expectApiError(await http().post(`${API}/login`).send(noiDung), 400);
     });
 
     it('accepts the email case-insensitively', async () => {
@@ -683,7 +683,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
   // 5. ACCESS TOKEN — invalid / expired / forged
   // =========================================================================
   describe('Access token: invalid, expired and forged', () => {
-    let user: { email: string; userId: string };
+    let user: { email: string; maTaiKhoan: string };
     let validAccessToken: string;
 
     beforeAll(async () => {
@@ -715,14 +715,14 @@ describe('Auth flow (e2e): happy path & error paths', () => {
 
     it('rejects a token whose payload was tampered with (role -> ADMIN) but keeps the old signature', async () => {
       const [header, , signature] = validAccessToken.split('.');
-      const forgedPayload = b64url(JSON.stringify({ ...decodeJwtPayload(validAccessToken), role: UserRole.ADMIN }));
+      const forgedPayload = b64url(JSON.stringify({ ...decodeJwtPayload(validAccessToken), vaiTro: UserRole.ADMIN }));
 
       expectApiError(await me(`${header}.${forgedPayload}.${signature}`), 401);
     });
 
     it('rejects a token signed with a different secret (401)', async () => {
       const forged = jwtService.sign(
-        { sub: user.userId, email: user.email, role: UserRole.ADMIN },
+        { sub: user.maTaiKhoan, email: user.email, vaiTro: UserRole.ADMIN },
         { secret: `${jwtSecret}-attacker` },
       );
 
@@ -732,7 +732,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
     it('rejects an unsigned token with alg=none (401)', async () => {
       const unsigned = [
         b64url(JSON.stringify({ alg: 'none', typ: 'JWT' })),
-        b64url(JSON.stringify({ sub: user.userId, email: user.email, role: UserRole.ADMIN })),
+        b64url(JSON.stringify({ sub: user.maTaiKhoan, email: user.email, vaiTro: UserRole.ADMIN })),
         '',
       ].join('.');
 
@@ -741,7 +741,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
 
     it('rejects an expired access token (401) that was accepted while it was still valid', async () => {
       const shortLived = jwtService.sign(
-        { sub: user.userId, email: user.email, role: UserRole.STUDENT },
+        { sub: user.maTaiKhoan, email: user.email, vaiTro: UserRole.STUDENT },
         { expiresIn: 3 },
       );
 
@@ -756,8 +756,8 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       const { accessToken } = await loginAs(ghost.email);
       await me(accessToken).expect(200);
 
-      await prisma.auditLog.deleteMany({ where: { actorId: ghost.userId } });
-      await prisma.user.delete({ where: { id: ghost.userId } });
+      await prisma.auditLog.deleteMany({ where: { maNguoiThucHien: ghost.maTaiKhoan } });
+      await prisma.user.delete({ where: { maTaiKhoan: ghost.maTaiKhoan } });
 
       expectApiError(await me(accessToken), 401, /không tồn tại/i);
     });
@@ -783,35 +783,35 @@ describe('Auth flow (e2e): happy path & error paths', () => {
     });
 
     it('rejects an expired refresh session (401)', async () => {
-      const { email, userId } = await createVerifiedUser('refresh-expired');
+      const { email, maTaiKhoan } = await createVerifiedUser('refresh-expired');
       const { cookie } = await loginAs(email);
 
       await prisma.authSession.updateMany({
-        where: { userId },
-        data: { expiresAt: new Date(Date.now() - 1_000) },
+        where: { maTaiKhoan },
+        data: { thoiDiemHetHan: new Date(Date.now() - 1_000) },
       });
 
       expectApiError(await refresh(cookie), 401, /hết hạn/i);
     });
 
     it('detects reuse of a rotated refresh token and revokes the whole family', async () => {
-      const { email, userId } = await createVerifiedUser('refresh-reuse');
+      const { email, maTaiKhoan } = await createVerifiedUser('refresh-reuse');
       const { cookie: original } = await loginAs(email);
 
       const rotated = await refresh(original).expect(200);
       const rotatedCookie = findCookie(rotated, cookieName)!;
-      expect(await activeSessionCount(userId)).toBe(1);
+      expect(await activeSessionCount(maTaiKhoan)).toBe(1);
 
       // Attacker replays the already-consumed token
       expectApiError(await refresh(original), 401, /thu hồi/i);
 
       // ...and now even the legitimate, newest token is dead
       expectApiError(await refresh(rotatedCookie), 401);
-      expect(await activeSessionCount(userId)).toBe(0);
+      expect(await activeSessionCount(maTaiKhoan)).toBe(0);
     });
 
     it('does not let one device\'s reuse alarm kill an unrelated login of the same user', async () => {
-      const { email, userId } = await createVerifiedUser('refresh-families');
+      const { email, maTaiKhoan } = await createVerifiedUser('refresh-families');
       const deviceA = await loginAs(email);
       const deviceB = await loginAs(email);
 
@@ -819,7 +819,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       await refresh(deviceA.cookie).expect(401); // reuse on device A -> family A revoked
 
       await refresh(deviceB.cookie).expect(200); // device B is a different family: still fine
-      expect(await activeSessionCount(userId)).toBe(1);
+      expect(await activeSessionCount(maTaiKhoan)).toBe(1);
     });
 
     it('rejects refresh with the cookie of a session that was logged out (401)', async () => {
@@ -847,29 +847,29 @@ describe('Auth flow (e2e): happy path & error paths', () => {
     });
 
     it('only ends the current session; other devices stay logged in', async () => {
-      const { email, userId } = await createVerifiedUser('logout-single');
-      const phone = await loginAs(email);
+      const { email, maTaiKhoan } = await createVerifiedUser('logout-single');
+      const soDienThoai = await loginAs(email);
       const laptop = await loginAs(email);
 
-      await logout(phone.cookie).expect(200);
+      await logout(soDienThoai.cookie).expect(200);
 
-      expect(await activeSessionCount(userId)).toBe(1);
+      expect(await activeSessionCount(maTaiKhoan)).toBe(1);
       await refresh(laptop.cookie).expect(200);
     });
 
     it('logout-all revokes every session of the user: no device can refresh afterwards', async () => {
-      const { email, userId } = await createVerifiedUser('logout-all');
-      const phone = await loginAs(email);
+      const { email, maTaiKhoan } = await createVerifiedUser('logout-all');
+      const soDienThoai = await loginAs(email);
       const laptop = await loginAs(email);
 
       const res = await http()
         .post(`${API}/logout-all`)
-        .set('Authorization', `Bearer ${phone.accessToken}`)
+        .set('Authorization', `Bearer ${soDienThoai.accessToken}`)
         .expect(200);
 
       expect(res.body.ok).toBe(true);
-      expect(await activeSessionCount(userId)).toBe(0);
-      expectApiError(await refresh(phone.cookie), 401);
+      expect(await activeSessionCount(maTaiKhoan)).toBe(0);
+      expectApiError(await refresh(soDienThoai.cookie), 401);
       expectApiError(await refresh(laptop.cookie), 401);
     });
   });

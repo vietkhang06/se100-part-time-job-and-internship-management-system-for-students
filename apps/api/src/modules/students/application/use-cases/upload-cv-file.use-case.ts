@@ -87,7 +87,7 @@ export function validateCvFileContent(buffer: Buffer, originalname?: string): st
 export class UploadCvFileUseCase {
   constructor(private readonly fileAssetService: FileAssetService) {}
 
-  async execute(userId: string, file: UploadFileInput): Promise<FileAssetDto> {
+  async execute(maTaiKhoan: string, file: UploadFileInput): Promise<FileAssetDto> {
     if (!file || !file.buffer || file.buffer.length === 0) {
       throw new BadRequestException('Vui lòng chọn tệp tài liệu hợp lệ để tải lên.');
     }
@@ -102,23 +102,23 @@ export class UploadCvFileUseCase {
 
     const storedAsset = await this.fileAssetService.storeFileAsset({
       buffer: file.buffer,
-      originalFilename: file.originalname,
-      mimeType: verifiedMimeType,
-      ownerUserId: userId,
-      status: FileAssetStatus.PENDING_UPLOAD,
+      tenGoc: file.originalname,
+      loaiMime: verifiedMimeType,
+      maChuSoHuu: maTaiKhoan,
+      trangThai: FileAssetStatus.PENDING_UPLOAD,
     });
 
     return {
-      id: storedAsset.id,
-      ownerUserId: storedAsset.ownerUserId,
-      originalName: storedAsset.originalName,
-      mimeType: storedAsset.mimeType,
-      sizeBytes: storedAsset.sizeBytes,
-      checksumSha256: storedAsset.checksumSha256,
-      storageKey: storedAsset.storageKey,
-      status: storedAsset.status as FileAssetStatus,
-      uploadedAt: storedAsset.uploadedAt.toISOString(),
-      updatedAt: storedAsset.updatedAt.toISOString(),
+      maTep: storedAsset.maTep,
+      maChuSoHuu: storedAsset.maChuSoHuu,
+      tenGoc: storedAsset.tenGoc,
+      loaiMime: storedAsset.loaiMime,
+      kichThuocByte: storedAsset.kichThuocByte,
+      maBamSha256: storedAsset.maBamSha256,
+      khoaLuuTru: storedAsset.khoaLuuTru,
+      trangThai: storedAsset.trangThai as FileAssetStatus,
+      thoiDiemTaiLen: storedAsset.thoiDiemTaiLen.toISOString(),
+      thoiDiemCapNhat: storedAsset.thoiDiemCapNhat.toISOString(),
     };
   }
 }

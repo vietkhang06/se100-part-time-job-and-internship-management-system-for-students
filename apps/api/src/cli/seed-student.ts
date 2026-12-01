@@ -7,7 +7,7 @@ const prisma = new PrismaClient();
 async function main() {
   const email = 'student@example.com';
   const password = 'Student@123';
-  const passwordHash = await argon2.hash(password, {
+  const matKhauBam = await argon2.hash(password, {
     type: argon2.argon2id,
   });
 
@@ -18,23 +18,23 @@ async function main() {
     user = await prisma.user.create({
       data: {
         email,
-        fullName: 'Nguyễn Văn Sinh Viên',
-        phone: '0901234567',
-        passwordHash,
-        role: UserRole.STUDENT,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
+        hoTen: 'Nguyễn Văn Sinh Viên',
+        soDienThoai: '0901234567',
+        matKhauBam,
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.ACTIVE,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
 
-    console.log(`Created user ${email} (ID: ${user.id})`);
+    console.log(`Created user ${email} (ID: ${user.maTaiKhoan})`);
   } else {
     user = await prisma.user.update({
-      where: { id: user.id },
+      where: { maTaiKhoan: user.maTaiKhoan },
       data: {
-        passwordHash,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
+        matKhauBam,
+        trangThai: UserStatus.ACTIVE,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
 
@@ -43,23 +43,23 @@ async function main() {
 
   // 2. Create or reuse the student profile.
   let profile = await prisma.studentProfile.findUnique({
-    where: { userId: user.id },
+    where: { maTaiKhoan: user.maTaiKhoan },
   });
 
   if (!profile) {
     profile = await prisma.studentProfile.create({
       data: {
-        userId: user.id,
-        university: 'Đại học Bách Khoa',
-        major: 'Khoa học máy tính',
-        graduationYear: 2026,
-        bio: 'Sinh viên năm cuối ngành KHMT đam mê công nghệ',
+        maTaiKhoan: user.maTaiKhoan,
+        truong: 'Đại học Bách Khoa',
+        chuyenNganh: 'Khoa học máy tính',
+        namTotNghiep: 2026,
+        gioiThieu: 'Sinh viên năm cuối ngành KHMT đam mê công nghệ',
       },
     });
 
-    console.log(`Created student profile (ID: ${profile.id}) for ${email}`);
+    console.log(`Created student profile (ID: ${profile.maHoSo}) for ${email}`);
   } else {
-    console.log(`Student profile already exists (ID: ${profile.id})`);
+    console.log(`Student profile already exists (ID: ${profile.maHoSo})`);
   }
 
   // 3. Seed normalized skills and link them to the student profile.
@@ -68,32 +68,32 @@ async function main() {
 
   for (const skillName of skillNames) {
     const name = skillName.trim();
-    const normalizedName = name.toLowerCase();
+    const tenChuanHoa = name.toLowerCase();
 
     const skill = await prisma.skill.upsert({
-      where: { normalizedName },
+      where: { tenChuanHoa },
       update: {},
       create: {
-        name,
-        normalizedName,
+        tenKyNang: name,
+        tenChuanHoa,
       },
     });
 
     await prisma.studentSkill.upsert({
       where: {
-        studentProfileId_skillId: {
-          studentProfileId: profile.id,
-          skillId: skill.id,
+        maHoSo_maKyNang: {
+          maHoSo: profile.maHoSo,
+          maKyNang: skill.maKyNang,
         },
       },
       update: {},
       create: {
-        studentProfileId: profile.id,
-        skillId: skill.id,
+        maHoSo: profile.maHoSo,
+        maKyNang: skill.maKyNang,
       },
     });
 
-    console.log(`Ensured skill "${name}" for profile ${profile.id}`);
+    console.log(`Ensured skill "${name}" for profile ${profile.maHoSo}`);
   }
 }
 

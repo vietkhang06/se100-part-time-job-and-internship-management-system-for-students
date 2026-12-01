@@ -119,12 +119,12 @@ export interface CvErrorResponse extends ApiErrorResponse {
 }
 
 export interface AuthUserDto {
-  id: string;
+  maTaiKhoan: string;
   email: string;
-  fullName: string;
-  role: UserRole;
-  status: UserStatus;
-  emailVerified: boolean;
+  hoTen: string;
+  vaiTro: UserRole;
+  trangThai: UserStatus;
+  daXacMinhEmail: boolean;
 }
 
 /**
@@ -134,13 +134,13 @@ export interface AuthUserDto {
  * Đại diện cho ngữ cảnh xác thực được truyền và tiêu thụ xuyên suốt các module.
  */
 export interface AuthContext {
-  id: string;
+  maTaiKhoan: string;
   email: string;
-  fullName: string;
-  role: UserRole;
-  status: UserStatus;
-  phone?: string | null;
-  emailVerified: boolean;
+  hoTen: string;
+  vaiTro: UserRole;
+  trangThai: UserStatus;
+  soDienThoai?: string | null;
+  daXacMinhEmail: boolean;
   sessionId?: string;
 }
 
@@ -173,9 +173,9 @@ export interface PaginatedResponse<T> {
 export interface RegisterRequestDto {
   email: string;
   password: string;
-  fullName: string;
-  role: UserRole.STUDENT | UserRole.EMPLOYER;
-  phone?: string;
+  hoTen: string;
+  vaiTro: UserRole.STUDENT | UserRole.EMPLOYER;
+  soDienThoai?: string;
 }
 
 export interface RegisterResponseDto {
@@ -253,7 +253,7 @@ export interface MeResponseDto {
 export interface JwtPayload {
   sub: string;
   email: string;
-  role: UserRole;
+  vaiTro: UserRole;
   sessionId?: string;
 }
 
@@ -286,14 +286,14 @@ export enum NotificationEmailStatus {
 }
 
 export interface NotificationDto {
-  id: string;
-  eventType: string;
-  title: string;
-  body: string;
-  payload: Record<string, unknown> | null;
-  isRead: boolean;
-  readAt: string | null;
-  createdAt: string;
+  maThongBao: string;
+  loaiSuKien: string;
+  tieuDe: string;
+  noiDung: string;
+  duLieu: Record<string, unknown> | null;
+  daDoc: boolean;
+  thoiDiemDoc: string | null;
+  thoiDiemTao: string;
 }
 
 export interface UnreadCountResponseDto {
@@ -305,13 +305,13 @@ export interface MarkAllReadResponseDto {
 }
 
 export interface NotificationEmailPreferenceDto {
-  eventType: NotificationEventType;
-  emailEnabled: boolean;
+  loaiSuKien: NotificationEventType;
+  batEmail: boolean;
 }
 
 export interface UpdateNotificationEmailPreferenceDto {
-  eventType: NotificationEventType;
-  emailEnabled: boolean;
+  loaiSuKien: NotificationEventType;
+  batEmail: boolean;
 }
 
 // ==========================================
@@ -325,33 +325,35 @@ export enum JobSeekingStatus {
 }
 
 export interface StudentProfileDto {
-  id: string;
-  userId: string;
-  fullName: string;
+  maHoSo: string;
+  maTaiKhoan: string;
+  hoTen: string;
   email: string;
-  phone?: string | null;
-  studentCode?: string | null;
-  avatarUrl?: string | null;
-  university?: string | null;
-  major?: string | null;
-  graduationYear?: number | null;
-  jobSeekingStatus: JobSeekingStatus;
-  bio?: string | null;
-  skills: string[];
-  isCampusVerified: boolean;
-  campusEmail?: string | null;
-  createdAt: string;
-  updatedAt: string;
+  soDienThoai?: string | null;
+  maSinhVien?: string | null;
+  duongDanAnhDaiDien?: string | null;
+  truong?: string | null;
+  chuyenNganh?: string | null;
+  namTotNghiep?: number | null;
+  namHoc?: number | null;
+  trangThaiTimViec: JobSeekingStatus;
+  gioiThieu?: string | null;
+  kyNang: string[];
+  daXacMinhTruong: boolean;
+  emailTruong?: string | null;
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
 }
 
 export interface UpdateStudentProfileRequestDto {
-  studentCode?: string | null;
-  university?: string | null;
-  major?: string | null;
-  graduationYear?: number | null;
-  jobSeekingStatus?: JobSeekingStatus;
-  bio?: string | null;
-  skills?: string[];
+  maSinhVien?: string | null;
+  truong?: string | null;
+  chuyenNganh?: string | null;
+  namTotNghiep?: number | null;
+  namHoc?: number | null;
+  trangThaiTimViec?: JobSeekingStatus;
+  gioiThieu?: string | null;
+  kyNang?: string[];
 }
 
 export interface StudentProfileResponseDto {
@@ -360,24 +362,24 @@ export interface StudentProfileResponseDto {
 }
 
 export interface RequestCampusVerificationRequestDto {
-  campusEmail: string;
+  emailTruong: string;
 }
 
 export interface RequestCampusVerificationResponseDto {
   message: string;
-  campusEmail: string;
-  expiresAt: string;
+  emailTruong: string;
+  thoiDiemHetHan: string;
   resendCooldownSeconds: number;
 }
 
 export interface ConfirmCampusVerificationRequestDto {
-  campusEmail: string;
+  emailTruong: string;
   otp: string;
 }
 
 export interface ConfirmCampusVerificationResponseDto {
   message: string;
-  campusVerifiedAt: string;
+  thoiDiemXacMinhTruong: string;
   profile: StudentProfileDto;
 }
 
@@ -388,7 +390,7 @@ export interface ConfirmCampusVerificationResponseDto {
 export interface EducationItemDto {
   id?: string;
   school: string;
-  major: string;
+  chuyenNganh: string;
   startDate: string; // YYYY-MM
   endDate?: string | null; // YYYY-MM
   isCurrent?: boolean;
@@ -409,7 +411,7 @@ export interface ExperienceItemDto {
 export interface ProjectItemDto {
   id?: string;
   name: string;
-  role?: string | null;
+  vaiTro?: string | null;
   startDate?: string | null;
   endDate?: string | null;
   url?: string | null;
@@ -425,68 +427,68 @@ export interface CertificationItemDto {
 }
 
 export interface CvFileAssetSummaryDto {
-  id: string;
-  originalName?: string | null;
-  mimeType: string;
-  sizeBytes: number;
-  status: FileAssetStatus;
+  maTep: string;
+  tenGoc?: string | null;
+  loaiMime: string;
+  kichThuocByte: number;
+  trangThai: FileAssetStatus;
 }
 
 export interface CvDto {
-  id: string;
-  studentId: string;
-  userId: string;
-  title: string;
-  summary?: string | null;
-  isDefault: boolean;
-  fileUrl?: string | null;
-  fileAssetId?: string | null;
+  maCV: string;
+  maHoSo: string;
+  maTaiKhoan: string;
+  tenCV: string;
+  tomTat?: string | null;
+  macDinh: boolean;
+  duongDanTep?: string | null;
+  maTep?: string | null;
   fileAsset?: CvFileAssetSummaryDto | null;
-  educations: EducationItemDto[];
-  experiences: ExperienceItemDto[];
-  skills: string[];
-  projects: ProjectItemDto[];
-  certifications: CertificationItemDto[];
-  createdAt: string;
-  updatedAt: string;
+  hocVan: EducationItemDto[];
+  kinhNghiem: ExperienceItemDto[];
+  kyNang: string[];
+  duAn: ProjectItemDto[];
+  chungChi: CertificationItemDto[];
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
 }
 
 export interface CvListItemDto {
-  id: string;
-  title: string;
-  isDefault: boolean;
-  fileUrl?: string | null;
-  fileAssetId?: string | null;
+  maCV: string;
+  tenCV: string;
+  macDinh: boolean;
+  duongDanTep?: string | null;
+  maTep?: string | null;
   fileAsset?: CvFileAssetSummaryDto | null;
-  skills: string[];
-  createdAt: string;
-  updatedAt: string;
+  kyNang: string[];
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
 }
 
 export interface CreateCvRequestDto {
-  title: string;
-  summary?: string;
-  isDefault?: boolean;
-  fileUrl?: string;
-  fileAssetId?: string | null;
-  skills?: string[];
-  educations?: EducationItemDto[];
-  experiences?: ExperienceItemDto[];
-  projects?: ProjectItemDto[];
-  certifications?: CertificationItemDto[];
+  tenCV: string;
+  tomTat?: string;
+  macDinh?: boolean;
+  duongDanTep?: string;
+  maTep?: string | null;
+  kyNang?: string[];
+  hocVan?: EducationItemDto[];
+  kinhNghiem?: ExperienceItemDto[];
+  duAn?: ProjectItemDto[];
+  chungChi?: CertificationItemDto[];
 }
 
 export interface UpdateCvRequestDto {
-  title?: string;
-  summary?: string;
-  isDefault?: boolean;
-  fileUrl?: string | null;
-  fileAssetId?: string | null;
-  skills?: string[];
-  educations?: EducationItemDto[];
-  experiences?: ExperienceItemDto[];
-  projects?: ProjectItemDto[];
-  certifications?: CertificationItemDto[];
+  tenCV?: string;
+  tomTat?: string;
+  macDinh?: boolean;
+  duongDanTep?: string | null;
+  maTep?: string | null;
+  kyNang?: string[];
+  hocVan?: EducationItemDto[];
+  kinhNghiem?: ExperienceItemDto[];
+  duAn?: ProjectItemDto[];
+  chungChi?: CertificationItemDto[];
 }
 
 export interface CvResponseDto {
@@ -505,8 +507,8 @@ export interface CvDetailResponseDto {
 
 export interface SetDefaultCvResponseDto {
   message: string;
-  cvId: string;
-  isDefault: boolean;
+  maCV: string;
+  macDinh: boolean;
 }
 
 export interface DeleteCvResponseDto {
@@ -519,29 +521,29 @@ export interface DeleteCvResponseDto {
  * Lưu bản chụp CV tại thời điểm nộp đơn để bảo toàn tính bất biến
  */
 export interface CvSnapshotDto {
-  snapshotId: string;
-  originalCvId: string;
-  studentId: string;
-  fullName: string;
+  maBanChup: string;
+  maCV: string;
+  maTaiKhoanSinhVien: string;
+  hoTen: string;
   email: string;
-  phone?: string | null;
-  title: string;
-  summary?: string | null;
-  educations: EducationItemDto[];
-  experiences: ExperienceItemDto[];
-  skills: string[];
-  projects: ProjectItemDto[];
-  certifications: CertificationItemDto[];
-  fileUrl?: string | null;
-  fileAssetId?: string | null;
-  capturedAt: string;
+  soDienThoai?: string | null;
+  tenCV: string;
+  tomTat?: string | null;
+  hocVan: EducationItemDto[];
+  kinhNghiem: ExperienceItemDto[];
+  kyNang: string[];
+  duAn: ProjectItemDto[];
+  chungChi: CertificationItemDto[];
+  duongDanTep?: string | null;
+  maTep?: string | null;
+  thoiDiemTao: string;
 }
 
 /**
  * Contract C-03: Port để M04 lấy CV Snapshot từ M02 khi sinh viên nộp hồ sơ ứng tuyển (UC38)
  */
 export interface CvSnapshotSource {
-  getOwnedSnapshot(studentId: string, cvId: string): Promise<CvSnapshotDto>;
+  getOwnedSnapshot(maTaiKhoanSinhVien: string, maCV: string): Promise<CvSnapshotDto>;
 }
 
 // ==========================================
@@ -555,16 +557,16 @@ export enum FileAssetStatus {
 }
 
 export interface FileAssetDto {
-  id: string;
-  ownerUserId: string;
-  originalName?: string | null;
-  mimeType: string;
-  sizeBytes: number;
-  checksumSha256: string;
-  storageKey: string;
-  status: FileAssetStatus;
-  uploadedAt: string;
-  updatedAt: string;
+  maTep: string;
+  maChuSoHuu: string;
+  tenGoc?: string | null;
+  loaiMime: string;
+  kichThuocByte: number;
+  maBamSha256: string;
+  khoaLuuTru: string;
+  trangThai: FileAssetStatus;
+  thoiDiemTaiLen: string;
+  thoiDiemCapNhat: string;
 }
 
 // ==========================================
@@ -572,18 +574,18 @@ export interface FileAssetDto {
 // ==========================================
 
 export interface SkillDto {
-  id: string;
-  name: string;
-  normalizedName: string;
-  createdAt: string;
+  maKyNang: string;
+  tenKyNang: string;
+  tenChuanHoa: string;
+  thoiDiemTao: string;
 }
 
 export interface StudentSkillDto {
-  id: string;
-  studentProfileId: string;
-  skillId: string;
+  maKyNangSinhVien: string;
+  maHoSo: string;
+  maKyNang: string;
   skill: SkillDto;
-  createdAt: string;
+  thoiDiemTao: string;
 }
 
 // ==========================================
@@ -619,109 +621,109 @@ export enum DocumentType {
 }
 
 export interface CompanyDto {
-  id: string;
-  name: string;
-  legalName?: string | null;
-  representativeName?: string | null;
-  taxId: string;
-  website?: string | null;
-  industry?: string | null;
-  companySize?: string | null;
-  description?: string | null;
-  logoUrl?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  address?: string | null;
-  verificationStatus: CompanyVerificationStatus;
-  createdAt: string;
-  updatedAt: string;
+  maDoanhNghiep: string;
+  tenDoanhNghiep: string;
+  tenPhapLy?: string | null;
+  tenNguoiDaiDien?: string | null;
+  maSoThue: string;
+  trangWeb?: string | null;
+  linhVuc?: string | null;
+  quyMoNhanSu?: string | null;
+  moTa?: string | null;
+  duongDanLogo?: string | null;
+  emailLienHe?: string | null;
+  dienThoaiLienHe?: string | null;
+  diaChi?: string | null;
+  trangThaiXacThuc: CompanyVerificationStatus;
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
 }
 
 export interface CompanyMemberDto {
-  id: string;
-  companyId: string;
-  userId: string;
-  role: CompanyMemberRole;
-  status: CompanyMemberStatus;
-  joinedAt: string;
-  createdAt: string;
-  updatedAt: string;
+  maThanhVien: string;
+  maDoanhNghiep: string;
+  maTaiKhoan: string;
+  vaiTro: CompanyMemberRole;
+  trangThai: CompanyMemberStatus;
+  thoiDiemThamGia: string;
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
 }
 
 export interface CompanyBranchDto {
-  id: string;
-  companyId: string;
-  branchName: string;
-  addressLine: string;
-  ward?: string | null;
-  district?: string | null;
-  city: string;
-  country: string;
-  phone?: string | null;
+  maChiNhanh: string;
+  maDoanhNghiep: string;
+  tenChiNhanh: string;
+  diaChi: string;
+  phuongXa?: string | null;
+  quanHuyen?: string | null;
+  thanhPho: string;
+  quocGia: string;
+  soDienThoai?: string | null;
   email?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  isHeadquarter: boolean;
-  createdAt: string;
-  updatedAt: string;
+  viDo?: number | null;
+  kinhDo?: number | null;
+  laTruSoChinh: boolean;
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
 }
 
 export interface CompanyVerificationDto {
-  id: string;
-  companyId: string;
-  reviewerId?: string | null;
-  status: CompanyVerificationStatus;
-  rejectionReason?: string | null;
-  submittedAt: string;
-  reviewedAt?: string | null;
-  createdAt: string;
-  updatedAt: string;
+  maHoSoXacThuc: string;
+  maDoanhNghiep: string;
+  maNguoiDuyet?: string | null;
+  trangThai: CompanyVerificationStatus;
+  lyDoTuChoi?: string | null;
+  thoiDiemGuiDuyet: string;
+  thoiDiemDuyet?: string | null;
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
   documents?: CompanyVerificationDocumentDto[];
 }
 
 export interface CompanyVerificationDocumentDto {
-  id: string;
-  verificationId: string;
-  fileAssetId: string;
-  documentType: DocumentType;
-  createdAt: string;
+  maTaiLieu: string;
+  maHoSoXacThuc: string;
+  maTep: string;
+  loaiTaiLieu: DocumentType;
+  thoiDiemTao: string;
   fileAsset?: FileAssetDto | null;
 }
 
 
 export interface VerificationDocumentAttachmentInput {
-  fileAssetId: string;
-  documentType?: DocumentType;
+  maTep: string;
+  loaiTaiLieu?: DocumentType;
 }
 
 export interface CreateCompanyRequestDto {
-  name: string;
-  legalName?: string | null;
-  representativeName?: string | null;
-  taxId: string;
-  website?: string | null;
-  industry?: string | null;
-  companySize?: string | null;
-  description?: string | null;
-  logoUrl?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  address?: string | null;
+  tenDoanhNghiep: string;
+  tenPhapLy?: string | null;
+  tenNguoiDaiDien?: string | null;
+  maSoThue: string;
+  trangWeb?: string | null;
+  linhVuc?: string | null;
+  quyMoNhanSu?: string | null;
+  moTa?: string | null;
+  duongDanLogo?: string | null;
+  emailLienHe?: string | null;
+  dienThoaiLienHe?: string | null;
+  diaChi?: string | null;
   documents?: VerificationDocumentAttachmentInput[];
 }
 
 export interface UpdateCompanyProfileRequestDto {
-  name?: string;
-  legalName?: string | null;
-  representativeName?: string | null;
-  website?: string | null;
-  industry?: string | null;
-  companySize?: string | null;
-  description?: string | null;
-  logoUrl?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  address?: string | null;
+  tenDoanhNghiep?: string;
+  tenPhapLy?: string | null;
+  tenNguoiDaiDien?: string | null;
+  trangWeb?: string | null;
+  linhVuc?: string | null;
+  quyMoNhanSu?: string | null;
+  moTa?: string | null;
+  duongDanLogo?: string | null;
+  emailLienHe?: string | null;
+  dienThoaiLienHe?: string | null;
+  diaChi?: string | null;
   documents?: VerificationDocumentAttachmentInput[];
 }
 
@@ -736,36 +738,36 @@ export interface CompanyResponseDto {
 }
 
 export interface UpdateCompanyVerificationStatusRequestDto {
-  status: CompanyVerificationStatus;
-  rejectionReason?: string | null;
+  trangThai: CompanyVerificationStatus;
+  lyDoTuChoi?: string | null;
 }
 
 export interface CreateCompanyBranchRequestDto {
-  branchName: string;
-  addressLine: string;
-  ward?: string | null;
-  district?: string | null;
-  city: string;
-  country?: string;
-  phone?: string | null;
+  tenChiNhanh: string;
+  diaChi: string;
+  phuongXa?: string | null;
+  quanHuyen?: string | null;
+  thanhPho: string;
+  quocGia?: string;
+  soDienThoai?: string | null;
   email?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  isHeadquarter?: boolean;
+  viDo?: number | null;
+  kinhDo?: number | null;
+  laTruSoChinh?: boolean;
 }
 
 export interface UpdateCompanyBranchRequestDto {
-  branchName?: string;
-  addressLine?: string;
-  ward?: string | null;
-  district?: string | null;
-  city?: string;
-  country?: string;
-  phone?: string | null;
+  tenChiNhanh?: string;
+  diaChi?: string;
+  phuongXa?: string | null;
+  quanHuyen?: string | null;
+  thanhPho?: string;
+  quocGia?: string;
+  soDienThoai?: string | null;
   email?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  isHeadquarter?: boolean;
+  viDo?: number | null;
+  kinhDo?: number | null;
+  laTruSoChinh?: boolean;
 }
 
 export interface CompanyBranchResponseDto {
@@ -802,86 +804,86 @@ export enum JobStatus {
 }
 
 export interface JobPostingDto {
-  id: string;
-  companyId: string;
-  branchId: string;
-  title: string;
-  description: string;
-  industry: string;
-  type: JobType;
-  skills: string[];
-  quantity: number;
-  salary?: string | null;
-  salaryMin?: number | null;
-  salaryMax?: number | null;
-  isSalaryNegotiable: boolean;
-  schedule?: string | null;
-  benefits?: string | null;
-  deadline: string;
-  status: JobStatus;
-  viewCount: number;
-  saveCount?: number;
-  rejectionReason?: string | null;
-  rejectedAt?: string | null;
-  hiddenByModeration?: boolean;
-  createdAt: string;
-  updatedAt: string;
+  maTin: string;
+  maDoanhNghiep: string;
+  maChiNhanh: string;
+  tieuDe: string;
+  moTa: string;
+  nganhNghe: string;
+  loaiCongViec: JobType;
+  kyNangYeuCau: string[];
+  soLuongTuyen: number;
+  mucLuongHienThi?: string | null;
+  luongToiThieu?: number | null;
+  luongToiDa?: number | null;
+  luongThoaThuan: boolean;
+  lichLamViec?: string | null;
+  quyenLoi?: string | null;
+  hanNop: string;
+  trangThai: JobStatus;
+  soLuotXem: number;
+  soLuotLuu?: number;
+  lyDoTuChoi?: string | null;
+  thoiDiemTuChoi?: string | null;
+  biAnKiemDuyet?: boolean;
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
 }
 
 /** C-07 view published by M03 for M04; consumers never query M03 tables. */
 export interface ApplicationJobContextDto {
-  id: string;
-  title: string;
-  companyId: string;
-  companyName: string;
-  requiredSkills: readonly string[];
-  targetCount: number;
-  managerUserIds: readonly string[];
+  maTin: string;
+  tieuDe: string;
+  maDoanhNghiep: string;
+  tenDoanhNghiep: string;
+  kyNangYeuCau: readonly string[];
+  chiTieuTuyen: number;
+  maNguoiQuanLy: readonly string[];
 }
 
 export interface JobAccessSource {
-  assertAcceptingApplications(jobId: string): Promise<void>;
-  assertManagedBy(jobId: string, employerUserId: string): Promise<void>;
-  getApplicationContext(jobId: string): Promise<ApplicationJobContextDto>;
+  assertAcceptingApplications(maTin: string): Promise<void>;
+  assertManagedBy(maTin: string, employerUserId: string): Promise<void>;
+  getApplicationContext(maTin: string): Promise<ApplicationJobContextDto>;
   suggestClosingWhenFilled(input: {
-    jobId: string;
-    applicationId: string;
-    acceptedCount: number;
+    maTin: string;
+    maPhieu: string;
+    soLuongTrungTuyen: number;
   }): Promise<boolean>;
 }
 
 export interface SavedJobDto {
-  id: string;
-  studentId: string;
-  jobId: string;
-  createdAt: string;
+  maTinDaLuu: string;
+  maTaiKhoanSinhVien: string;
+  maTin: string;
+  thoiDiemLuu: string;
   job?: JobPostingDto | null;
 }
 
 export interface SavedJobItemDto {
-  id: string;
-  studentId: string;
-  jobId: string;
-  createdAt: string;
+  maTinDaLuu: string;
+  maTaiKhoanSinhVien: string;
+  maTin: string;
+  thoiDiemLuu: string;
   isAvailable: boolean;
   job: {
-    id: string;
+    maTinDaLuu: string;
     title: string;
-    companyId: string;
-    companyName: string;
-    companyLogoUrl?: string | null;
-    branchId: string;
-    branchCity: string;
-    branchName: string;
+    maDoanhNghiep: string;
+    tenDoanhNghiep: string;
+    duongDanLogoDoanhNghiep?: string | null;
+    maChiNhanh: string;
+    thanhPhoChiNhanh: string;
+    tenChiNhanh: string;
     type: JobType;
     industry: string;
-    salary?: string | null;
-    salaryMin?: number | null;
-    salaryMax?: number | null;
-    isSalaryNegotiable?: boolean;
-    schedule?: string | null;
-    benefits?: string | null;
-    deadline: string;
+    mucLuongHienThi?: string | null;
+    luongToiThieu?: number | null;
+    luongToiDa?: number | null;
+    luongThoaThuan?: boolean;
+    lichLamViec?: string | null;
+    quyenLoi?: string | null;
+    hanNop: string;
     status: JobStatus;
   } | null;
 }
@@ -895,23 +897,23 @@ export interface SavedJobListResponseDto {
 }
 
 export interface SavedJobIdsResponseDto {
-  jobIds: string[];
+  danhSachMaTin: string[];
 }
 
 export interface SaveJobResponseDto {
   message: string;
   saved: boolean;
-  savedJobId?: string;
+  maTinDaLuu?: string;
 }
 
 export interface JobMetricsDto {
-  jobId: string;
-  title: string;
-  companyId: string;
-  companyName?: string;
-  status: JobStatus;
-  viewCount: number;
-  saveCount: number;
+  maTin: string;
+  tieuDe: string;
+  maDoanhNghiep: string;
+  tenDoanhNghiep?: string;
+  trangThai: JobStatus;
+  soLuotXem: number;
+  soLuotLuu: number;
 }
 
 export interface AdminJobMetricsResponseDto {
@@ -922,37 +924,37 @@ export interface AdminJobMetricsResponseDto {
 }
 
 export interface CreateJobPostingRequestDto {
-  branchId: string;
-  title: string;
-  description: string;
-  industry: string;
-  type: JobType;
-  skills: string[];
-  quantity: number;
-  salary?: string | null;
-  salaryMin?: number | null;
-  salaryMax?: number | null;
-  isSalaryNegotiable?: boolean;
-  schedule?: string | null;
-  benefits?: string | null;
-  deadline: string;
+  maChiNhanh: string;
+  tieuDe: string;
+  moTa: string;
+  nganhNghe: string;
+  loaiCongViec: JobType;
+  kyNangYeuCau: string[];
+  soLuongTuyen: number;
+  mucLuongHienThi?: string | null;
+  luongToiThieu?: number | null;
+  luongToiDa?: number | null;
+  luongThoaThuan?: boolean;
+  lichLamViec?: string | null;
+  quyenLoi?: string | null;
+  hanNop: string;
 }
 
 export interface UpdateJobPostingRequestDto {
-  branchId?: string;
-  title?: string;
-  description?: string;
-  industry?: string;
-  type?: JobType;
-  skills?: string[];
-  quantity?: number;
-  salary?: string | null;
-  salaryMin?: number | null;
-  salaryMax?: number | null;
-  isSalaryNegotiable?: boolean;
-  schedule?: string | null;
-  benefits?: string | null;
-  deadline?: string;
+  maChiNhanh?: string;
+  tieuDe?: string;
+  moTa?: string;
+  nganhNghe?: string;
+  loaiCongViec?: JobType;
+  kyNangYeuCau?: string[];
+  soLuongTuyen?: number;
+  mucLuongHienThi?: string | null;
+  luongToiThieu?: number | null;
+  luongToiDa?: number | null;
+  luongThoaThuan?: boolean;
+  lichLamViec?: string | null;
+  quyenLoi?: string | null;
+  hanNop?: string;
 }
 
 export interface JobPostingResponseDto {
@@ -997,28 +999,28 @@ export enum ModerationDecisionType {
 }
 
 export interface ModerationDecisionDto {
-  id: string;
-  decision: ModerationDecisionType;
-  reason: string | null;
-  proposedAction: string | null;
-  reviewerId: string;
-  createdAt: string;
+  maLuotDuyet: string;
+  ketQua: ModerationDecisionType;
+  lyDo: string | null;
+  hanhDongDeXuat: string | null;
+  maNguoiDuyet: string;
+  thoiDiem: string;
   /** false = quyết định đã lưu nhưng module sở hữu đối tượng chưa áp dụng xong. */
-  targetSynced: boolean;
+  daDongBoDoiTuong: boolean;
 }
 
 export interface ModerationItemDto {
-  id: string;
-  targetType: ModerationTargetType;
-  targetId: string;
-  round: number;
-  status: ModerationStatus;
-  summary: string | null;
-  submitterId: string | null;
-  assigneeId: string | null;
-  assignedAt: string | null;
-  enqueuedAt: string;
-  decidedAt: string | null;
+  maMucKiemDuyet: string;
+  loaiDoiTuong: ModerationTargetType;
+  maDoiTuong: string;
+  vongDuyet: number;
+  trangThai: ModerationStatus;
+  tomTat: string | null;
+  maNguoiGui: string | null;
+  maNguoiPhuTrach: string | null;
+  thoiDiemPhanCong: string | null;
+  thoiDiemXepHang: string;
+  thoiDiemQuyetDinh: string | null;
 }
 
 export interface ModerationItemDetailDto extends ModerationItemDto {
@@ -1054,29 +1056,29 @@ export enum ViolationReportStatus {
 }
 
 export interface ViolationEvidenceDto {
-  id: string;
-  kind: 'URL' | 'FILE';
-  url: string | null;
-  note: string | null;
+  maMinhChung: string;
+  loaiMinhChung: 'URL' | 'FILE';
+  duongDanThamChieu: string | null;
+  ghiChu: string | null;
 }
 
 export interface ViolationReportDto {
-  id: string;
-  targetType: ViolationTargetType;
-  targetId: string;
-  targetLabel: string | null;
-  reason: ViolationReason;
-  description: string;
-  status: ViolationReportStatus;
-  evidenceCount: number;
-  evidence: ViolationEvidenceDto[];
-  createdAt: string;
-  moderatedAt: string | null;
-  resolvedAt: string | null;
+  maBaoCao: string;
+  loaiDoiTuong: ViolationTargetType;
+  maDoiTuong: string;
+  tenDoiTuong: string | null;
+  loaiViPham: ViolationReason;
+  noiDung: string;
+  trangThai: ViolationReportStatus;
+  soMinhChung: number;
+  minhChung: ViolationEvidenceDto[];
+  thoiDiemGui: string;
+  thoiDiemKiemDuyet: string | null;
+  thoiDiemXuLy: string | null;
 }
 
 export interface ViolationReportDetailDto extends ViolationReportDto {
-  reporterId: string;
+  maNguoiBaoCao: string;
 }
 
 // ============================================================================
@@ -1104,27 +1106,27 @@ export enum SanctionStatus {
 }
 
 export interface SanctionEventDto {
-  id: string;
-  action: 'APPLIED' | 'LIFTED' | 'EXPIRED';
-  actorId: string;
-  note: string | null;
-  createdAt: string;
+  maSuKien: string;
+  hanhDong: 'APPLIED' | 'LIFTED' | 'EXPIRED';
+  maNguoiThucHien: string;
+  ghiChu: string | null;
+  thoiDiemTao: string;
 }
 
 export interface SanctionDto {
-  id: string;
-  reportId: string;
-  targetType: SanctionTargetType;
-  targetId: string;
-  type: SanctionType;
-  status: SanctionStatus;
-  reason: string;
-  startsAt: string;
-  endsAt: string | null;
-  imposedBy: string;
-  liftedAt: string | null;
-  liftReason: string | null;
-  createdAt: string;
+  maCheTai: string;
+  maBaoCao: string;
+  loaiDoiTuong: SanctionTargetType;
+  maDoiTuong: string;
+  loaiCheTai: SanctionType;
+  trangThai: SanctionStatus;
+  lyDo: string;
+  thoiGianApDung: string;
+  thoiDiemHetHan: string | null;
+  maNguoiQuyetDinh: string;
+  thoiDiemThuHoi: string | null;
+  lyDoThuHoi: string | null;
+  thoiDiemTao: string;
 }
 
 export interface SanctionDetailDto extends SanctionDto {
@@ -1143,29 +1145,29 @@ export enum ReviewVisibility {
 }
 
 export interface ReviewReplyDto {
-  content: string;
-  createdAt: string;
+  noiDung: string;
+  thoiDiemTao: string;
 }
 
 /** Góc nhìn của sinh viên đã viết đánh giá. */
 export interface ReviewDto {
-  id: string;
-  applicationId: string;
-  companyId: string;
-  rating: number;
-  comment: string | null;
-  visibility: ReviewVisibility;
-  createdAt: string;
-  reply: ReviewReplyDto | null;
+  maDanhGia: string;
+  maPhieu: string;
+  maDoanhNghiep: string;
+  soSao: number;
+  noiDung: string | null;
+  cheDoHienThi: ReviewVisibility;
+  thoiDiemTao: string;
+  phanHoiDoanhNghiep: ReviewReplyDto | null;
 }
 
 /** Dữ liệu công khai: người viết ẩn danh, chỉ đánh giá đang hiển thị. */
 export interface PublicReviewDto {
-  id: string;
-  rating: number;
-  comment: string | null;
-  createdAt: string;
-  reply: ReviewReplyDto | null;
+  maDanhGia: string;
+  soSao: number;
+  noiDung: string | null;
+  thoiDiemTao: string;
+  phanHoiDoanhNghiep: ReviewReplyDto | null;
 }
 
 export interface ReviewSummaryDto {
@@ -1177,7 +1179,7 @@ export interface ReviewSummaryDto {
 export interface CompanyReviewListDto {
   data: PublicReviewDto[];
   meta: PaginationMeta;
-  summary: ReviewSummaryDto;
+  tomTat: ReviewSummaryDto;
 }
 
 // ============================================================================
@@ -1186,57 +1188,57 @@ export interface CompanyReviewListDto {
 
 
 export interface PublicCompanyDto {
-  id: string;
-  name: string;
-  legalName?: string | null;
-  representativeName?: string | null;
-  website?: string | null;
-  industry?: string | null;
-  companySize?: string | null;
-  description?: string | null;
-  logoUrl?: string | null;
-  address?: string | null;
-  createdAt: string;
-  updatedAt: string;
+  maDoanhNghiep: string;
+  tenDoanhNghiep: string;
+  tenPhapLy?: string | null;
+  tenNguoiDaiDien?: string | null;
+  trangWeb?: string | null;
+  linhVuc?: string | null;
+  quyMoNhanSu?: string | null;
+  moTa?: string | null;
+  duongDanLogo?: string | null;
+  diaChi?: string | null;
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
 }
 
 export interface PublicCompanyBranchDto {
-  id: string;
-  companyId: string;
-  branchName: string;
-  addressLine: string;
-  ward?: string | null;
-  district?: string | null;
-  city: string;
-  country?: string;
-  phone?: string | null;
-  isHeadquarter: boolean;
+  maChiNhanh: string;
+  maDoanhNghiep: string;
+  tenChiNhanh: string;
+  diaChi: string;
+  phuongXa?: string | null;
+  quanHuyen?: string | null;
+  thanhPho: string;
+  quocGia?: string;
+  soDienThoai?: string | null;
+  laTruSoChinh: boolean;
 }
 
 export interface PublicJobPostingDto {
-  id: string;
-  companyId: string;
-  branchId: string;
-  title: string;
-  description: string;
-  industry: string;
-  type: JobType;
-  skills: string[];
-  quantity: number;
-  salary?: string | null;
-  salaryMin?: number | null;
-  salaryMax?: number | null;
-  isSalaryNegotiable: boolean;
-  schedule?: string | null;
-  benefits?: string | null;
-  deadline: string;
-  status: JobStatus;
-  createdAt: string;
-  updatedAt: string;
-  companyName?: string;
-  companyLogoUrl?: string | null;
-  branchCity?: string;
-  branchName?: string;
+  maTin: string;
+  maDoanhNghiep: string;
+  maChiNhanh: string;
+  tieuDe: string;
+  moTa: string;
+  nganhNghe: string;
+  loaiCongViec: JobType;
+  kyNangYeuCau: string[];
+  soLuongTuyen: number;
+  mucLuongHienThi?: string | null;
+  luongToiThieu?: number | null;
+  luongToiDa?: number | null;
+  luongThoaThuan: boolean;
+  lichLamViec?: string | null;
+  quyenLoi?: string | null;
+  hanNop: string;
+  trangThai: JobStatus;
+  thoiDiemTao: string;
+  thoiDiemCapNhat: string;
+  tenDoanhNghiep?: string;
+  duongDanLogoDoanhNghiep?: string | null;
+  thanhPhoChiNhanh?: string;
+  tenChiNhanh?: string;
 }
 
 export interface PublicCompanyDetailDto extends PublicCompanyDto {
@@ -1274,15 +1276,15 @@ export interface PublicJobPostingListResponseDto {
 // ============================================================================
 
 export interface JobApplicationEligibilityDto {
-  jobId: string;
-  companyId: string;
-  companyName: string;
-  branchId: string;
-  title: string;
-  status: JobStatus;
-  deadline: string;
-  quantity: number;
-  acceptingApplications: boolean;
+  maTin: string;
+  maDoanhNghiep: string;
+  tenDoanhNghiep: string;
+  maChiNhanh: string;
+  tieuDe: string;
+  trangThai: JobStatus;
+  hanNop: string;
+  soLuongTuyen: number;
+  dangNhanUngTuyen: boolean;
 }
 
 // M05 · Admin Overview (UC54)

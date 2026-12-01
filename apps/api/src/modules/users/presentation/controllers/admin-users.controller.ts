@@ -30,17 +30,17 @@ export class AdminUsersController {
   changeStatus(
     @CurrentUser() actor: AuthContext,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: ChangeUserStatusDto,
+    @Body() noiDung: ChangeUserStatusDto,
   ) {
-    return this.adminUsers.changeStatus(actor.id, id, body.status);
+    return this.adminUsers.changeStatus(actor.maTaiKhoan, id, noiDung.trangThai);
   }
 
   @Patch(':id/moderator')
   changeModeratorRole(
     @CurrentUser() actor: AuthContext,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: ChangeModeratorRoleDto,
+    @Body() noiDung: ChangeModeratorRoleDto,
   ) {
-    return this.adminUsers.changeModeratorRole(actor.id, id, body.enabled);
+    return this.adminUsers.changeModeratorRole(actor.maTaiKhoan, id, noiDung.enabled);
   }
 }

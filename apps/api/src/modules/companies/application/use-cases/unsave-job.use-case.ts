@@ -12,10 +12,10 @@ export class UnsaveJobUseCase {
     private readonly savedJobRepo: ISavedJobRepository,
   ) {}
 
-  async execute(studentId: string, jobId: string): Promise<SaveJobResponseDto> {
+  async execute(maTaiKhoanSinhVien: string, maTin: string): Promise<SaveJobResponseDto> {
     // S3-M03-03: Bỏ lưu chỉ tác động đến liên kết của người dùng hiện tại
     // Idempotent: bỏ lưu tin chưa lưu vẫn trả về thành công
-    await this.savedJobRepo.unsave(studentId, jobId);
+    await this.savedJobRepo.unsave(maTaiKhoanSinhVien, maTin);
 
     return {
       message: 'Đã bỏ lưu tin tuyển dụng thành công.',

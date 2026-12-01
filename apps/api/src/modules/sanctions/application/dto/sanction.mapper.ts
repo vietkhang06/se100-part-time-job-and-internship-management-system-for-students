@@ -3,19 +3,19 @@ import { SanctionEntity, SanctionEventProps } from '../../domain/entities/sancti
 
 export function toSanctionDto(s: SanctionEntity, now: Date = new Date()): SanctionDto {
   return {
-    id: s.id,
-    reportId: s.reportId,
-    targetType: s.targetType,
-    targetId: s.targetId,
-    type: s.type,
-    status: s.effectiveStatus(now),
-    reason: s.reason,
-    startsAt: s.startsAt.toISOString(),
-    endsAt: s.endsAt ? s.endsAt.toISOString() : null,
-    imposedBy: s.imposedBy,
-    liftedAt: s.liftedAt ? s.liftedAt.toISOString() : null,
-    liftReason: s.liftReason,
-    createdAt: s.createdAt.toISOString(),
+    maCheTai: s.maCheTai,
+    maBaoCao: s.maBaoCao,
+    loaiDoiTuong: s.loaiDoiTuong,
+    maDoiTuong: s.maDoiTuong,
+    loaiCheTai: s.loaiCheTai,
+    trangThai: s.effectiveStatus(now),
+    lyDo: s.lyDo,
+    thoiGianApDung: s.thoiGianApDung.toISOString(),
+    thoiDiemHetHan: s.thoiDiemHetHan ? s.thoiDiemHetHan.toISOString() : null,
+    maNguoiQuyetDinh: s.maNguoiQuyetDinh,
+    thoiDiemThuHoi: s.thoiDiemThuHoi ? s.thoiDiemThuHoi.toISOString() : null,
+    lyDoThuHoi: s.lyDoThuHoi,
+    thoiDiemTao: s.thoiDiemTao.toISOString(),
   };
 }
 
@@ -27,11 +27,11 @@ export function toSanctionDetailDto(
   return {
     ...toSanctionDto(s, now),
     events: events.map((e) => ({
-      id: e.id,
-      action: e.action,
-      actorId: e.actorId,
-      note: e.note,
-      createdAt: e.createdAt.toISOString(),
+      maSuKien: e.maSuKien,
+      hanhDong: e.hanhDong,
+      maNguoiThucHien: e.maNguoiThucHien,
+      ghiChu: e.ghiChu,
+      thoiDiemTao: e.thoiDiemTao.toISOString(),
     })),
   };
 }

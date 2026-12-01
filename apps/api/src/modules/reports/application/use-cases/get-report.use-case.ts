@@ -19,9 +19,9 @@ export class GetReportUseCase {
   ) {}
 
   /** Người gửi chỉ xem được báo cáo của mình; báo cáo người khác trả 404. */
-  async forReporter(id: string, reporterId: string): Promise<ViolationReportDto> {
+  async forReporter(id: string, maNguoiBaoCao: string): Promise<ViolationReportDto> {
     const report = await this.repository.findById(id);
-    if (!report || report.reporterId !== reporterId) {
+    if (!report || report.maNguoiBaoCao !== maNguoiBaoCao) {
       throw new NotFoundException(NOT_FOUND);
     }
     return toReportDto(report);

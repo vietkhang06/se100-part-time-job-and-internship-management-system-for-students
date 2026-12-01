@@ -7,10 +7,10 @@ import type {
 import { buildQuery, request } from '@/lib/m05-request';
 
 export interface ApplySanctionBody {
-  reportId: string;
-  type: string;
-  reason: string;
-  durationDays?: number;
+  maBaoCao: string;
+  loaiCheTai: string;
+  lyDo: string;
+  soNgayApDung?: number;
 }
 
 /** UC59 — báo cáo đã có căn cứ, chờ Quản trị viên phán quyết. */
@@ -19,21 +19,21 @@ export function listReportsAwaitingVerdict(page: number, limit = 10) {
 }
 
 /** UC59/UC60/UC56 — áp chế tài. */
-export function applySanction(body: ApplySanctionBody) {
-  return request<SanctionDetailDto>('/sanctions', { method: 'POST', body: JSON.stringify(body) });
+export function applySanction(noiDung: ApplySanctionBody) {
+  return request<SanctionDetailDto>('/sanctions', { method: 'POST', body: JSON.stringify(noiDung) });
 }
 
 /** UC59 — phán quyết không xử phạt, đóng báo cáo. */
-export function closeReportWithoutSanction(reportId: string, reason: string) {
-  return request<{ reportId: string }>(`/sanctions/reports/${encodeURIComponent(reportId)}/close`, {
+export function closeReportWithoutSanction(maBaoCao: string, lyDo: string) {
+  return request<{ maBaoCao: string }>(`/sanctions/reports/${encodeURIComponent(maBaoCao)}/close`, {
     method: 'POST',
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ lyDo: lyDo }),
   });
 }
 
-export function listSanctions(params: { status?: string; type?: string; targetId?: string; page: number; limit?: number }) {
+export function listSanctions(params: { trangThai?: string; loaiCheTai?: string; maDoiTuong?: string; page: number; limit?: number }) {
   return request<PaginatedResponse<SanctionDto>>(
-    `/sanctions${buildQuery({ status: params.status, type: params.type, targetId: params.targetId, page: params.page, limit: params.limit ?? 10 })}`,
+    `/sanctions${buildQuery({ trangThai: params.trangThai, loaiCheTai: params.loaiCheTai, maDoiTuong: params.maDoiTuong, page: params.page, limit: params.limit ?? 10 })}`,
   );
 }
 
@@ -42,10 +42,10 @@ export function getSanction(id: string) {
 }
 
 /** UC57 — gỡ chế tài. */
-export function liftSanction(id: string, reason: string) {
+export function liftSanction(id: string, lyDo: string) {
   return request<SanctionDetailDto>(`/sanctions/${encodeURIComponent(id)}/lift`, {
     method: 'POST',
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ lyDo: lyDo }),
   });
 }
 

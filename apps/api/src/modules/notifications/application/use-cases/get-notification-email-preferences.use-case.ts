@@ -13,18 +13,18 @@ export class GetNotificationEmailPreferencesUseCase {
     private readonly preferenceRepository: INotificationPreferenceRepository,
   ) {}
 
-  async execute(userId: string): Promise<NotificationEmailPreferenceDto[]> {
-    const existing = await this.preferenceRepository.findByUser(userId);
+  async execute(maTaiKhoan: string): Promise<NotificationEmailPreferenceDto[]> {
+    const existing = await this.preferenceRepository.findByUser(maTaiKhoan);
     const map = new Map<string, boolean>();
     for (const item of existing) {
-      map.set(item.eventType, item.emailEnabled);
+      map.set(item.loaiSuKien, item.batEmail);
     }
 
     return NotificationEmailPreferencePolicy.EMAIL_CAPABLE_EVENT_TYPES.map(
-      (eventType) => ({
-        eventType,
-        emailEnabled: map.has(eventType)
-          ? (map.get(eventType) as boolean)
+      (loaiSuKien) => ({
+        loaiSuKien,
+        batEmail: map.has(loaiSuKien)
+          ? (map.get(loaiSuKien) as boolean)
           : NotificationEmailPreferencePolicy.DEFAULT_EMAIL_ENABLED,
       }),
     );

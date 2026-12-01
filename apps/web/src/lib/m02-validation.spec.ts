@@ -43,57 +43,57 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
   describe('validateStudentProfileForm', () => {
     it('passes valid student profile values including empty optional fields', () => {
       const errors = validateStudentProfileForm({
-        studentCode: '21520001',
-        university: 'Đại học Công nghệ Thông tin - ĐHQG TP.HCM',
-        major: 'Kỹ thuật Phần mềm',
-        graduationYear: '2026',
-        jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-        bio: 'Sinh viên năm cuối định hướng Backend.',
-        skills: ['TypeScript', 'NestJS'],
+        maSinhVien: '21520001',
+        truong: 'Đại học Công nghệ Thông tin - ĐHQG TP.HCM',
+        chuyenNganh: 'Kỹ thuật Phần mềm',
+        namTotNghiep: '2026',
+        trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+        gioiThieu: 'Sinh viên năm cuối định hướng Backend.',
+        kyNang: ['TypeScript', 'NestJS'],
       });
       expect(errors).toEqual({});
 
       expect(
         validateStudentProfileForm({
-          studentCode: '   ',
-          university: '',
-          major: '',
-          graduationYear: '',
-          jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-          bio: '',
-          skills: [],
+          maSinhVien: '   ',
+          truong: '',
+          chuyenNganh: '',
+          namTotNghiep: '',
+          trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+          gioiThieu: '',
+          kyNang: [],
         }),
       ).toEqual({});
     });
 
     it('rejects invalid studentCode, university, major, graduationYear, bio and skills count', () => {
       const errors = validateStudentProfileForm({
-        studentCode: '12',
-        university: 'A',
-        major: 'B',
-        graduationYear: '2050',
-        jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-        bio: 'X'.repeat(501),
-        skills: Array.from({ length: 21 }, (_, i) => `Skill-${i}`),
+        maSinhVien: '12',
+        truong: 'A',
+        chuyenNganh: 'B',
+        namTotNghiep: '2050',
+        trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+        gioiThieu: 'X'.repeat(501),
+        kyNang: Array.from({ length: 21 }, (_, i) => `Skill-${i}`),
       });
 
-      expect(errors.studentCode).toContain('4 đến 32 ký tự');
-      expect(errors.university).toContain('2 đến 150 ký tự');
-      expect(errors.major).toContain('2 đến 100 ký tự');
-      expect(errors.graduationYear).toContain('2000 đến 2035');
-      expect(errors.bio).toContain('500 ký tự');
-      expect(errors.skills).toContain('tối đa 20 mục');
+      expect(errors.maSinhVien).toContain('4 đến 32 ký tự');
+      expect(errors.truong).toContain('2 đến 150 ký tự');
+      expect(errors.chuyenNganh).toContain('2 đến 100 ký tự');
+      expect(errors.namTotNghiep).toContain('2000 đến 2035');
+      expect(errors.gioiThieu).toContain('500 ký tự');
+      expect(errors.kyNang).toContain('tối đa 20 mục');
 
       const badCharsErrors = validateStudentProfileForm({
-        studentCode: '2152 0001!',
-        university: '',
-        major: '',
-        graduationYear: '',
-        jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-        bio: '',
-        skills: [],
+        maSinhVien: '2152 0001!',
+        truong: '',
+        chuyenNganh: '',
+        namTotNghiep: '',
+        trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+        gioiThieu: '',
+        kyNang: [],
       });
-      expect(badCharsErrors.studentCode).toContain('chữ cái, chữ số');
+      expect(badCharsErrors.maSinhVien).toContain('chữ cái, chữ số');
     });
   });
 
@@ -210,20 +210,20 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
   describe('validateCvForm', () => {
     it('accepts a valid CV with educations, experiences, projects, and certifications', () => {
       const errors = validateCvForm({
-        title: 'CV Backend Developer (NestJS)',
-        summary: 'Mục tiêu phát triển hệ thống phân tán.',
-        isDefault: true,
-        skills: ['TypeScript', 'NestJS', 'PostgreSQL'],
-        educations: [
+        tenCV: 'CV Backend Developer (NestJS)',
+        tomTat: 'Mục tiêu phát triển hệ thống phân tán.',
+        macDinh: true,
+        kyNang: ['TypeScript', 'NestJS', 'PostgreSQL'],
+        hocVan: [
           {
             school: 'ĐH Công nghệ Thông tin',
-            major: 'Kỹ thuật Phần mềm',
+            chuyenNganh: 'Kỹ thuật Phần mềm',
             startDate: '2022-09',
             endDate: '2026-06',
             gpa: '3.6/4.0',
           },
         ],
-        experiences: [
+        kinhNghiem: [
           {
             company: 'Công ty Công nghệ Campus',
             position: 'Thực tập sinh Backend',
@@ -231,15 +231,15 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
             endDate: '2025-09',
           },
         ],
-        projects: [
+        duAn: [
           {
             name: 'CampusJob Platform',
-            role: 'Backend Developer',
+            vaiTro: 'Backend Developer',
             startDate: '2025-09',
             url: 'https://github.com/vietkhang06/campusjob',
           },
         ],
-        certifications: [
+        chungChi: [
           {
             name: 'AWS Certified Cloud Practitioner',
             issuer: 'Amazon Web Services',
@@ -253,41 +253,41 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
 
     it('rejects invalid title and malformed YYYY-MM dates in sub-items', () => {
       const errors = validateCvForm({
-        title: 'A',
-        summary: '',
-        isDefault: false,
-        skills: [],
-        educations: [
+        tenCV: 'A',
+        tomTat: '',
+        macDinh: false,
+        kyNang: [],
+        hocVan: [
           {
             school: 'ĐH Công nghệ Thông tin',
-            major: 'Kỹ thuật Phần mềm',
+            chuyenNganh: 'Kỹ thuật Phần mềm',
             startDate: '09/2022',
           },
         ],
-        experiences: [],
-        projects: [],
-        certifications: [],
+        kinhNghiem: [],
+        duAn: [],
+        chungChi: [],
       });
 
-      expect(errors.title).toContain('2 đến 100 ký tự');
-      expect(errors.educations).toContain('YYYY-MM');
+      expect(errors.tenCV).toContain('2 đến 100 ký tự');
+      expect(errors.hocVan).toContain('YYYY-MM');
     });
 
     it('supports isCurrent without endDate and rejects endDate earlier than startDate', () => {
       const validCurrent = validateCvForm({
-        title: 'CV Đang Theo Học',
-        summary: '',
-        isDefault: true,
-        skills: [],
-        educations: [
+        tenCV: 'CV Đang Theo Học',
+        tomTat: '',
+        macDinh: true,
+        kyNang: [],
+        hocVan: [
           {
             school: 'ĐH Công nghệ Thông tin',
-            major: 'Kỹ thuật Phần mềm',
+            chuyenNganh: 'Kỹ thuật Phần mềm',
             startDate: '2022-09',
             isCurrent: true,
           },
         ],
-        experiences: [
+        kinhNghiem: [
           {
             company: 'CampusJob Studio',
             position: 'Part-time Dev',
@@ -295,29 +295,29 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
             isCurrent: true,
           },
         ],
-        projects: [],
-        certifications: [],
+        duAn: [],
+        chungChi: [],
       });
       expect(validCurrent).toEqual({});
 
       const invalidRange = validateCvForm({
-        title: 'CV Sai Ngày Kết Thúc',
-        summary: '',
-        isDefault: false,
-        skills: [],
-        educations: [
+        tenCV: 'CV Sai Ngày Kết Thúc',
+        tomTat: '',
+        macDinh: false,
+        kyNang: [],
+        hocVan: [
           {
             school: 'ĐH Công nghệ Thông tin',
-            major: 'Kỹ thuật Phần mềm',
+            chuyenNganh: 'Kỹ thuật Phần mềm',
             startDate: '2024-09',
             endDate: '2023-06',
           },
         ],
-        experiences: [],
-        projects: [],
-        certifications: [],
+        kinhNghiem: [],
+        duAn: [],
+        chungChi: [],
       });
-      expect(invalidRange.educations).toContain('nhỏ hơn thời gian bắt đầu');
+      expect(invalidRange.hocVan).toContain('nhỏ hơn thời gian bắt đầu');
     });
   });
 
@@ -424,34 +424,34 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
   describe('validateCvFields (step-level validation)', () => {
     it('validates only requested fields for incremental CV builder steps', () => {
       const form = {
-        title: '',
-        summary: '',
-        isDefault: false,
-        fileUrl: 'not-a-url',
-        fileAssetId: null,
-        skills: [],
-        educations: [
-          { school: 'A', major: '', startDate: 'invalid', endDate: '', isCurrent: false },
+        tenCV: '',
+        tomTat: '',
+        macDinh: false,
+        duongDanTep: 'not-a-url',
+        maTep: null,
+        kyNang: [],
+        hocVan: [
+          { school: 'A', chuyenNganh: '', startDate: 'invalid', endDate: '', isCurrent: false },
         ],
-        experiences: [],
-        projects: [],
-        certifications: [],
+        kinhNghiem: [],
+        duAn: [],
+        chungChi: [],
       };
 
-      const step1Errors = validateCvFields(form, ['title', 'summary']);
-      expect(step1Errors.title).toContain('không được để trống');
-      expect(step1Errors.educations).toBeUndefined();
-      expect(step1Errors.fileUrl).toBeUndefined();
+      const step1Errors = validateCvFields(form, ['tenCV', 'tomTat']);
+      expect(step1Errors.tenCV).toContain('không được để trống');
+      expect(step1Errors.hocVan).toBeUndefined();
+      expect(step1Errors.duongDanTep).toBeUndefined();
 
       const step1Valid = validateCvFields(
-        { ...form, title: 'CV Backend Developer' },
-        ['title', 'summary'],
+        { ...form, tenCV: 'CV Backend Developer' },
+        ['tenCV', 'tomTat'],
       );
       expect(step1Valid).toEqual({});
 
-      const step2Errors = validateCvFields(form, ['skills', 'educations']);
-      expect(step2Errors.educations).toContain('Học vấn #1');
-      expect(step2Errors.title).toBeUndefined();
+      const step2Errors = validateCvFields(form, ['kyNang', 'hocVan']);
+      expect(step2Errors.hocVan).toContain('Học vấn #1');
+      expect(step2Errors.tenCV).toBeUndefined();
     });
   });
 });

@@ -46,7 +46,7 @@ function EmployerReviewsContent() {
         </div>
       ) : data ? (
         <>
-          <ReviewSummaryCard summary={data.summary} />
+          <ReviewSummaryCard tomTat={data.tomTat} />
           {reviews.length === 0 ? (
             <EmptyState
               title="Chưa có đánh giá nào"
@@ -56,8 +56,8 @@ function EmployerReviewsContent() {
             <ReviewItems
               reviews={reviews}
               renderActions={(review) =>
-                review.reply ? null : (
-                  <Button type="button" size="sm" variant="outline" onClick={() => setReplyingId(review.id)}>
+                review.phanHoiDoanhNghiep ? null : (
+                  <Button type="button" size="sm" variant="outline" onClick={() => setReplyingId(review.maDanhGia)}>
                     Phản hồi
                   </Button>
                 )
@@ -69,7 +69,7 @@ function EmployerReviewsContent() {
       ) : null}
 
       <ReplyDialog
-        reviewId={replyingId}
+        maDanhGia={replyingId}
         onClose={() => setReplyingId(null)}
         onReplied={() => void reload()}
       />

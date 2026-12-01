@@ -22,10 +22,10 @@ export class UpdateStudentProfileUseCase {
    * qua JwtAuthGuard + RolesGuard STUDENT ở controller; userId lấy từ JWT).
    */
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     data: UpdateStudentProfileRequestDto,
   ): Promise<StudentProfileResponseDto> {
-    const updated = await this.profileRepository.updateByUserId(userId, data);
+    const updated = await this.profileRepository.updateByUserId(maTaiKhoan, data);
     return { profile: mapStudentProfileToDto(updated) };
   }
 }

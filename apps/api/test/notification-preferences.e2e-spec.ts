@@ -88,22 +88,22 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
   async function cleanupDatabase() {
     const users = await prisma.user.findMany({
       where: { email: { in: testEmails } },
-      select: { id: true },
+      select: { maTaiKhoan: true },
     });
-    const userIds = users.map((u) => u.id);
+    const userIds = users.map((u) => u.maTaiKhoan);
 
     if (userIds.length > 0) {
       await (prisma as any).notificationEmailPreference?.deleteMany({
-        where: { userId: { in: userIds } },
+        where: { maTaiKhoan: { in: userIds } },
       });
       await prisma.notification.deleteMany({
-        where: { recipientId: { in: userIds } },
+        where: { maNguoiNhan: { in: userIds } },
       });
       await prisma.authSession.deleteMany({
-        where: { userId: { in: userIds } },
+        where: { maTaiKhoan: { in: userIds } },
       });
       await prisma.user.deleteMany({
-        where: { id: { in: userIds } },
+        where: { maTaiKhoan: { in: userIds } },
       });
     }
   }
@@ -114,26 +114,26 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
     const userA = await prisma.user.create({
       data: {
         email: userAEmail,
-        passwordHash: hash,
-        fullName: 'User A Preferences',
-        role: UserRole.STUDENT,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
+        matKhauBam: hash,
+        hoTen: 'User A Preferences',
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.ACTIVE,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
-    userAId = userA.id;
+    userAId = userA.maTaiKhoan;
 
     const userB = await prisma.user.create({
       data: {
         email: userBEmail,
-        passwordHash: hash,
-        fullName: 'User B Preferences',
-        role: UserRole.EMPLOYER,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
+        matKhauBam: hash,
+        hoTen: 'User B Preferences',
+        vaiTro: UserRole.EMPLOYER,
+        trangThai: UserStatus.ACTIVE,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
-    userBId = userB.id;
+    userBId = userB.maTaiKhoan;
   }
 
   async function loginUser(email: string): Promise<string> {
@@ -154,15 +154,15 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
     expect(res.body.length).toBe(11);
 
     for (const item of res.body) {
-      expect(item).toHaveProperty('eventType');
-      expect(item.emailEnabled).toBe(true);
+      expect(item).toHaveProperty('loaiSuKien');
+      expect(item.batEmail).toBe(true);
     }
 
     const jobApprovedPref = res.body.find(
-      (p: any) => p.eventType === NotificationEventType.JOB_APPROVED,
+      (p: any) => p.loaiSuKien === NotificationEventType.JOB_APPROVED,
     );
     expect(jobApprovedPref).toBeDefined();
-    expect(jobApprovedPref.emailEnabled).toBe(true);
+    expect(jobApprovedPref.batEmail).toBe(true);
   });
 
   it('NP-2: PATCH persists preference for a specific notification type', async () => {
@@ -170,14 +170,14 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
       .patch('/api/v1/notifications/preferences')
       .set('Authorization', `Bearer ${tokenA}`)
       .send({
-        eventType: NotificationEventType.JOB_APPROVED,
-        emailEnabled: false,
+        loaiSuKien: NotificationEventType.JOB_APPROVED,
+        batEmail: false,
       })
       .expect(200);
 
     expect(patchRes.body).toEqual({
-      eventType: NotificationEventType.JOB_APPROVED,
-      emailEnabled: false,
+      loaiSuKien: NotificationEventType.JOB_APPROVED,
+      batEmail: false,
     });
 
     // Verify persisted via subsequent GET
@@ -187,10 +187,10 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
       .expect(200);
 
     const updatedPref = getRes.body.find(
-      (p: any) => p.eventType === NotificationEventType.JOB_APPROVED,
+      (p: any) => p.loaiSuKien === NotificationEventType.JOB_APPROVED,
     );
     expect(updatedPref).toBeDefined();
-    expect(updatedPref.emailEnabled).toBe(false);
+    expect(updatedPref.batEmail).toBe(false);
   });
 
   it('NP-3: Independent toggles: updating JOB_APPROVED does not affect other types', async () => {
@@ -200,24 +200,24 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
       .expect(200);
 
     const interviewPref = getRes.body.find(
-      (p: any) => p.eventType === NotificationEventType.INTERVIEW_INVITED,
+      (p: any) => p.loaiSuKien === NotificationEventType.INTERVIEW_INVITED,
     );
     const statusChangedPref = getRes.body.find(
-      (p: any) => p.eventType === NotificationEventType.APPLICATION_STATUS_CHANGED,
+      (p: any) => p.loaiSuKien === NotificationEventType.APPLICATION_STATUS_CHANGED,
     );
 
-    expect(interviewPref.emailEnabled).toBe(true);
-    expect(statusChangedPref.emailEnabled).toBe(true);
+    expect(interviewPref.batEmail).toBe(true);
+    expect(statusChangedPref.batEmail).toBe(true);
   });
 
   it('NP-4: Email suppression: suppresses email when disabled for event type', async () => {
     sentEmails.length = 0;
 
     const publishRes = await publisher.publish({
-      eventType: NotificationEventType.JOB_APPROVED,
-      recipientId: userAId,
-      payload: { jobTitle: 'Backend Developer' },
-      dedupeKey: `JOB_APPROVED:test-np-4:${userAId}`,
+      loaiSuKien: NotificationEventType.JOB_APPROVED,
+      maNguoiNhan: userAId,
+      duLieu: { tieuDeTin: 'Backend Developer' },
+      khoaChongTrung: `JOB_APPROVED:test-np-4:${userAId}`,
     });
 
     expect(publishRes.outcome).toBe('CREATED');
@@ -225,10 +225,10 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
 
     // Check DB record: emailStatus must be NOT_REQUIRED
     const storedNotification = await prisma.notification.findUnique({
-      where: { id: publishRes.notificationId },
+      where: { maThongBao: publishRes.notificationId },
     });
     expect(storedNotification).toBeDefined();
-    expect(storedNotification?.emailStatus).toBe(NotificationEmailStatus.NOT_REQUIRED);
+    expect(storedNotification?.trangThaiEmail).toBe(NotificationEmailStatus.NOT_REQUIRED);
 
     // Verify no email was sent to user A
     expect(sentEmails.some((e) => e.to === userAEmail)).toBe(false);
@@ -243,7 +243,7 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
     const items = listRes.body.data || listRes.body.items || listRes.body;
     expect(Array.isArray(items)).toBe(true);
     const jobApprovedNotification = items.find(
-      (n: any) => n.eventType === NotificationEventType.JOB_APPROVED,
+      (n: any) => n.loaiSuKien === NotificationEventType.JOB_APPROVED,
     );
     expect(jobApprovedNotification).toBeDefined();
 
@@ -260,18 +260,18 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
 
     // User B still has JOB_APPROVED enabled by default
     const publishResB = await publisher.publish({
-      eventType: NotificationEventType.JOB_APPROVED,
-      recipientId: userBId,
-      payload: { jobTitle: 'Frontend Engineer' },
-      dedupeKey: `JOB_APPROVED:test-np-6:${userBId}`,
+      loaiSuKien: NotificationEventType.JOB_APPROVED,
+      maNguoiNhan: userBId,
+      duLieu: { tieuDeTin: 'Frontend Engineer' },
+      khoaChongTrung: `JOB_APPROVED:test-np-6:${userBId}`,
     });
 
     expect(publishResB.outcome).toBe('CREATED');
 
     const storedNotificationB = await prisma.notification.findUnique({
-      where: { id: publishResB.notificationId },
+      where: { maThongBao: publishResB.notificationId },
     });
-    expect(storedNotificationB?.emailStatus).toBe(NotificationEmailStatus.SENT);
+    expect(storedNotificationB?.trangThaiEmail).toBe(NotificationEmailStatus.SENT);
 
     // Verify email was sent to user B
     expect(sentEmails.some((e) => e.to === userBEmail)).toBe(true);
@@ -283,9 +283,9 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
       .expect(200);
 
     const jobApprovedPrefB = getResB.body.find(
-      (p: any) => p.eventType === NotificationEventType.JOB_APPROVED,
+      (p: any) => p.loaiSuKien === NotificationEventType.JOB_APPROVED,
     );
-    expect(jobApprovedPrefB.emailEnabled).toBe(true);
+    expect(jobApprovedPrefB.batEmail).toBe(true);
   });
 
   it('NP-7: Validation and error handling', async () => {
@@ -296,28 +296,28 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
 
     await request(app.getHttpServer())
       .patch('/api/v1/notifications/preferences')
-      .send({ eventType: NotificationEventType.JOB_APPROVED, emailEnabled: false })
+      .send({ loaiSuKien: NotificationEventType.JOB_APPROVED, batEmail: false })
       .expect(401);
 
     // 400 for invalid eventType
     await request(app.getHttpServer())
       .patch('/api/v1/notifications/preferences')
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ eventType: 'INVALID_EVENT_TYPE', emailEnabled: false })
+      .send({ loaiSuKien: 'INVALID_EVENT_TYPE', batEmail: false })
       .expect(400);
 
     // 400 for non-email-capable event type
     await request(app.getHttpServer())
       .patch('/api/v1/notifications/preferences')
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ eventType: NotificationEventType.APPLICATION_SUBMITTED, emailEnabled: false })
+      .send({ loaiSuKien: NotificationEventType.APPLICATION_SUBMITTED, batEmail: false })
       .expect(400);
 
     // 400 for missing/invalid emailEnabled
     await request(app.getHttpServer())
       .patch('/api/v1/notifications/preferences')
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ eventType: NotificationEventType.JOB_APPROVED, emailEnabled: 'not-a-bool' })
+      .send({ loaiSuKien: NotificationEventType.JOB_APPROVED, batEmail: 'not-a-bool' })
       .expect(400);
   });
 });

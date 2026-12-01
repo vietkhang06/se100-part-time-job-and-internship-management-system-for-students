@@ -14,9 +14,9 @@ import {
 } from '../../domain/repositories/company-member.repository.interface';
 
 export interface ViewerContext {
-  userId?: string;
+  maTaiKhoan?: string;
   isOwner?: boolean;
-  viewerKey?: string;
+  khoaNguoiXem?: string;
 }
 
 @Injectable()
@@ -45,27 +45,27 @@ export class GetPublicJobDetailUseCase {
 
     // S6-M03-01: Kiểm tra xem người xem có phải là chủ sở hữu tin không (Owner views never count)
     let isOwner = viewer?.isOwner ?? false;
-    if (viewer?.userId && !isOwner) {
+    if (viewer?.maTaiKhoan && !isOwner) {
       const membership = await this.memberRepo.findByCompanyAndUser(
-        result.job.companyId,
-        viewer.userId,
+        result.job.maDoanhNghiep,
+        viewer.maTaiKhoan,
       );
-      if (membership && membership.status === CompanyMemberStatus.ACTIVE) {
+      if (membership && membership.trangThai === CompanyMemberStatus.ACTIVE) {
         isOwner = true;
       }
     }
 
     // Ghi nhận view (bỏ qua nếu là chủ sở hữu tin, trùng trong ngày, hoặc tin không công khai)
-    if (viewer?.viewerKey && !isOwner) {
-      await this.jobRepo.recordPublicView(id, viewer.viewerKey);
+    if (viewer?.khoaNguoiXem && !isOwner) {
+      await this.jobRepo.recordPublicView(id, viewer.khoaNguoiXem);
     }
 
     return {
       job: result.job.toPublicDto({
-        companyName: result.companyName,
-        companyLogoUrl: result.companyLogoUrl,
-        branchCity: result.branchCity,
-        branchName: result.branchName,
+        tenDoanhNghiep: result.tenDoanhNghiep,
+        duongDanLogoDoanhNghiep: result.duongDanLogoDoanhNghiep,
+        thanhPhoChiNhanh: result.thanhPhoChiNhanh,
+        tenChiNhanh: result.tenChiNhanh,
       }),
     };
   }

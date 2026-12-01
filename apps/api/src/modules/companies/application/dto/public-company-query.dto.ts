@@ -11,12 +11,12 @@ export class PublicCompanyQueryDto {
   @ApiPropertyOptional({ description: 'Lọc theo ngành nghề' })
   @IsOptional()
   @IsString()
-  industry?: string;
+  linhVuc?: string;
 
   @ApiPropertyOptional({ description: 'Lọc theo địa điểm (thành phố có chi nhánh)' })
   @IsOptional()
   @IsString()
-  city?: string;
+  thanhPho?: string;
 
   @ApiPropertyOptional({ description: 'Trang cần lấy (mặc định: 1)', default: 1 })
   @IsOptional()

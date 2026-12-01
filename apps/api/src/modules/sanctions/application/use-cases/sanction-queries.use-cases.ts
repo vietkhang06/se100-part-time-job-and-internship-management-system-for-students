@@ -48,9 +48,9 @@ export class ListSanctionsUseCase {
 
   async execute(query: ListSanctionsQueryDto, now: Date = new Date()): Promise<PaginatedResponse<SanctionDto>> {
     const { items, total } = await this.repository.list({
-      status: query.status,
-      type: query.type,
-      targetId: query.targetId,
+      trangThai: query.trangThai,
+      loaiCheTai: query.loaiCheTai,
+      maDoiTuong: query.maDoiTuong,
       page: query.page,
       limit: query.limit,
       now,
@@ -77,8 +77,8 @@ export class ListMySanctionsUseCase {
   constructor(@Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository) {}
 
   /** Sinh viên xem chế tài của chính mình (UC60 có actor Sinh viên). */
-  async execute(studentId: string, page: number, limit: number): Promise<PaginatedResponse<SanctionDto>> {
-    const { items, total } = await this.repository.listByTarget(SanctionTargetType.STUDENT, studentId, page, limit);
+  async execute(maTaiKhoanSinhVien: string, page: number, limit: number): Promise<PaginatedResponse<SanctionDto>> {
+    const { items, total } = await this.repository.listByTarget(SanctionTargetType.STUDENT, maTaiKhoanSinhVien, page, limit);
     return { data: items.map((s) => toSanctionDto(s)), meta: pageMeta(page, limit, total) };
   }
 }

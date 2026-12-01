@@ -34,19 +34,19 @@ export class CompanyDirectoryAdapter implements ICompanyDirectory {
     private readonly memberRepo: ICompanyMemberRepository,
   ) {}
 
-  async findByJob(jobId: string): Promise<ReviewCompanyInfo | null> {
-    const job = await this.jobRepo.findById(jobId);
+  async findByJob(maTin: string): Promise<ReviewCompanyInfo | null> {
+    const job = await this.jobRepo.findById(maTin);
     if (!job) return null;
 
-    const company = await this.companyRepo.findById(job.companyId);
+    const company = await this.companyRepo.findById(job.maDoanhNghiep);
     if (!company) return null;
 
     // Tìm chủ sở hữu (OWNER) hoặc đại diện doanh nghiệp
-    const ownerUserId = await this.resolveOwnerUserId(company.id);
+    const maChuSoHuu = await this.resolveOwnerUserId(company.maDoanhNghiep);
     return {
-      companyId: company.id,
-      companyName: company.name,
-      ownerUserId,
+      maDoanhNghiep: company.maDoanhNghiep,
+      tenDoanhNghiep: company.tenDoanhNghiep,
+      maChuSoHuu,
     };
   }
 
@@ -54,25 +54,25 @@ export class CompanyDirectoryAdapter implements ICompanyDirectory {
     const member = await this.memberRepo.findActiveByUserId(employerUserId);
     if (!member) return null;
 
-    const company = await this.companyRepo.findById(member.companyId);
+    const company = await this.companyRepo.findById(member.maDoanhNghiep);
     if (!company) return null;
 
-    const ownerUserId = await this.resolveOwnerUserId(company.id);
+    const maChuSoHuu = await this.resolveOwnerUserId(company.maDoanhNghiep);
     return {
-      companyId: company.id,
-      companyName: company.name,
-      ownerUserId,
+      maDoanhNghiep: company.maDoanhNghiep,
+      tenDoanhNghiep: company.tenDoanhNghiep,
+      maChuSoHuu,
     };
   }
 
-  private async resolveOwnerUserId(companyId: string): Promise<string> {
+  private async resolveOwnerUserId(maDoanhNghiep: string): Promise<string> {
     // Trả về userId của member OWNER nếu có, nếu không thì bất kỳ active member
-    const members = await this.memberRepo.findActiveMembersByCompanyId(companyId);
+    const members = await this.memberRepo.findActiveMembersByCompanyId(maDoanhNghiep);
     const owner = members.find(
-      ({ member }) => member.role === CompanyMemberRole.OWNER && member.status === CompanyMemberStatus.ACTIVE,
+      ({ member }) => member.vaiTro === CompanyMemberRole.OWNER && member.trangThai === CompanyMemberStatus.ACTIVE,
     );
-    if (owner) return owner.member.userId;
+    if (owner) return owner.member.maTaiKhoan;
 
-    return members[0]?.member.userId ?? companyId;
+    return members[0]?.member.maTaiKhoan ?? maDoanhNghiep;
   }
 }

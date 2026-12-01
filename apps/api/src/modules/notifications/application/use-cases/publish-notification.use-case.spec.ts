@@ -10,20 +10,20 @@ import { INotificationEmailSender } from '../ports/notification-email-sender.por
 
 const entity = (id = 'n1') =>
   new NotificationEntity({
-    id,
-    recipientId: 'u1',
-    eventType: 'JOB_APPROVED',
-    title: 't',
-    body: 'b',
-    payload: null,
-    dedupeKey: null,
-    readAt: null,
-    emailStatus: NotificationEmailStatus.PENDING,
-    emailAttempts: 0,
-    emailLastError: null,
-    emailSentAt: null,
-    emailNextRetryAt: null,
-    createdAt: new Date(),
+    maThongBao: id,
+    maNguoiNhan: 'u1',
+    loaiSuKien: 'JOB_APPROVED',
+    tieuDe: 't',
+    noiDung: 'b',
+    duLieu: null,
+    khoaChongTrung: null,
+    thoiDiemDoc: null,
+    trangThaiEmail: NotificationEmailStatus.PENDING,
+    soLanGuiEmail: 0,
+    loiGuiEmailGanNhat: null,
+    thoiDiemGuiEmail: null,
+    thoiDiemThuLaiEmail: null,
+    thoiDiemTao: new Date(),
   });
 
 describe('PublishNotificationUseCase', () => {
@@ -61,18 +61,18 @@ describe('PublishNotificationUseCase', () => {
     repo.create.mockResolvedValue({ notification: entity(), created: true });
 
     const result = await useCase.publish({
-      eventType: NotificationEventType.JOB_APPROVED,
-      recipientId: 'u1',
-      payload: { jobTitle: 'Intern' },
-      dedupeKey: 'JOB_APPROVED:j1:d1',
+      loaiSuKien: NotificationEventType.JOB_APPROVED,
+      maNguoiNhan: 'u1',
+      duLieu: { tieuDeTin: 'Intern' },
+      khoaChongTrung: 'JOB_APPROVED:j1:d1',
     });
 
     expect(result).toEqual({ outcome: 'CREATED', notificationId: 'n1' });
     expect(repo.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        recipientId: 'u1',
-        emailStatus: NotificationEmailStatus.PENDING,
-        dedupeKey: 'JOB_APPROVED:j1:d1',
+        maNguoiNhan: 'u1',
+        trangThaiEmail: NotificationEmailStatus.PENDING,
+        khoaChongTrung: 'JOB_APPROVED:j1:d1',
       }),
     );
     expect(dispatchExecute).toHaveBeenCalledWith('n1');
@@ -83,16 +83,16 @@ describe('PublishNotificationUseCase', () => {
     repo.create.mockResolvedValue({ notification: entity(), created: true });
 
     const result = await useCase.publish({
-      eventType: NotificationEventType.JOB_APPROVED,
-      recipientId: 'u1',
-      payload: { jobTitle: 'Intern' },
+      loaiSuKien: NotificationEventType.JOB_APPROVED,
+      maNguoiNhan: 'u1',
+      duLieu: { tieuDeTin: 'Intern' },
     });
 
     expect(result).toEqual({ outcome: 'CREATED', notificationId: 'n1' });
     expect(repo.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        recipientId: 'u1',
-        emailStatus: NotificationEmailStatus.NOT_REQUIRED,
+        maNguoiNhan: 'u1',
+        trangThaiEmail: NotificationEmailStatus.NOT_REQUIRED,
       }),
     );
     expect(dispatchExecute).not.toHaveBeenCalled();
@@ -102,12 +102,12 @@ describe('PublishNotificationUseCase', () => {
     repo.create.mockResolvedValue({ notification: entity(), created: true });
 
     await useCase.publish({
-      eventType: NotificationEventType.APPLICATION_SUBMITTED,
-      recipientId: 'u1',
+      loaiSuKien: NotificationEventType.APPLICATION_SUBMITTED,
+      maNguoiNhan: 'u1',
     });
 
     expect(repo.create).toHaveBeenCalledWith(
-      expect.objectContaining({ emailStatus: NotificationEmailStatus.NOT_REQUIRED }),
+      expect.objectContaining({ trangThaiEmail: NotificationEmailStatus.NOT_REQUIRED }),
     );
     expect(dispatchExecute).not.toHaveBeenCalled();
   });
@@ -116,9 +116,9 @@ describe('PublishNotificationUseCase', () => {
     repo.create.mockResolvedValue({ notification: entity(), created: false });
 
     const result = await useCase.publish({
-      eventType: NotificationEventType.JOB_APPROVED,
-      recipientId: 'u1',
-      dedupeKey: 'k',
+      loaiSuKien: NotificationEventType.JOB_APPROVED,
+      maNguoiNhan: 'u1',
+      khoaChongTrung: 'k',
     });
 
     expect(result.outcome).toBe('DUPLICATE');
@@ -130,8 +130,8 @@ describe('PublishNotificationUseCase', () => {
     dispatchExecute.mockRejectedValue(new Error('db down'));
 
     const result = await useCase.publish({
-      eventType: NotificationEventType.JOB_APPROVED,
-      recipientId: 'u1',
+      loaiSuKien: NotificationEventType.JOB_APPROVED,
+      maNguoiNhan: 'u1',
     });
     expect(result.outcome).toBe('CREATED');
   });
@@ -139,8 +139,8 @@ describe('PublishNotificationUseCase', () => {
   it('skips unknown recipient without throwing', async () => {
     users.findById.mockResolvedValue(null);
     const result = await useCase.publish({
-      eventType: NotificationEventType.JOB_APPROVED,
-      recipientId: 'ghost',
+      loaiSuKien: NotificationEventType.JOB_APPROVED,
+      maNguoiNhan: 'ghost',
     });
     expect(result.outcome).toBe('RECIPIENT_NOT_FOUND');
     expect(repo.create).not.toHaveBeenCalled();
@@ -148,10 +148,10 @@ describe('PublishNotificationUseCase', () => {
 
   it('rejects unknown event types', async () => {
     const input: Parameters<PublishNotificationUseCase['publish']>[0] = {
-      eventType: NotificationEventType.JOB_APPROVED,
-      recipientId: 'u1',
+      loaiSuKien: NotificationEventType.JOB_APPROVED,
+      maNguoiNhan: 'u1',
     };
-    Object.assign(input, { eventType: 'NOPE' });
+    Object.assign(input, { loaiSuKien: 'NOPE' });
     await expect(useCase.publish(input)).rejects.toBeInstanceOf(BadRequestException);
   });
 });

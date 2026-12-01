@@ -16,11 +16,11 @@ export class LogoutUseCase {
 
   async execute(refreshToken?: string): Promise<{ ok: boolean; message: string }> {
     if (refreshToken) {
-      const tokenHash = TokenUtils.hashToken(refreshToken);
-      const session = await this.authSessionRepository.findByTokenHash(tokenHash);
+      const maBamToken = TokenUtils.hashToken(refreshToken);
+      const session = await this.authSessionRepository.findByTokenHash(maBamToken);
       if (session) {
-        await this.authSessionRepository.revokeById(session.id);
-        this.logger.log(`Session ${session.id} revoked on logout`);
+        await this.authSessionRepository.revokeById(session.maPhien);
+        this.logger.log(`Session ${session.maPhien} revoked on logout`);
       }
     }
 

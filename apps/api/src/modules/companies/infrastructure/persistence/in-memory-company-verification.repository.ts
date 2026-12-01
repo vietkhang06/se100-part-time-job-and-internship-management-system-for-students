@@ -14,35 +14,35 @@ export class InMemoryCompanyVerificationRepository
   private seq = 0;
 
   async createVerification(data: {
-    companyId: string;
-    status?: CompanyVerificationStatus;
-    documents?: { fileAssetId: string; documentType?: DocumentType }[];
+    maDoanhNghiep: string;
+    trangThai?: CompanyVerificationStatus;
+    documents?: { maTep: string; loaiTaiLieu?: DocumentType }[];
   }): Promise<VerificationRecord> {
     const id = `verif-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     this.seq++;
     const now = new Date(Date.now() + this.seq);
     const record: VerificationRecord = {
-      id,
-      companyId: data.companyId,
-      reviewerId: null,
-      status: data.status ?? CompanyVerificationStatus.PENDING_REVIEW,
-      rejectionReason: null,
-      submittedAt: now,
-      reviewedAt: null,
-      createdAt: now,
-      updatedAt: now,
+      maHoSoXacThuc: id,
+      maDoanhNghiep: data.maDoanhNghiep,
+      maNguoiDuyet: null,
+      trangThai: data.trangThai ?? CompanyVerificationStatus.PENDING_REVIEW,
+      lyDoTuChoi: null,
+      thoiDiemGuiDuyet: now,
+      thoiDiemDuyet: null,
+      thoiDiemTao: now,
+      thoiDiemCapNhat: now,
       documents: (data.documents ?? []).map((d, index) => ({
-        id: `doc-${Date.now()}-${index}`,
-        verificationId: id,
-        fileAssetId: d.fileAssetId,
-        documentType: d.documentType ?? DocumentType.BUSINESS_LICENSE,
-        createdAt: now,
+        maTaiLieu: `doc-${Date.now()}-${index}`,
+        maHoSoXacThuc: id,
+        maTep: d.maTep,
+        loaiTaiLieu: d.loaiTaiLieu ?? DocumentType.BUSINESS_LICENSE,
+        thoiDiemTao: now,
         fileAsset: {
-          id: d.fileAssetId,
-          originalName: 'license.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 1024,
-          uploadedAt: now,
+          maTep: d.maTep,
+          tenGoc: 'license.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 1024,
+          thoiDiemTaiLen: now,
         },
       })),
     };
@@ -51,48 +51,48 @@ export class InMemoryCompanyVerificationRepository
   }
 
   async findLatestByCompanyId(
-    companyId: string,
+    maDoanhNghiep: string,
   ): Promise<VerificationRecord | null> {
     const matching: VerificationRecord[] = [];
     for (const v of this.verifications.values()) {
-      if (v.companyId === companyId) {
+      if (v.maDoanhNghiep === maDoanhNghiep) {
         matching.push(v);
       }
     }
     matching.sort(
-      (a, b) => b.submittedAt.getTime() - a.submittedAt.getTime(),
+      (a, b) => b.thoiDiemGuiDuyet.getTime() - a.thoiDiemGuiDuyet.getTime(),
     );
     return matching[0] ?? null;
   }
 
-  async findAllByCompanyId(companyId: string): Promise<VerificationRecord[]> {
+  async findAllByCompanyId(maDoanhNghiep: string): Promise<VerificationRecord[]> {
     const matching: VerificationRecord[] = [];
     for (const v of this.verifications.values()) {
-      if (v.companyId === companyId) {
+      if (v.maDoanhNghiep === maDoanhNghiep) {
         matching.push(v);
       }
     }
     return matching.sort(
-      (a, b) => b.submittedAt.getTime() - a.submittedAt.getTime(),
+      (a, b) => b.thoiDiemGuiDuyet.getTime() - a.thoiDiemGuiDuyet.getTime(),
     );
   }
 
   async recordDecision(data: {
-    verificationId: string;
-    reviewerId: string;
-    status: CompanyVerificationStatus;
-    rejectionReason?: string | null;
+    maHoSoXacThuc: string;
+    maNguoiDuyet: string;
+    trangThai: CompanyVerificationStatus;
+    lyDoTuChoi?: string | null;
   }): Promise<VerificationRecord> {
-    const record = this.verifications.get(data.verificationId);
+    const record = this.verifications.get(data.maHoSoXacThuc);
     if (!record) {
-      throw new Error(`Verification record ${data.verificationId} not found`);
+      throw new Error(`Verification record ${data.maHoSoXacThuc} not found`);
     }
-    record.reviewerId = data.reviewerId;
-    record.status = data.status;
-    record.rejectionReason = data.rejectionReason ?? null;
-    record.reviewedAt = new Date();
-    record.updatedAt = new Date();
-    this.verifications.set(record.id, record);
+    record.maNguoiDuyet = data.maNguoiDuyet;
+    record.trangThai = data.trangThai;
+    record.lyDoTuChoi = data.lyDoTuChoi ?? null;
+    record.thoiDiemDuyet = new Date();
+    record.thoiDiemCapNhat = new Date();
+    this.verifications.set(record.maHoSoXacThuc, record);
     return record;
   }
 }

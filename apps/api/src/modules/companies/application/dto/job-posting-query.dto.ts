@@ -7,7 +7,7 @@ export class JobPostingQueryDto {
   @ApiPropertyOptional({ enum: JobStatus, description: 'Lọc theo trạng thái tuyển dụng' })
   @IsOptional()
   @IsEnum(JobStatus, { message: 'Trạng thái tuyển dụng không hợp lệ' })
-  status?: JobStatus;
+  trangThai?: JobStatus;
 
   @ApiPropertyOptional({ description: 'Trang hiện tại (mặc định: 1)' })
   @IsOptional()

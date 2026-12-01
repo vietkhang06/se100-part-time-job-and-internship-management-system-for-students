@@ -5,7 +5,7 @@ import { M04Repository } from '../application/m04-ports';
 
 describe('ApplicationReviewSourceAdapter', () => {
   const application = {
-    id: 'app-1', studentId: 'student-1', jobId: 'job-1', status: ApplicationStatus.ACCEPTED,
+    maPhieu: 'app-1', maTaiKhoanSinhVien: 'student-1', maTin: 'job-1', trangThai: ApplicationStatus.ACCEPTED,
   };
   const repository = {
     getApplication: jest.fn(async () => application),
@@ -18,7 +18,7 @@ describe('ApplicationReviewSourceAdapter', () => {
 
     expect(registry.getApplicationSource()).toBe(source);
     await expect(source.getOwnedApplication('student-1', 'app-1')).resolves.toEqual({
-      applicationId: 'app-1', jobId: 'job-1', status: ApplicationStatus.ACCEPTED,
+      maPhieu: 'app-1', maTin: 'job-1', trangThai: ApplicationStatus.ACCEPTED,
     });
     await expect(source.getOwnedApplication('student-2', 'app-1')).resolves.toBeNull();
   });

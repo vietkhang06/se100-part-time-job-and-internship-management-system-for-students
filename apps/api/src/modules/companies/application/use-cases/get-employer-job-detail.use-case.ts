@@ -33,8 +33,8 @@ export class GetEmployerJobDetailUseCase {
     private readonly savedJobRepo: ISavedJobRepository,
   ) {}
 
-  async execute(userId: string, jobId: string): Promise<JobPostingResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+  async execute(maTaiKhoan: string, maTin: string): Promise<JobPostingResponseDto> {
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -44,7 +44,7 @@ export class GetEmployerJobDetailUseCase {
       });
     }
 
-    const job = await this.jobRepo.findById(jobId);
+    const job = await this.jobRepo.findById(maTin);
     if (!job) {
       throw new NotFoundException({
         statusCode: 404,
@@ -55,7 +55,7 @@ export class GetEmployerJobDetailUseCase {
     }
 
     // Kiểm tra quyền sở hữu đối với tin tuyển dụng (Tenant Isolation)
-    if (job.companyId !== membership.companyId) {
+    if (job.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền truy cập tin tuyển dụng của doanh nghiệp khác.',
@@ -65,8 +65,8 @@ export class GetEmployerJobDetailUseCase {
     }
 
     // S6-M03-01: Trả thêm số lượt lưu cho doanh nghiệp sở hữu
-    const saveCount = await this.savedJobRepo.countByJobId(job.id);
+    const soLuotLuu = await this.savedJobRepo.countByJobId(job.maTin);
 
-    return { job: job.toDto({ saveCount }) };
+    return { job: job.toDto({ soLuotLuu }) };
   }
 }

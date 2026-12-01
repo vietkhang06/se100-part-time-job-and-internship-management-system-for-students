@@ -18,14 +18,14 @@ export class EnqueueModerationItemUseCase implements IModerationQueue {
 
   async enqueue(input: EnqueueModerationInput): Promise<EnqueueModerationResult> {
     const { item, created } = await this.repository.enqueue({
-      targetType: input.targetType,
-      targetId: input.targetId,
-      submitterId: input.submitterId ?? null,
-      summary: input.summary ? input.summary.slice(0, 300) : null,
+      loaiDoiTuong: input.loaiDoiTuong,
+      maDoiTuong: input.maDoiTuong,
+      maNguoiGui: input.maNguoiGui ?? null,
+      tomTat: input.tomTat ? input.tomTat.slice(0, 300) : null,
     });
     return {
-      itemId: item.id,
-      round: item.round,
+      maMucKiemDuyet: item.maMucKiemDuyet,
+      vongDuyet: item.vongDuyet,
       outcome: created ? 'CREATED' : 'ALREADY_PENDING',
     };
   }

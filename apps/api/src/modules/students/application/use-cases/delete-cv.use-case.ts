@@ -30,8 +30,8 @@ export class DeleteCvUseCase {
     private readonly fileAssetService?: FileAssetService,
   ) {}
 
-  async execute(userId: string, cvId: string): Promise<DeleteCvResponseDto> {
-    const profile = await this.profileRepo.findByUserId(userId);
+  async execute(maTaiKhoan: string, maCV: string): Promise<DeleteCvResponseDto> {
+    const profile = await this.profileRepo.findByUserId(maTaiKhoan);
     if (!profile) {
       throw new NotFoundException({
         statusCode: 404,
@@ -41,8 +41,8 @@ export class DeleteCvUseCase {
       });
     }
 
-    const cv = await this.cvRepo.findById(cvId);
-    if (!cv || cv.studentProfileId !== profile.id) {
+    const cv = await this.cvRepo.findById(maCV);
+    if (!cv || cv.maHoSo !== profile.maHoSo) {
       throw new NotFoundException({
         statusCode: 404,
         message: 'Không tìm thấy CV hoặc bạn không có quyền truy cập.',
@@ -52,7 +52,7 @@ export class DeleteCvUseCase {
     }
 
     // Tiêu chí nghiệm thu 3: Từ chối xóa nếu CV đang được sử dụng trong hồ sơ ứng tuyển hoạt động
-    const inUse = await this.cvRepo.isCvInUse(cvId);
+    const inUse = await this.cvRepo.isCvInUse(maCV);
     if (inUse) {
       throw new ConflictException({
         statusCode: 409,
@@ -64,32 +64,32 @@ export class DeleteCvUseCase {
     }
 
     // Tiêu chí nghiệm thu 2: Bảo toàn invariant nếu xóa CV mặc định
-    if (cv.isDefault) {
+    if (cv.macDinh) {
       const fallbackCv = await this.cvRepo.findLatestByStudentProfileId(
-        profile.id,
-        cvId,
+        profile.maHoSo,
+        maCV,
       );
       if (fallbackCv) {
-        await this.cvRepo.setDefault(profile.id, fallbackCv.id);
+        await this.cvRepo.setDefault(profile.maHoSo, fallbackCv.maCV);
       }
     }
 
-    await this.cvRepo.delete(cvId);
+    await this.cvRepo.delete(maCV);
 
     // Xóa an toàn FileAsset tương ứng nếu CV có liên kết
-    if (cv.fileAssetId && this.fileAssetService) {
+    if (cv.maTep && this.fileAssetService) {
       try {
-        await this.fileAssetService.deleteFileAsset(cv.fileAssetId, userId);
+        await this.fileAssetService.deleteFileAsset(cv.maTep, maTaiKhoan);
       } catch (err: unknown) {
         this.logger.warn(
-          `Could not delete FileAsset [${cv.fileAssetId}] safely: ${err instanceof Error ? err.message : String(err)}`,
+          `Could not delete FileAsset [${cv.maTep}] safely: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
     }
 
     return {
       message: 'Xóa CV thành công.',
-      deletedCvId: cvId,
+      deletedCvId: maCV,
     };
   }
 }

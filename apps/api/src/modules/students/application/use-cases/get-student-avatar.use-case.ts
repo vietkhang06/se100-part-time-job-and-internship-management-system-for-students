@@ -14,9 +14,9 @@ import { AVATAR_ALLOWED_MIME_TYPES } from '../dto/student-profile-validation.con
 
 export interface StudentAvatarFileResult {
   buffer: Buffer;
-  mimeType: string;
-  sizeBytes: number;
-  fileName: string;
+  loaiMime: string;
+  kichThuocByte: number;
+  tenTep: string;
 }
 
 @Injectable()
@@ -31,10 +31,10 @@ export class GetStudentAvatarUseCase {
    * Reads the authenticated student's avatar binary after verifying ownership
    * and image MIME allowlist so private storageKeys are never exposed.
    */
-  async execute(userId: string): Promise<StudentAvatarFileResult> {
-    const avatarFileAssetId =
-      await this.profileRepo.findAvatarFileAssetIdByUserId(userId);
-    if (!avatarFileAssetId) {
+  async execute(maTaiKhoan: string): Promise<StudentAvatarFileResult> {
+    const maTepAnhDaiDien =
+      await this.profileRepo.findAvatarFileAssetIdByUserId(maTaiKhoan);
+    if (!maTepAnhDaiDien) {
       throw new NotFoundException({
         statusCode: 404,
         message: 'Sinh viên chưa cập nhật ảnh đại diện.',
@@ -43,11 +43,11 @@ export class GetStudentAvatarUseCase {
       });
     }
 
-    const file = await this.fileAssetService.getFile(avatarFileAssetId, userId);
+    const file = await this.fileAssetService.getFile(maTepAnhDaiDien, maTaiKhoan);
 
     if (
       !(AVATAR_ALLOWED_MIME_TYPES as readonly string[]).includes(
-        file.fileAsset.mimeType,
+        file.fileAsset.loaiMime,
       )
     ) {
       throw new BadRequestException({
@@ -60,9 +60,9 @@ export class GetStudentAvatarUseCase {
 
     return {
       buffer: file.buffer,
-      mimeType: file.fileAsset.mimeType,
-      sizeBytes: file.fileAsset.sizeBytes,
-      fileName: file.fileAsset.originalName || 'student-avatar',
+      loaiMime: file.fileAsset.loaiMime,
+      kichThuocByte: file.fileAsset.kichThuocByte,
+      tenTep: file.fileAsset.tenGoc || 'student-avatar',
     };
   }
 }

@@ -21,31 +21,31 @@ export function ReportDetailView({ report }: { report: ViolationReportDetailDto 
   return (
     <div className="space-y-3 rounded-lg border border-border p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{VIOLATION_TARGET_LABEL[report.targetType] ?? report.targetType}</Badge>
-        <Badge variant={REPORT_STATUS_VARIANT[report.status] ?? 'outline'}>
-          {REPORT_STATUS_LABEL[report.status] ?? report.status}
+        <Badge variant="outline">{VIOLATION_TARGET_LABEL[report.loaiDoiTuong] ?? report.loaiDoiTuong}</Badge>
+        <Badge variant={REPORT_STATUS_VARIANT[report.trangThai] ?? 'outline'}>
+          {REPORT_STATUS_LABEL[report.trangThai] ?? report.trangThai}
         </Badge>
-        <span className="font-medium">{VIOLATION_REASON_LABEL[report.reason] ?? report.reason}</span>
+        <span className="font-medium">{VIOLATION_REASON_LABEL[report.loaiViPham] ?? report.loaiViPham}</span>
       </div>
-      {report.targetLabel && <p className="text-muted-foreground">Đối tượng: {report.targetLabel}</p>}
-      <p className="whitespace-pre-wrap break-words text-foreground">{report.description}</p>
+      {report.tenDoiTuong && <p className="text-muted-foreground">Đối tượng: {report.tenDoiTuong}</p>}
+      <p className="whitespace-pre-wrap break-words text-foreground">{report.noiDung}</p>
 
       <div>
-        <p className="text-xs font-semibold text-foreground/80">Bằng chứng ({report.evidenceCount})</p>
-        {report.evidence.length === 0 ? (
+        <p className="text-xs font-semibold text-foreground/80">Bằng chứng ({report.soMinhChung})</p>
+        {report.minhChung.length === 0 ? (
           <p className="text-muted-foreground">Báo cáo chưa kèm bằng chứng.</p>
         ) : (
           <ul className="list-disc space-y-1 pl-5">
-            {report.evidence.map((item) => (
-              <li key={item.id} className="break-all">
-                {isSafeHttpUrl(item.url) ? (
-                  <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-primary underline">
-                    {item.url}
+            {report.minhChung.map((item) => (
+              <li key={item.maMinhChung} className="break-all">
+                {isSafeHttpUrl(item.duongDanThamChieu) ? (
+                  <a href={item.duongDanThamChieu} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                    {item.duongDanThamChieu}
                   </a>
                 ) : (
-                  <span>{item.url ?? '—'}</span>
+                  <span>{item.duongDanThamChieu ?? '—'}</span>
                 )}
-                {item.note && <span className="text-muted-foreground"> — {item.note}</span>}
+                {item.ghiChu && <span className="text-muted-foreground"> — {item.ghiChu}</span>}
               </li>
             ))}
           </ul>
@@ -53,16 +53,16 @@ export function ReportDetailView({ report }: { report: ViolationReportDetailDto 
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Gửi lúc {formatDateTime(report.createdAt)}
-        {report.moderatedAt ? ` · Thẩm tra lúc ${formatDateTime(report.moderatedAt)}` : ''}
+        Gửi lúc {formatDateTime(report.thoiDiemGui)}
+        {report.thoiDiemKiemDuyet ? ` · Thẩm tra lúc ${formatDateTime(report.thoiDiemKiemDuyet)}` : ''}
       </p>
     </div>
   );
 }
 
 /** Tải báo cáo theo id rồi hiển thị; dùng trong hộp chi tiết kiểm duyệt (UC52). */
-export function ReportDetailLoader({ reportId }: { reportId: string }) {
-  const load = React.useCallback(() => getReportForReview(reportId), [reportId]);
+export function ReportDetailLoader({ maBaoCao }: { maBaoCao: string }) {
+  const load = React.useCallback(() => getReportForReview(maBaoCao), [maBaoCao]);
   const { data, isLoading, error } = useAsyncResource(load, true, 'Không thể tải nội dung báo cáo.');
 
   if (isLoading && !data) {

@@ -27,10 +27,10 @@ export class ResetPasswordUseCase {
       throw new BadRequestException('Reset token is required');
     }
 
-    const tokenHash = TokenUtils.hashToken(dto.token.trim());
+    const maBamToken = TokenUtils.hashToken(dto.token.trim());
 
     // 1. Find token
-    const token = await this.tokenRepository.findByTokenHash(tokenHash);
+    const token = await this.tokenRepository.findByTokenHash(maBamToken);
     if (!token) {
       throw new BadRequestException('Password reset token is invalid or expired');
     }
@@ -57,8 +57,8 @@ export class ResetPasswordUseCase {
 
     // 4. Atomically reset password, mark token as used, and revoke all active sessions
     const success = await this.tokenRepository.resetPasswordAndRevokeSessions(
-      tokenHash,
-      token.userId,
+      maBamToken,
+      token.maTaiKhoan,
       newPasswordHash,
     );
 
@@ -68,7 +68,7 @@ export class ResetPasswordUseCase {
       );
     }
 
-    this.logger.log(`Password reset successfully for user ${token.userId}`);
+    this.logger.log(`Password reset successfully for user ${token.maTaiKhoan}`);
 
     return {
       message: 'Password has been reset successfully. Please log in with your new password.',

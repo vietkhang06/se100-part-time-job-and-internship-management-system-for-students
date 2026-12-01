@@ -37,29 +37,29 @@ describe('RegisterUseCase', () => {
       user: new UserEntity(
         'user-uuid-1',
         userData.email,
-        userData.passwordHash,
-        userData.fullName,
-        userData.role,
-        userData.status,
-        userData.phone,
-        userData.emailVerifiedAt,
+        userData.matKhauBam,
+        userData.hoTen,
+        userData.vaiTro,
+        userData.trangThai,
+        userData.soDienThoai,
+        userData.thoiDiemXacMinhEmail,
       ),
       tokenId: 'token-uuid-1',
     }));
 
     const result = await useCase.execute({
       email: ' Student@example.com ',
-      fullName: 'Nguyen Van Sinh Vien',
+      hoTen: 'Nguyen Van Sinh Vien',
       password: 'StrongPassword123!',
-      role: UserRole.STUDENT,
-      phone: '0901234567',
+      vaiTro: UserRole.STUDENT,
+      soDienThoai: '0901234567',
     });
 
     expect(result).toHaveProperty('message');
     expect(result.user.email).toBe('student@example.com');
-    expect(result.user.role).toBe(UserRole.STUDENT);
-    expect(result.user.emailVerified).toBe(false);
-    expect('passwordHash' in result.user).toBe(false);
+    expect(result.user.vaiTro).toBe(UserRole.STUDENT);
+    expect(result.user.daXacMinhEmail).toBe(false);
+    expect('matKhauBam' in result.user).toBe(false);
     expect('token' in result).toBe(false);
 
     expect(userRepository.findByEmail).toHaveBeenCalledWith('student@example.com');
@@ -76,42 +76,42 @@ describe('RegisterUseCase', () => {
       user: new UserEntity(
         'user-uuid-2',
         userData.email,
-        userData.passwordHash,
-        userData.fullName,
-        userData.role,
-        userData.status,
+        userData.matKhauBam,
+        userData.hoTen,
+        userData.vaiTro,
+        userData.trangThai,
       ),
       tokenId: 'token-uuid-2',
     }));
 
     const result = await useCase.execute({
       email: 'HR@company.com',
-      fullName: 'Tran Thi Nhat Tuyen Dung',
+      hoTen: 'Tran Thi Nhat Tuyen Dung',
       password: 'StrongPassword123!',
-      role: UserRole.EMPLOYER,
+      vaiTro: UserRole.EMPLOYER,
     });
 
     expect(result.user.email).toBe('hr@company.com');
-    expect(result.user.role).toBe(UserRole.EMPLOYER);
+    expect(result.user.vaiTro).toBe(UserRole.EMPLOYER);
   });
 
   it('should reject registration with ADMIN or MODERATOR role', async () => {
     const adminRegistration: Parameters<RegisterUseCase['execute']>[0] = {
         email: 'admin@campusjob.local',
-        fullName: 'Fake Admin',
+        hoTen: 'Fake Admin',
         password: 'StrongPassword123!',
-        role: UserRole.STUDENT,
+        vaiTro: UserRole.STUDENT,
       };
-    Object.assign(adminRegistration, { role: UserRole.ADMIN });
+    Object.assign(adminRegistration, { vaiTro: UserRole.ADMIN });
     await expect(useCase.execute(adminRegistration)).rejects.toThrow(BadRequestException);
 
     const moderatorRegistration: Parameters<RegisterUseCase['execute']>[0] = {
         email: 'mod@campusjob.local',
-        fullName: 'Fake Mod',
+        hoTen: 'Fake Mod',
         password: 'StrongPassword123!',
-        role: UserRole.STUDENT,
+        vaiTro: UserRole.STUDENT,
       };
-    Object.assign(moderatorRegistration, { role: UserRole.MODERATOR });
+    Object.assign(moderatorRegistration, { vaiTro: UserRole.MODERATOR });
     await expect(useCase.execute(moderatorRegistration)).rejects.toThrow(BadRequestException);
 
     expect(userRepository.createWithVerificationToken).not.toHaveBeenCalled();
@@ -132,9 +132,9 @@ describe('RegisterUseCase', () => {
     await expect(
       useCase.execute({
         email: 'student@example.com',
-        fullName: 'Nguyen Van A',
+        hoTen: 'Nguyen Van A',
         password: 'StrongPassword123!',
-        role: UserRole.STUDENT,
+        vaiTro: UserRole.STUDENT,
       }),
     ).rejects.toThrow(ConflictException);
 
@@ -149,9 +149,9 @@ describe('RegisterUseCase', () => {
     await expect(
       useCase.execute({
         email: 'student@example.com',
-        fullName: 'Nguyen Van A',
+        hoTen: 'Nguyen Van A',
         password: 'simplepassword1',
-        role: UserRole.STUDENT,
+        vaiTro: UserRole.STUDENT,
       }),
     ).rejects.toThrow(BadRequestException);
 
@@ -162,15 +162,15 @@ describe('RegisterUseCase', () => {
     userRepository.findByEmail.mockResolvedValue(null);
     let capturedPasswordHash = '';
     userRepository.createWithVerificationToken.mockImplementation(async (userData) => {
-      capturedPasswordHash = userData.passwordHash;
+      capturedPasswordHash = userData.matKhauBam;
       return {
         user: new UserEntity(
           'user-uuid',
           userData.email,
-          userData.passwordHash,
-          userData.fullName,
-          userData.role,
-          userData.status,
+          userData.matKhauBam,
+          userData.hoTen,
+          userData.vaiTro,
+          userData.trangThai,
         ),
         tokenId: 'token-uuid',
       };
@@ -178,9 +178,9 @@ describe('RegisterUseCase', () => {
 
     await useCase.execute({
       email: 'student@example.com',
-      fullName: 'Nguyen Van A',
+      hoTen: 'Nguyen Van A',
       password: 'StrongPassword123!',
-      role: UserRole.STUDENT,
+      vaiTro: UserRole.STUDENT,
     });
 
     expect(capturedPasswordHash).not.toBe('StrongPassword123!');

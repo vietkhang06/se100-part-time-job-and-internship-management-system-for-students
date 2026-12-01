@@ -17,7 +17,7 @@ export interface RoleGateProps {
 /** Chờ khôi phục phiên đăng nhập rồi mới cho gọi API; chặn người chưa đăng nhập hoặc sai vai trò. */
 export function RoleGate({ roles, header, children }: RoleGateProps) {
   const { user, isAuthenticated, isLoading } = useAuth();
-  const role: string | null = user ? user.role : null;
+  const vaiTro: string | null = user ? user.vaiTro : null;
 
   if (isLoading) {
     return (
@@ -45,7 +45,7 @@ export function RoleGate({ roles, header, children }: RoleGateProps) {
     );
   }
 
-  if (!role || !roles.includes(role)) {
+  if (!vaiTro || !roles.includes(vaiTro)) {
     return (
       <div>
         {header}

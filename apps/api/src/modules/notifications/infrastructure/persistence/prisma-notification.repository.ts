@@ -15,29 +15,29 @@ export class PrismaNotificationRepository implements INotificationRepository {
 
   private toDomain(raw: Notification): NotificationEntity {
     return new NotificationEntity({
-      id: raw.id,
-      recipientId: raw.recipientId,
-      eventType: raw.eventType,
-      title: raw.title,
-      body: raw.body,
-      payload: (raw.payload as Record<string, unknown> | null) ?? null,
-      dedupeKey: raw.dedupeKey ?? null,
-      readAt: raw.readAt ?? null,
-      emailStatus: raw.emailStatus as NotificationEntity['emailStatus'],
-      emailAttempts: raw.emailAttempts,
-      emailLastError: raw.emailLastError ?? null,
-      emailSentAt: raw.emailSentAt ?? null,
-      emailNextRetryAt: raw.emailNextRetryAt ?? null,
-      createdAt: raw.createdAt,
+      maThongBao: raw.maThongBao,
+      maNguoiNhan: raw.maNguoiNhan,
+      loaiSuKien: raw.loaiSuKien,
+      tieuDe: raw.tieuDe,
+      noiDung: raw.noiDung,
+      duLieu: (raw.duLieu as Record<string, unknown> | null) ?? null,
+      khoaChongTrung: raw.khoaChongTrung ?? null,
+      thoiDiemDoc: raw.thoiDiemDoc ?? null,
+      trangThaiEmail: raw.trangThaiEmail as NotificationEntity['trangThaiEmail'],
+      soLanGuiEmail: raw.soLanGuiEmail,
+      loiGuiEmailGanNhat: raw.loiGuiEmailGanNhat ?? null,
+      thoiDiemGuiEmail: raw.thoiDiemGuiEmail ?? null,
+      thoiDiemThuLaiEmail: raw.thoiDiemThuLaiEmail ?? null,
+      thoiDiemTao: raw.thoiDiemTao,
     });
   }
 
   async create(
     data: CreateNotificationData,
   ): Promise<{ notification: NotificationEntity; created: boolean }> {
-    if (data.dedupeKey) {
+    if (data.khoaChongTrung) {
       const existing = await this.prisma.notification.findUnique({
-        where: { dedupeKey: data.dedupeKey },
+        where: { khoaChongTrung: data.khoaChongTrung },
       });
       if (existing) {
         return { notification: this.toDomain(existing), created: false };
@@ -47,13 +47,13 @@ export class PrismaNotificationRepository implements INotificationRepository {
     try {
       const raw = await this.prisma.notification.create({
         data: {
-          recipientId: data.recipientId,
-          eventType: data.eventType,
-          title: data.title,
-          body: data.body,
-          payload: (data.payload ?? undefined) as Prisma.InputJsonValue | undefined,
-          dedupeKey: data.dedupeKey,
-          emailStatus: data.emailStatus,
+          maNguoiNhan: data.maNguoiNhan,
+          loaiSuKien: data.loaiSuKien,
+          tieuDe: data.tieuDe,
+          noiDung: data.noiDung,
+          duLieu: (data.duLieu ?? undefined) as Prisma.InputJsonValue | undefined,
+          khoaChongTrung: data.khoaChongTrung,
+          trangThaiEmail: data.trangThaiEmail,
         },
       });
       return { notification: this.toDomain(raw), created: true };
@@ -62,10 +62,10 @@ export class PrismaNotificationRepository implements INotificationRepository {
       if (
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === 'P2002' &&
-        data.dedupeKey
+        data.khoaChongTrung
       ) {
         const existing = await this.prisma.notification.findUnique({
-          where: { dedupeKey: data.dedupeKey },
+          where: { khoaChongTrung: data.khoaChongTrung },
         });
         if (existing) {
           return { notification: this.toDomain(existing), created: false };
@@ -76,24 +76,24 @@ export class PrismaNotificationRepository implements INotificationRepository {
   }
 
   async findById(id: string): Promise<NotificationEntity | null> {
-    const raw = await this.prisma.notification.findUnique({ where: { id } });
+    const raw = await this.prisma.notification.findUnique({ where: { maThongBao: id } });
     return raw ? this.toDomain(raw) : null;
   }
 
-  async findByIdForRecipient(id: string, recipientId: string): Promise<NotificationEntity | null> {
-    const raw = await this.prisma.notification.findFirst({ where: { id, recipientId } });
+  async findByIdForRecipient(id: string, maNguoiNhan: string): Promise<NotificationEntity | null> {
+    const raw = await this.prisma.notification.findFirst({ where: { maThongBao: id, maNguoiNhan } });
     return raw ? this.toDomain(raw) : null;
   }
 
   async list(filter: ListNotificationsFilter): Promise<{ items: NotificationEntity[]; total: number }> {
     const where: Prisma.NotificationWhereInput = {
-      recipientId: filter.recipientId,
-      ...(filter.unreadOnly ? { readAt: null } : {}),
+      maNguoiNhan: filter.maNguoiNhan,
+      ...(filter.unreadOnly ? { thoiDiemDoc: null } : {}),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.notification.findMany({
         where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: [{ thoiDiemTao: 'desc' }, { maThongBao: 'desc' }],
         skip: (filter.page - 1) * filter.limit,
         take: filter.limit,
       }),
@@ -102,22 +102,22 @@ export class PrismaNotificationRepository implements INotificationRepository {
     return { items: rows.map((r) => this.toDomain(r)), total };
   }
 
-  async countUnread(recipientId: string): Promise<number> {
-    return this.prisma.notification.count({ where: { recipientId, readAt: null } });
+  async countUnread(maNguoiNhan: string): Promise<number> {
+    return this.prisma.notification.count({ where: { maNguoiNhan, thoiDiemDoc: null } });
   }
 
-  async markRead(id: string, recipientId: string, at: Date): Promise<NotificationEntity | null> {
+  async markRead(id: string, maNguoiNhan: string, at: Date): Promise<NotificationEntity | null> {
     await this.prisma.notification.updateMany({
-      where: { id, recipientId, readAt: null },
-      data: { readAt: at },
+      where: { maThongBao: id, maNguoiNhan, thoiDiemDoc: null },
+      data: { thoiDiemDoc: at },
     });
-    return this.findByIdForRecipient(id, recipientId);
+    return this.findByIdForRecipient(id, maNguoiNhan);
   }
 
-  async markAllRead(recipientId: string, at: Date): Promise<number> {
+  async markAllRead(maNguoiNhan: string, at: Date): Promise<number> {
     const result = await this.prisma.notification.updateMany({
-      where: { recipientId, readAt: null },
-      data: { readAt: at },
+      where: { maNguoiNhan, thoiDiemDoc: null },
+      data: { thoiDiemDoc: at },
     });
     return result.count;
   }
@@ -125,49 +125,49 @@ export class PrismaNotificationRepository implements INotificationRepository {
   async claimForEmailDispatch(id: string, now: Date, leaseUntil: Date): Promise<boolean> {
     const result = await this.prisma.notification.updateMany({
       where: {
-        id,
-        emailStatus: { in: [NotificationEmailStatus.PENDING, NotificationEmailStatus.FAILED] },
-        OR: [{ emailNextRetryAt: null }, { emailNextRetryAt: { lte: now } }],
+        maThongBao: id,
+        trangThaiEmail: { in: [NotificationEmailStatus.PENDING, NotificationEmailStatus.FAILED] },
+        OR: [{ thoiDiemThuLaiEmail: null }, { thoiDiemThuLaiEmail: { lte: now } }],
       },
-      data: { emailNextRetryAt: leaseUntil },
+      data: { thoiDiemThuLaiEmail: leaseUntil },
     });
     return result.count === 1;
   }
 
   async markEmailSent(id: string, at: Date): Promise<void> {
     await this.prisma.notification.update({
-      where: { id },
+      where: { maThongBao: id },
       data: {
-        emailStatus: NotificationEmailStatus.SENT,
-        emailSentAt: at,
-        emailAttempts: { increment: 1 },
-        emailLastError: null,
-        emailNextRetryAt: null,
+        trangThaiEmail: NotificationEmailStatus.SENT,
+        thoiDiemGuiEmail: at,
+        soLanGuiEmail: { increment: 1 },
+        loiGuiEmailGanNhat: null,
+        thoiDiemThuLaiEmail: null,
       },
     });
   }
 
   async markEmailNotRequired(id: string): Promise<void> {
     await this.prisma.notification.update({
-      where: { id },
+      where: { maThongBao: id },
       data: {
-        emailStatus: NotificationEmailStatus.NOT_REQUIRED,
-        emailNextRetryAt: null,
+        trangThaiEmail: NotificationEmailStatus.NOT_REQUIRED,
+        thoiDiemThuLaiEmail: null,
       },
     });
   }
 
   async markEmailFailed(
     id: string,
-    data: { attempts: number; error: string; nextRetryAt: Date | null },
+    data: { soLanThu: number; error: string; nextRetryAt: Date | null },
   ): Promise<void> {
     await this.prisma.notification.update({
-      where: { id },
+      where: { maThongBao: id },
       data: {
-        emailStatus: NotificationEmailStatus.FAILED,
-        emailAttempts: data.attempts,
-        emailLastError: data.error,
-        emailNextRetryAt: data.nextRetryAt,
+        trangThaiEmail: NotificationEmailStatus.FAILED,
+        soLanGuiEmail: data.soLanThu,
+        loiGuiEmailGanNhat: data.error,
+        thoiDiemThuLaiEmail: data.nextRetryAt,
       },
     });
   }
@@ -175,15 +175,15 @@ export class PrismaNotificationRepository implements INotificationRepository {
   async findEmailDispatchable(
     now: Date,
     limit: number,
-    maxAttempts: number,
+    soLanThuToiDa: number,
   ): Promise<NotificationEntity[]> {
     const rows = await this.prisma.notification.findMany({
       where: {
-        emailStatus: { in: [NotificationEmailStatus.PENDING, NotificationEmailStatus.FAILED] },
-        emailAttempts: { lt: maxAttempts },
-        OR: [{ emailNextRetryAt: null }, { emailNextRetryAt: { lte: now } }],
+        trangThaiEmail: { in: [NotificationEmailStatus.PENDING, NotificationEmailStatus.FAILED] },
+        soLanGuiEmail: { lt: soLanThuToiDa },
+        OR: [{ thoiDiemThuLaiEmail: null }, { thoiDiemThuLaiEmail: { lte: now } }],
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { thoiDiemTao: 'asc' },
       take: limit,
     });
     return rows.map((r) => this.toDomain(r));

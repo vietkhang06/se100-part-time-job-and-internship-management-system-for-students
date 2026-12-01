@@ -48,7 +48,7 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
     [
       {
         school: 'Đại học Bách Khoa TP.HCM',
-        major: 'Khoa học Máy tính',
+        chuyenNganh: 'Khoa học Máy tính',
         startDate: '2021-09',
         endDate: '2025-06',
         gpa: '3.7',
@@ -66,7 +66,7 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
     [
       {
         name: 'Dự án Thương mại điện tử',
-        role: 'Backend Lead',
+        vaiTro: 'Backend Lead',
         startDate: '2024-01',
         endDate: '2024-05',
         description: 'Xây dựng dịch vụ thanh toán và giỏ hàng',
@@ -124,51 +124,51 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
     it('phải trích xuất đầy đủ thông tin snapshot CV của sinh viên khi studentId và cvId hợp lệ', async () => {
       mockProfileRepo.findByUserId.mockResolvedValue(studentA);
 
-      const snapshot = await useCase.execute(studentA.userId, cvOfStudentA.id);
+      const snapshot = await useCase.execute(studentA.maTaiKhoan, cvOfStudentA.maCV);
 
       // Xác minh định danh và liên kết
       expect(snapshot).toBeDefined();
-      expect(snapshot.snapshotId).toBeDefined();
-      expect(typeof snapshot.snapshotId).toBe('string');
-      expect(snapshot.originalCvId).toBe(cvOfStudentA.id);
-      expect(snapshot.studentId).toBe(studentA.userId);
+      expect(snapshot.maBanChup).toBeDefined();
+      expect(typeof snapshot.maBanChup).toBe('string');
+      expect(snapshot.maCV).toBe(cvOfStudentA.maCV);
+      expect(snapshot.maTaiKhoanSinhVien).toBe(studentA.maTaiKhoan);
 
       // Xác minh thông tin liên hệ được lấy chính xác từ tài khoản sinh viên
-      expect(snapshot.fullName).toBe('Nguyễn Văn A');
+      expect(snapshot.hoTen).toBe('Nguyễn Văn A');
       expect(snapshot.email).toBe('nguyenvana@gmail.com');
-      expect(snapshot.phone).toBe('0901234567');
+      expect(snapshot.soDienThoai).toBe('0901234567');
 
       // Xác minh thông tin chuyên môn của CV (đủ 16 trường theo Contract C-03)
-      expect(snapshot.title).toBe('CV Lập trình viên Backend NestJS');
-      expect(snapshot.summary).toBe('Có đam mê với kiến trúc hệ thống và microservices');
-      expect(snapshot.skills).toEqual(['NestJS', 'TypeScript', 'Docker', 'Redis']);
-      expect(snapshot.fileUrl).toBe('https://storage.campusjob.vn/cvs/cv100.pdf');
-      expect(snapshot.fileAssetId).toBe('file-asset-uuid-100');
+      expect(snapshot.tenCV).toBe('CV Lập trình viên Backend NestJS');
+      expect(snapshot.tomTat).toBe('Có đam mê với kiến trúc hệ thống và microservices');
+      expect(snapshot.kyNang).toEqual(['NestJS', 'TypeScript', 'Docker', 'Redis']);
+      expect(snapshot.duongDanTep).toBe('https://storage.campusjob.vn/cvs/cv100.pdf');
+      expect(snapshot.maTep).toBe('file-asset-uuid-100');
 
       // Xác minh học vấn, kinh nghiệm, dự án, chứng chỉ
-      expect(snapshot.educations).toHaveLength(1);
-      expect(snapshot.educations[0].school).toBe('Đại học Bách Khoa TP.HCM');
-      expect(snapshot.experiences).toHaveLength(1);
-      expect(snapshot.experiences[0].company).toBe('FPT Software');
-      expect(snapshot.projects).toHaveLength(1);
-      expect(snapshot.projects[0].name).toBe('Dự án Thương mại điện tử');
-      expect(snapshot.certifications).toHaveLength(1);
-      expect(snapshot.certifications[0].name).toBe('AWS Certified Cloud Practitioner');
+      expect(snapshot.hocVan).toHaveLength(1);
+      expect(snapshot.hocVan[0].school).toBe('Đại học Bách Khoa TP.HCM');
+      expect(snapshot.kinhNghiem).toHaveLength(1);
+      expect(snapshot.kinhNghiem[0].company).toBe('FPT Software');
+      expect(snapshot.duAn).toHaveLength(1);
+      expect(snapshot.duAn[0].name).toBe('Dự án Thương mại điện tử');
+      expect(snapshot.chungChi).toHaveLength(1);
+      expect(snapshot.chungChi[0].name).toBe('AWS Certified Cloud Practitioner');
 
       // Xác minh dấu thời gian snapshot
-      expect(snapshot.capturedAt).toBeDefined();
-      expect(new Date(snapshot.capturedAt).getTime()).not.toBeNaN();
+      expect(snapshot.thoiDiemTao).toBeDefined();
+      expect(new Date(snapshot.thoiDiemTao).getTime()).not.toBeNaN();
     });
 
     it('CvSnapshotSourceAdapter phải chuyển tiếp thành công đến use case khi M04 gọi', async () => {
       mockProfileRepo.findByUserId.mockResolvedValue(studentA);
 
-      const snapshot = await adapter.getOwnedSnapshot(studentA.userId, cvOfStudentA.id);
+      const snapshot = await adapter.getOwnedSnapshot(studentA.maTaiKhoan, cvOfStudentA.maCV);
 
       expect(snapshot).toBeDefined();
-      expect(snapshot.studentId).toBe(studentA.userId);
-      expect(snapshot.originalCvId).toBe(cvOfStudentA.id);
-      expect(snapshot.fileAssetId).toBe('file-asset-uuid-100');
+      expect(snapshot.maTaiKhoanSinhVien).toBe(studentA.maTaiKhoan);
+      expect(snapshot.maCV).toBe(cvOfStudentA.maCV);
+      expect(snapshot.maTep).toBe('file-asset-uuid-100');
     });
   });
 
@@ -179,11 +179,11 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
 
       // Nhưng cố tình truyền cv-id-200 (thuộc về sinh viên B: student-profile-id-2)
       await expect(
-        useCase.execute(studentA.userId, cvOfStudentB.id),
+        useCase.execute(studentA.maTaiKhoan, cvOfStudentB.maCV),
       ).rejects.toThrow(NotFoundException);
 
       try {
-        await useCase.execute(studentA.userId, cvOfStudentB.id);
+        await useCase.execute(studentA.maTaiKhoan, cvOfStudentB.maCV);
       } catch (error: unknown) {
         if (!(error instanceof NotFoundException)) throw error;
         expect(error.getResponse()).toMatchObject({
@@ -198,7 +198,7 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       mockProfileRepo.findByUserId.mockResolvedValue(studentA);
       const mismatchedUserCv = new CvEntity(
         'cv-mismatch-user',
-        studentA.id, // cùng studentProfileId nhưng userId bị sai lệch
+        studentA.maHoSo, // cùng studentProfileId nhưng userId bị sai lệch
         'different-user-id',
         'CV Sai Lệch User',
         null,
@@ -215,7 +215,7 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       cvRepo.save(mismatchedUserCv);
 
       await expect(
-        useCase.getOwnedSnapshot(studentA.userId, 'cv-mismatch-user'),
+        useCase.getOwnedSnapshot(studentA.maTaiKhoan, 'cv-mismatch-user'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -223,7 +223,7 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       mockProfileRepo.findByUserId.mockResolvedValue(studentA);
 
       await expect(
-        useCase.execute(studentA.userId, 'non-existent-cv-id'),
+        useCase.execute(studentA.maTaiKhoan, 'non-existent-cv-id'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -231,11 +231,11 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       mockProfileRepo.findByUserId.mockResolvedValue(null);
 
       await expect(
-        useCase.execute('invalid-student-id', cvOfStudentA.id),
+        useCase.execute('invalid-student-id', cvOfStudentA.maCV),
       ).rejects.toThrow(NotFoundException);
 
       try {
-        await useCase.execute('invalid-student-id', cvOfStudentA.id);
+        await useCase.execute('invalid-student-id', cvOfStudentA.maCV);
       } catch (error: unknown) {
         if (!(error instanceof NotFoundException)) throw error;
         expect(error.getResponse()).toMatchObject({
@@ -245,10 +245,10 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
     });
 
     it('phải từ chối với 400 VALIDATION_ERROR khi studentId hoặc cvId bị rỗng (Contract C-03 §4.2)', async () => {
-      await expect(useCase.getOwnedSnapshot('   ', cvOfStudentA.id)).rejects.toThrow(
+      await expect(useCase.getOwnedSnapshot('   ', cvOfStudentA.maCV)).rejects.toThrow(
         BadRequestException,
       );
-      await expect(useCase.getOwnedSnapshot(studentA.userId, '')).rejects.toThrow(
+      await expect(useCase.getOwnedSnapshot(studentA.maTaiKhoan, '')).rejects.toThrow(
         BadRequestException,
       );
     });
@@ -257,8 +257,8 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       mockProfileRepo.findByUserId.mockResolvedValue(studentA);
       const corruptedCv = new CvEntity(
         'cv-corrupted-empty-title',
-        studentA.id,
-        studentA.userId,
+        studentA.maHoSo,
+        studentA.maTaiKhoan,
         '   ',
         null,
         false,
@@ -274,7 +274,7 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       cvRepo.save(corruptedCv);
 
       try {
-        await useCase.getOwnedSnapshot(studentA.userId, 'cv-corrupted-empty-title');
+        await useCase.getOwnedSnapshot(studentA.maTaiKhoan, 'cv-corrupted-empty-title');
         fail('Should have thrown BadRequestException');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(BadRequestException);
@@ -293,7 +293,7 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       const mutableEducations = [
         {
           school: 'Đại học Bách Khoa TP.HCM',
-          major: 'Khoa học Máy tính',
+          chuyenNganh: 'Khoa học Máy tính',
           startDate: '2021-09',
           endDate: '2025-06',
           gpa: '3.7',
@@ -302,8 +302,8 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       const mutableSkills = ['NestJS', 'TypeScript'];
       const mutableCv = new CvEntity(
         'cv-mutable-test',
-        studentA.id,
-        studentA.userId,
+        studentA.maHoSo,
+        studentA.maTaiKhoan,
         'CV Kiểm Thử Deep Clone',
         'Tóm tắt gốc',
         false,
@@ -318,35 +318,35 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       );
       cvRepo.save(mutableCv);
 
-      const snapshot = await useCase.getOwnedSnapshot(studentA.userId, 'cv-mutable-test');
+      const snapshot = await useCase.getOwnedSnapshot(studentA.maTaiKhoan, 'cv-mutable-test');
 
       // 1. Thử thay đổi trực tiếp mảng/object gốc bên trong CvEntity sau khi đã lấy snapshot
       mutableSkills.push('HackedSkill');
       mutableEducations[0].school = 'Trường Đã Bị Đổi';
 
       // Snapshot tuyệt đối không bị ảnh hưởng
-      expect(snapshot.skills).toEqual(['NestJS', 'TypeScript']);
-      expect(snapshot.educations[0].school).toBe('Đại học Bách Khoa TP.HCM');
+      expect(snapshot.kyNang).toEqual(['NestJS', 'TypeScript']);
+      expect(snapshot.hocVan[0].school).toBe('Đại học Bách Khoa TP.HCM');
 
       // 2. Xác nhận đối tượng snapshot và các mảng con đã bị đóng băng (Object.isFrozen)
       expect(Object.isFrozen(snapshot)).toBe(true);
-      expect(Object.isFrozen(snapshot.skills)).toBe(true);
-      expect(Object.isFrozen(snapshot.educations)).toBe(true);
-      expect(Object.isFrozen(snapshot.educations[0])).toBe(true);
+      expect(Object.isFrozen(snapshot.kyNang)).toBe(true);
+      expect(Object.isFrozen(snapshot.hocVan)).toBe(true);
+      expect(Object.isFrozen(snapshot.hocVan[0])).toBe(true);
     });
     it('bản chụp snapshot phải giữ nguyên giá trị ban đầu ngay cả khi CV gốc bị sửa đổi', async () => {
       mockProfileRepo.findByUserId.mockResolvedValue(studentA);
 
       // 1. Chụp snapshot tại thời điểm nộp đơn (UC38)
-      const snapshotInitial = await useCase.execute(studentA.userId, cvOfStudentA.id);
-      expect(snapshotInitial.title).toBe('CV Lập trình viên Backend NestJS');
-      expect(snapshotInitial.skills).toContain('NestJS');
+      const snapshotInitial = await useCase.execute(studentA.maTaiKhoan, cvOfStudentA.maCV);
+      expect(snapshotInitial.tenCV).toBe('CV Lập trình viên Backend NestJS');
+      expect(snapshotInitial.kyNang).toContain('NestJS');
 
       // 2. Sau đó, sinh viên vào sửa đổi CV gốc trên M02 (UC34)
       const modifiedCv = new CvEntity(
-        cvOfStudentA.id,
-        cvOfStudentA.studentProfileId,
-        cvOfStudentA.userId,
+        cvOfStudentA.maCV,
+        cvOfStudentA.maHoSo,
+        cvOfStudentA.maTaiKhoan,
         'CV AI Engineer (Đã đổi ngành)',
         'Mục tiêu chuyển sang nghiên cứu Trí tuệ nhân tạo',
         true,
@@ -356,33 +356,33 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
         [],
         [],
         [],
-        cvOfStudentA.createdAt,
+        cvOfStudentA.thoiDiemTao,
         new Date('2026-05-01'),
       );
       cvRepo.save(modifiedCv);
 
       // 3. Kiểm tra bản chụp snapshot ban đầu đã cấp cho M04 (UC37)
       // Dữ liệu snapshot hoàn toàn không bị ảnh hưởng bởi bản cập nhật mới
-      expect(snapshotInitial.title).toBe('CV Lập trình viên Backend NestJS');
-      expect(snapshotInitial.summary).toBe('Có đam mê với kiến trúc hệ thống và microservices');
-      expect(snapshotInitial.skills).toEqual(['NestJS', 'TypeScript', 'Docker', 'Redis']);
-      expect(snapshotInitial.skills).not.toContain('PyTorch');
+      expect(snapshotInitial.tenCV).toBe('CV Lập trình viên Backend NestJS');
+      expect(snapshotInitial.tomTat).toBe('Có đam mê với kiến trúc hệ thống và microservices');
+      expect(snapshotInitial.kyNang).toEqual(['NestJS', 'TypeScript', 'Docker', 'Redis']);
+      expect(snapshotInitial.kyNang).not.toContain('PyTorch');
     });
 
     it('bản chụp snapshot đã cấp cho M04 vẫn bảo toàn nguyên vẹn ngay cả khi CV gốc bị xóa khỏi M02 (UC35)', async () => {
       mockProfileRepo.findByUserId.mockResolvedValue(studentA);
 
       // Chụp snapshot nộp đơn
-      const snapshotCaptured = await useCase.execute(studentA.userId, cvOfStudentA.id);
+      const snapshotCaptured = await useCase.execute(studentA.maTaiKhoan, cvOfStudentA.maCV);
 
       // Sinh viên xóa CV khỏi danh sách
       cvRepo.clear();
 
       // Snapshot của đơn ứng tuyển vẫn tồn tại đầy đủ thông tin độc lập
       expect(snapshotCaptured).toBeDefined();
-      expect(snapshotCaptured.originalCvId).toBe(cvOfStudentA.id);
-      expect(snapshotCaptured.title).toBe('CV Lập trình viên Backend NestJS');
-      expect(snapshotCaptured.educations).toHaveLength(1);
+      expect(snapshotCaptured.maCV).toBe(cvOfStudentA.maCV);
+      expect(snapshotCaptured.tenCV).toBe('CV Lập trình viên Backend NestJS');
+      expect(snapshotCaptured.hocVan).toHaveLength(1);
     });
   });
 });

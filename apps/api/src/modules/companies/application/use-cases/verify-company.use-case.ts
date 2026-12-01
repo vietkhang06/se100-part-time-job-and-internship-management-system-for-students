@@ -35,10 +35,10 @@ export class VerifyCompanyUseCase {
 
   async execute(
     adminUserId: string,
-    companyId: string,
+    maDoanhNghiep: string,
     dto: UpdateCompanyVerificationStatusDto,
   ): Promise<CompanyResponseDto> {
-    const company = await this.companyRepo.findById(companyId);
+    const company = await this.companyRepo.findById(maDoanhNghiep);
     if (!company) {
       throw new NotFoundException({
         statusCode: 404,
@@ -49,21 +49,21 @@ export class VerifyCompanyUseCase {
     }
 
     // Enforce valid verification state machine transitions
-    if (!company.canTransitionTo(dto.status)) {
+    if (!company.canTransitionTo(dto.trangThai)) {
       throw new BadRequestException({
         statusCode: 400,
-        message: `Không thể chuyển trạng thái xác thực từ ${company.verificationStatus} sang ${dto.status}.`,
+        message: `Không thể chuyển trạng thái xác thực từ ${company.trangThaiXacThuc} sang ${dto.trangThai}.`,
         error: 'Bad Request',
         code: CompanyErrorCode.INVALID_VERIFICATION_STATE,
       });
     }
 
     const latestVerification = await this.verificationRepo.findLatestByCompanyId(
-      companyId,
+      maDoanhNghiep,
     );
 
     // Acceptance criterion: "hồ sơ thiếu giấy tờ không được duyệt"
-    if (dto.status === CompanyVerificationStatus.VERIFIED) {
+    if (dto.trangThai === CompanyVerificationStatus.VERIFIED) {
       if (
         !latestVerification ||
         !latestVerification.documents ||
@@ -79,8 +79,8 @@ export class VerifyCompanyUseCase {
     }
 
     // Acceptance criterion: "từ chối bắt buộc lý do"
-    if (dto.status === CompanyVerificationStatus.REJECTED) {
-      if (!dto.rejectionReason || dto.rejectionReason.trim().length === 0) {
+    if (dto.trangThai === CompanyVerificationStatus.REJECTED) {
+      if (!dto.lyDoTuChoi || dto.lyDoTuChoi.trim().length === 0) {
         throw new BadRequestException({
           statusCode: 400,
           message: 'Lý do từ chối là bắt buộc khi từ chối xác thực doanh nghiệp.',
@@ -93,20 +93,20 @@ export class VerifyCompanyUseCase {
     // Persist decision actor, timestamp, and update the verification history record
     if (latestVerification) {
       await this.verificationRepo.recordDecision({
-        verificationId: latestVerification.id,
-        reviewerId: adminUserId,
-        status: dto.status,
-        rejectionReason: dto.rejectionReason,
+        maHoSoXacThuc: latestVerification.maHoSoXacThuc,
+        maNguoiDuyet: adminUserId,
+        trangThai: dto.trangThai,
+        lyDoTuChoi: dto.lyDoTuChoi,
       });
     } else {
       // If no verification record existed, create one with the decision
       await this.verificationRepo.createVerification({
-        companyId: company.id,
-        status: dto.status,
+        maDoanhNghiep: company.maDoanhNghiep,
+        trangThai: dto.trangThai,
       });
     }
 
-    company.setVerificationStatus(dto.status);
+    company.setVerificationStatus(dto.trangThai);
     const updated = await this.companyRepo.save(company);
 
     return {

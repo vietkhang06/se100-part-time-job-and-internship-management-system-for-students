@@ -28,7 +28,7 @@ describe('NotificationEmailPreferencesUseCases', () => {
 
       expect(result.length).toBe(11);
       for (const pref of result) {
-        expect(pref.emailEnabled).toBe(true);
+        expect(pref.batEmail).toBe(true);
       }
       expect(repo.findByUser).toHaveBeenCalledWith('user-1');
     });
@@ -36,25 +36,25 @@ describe('NotificationEmailPreferencesUseCases', () => {
     it('merges stored preferences with defaults', async () => {
       repo.findByUser.mockResolvedValue([
         new NotificationEmailPreferenceEntity({
-          id: 'p-1',
-          userId: 'user-1',
-          eventType: NotificationEventType.JOB_APPROVED,
-          emailEnabled: false,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          maTuyChon: 'p-1',
+          maTaiKhoan: 'user-1',
+          loaiSuKien: NotificationEventType.JOB_APPROVED,
+          batEmail: false,
+          thoiDiemTao: new Date(),
+          thoiDiemCapNhat: new Date(),
         }),
       ]);
 
       const result = await getUseCase.execute('user-1');
       const jobApprovedPref = result.find(
-        (p) => p.eventType === NotificationEventType.JOB_APPROVED,
+        (p) => p.loaiSuKien === NotificationEventType.JOB_APPROVED,
       );
       const interviewInvitedPref = result.find(
-        (p) => p.eventType === NotificationEventType.INTERVIEW_INVITED,
+        (p) => p.loaiSuKien === NotificationEventType.INTERVIEW_INVITED,
       );
 
-      expect(jobApprovedPref?.emailEnabled).toBe(false);
-      expect(interviewInvitedPref?.emailEnabled).toBe(true);
+      expect(jobApprovedPref?.batEmail).toBe(false);
+      expect(interviewInvitedPref?.batEmail).toBe(true);
     });
   });
 
@@ -62,23 +62,23 @@ describe('NotificationEmailPreferencesUseCases', () => {
     it('updates preference for a valid email-capable event type', async () => {
       repo.upsert.mockResolvedValue(
         new NotificationEmailPreferenceEntity({
-          id: 'p-1',
-          userId: 'user-1',
-          eventType: NotificationEventType.JOB_APPROVED,
-          emailEnabled: false,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          maTuyChon: 'p-1',
+          maTaiKhoan: 'user-1',
+          loaiSuKien: NotificationEventType.JOB_APPROVED,
+          batEmail: false,
+          thoiDiemTao: new Date(),
+          thoiDiemCapNhat: new Date(),
         }),
       );
 
       const result = await updateUseCase.execute('user-1', {
-        eventType: NotificationEventType.JOB_APPROVED,
-        emailEnabled: false,
+        loaiSuKien: NotificationEventType.JOB_APPROVED,
+        batEmail: false,
       });
 
       expect(result).toEqual({
-        eventType: NotificationEventType.JOB_APPROVED,
-        emailEnabled: false,
+        loaiSuKien: NotificationEventType.JOB_APPROVED,
+        batEmail: false,
       });
       expect(repo.upsert).toHaveBeenCalledWith(
         'user-1',
@@ -90,8 +90,8 @@ describe('NotificationEmailPreferencesUseCases', () => {
     it('throws BadRequestException when event type does not support email', async () => {
       await expect(
         updateUseCase.execute('user-1', {
-          eventType: NotificationEventType.APPLICATION_SUBMITTED,
-          emailEnabled: true,
+          loaiSuKien: NotificationEventType.APPLICATION_SUBMITTED,
+          batEmail: true,
         }),
       ).rejects.toThrow(BadRequestException);
       expect(repo.upsert).not.toHaveBeenCalled();

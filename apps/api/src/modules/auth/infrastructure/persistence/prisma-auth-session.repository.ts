@@ -15,25 +15,25 @@ export class PrismaAuthSessionRepository implements IAuthSessionRepository {
 
   private toDomain(raw: AuthSession): AuthSessionEntity {
     return new AuthSessionEntity(
-      raw.id,
-      raw.userId,
-      raw.tokenHash,
-      raw.tokenFamily,
-      raw.expiresAt,
-      raw.revokedAt,
-      raw.userAgent,
-      raw.ipAddress,
-      raw.createdAt,
+      raw.maPhien,
+      raw.maTaiKhoan,
+      raw.maBamToken,
+      raw.nhomToken,
+      raw.thoiDiemHetHan,
+      raw.thoiDiemThuHoi,
+      raw.trinhDuyet,
+      raw.diaChiIP,
+      raw.thoiDiemTao,
     );
   }
 
   private async requireCurrentAccount(tx: Prisma.TransactionClient, data: CreateAuthSessionData) {
-    await lockUserRow(tx, data.userId);
+    await lockUserRow(tx, data.maTaiKhoan);
     const account = await tx.user.findUnique({
-      where: { id: data.userId },
-      select: { status: true, accessTokenVersion: true },
+      where: { maTaiKhoan: data.maTaiKhoan },
+      select: { trangThai: true, phienBanToken: true },
     });
-    if (account?.status !== UserStatus.ACTIVE || account.accessTokenVersion !== data.accessTokenVersion) {
+    if (account?.trangThai !== UserStatus.ACTIVE || account.phienBanToken !== data.phienBanToken) {
       throw new UnauthorizedException({
         message: 'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.',
         code: AuthErrorCode.UNAUTHORIZED,
@@ -44,12 +44,12 @@ export class PrismaAuthSessionRepository implements IAuthSessionRepository {
   private createSession(tx: Prisma.TransactionClient, data: CreateAuthSessionData) {
     return tx.authSession.create({
       data: {
-        userId: data.userId,
-        tokenHash: data.tokenHash,
-        tokenFamily: data.tokenFamily,
-        expiresAt: data.expiresAt,
-        userAgent: data.userAgent ?? null,
-        ipAddress: data.ipAddress ?? null,
+        maTaiKhoan: data.maTaiKhoan,
+        maBamToken: data.maBamToken,
+        nhomToken: data.nhomToken,
+        thoiDiemHetHan: data.thoiDiemHetHan,
+        trinhDuyet: data.trinhDuyet ?? null,
+        diaChiIP: data.diaChiIP ?? null,
       },
     });
   }
@@ -61,38 +61,38 @@ export class PrismaAuthSessionRepository implements IAuthSessionRepository {
     });
   }
 
-  async findByTokenHash(tokenHash: string): Promise<AuthSessionEntity | null> {
+  async findByTokenHash(maBamToken: string): Promise<AuthSessionEntity | null> {
     const raw = await this.prisma.authSession.findFirst({
-      where: { tokenHash },
+      where: { maBamToken },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
   async findById(id: string): Promise<AuthSessionEntity | null> {
     const raw = await this.prisma.authSession.findUnique({
-      where: { id },
+      where: { maPhien: id },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
   async revokeById(id: string): Promise<void> {
     await this.prisma.authSession.updateMany({
-      where: { id, revokedAt: null },
-      data: { revokedAt: new Date() },
+      where: { maPhien: id, thoiDiemThuHoi: null },
+      data: { thoiDiemThuHoi: new Date() },
     });
   }
 
-  async revokeFamily(tokenFamily: string): Promise<void> {
+  async revokeFamily(nhomToken: string): Promise<void> {
     await this.prisma.authSession.updateMany({
-      where: { tokenFamily, revokedAt: null },
-      data: { revokedAt: new Date() },
+      where: { nhomToken, thoiDiemThuHoi: null },
+      data: { thoiDiemThuHoi: new Date() },
     });
   }
 
-  async revokeAllForUser(userId: string): Promise<void> {
+  async revokeAllForUser(maTaiKhoan: string): Promise<void> {
     await this.prisma.authSession.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+      where: { maTaiKhoan, thoiDiemThuHoi: null },
+      data: { thoiDiemThuHoi: new Date() },
     });
   }
 
@@ -104,8 +104,8 @@ export class PrismaAuthSessionRepository implements IAuthSessionRepository {
       await this.requireCurrentAccount(tx, newSessionData);
       const now = new Date();
       const revoked = await tx.authSession.updateMany({
-        where: { id: oldSessionId, userId: newSessionData.userId, revokedAt: null, expiresAt: { gt: now } },
-        data: { revokedAt: now },
+        where: { maPhien: oldSessionId, maTaiKhoan: newSessionData.maTaiKhoan, thoiDiemThuHoi: null, thoiDiemHetHan: { gt: now } },
+        data: { thoiDiemThuHoi: now },
       });
       if (revoked.count !== 1) {
         throw new UnauthorizedException({

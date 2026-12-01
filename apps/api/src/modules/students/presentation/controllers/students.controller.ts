@@ -153,9 +153,9 @@ export class StudentsController {
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   async getProfile(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
   ): Promise<StudentProfileResponseDto> {
-    return this.getProfileUseCase.execute(userId);
+    return this.getProfileUseCase.execute(maTaiKhoan);
   }
 
   /**
@@ -170,10 +170,10 @@ export class StudentsController {
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   async updateProfile(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: UpdateStudentProfileDto,
   ): Promise<StudentProfileResponseDto> {
-    return this.updateProfileUseCase.execute(userId, dto);
+    return this.updateProfileUseCase.execute(maTaiKhoan, dto);
   }
 
   /**
@@ -197,7 +197,7 @@ export class StudentsController {
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   async uploadProfileAvatar(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @UploadedFile() file: UploadFileInput,
   ): Promise<StudentProfileResponseDto> {
     if (!file) {
@@ -208,7 +208,7 @@ export class StudentsController {
         code: StudentProfileErrorCode.AVATAR_INVALID_FILE,
       });
     }
-    return this.uploadAvatarUseCase.execute(userId, file);
+    return this.uploadAvatarUseCase.execute(maTaiKhoan, file);
   }
 
   /**
@@ -225,14 +225,14 @@ export class StudentsController {
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   @ApiResponse({ status: 404, description: 'Sinh viên chưa cập nhật ảnh đại diện' })
   async getProfileAvatar(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const fileResult = await this.getAvatarUseCase.execute(userId);
+    const fileResult = await this.getAvatarUseCase.execute(maTaiKhoan);
     res.set({
-      'Content-Type': fileResult.mimeType,
-      'Content-Length': fileResult.sizeBytes.toString(),
-      'Content-Disposition': `inline; filename="${encodeURIComponent(fileResult.fileName)}"`,
+      'Content-Type': fileResult.loaiMime,
+      'Content-Length': fileResult.kichThuocByte.toString(),
+      'Content-Disposition': `inline; filename="${encodeURIComponent(fileResult.tenTep)}"`,
       'Cache-Control': 'private, max-age=300',
       'X-Content-Type-Options': 'nosniff',
     });
@@ -250,9 +250,9 @@ export class StudentsController {
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   async deleteProfileAvatar(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
   ): Promise<StudentProfileResponseDto> {
-    return this.deleteAvatarUseCase.execute(userId);
+    return this.deleteAvatarUseCase.execute(maTaiKhoan);
   }
 
   /**
@@ -280,10 +280,10 @@ export class StudentsController {
     description: 'Yêu cầu gửi OTP quá nhanh hoặc vượt quá giới hạn trong giờ',
   })
   async requestCampusVerification(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: RequestCampusVerificationDto,
   ): Promise<RequestCampusVerificationResponseDto> {
-    return this.requestCampusVerificationUseCase.execute(userId, dto);
+    return this.requestCampusVerificationUseCase.execute(maTaiKhoan, dto);
   }
 
   /**
@@ -311,10 +311,10 @@ export class StudentsController {
     description: 'Nhập sai mã OTP vượt quá số lần cho phép',
   })
   async confirmCampusVerification(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
     @Body() dto: ConfirmCampusVerificationDto,
   ): Promise<ConfirmCampusVerificationResponseDto> {
-    return this.confirmCampusVerificationUseCase.execute(userId, dto);
+    return this.confirmCampusVerificationUseCase.execute(maTaiKhoan, dto);
   }
 
   /**
@@ -327,7 +327,7 @@ export class StudentsController {
     summary: 'Contract C-03 / UC37–UC38 – Lấy bản chụp snapshot CV bất biến phục vụ nộp hồ sơ',
   })
   @ApiParam({
-    name: 'id',
+    name: 'maBanChup',
     description: 'ID của CV cần trích xuất snapshot thuộc quyền sở hữu của sinh viên',
   })
   @ApiResponse({ status: 200, description: 'Bản chụp Snapshot CV bất biến' })
@@ -336,10 +336,10 @@ export class StudentsController {
     description: 'Không tìm thấy CV hoặc không thuộc quyền sở hữu (Anti-IDOR)',
   })
   async getCvSnapshot(
-    @CurrentUser('id') userId: string,
-    @Param('id') cvId: string,
+    @CurrentUser('maTaiKhoan') maTaiKhoan: string,
+    @Param('id') maCV: string,
   ): Promise<CvSnapshotDto> {
-    return this.getCvSnapshotUseCase.getOwnedSnapshot(userId, cvId);
+    return this.getCvSnapshotUseCase.getOwnedSnapshot(maTaiKhoan, maCV);
   }
 }
 

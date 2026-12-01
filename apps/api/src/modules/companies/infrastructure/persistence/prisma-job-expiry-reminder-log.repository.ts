@@ -9,31 +9,31 @@ export class PrismaJobExpiryReminderLogRepository
   constructor(private readonly prisma: PrismaService) {}
 
   async hasBeenReminded(
-    jobId: string,
-    recipientId: string,
-    deadlineDate: string,
+    maTin: string,
+    maNguoiNhan: string,
+    ngayHetHan: string,
   ): Promise<boolean> {
     const count = await this.prisma.jobExpiryReminderLog.count({
       where: {
-        jobId,
-        recipientId,
-        deadlineDate,
+        maTin,
+        maNguoiNhan,
+        ngayHetHan,
       },
     });
     return count > 0;
   }
 
   async recordReminder(
-    jobId: string,
-    recipientId: string,
-    deadlineDate: string,
+    maTin: string,
+    maNguoiNhan: string,
+    ngayHetHan: string,
   ): Promise<void> {
     try {
       await this.prisma.jobExpiryReminderLog.create({
         data: {
-          jobId,
-          recipientId,
-          deadlineDate,
+          maTin,
+          maNguoiNhan,
+          ngayHetHan,
         },
       });
     } catch (err: any) {

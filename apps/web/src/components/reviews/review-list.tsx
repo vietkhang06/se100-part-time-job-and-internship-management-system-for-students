@@ -7,21 +7,21 @@ import { StarRating } from '@/components/reviews/star-rating';
 import { formatDateTime } from '@/lib/m05-labels';
 
 /** Điểm trung bình và phân bố số sao của doanh nghiệp. */
-export function ReviewSummaryCard({ summary }: { summary: ReviewSummaryDto }) {
+export function ReviewSummaryCard({ tomTat }: { tomTat: ReviewSummaryDto }) {
   const stars = ['5', '4', '3', '2', '1'] as const;
   return (
     <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
       <div className="text-center sm:w-40">
         <p className="text-3xl font-bold text-foreground">
-          {summary.averageRating === null ? '—' : summary.averageRating.toFixed(1)}
+          {tomTat.averageRating === null ? '—' : tomTat.averageRating.toFixed(1)}
         </p>
-        {summary.averageRating !== null && <StarRating value={summary.averageRating} />}
-        <p className="text-xs text-muted-foreground">{summary.totalReviews} đánh giá</p>
+        {tomTat.averageRating !== null && <StarRating value={tomTat.averageRating} />}
+        <p className="text-xs text-muted-foreground">{tomTat.totalReviews} đánh giá</p>
       </div>
       <div className="flex-1 space-y-1">
         {stars.map((star) => {
-          const count = summary.distribution[star];
-          const percent = summary.totalReviews === 0 ? 0 : Math.round((count / summary.totalReviews) * 100);
+          const count = tomTat.distribution[star];
+          const percent = tomTat.totalReviews === 0 ? 0 : Math.round((count / tomTat.totalReviews) * 100);
           return (
             <div key={star} className="flex items-center gap-2 text-xs">
               <span className="w-10 text-muted-foreground">{star} sao</span>
@@ -48,17 +48,17 @@ export function ReviewItems({
   return (
     <div className="space-y-3">
       {reviews.map((review) => (
-        <Card key={review.id} className="space-y-2 p-4">
+        <Card key={review.maDanhGia} className="space-y-2 p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <StarRating value={review.rating} />
-            <span className="text-xs text-muted-foreground">Sinh viên ẩn danh · {formatDateTime(review.createdAt)}</span>
+            <StarRating value={review.soSao} />
+            <span className="text-xs text-muted-foreground">Sinh viên ẩn danh · {formatDateTime(review.thoiDiemTao)}</span>
           </div>
-          {review.comment && <p className="whitespace-pre-wrap break-words text-sm">{review.comment}</p>}
-          {review.reply && (
+          {review.noiDung && <p className="whitespace-pre-wrap break-words text-sm">{review.noiDung}</p>}
+          {review.phanHoiDoanhNghiep && (
             <div className="rounded-lg border-l-4 border-primary bg-muted/50 p-3 text-sm">
               <p className="text-xs font-semibold text-foreground/80">Phản hồi của doanh nghiệp</p>
-              <p className="whitespace-pre-wrap break-words">{review.reply.content}</p>
-              <p className="text-xs text-muted-foreground">{formatDateTime(review.reply.createdAt)}</p>
+              <p className="whitespace-pre-wrap break-words">{review.phanHoiDoanhNghiep.noiDung}</p>
+              <p className="text-xs text-muted-foreground">{formatDateTime(review.phanHoiDoanhNghiep.thoiDiemTao)}</p>
             </div>
           )}
           {renderActions?.(review)}

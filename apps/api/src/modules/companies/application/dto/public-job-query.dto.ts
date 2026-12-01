@@ -12,12 +12,12 @@ export class PublicJobQueryDto {
   @ApiPropertyOptional({ description: 'Lọc theo ngành nghề' })
   @IsOptional()
   @IsString()
-  industry?: string;
+  nganhNghe?: string;
 
   @ApiPropertyOptional({ description: 'Lọc theo địa điểm (thành phố chi nhánh)' })
   @IsOptional()
   @IsString()
-  city?: string;
+  thanhPho?: string;
 
   @ApiPropertyOptional({ description: 'Lọc theo địa điểm (bí danh cho city)' })
   @IsOptional()
@@ -27,24 +27,24 @@ export class PublicJobQueryDto {
   @ApiPropertyOptional({ enum: JobType, description: 'Lọc theo loại hình công việc' })
   @IsOptional()
   @IsEnum(JobType)
-  type?: JobType;
+  loaiCongViec?: JobType;
 
   @ApiPropertyOptional({ description: 'Mức lương tối thiểu' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  salaryMin?: number;
+  luongToiThieu?: number;
 
   @ApiPropertyOptional({ description: 'Mức lương tối đa' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  salaryMax?: number;
+  luongToiDa?: number;
 
   @ApiPropertyOptional({ description: 'Lọc theo lịch làm việc' })
   @IsOptional()
   @IsString()
-  schedule?: string;
+  lichLamViec?: string;
 
   @ApiPropertyOptional({ description: 'Trang cần lấy (mặc định: 1)', default: 1 })
   @IsOptional()

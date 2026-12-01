@@ -13,8 +13,8 @@ export class GetStudentProfileUseCase {
     private readonly profileRepository: IStudentProfileRepository,
   ) {}
 
-  async execute(userId: string): Promise<StudentProfileResponseDto> {
-    const profile = await this.profileRepository.createOrFind(userId);
+  async execute(maTaiKhoan: string): Promise<StudentProfileResponseDto> {
+    const profile = await this.profileRepository.createOrFind(maTaiKhoan);
     return {
       profile: mapStudentProfileToDto(profile),
     };

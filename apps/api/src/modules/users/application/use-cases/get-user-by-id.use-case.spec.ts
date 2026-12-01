@@ -10,13 +10,13 @@ describe('GetUserByIdUseCase', () => {
   let repository: jest.Mocked<Pick<IUserRepository, 'findById'>>;
   let useCase: GetUserByIdUseCase;
 
-  const requester = (id: string, role: UserRole): AuthContext => ({
-    id,
-    email: `${id}@example.com`,
-    fullName: id,
-    role,
-    status: UserStatus.ACTIVE,
-    emailVerified: true,
+  const requester = (maTaiKhoan: string, vaiTro: UserRole): AuthContext => ({
+    maTaiKhoan: maTaiKhoan,
+    email: `${maTaiKhoan}@example.com`,
+    hoTen: maTaiKhoan,
+    vaiTro,
+    trangThai: UserStatus.ACTIVE,
+    daXacMinhEmail: true,
   });
 
   const account = new UserEntity(
@@ -37,16 +37,16 @@ describe('GetUserByIdUseCase', () => {
 
   it.each([UserRole.STUDENT, UserRole.EMPLOYER, UserRole.MODERATOR, UserRole.ADMIN])(
     'allows %s to view their own account',
-    async (role) => {
+    async (vaiTro) => {
       repository.findById.mockResolvedValue(account);
 
-      await expect(useCase.execute(otherId, requester(otherId, role))).resolves.toMatchObject({
-        id: otherId,
+      await expect(useCase.execute(otherId, requester(otherId, vaiTro))).resolves.toMatchObject({
+        maTaiKhoan: otherId,
         email: 'other@example.com',
-        fullName: 'Other User',
-        role: UserRole.STUDENT,
-        status: UserStatus.ACTIVE,
-        emailVerified: true,
+        hoTen: 'Other User',
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.ACTIVE,
+        daXacMinhEmail: true,
       });
       expect(repository.findById).toHaveBeenCalledWith(otherId);
     },
@@ -54,8 +54,8 @@ describe('GetUserByIdUseCase', () => {
 
   it.each([UserRole.STUDENT, UserRole.EMPLOYER, UserRole.MODERATOR])(
     'denies %s access to another account before querying the repository',
-    async (role) => {
-      await expect(useCase.execute(otherId, requester(selfId, role))).rejects.toBeInstanceOf(
+    async (vaiTro) => {
+      await expect(useCase.execute(otherId, requester(selfId, vaiTro))).rejects.toBeInstanceOf(
         ForbiddenException,
       );
       expect(repository.findById).not.toHaveBeenCalled();
@@ -66,7 +66,7 @@ describe('GetUserByIdUseCase', () => {
     repository.findById.mockResolvedValue(account);
 
     await expect(useCase.execute(otherId, requester(selfId, UserRole.ADMIN))).resolves.toMatchObject({
-      id: otherId,
+      maTaiKhoan: otherId,
       email: 'other@example.com',
     });
     expect(repository.findById).toHaveBeenCalledWith(otherId);
@@ -78,10 +78,10 @@ describe('GetUserByIdUseCase', () => {
     const result = await useCase.execute(otherId, requester(selfId, UserRole.ADMIN));
 
     expect(Object.keys(result).sort()).toEqual(
-      ['email', 'emailVerified', 'fullName', 'id', 'role', 'status'].sort(),
+      ['email', 'daXacMinhEmail', 'hoTen', 'maTaiKhoan', 'vaiTro', 'trangThai'].sort(),
     );
-    expect(result).not.toHaveProperty('passwordHash');
-    expect(result).not.toHaveProperty('phone');
+    expect(result).not.toHaveProperty('matKhauBam');
+    expect(result).not.toHaveProperty('soDienThoai');
   });
 
   it('returns 404 for an authorized missing account', async () => {

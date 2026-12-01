@@ -13,18 +13,18 @@ export class PrismaM04Repository implements M04Repository {
   constructor(private readonly prisma: PrismaService) {}
 
   async createApplication(input: {
-    studentId: string; jobId: string; cvId: string; cvSnapshot: CvSnapshotDto; coverLetter: string | null;
+    maTaiKhoanSinhVien: string; maTin: string; maCV: string; banChupCV: CvSnapshotDto; thuGioiThieu: string | null;
   }, events: readonly M04EventDraft[] = [], assertAllowed?: (transaction: Prisma.TransactionClient) => Promise<void>): Promise<ApplicationRecord> {
     try {
       const row = await this.prisma.$transaction(async (tx) => {
         // M05 activation uses the same User.id key; recheck on this connection before writing.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.studentId}))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.maTaiKhoanSinhVien}))`;
         await assertAllowed?.(tx);
 
         const activeCount = await tx.application.count({
           where: {
-            studentId: input.studentId,
-            status: { in: ['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED'] },
+            maTaiKhoanSinhVien: input.maTaiKhoanSinhVien,
+            trangThai: { in: ['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED'] },
           },
         });
         if (activeCount >= 5) {
@@ -32,14 +32,14 @@ export class PrismaM04Repository implements M04Repository {
         }
 
         const application = await tx.application.create({ data: {
-          studentId: input.studentId, jobId: input.jobId, cvId: input.cvId,
-          cvSnapshot: input.cvSnapshot as unknown as Prisma.InputJsonValue,
-          coverLetter: input.coverLetter,
+          maTaiKhoanSinhVien: input.maTaiKhoanSinhVien, maTin: input.maTin, maCV: input.maCV,
+          banChupCV: input.banChupCV as unknown as Prisma.InputJsonValue,
+          thuGioiThieu: input.thuGioiThieu,
         } });
         await tx.applicationStatusHistory.create({ data: {
-          applicationId: application.id, actorId: input.studentId, toStatus: 'SUBMITTED',
+          maPhieu: application.maPhieu, maNguoiThucHien: input.maTaiKhoanSinhVien, trangThaiSau: 'SUBMITTED',
         } });
-        await this.enqueueEvents(tx, events, application.id, { applicationId: application.id });
+        await this.enqueueEvents(tx, events, application.maPhieu, { maPhieu: application.maPhieu });
         return application;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
       return this.application(row);
@@ -50,97 +50,97 @@ export class PrismaM04Repository implements M04Repository {
   }
 
   async getApplication(id: string): Promise<ApplicationRecord | null> {
-    const row = await this.prisma.application.findUnique({ where: { id } });
+    const row = await this.prisma.application.findUnique({ where: { maPhieu: id } });
     return row ? this.application(row) : null;
   }
 
   async getApplicationHistory(id: string): Promise<ApplicationHistoryRecord[]> {
     const rows = await this.prisma.applicationStatusHistory.findMany({
-      where: { applicationId: id }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      where: { maPhieu: id }, orderBy: [{ thoiDiemTao: 'asc' }, { maLichSu: 'asc' }],
     });
     return rows.map((row) => this.history(row));
   }
 
-  async listStudentApplications(studentId: string): Promise<ApplicationRecord[]> {
-    const rows = await this.prisma.application.findMany({ where: { studentId }, orderBy: { createdAt: 'desc' } });
+  async listStudentApplications(maTaiKhoanSinhVien: string): Promise<ApplicationRecord[]> {
+    const rows = await this.prisma.application.findMany({ where: { maTaiKhoanSinhVien }, orderBy: { ngayNop: 'desc' } });
     return rows.map((row) => this.application(row));
   }
 
-  async listJobApplications(jobId: string): Promise<ApplicationRecord[]> {
-    const rows = await this.prisma.application.findMany({ where: { jobId }, orderBy: { createdAt: 'asc' } });
+  async listJobApplications(maTin: string): Promise<ApplicationRecord[]> {
+    const rows = await this.prisma.application.findMany({ where: { maTin }, orderBy: { ngayNop: 'asc' } });
     return rows.map((row) => this.application(row));
   }
 
   async changeApplicationStatus(input: {
-    id: string; expected: ApplicationStatus; next: ApplicationStatus; actorId: string; reason?: string;
+    maPhieu: string; expected: ApplicationStatus; next: ApplicationStatus; maNguoiThucHien: string; lyDo?: string;
   }, events: readonly M04EventDraft[] = []): Promise<ApplicationRecord> {
     return this.prisma.$transaction(async (tx) => {
       const changed = await tx.application.updateMany({
-        where: { id: input.id, status: input.expected },
-        data: { status: input.next, ...(input.reason ? { rejectionReason: input.reason } : {}) },
+        where: { maPhieu: input.maPhieu, trangThai: input.expected },
+        data: { trangThai: input.next, ...(input.lyDo ? { lyDoTuChoi: input.lyDo } : {}) },
       });
       if (changed.count !== 1) throw new M04WorkflowError('CONCURRENT_CHANGE');
       await tx.applicationStatusHistory.create({ data: {
-        applicationId: input.id, actorId: input.actorId, fromStatus: input.expected,
-        toStatus: input.next, reason: input.reason,
+        maPhieu: input.maPhieu, maNguoiThucHien: input.maNguoiThucHien, trangThaiTruoc: input.expected,
+        trangThaiSau: input.next, lyDo: input.lyDo,
       } });
-      await this.enqueueEvents(tx, events, input.id, { applicationId: input.id });
-      const row = await tx.application.findUniqueOrThrow({ where: { id: input.id } });
+      await this.enqueueEvents(tx, events, input.maPhieu, { maPhieu: input.maPhieu });
+      const row = await tx.application.findUniqueOrThrow({ where: { maPhieu: input.maPhieu } });
       return this.application(row);
     });
   }
 
   async createInterview(input: {
-    applicationId: string; actorId: string; scheduledAt: Date; mode: 'ONSITE' | 'ONLINE';
-    locationOrLink: string; message: string | null;
+    maPhieu: string; maNguoiThucHien: string; thoiGian: Date; hinhThuc: 'ONSITE' | 'ONLINE';
+    diaDiemHoacLienKet: string; loiNhan: string | null;
   }, events: readonly M04EventDraft[] = []): Promise<InterviewRecord> {
     return this.prisma.$transaction(async (tx) => {
       const changed = await tx.application.updateMany({
-        where: { id: input.applicationId, status: 'REVIEWING' },
-        data: { status: 'INTERVIEW_SCHEDULED' },
+        where: { maPhieu: input.maPhieu, trangThai: 'REVIEWING' },
+        data: { trangThai: 'INTERVIEW_SCHEDULED' },
       });
       if (changed.count !== 1) throw new M04WorkflowError('CONCURRENT_CHANGE');
       const interview = await tx.interview.create({ data: {
-        applicationId: input.applicationId, scheduledAt: input.scheduledAt,
-        mode: input.mode, locationOrLink: input.locationOrLink, message: input.message,
+        maPhieu: input.maPhieu, thoiGian: input.thoiGian,
+        hinhThuc: input.hinhThuc, diaDiemHoacLienKet: input.diaDiemHoacLienKet, loiNhan: input.loiNhan,
       } });
       await tx.applicationStatusHistory.create({ data: {
-        applicationId: input.applicationId, actorId: input.actorId,
-        fromStatus: 'REVIEWING', toStatus: 'INTERVIEW_SCHEDULED',
+        maPhieu: input.maPhieu, maNguoiThucHien: input.maNguoiThucHien,
+        trangThaiTruoc: 'REVIEWING', trangThaiSau: 'INTERVIEW_SCHEDULED',
       } });
-      await this.enqueueEvents(tx, events, interview.id, {
-        applicationId: input.applicationId, interviewId: interview.id,
+      await this.enqueueEvents(tx, events, interview.maPhongVan, {
+        maPhieu: input.maPhieu, maPhongVan: interview.maPhongVan,
       });
       return this.interview(interview);
     });
   }
 
   async getInterview(id: string): Promise<InterviewRecord | null> {
-    const row = await this.prisma.interview.findUnique({ where: { id } });
+    const row = await this.prisma.interview.findUnique({ where: { maPhongVan: id } });
     return row ? this.interview(row) : null;
   }
 
-  async listStudentInterviews(studentId: string): Promise<InterviewRecord[]> {
+  async listStudentInterviews(maTaiKhoanSinhVien: string): Promise<InterviewRecord[]> {
     const rows = await this.prisma.interview.findMany({
-      where: { application: { studentId } }, orderBy: { scheduledAt: 'asc' },
+      where: { application: { maTaiKhoanSinhVien } }, orderBy: { thoiGian: 'asc' },
     });
     return rows.map((row) => this.interview(row));
   }
 
-  async listStudentInterviewViews(studentId: string): Promise<InterviewViewRecord[]> {
+  async listStudentInterviewViews(maTaiKhoanSinhVien: string): Promise<InterviewViewRecord[]> {
     const rows = await this.prisma.interview.findMany({
-      where: { application: { studentId } },
+      where: { application: { maTaiKhoanSinhVien } },
       include: { application: true, changeRequest: true },
-      orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],
+      orderBy: [{ thoiGian: 'asc' }, { maPhongVan: 'asc' }],
     });
     return rows.map((row) => this.interviewView(row));
   }
 
-  async listJobInterviewViews(jobId: string): Promise<InterviewViewRecord[]> {
+  async listJobInterviewViews(maTin: string): Promise<InterviewViewRecord[]> {
     const rows = await this.prisma.interview.findMany({
-      where: { application: { jobId } },
+      where: { application: { maTin } },
       include: { application: true, changeRequest: true },
-      orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],
+      orderBy: [{ thoiGian: 'asc' }, { maPhongVan: 'asc' }],
     });
     return rows.map((row) => this.interviewView(row));
   }
@@ -148,31 +148,31 @@ export class PrismaM04Repository implements M04Repository {
   async confirmInterview(id: string, at: Date, events: readonly M04EventDraft[] = []): Promise<InterviewRecord> {
     return this.prisma.$transaction(async (tx) => {
       const changed = await tx.interview.updateMany({
-        where: { id, confirmedAt: null, result: null, scheduledAt: { gt: at } },
-        data: { confirmedAt: at },
+        where: { maPhongVan: id, thoiDiemXacNhan: null, ketQua: null, thoiGian: { gt: at } },
+        data: { thoiDiemXacNhan: at },
       });
       if (changed.count !== 1) throw new M04WorkflowError('CONCURRENT_CHANGE');
-      const row = await tx.interview.findUniqueOrThrow({ where: { id } });
-      await this.enqueueEvents(tx, events, id, { applicationId: row.applicationId, interviewId: id });
+      const row = await tx.interview.findUniqueOrThrow({ where: { maPhongVan: id } });
+      await this.enqueueEvents(tx, events, id, { maPhieu: row.maPhieu, maPhongVan: id });
       return this.interview(row);
     });
   }
 
-  async getChangeRequest(interviewId: string): Promise<ChangeRequestRecord | null> {
-    const row = await this.prisma.interviewChangeRequest.findUnique({ where: { interviewId } });
+  async getChangeRequest(maPhongVan: string): Promise<ChangeRequestRecord | null> {
+    const row = await this.prisma.interviewChangeRequest.findUnique({ where: { maPhongVan } });
     return row ? this.changeRequest(row) : null;
   }
 
   async createChangeRequest(input: {
-    interviewId: string; proposedAt: Date; message: string | null;
+    maPhongVan: string; thoiDiemDeXuatDoiLich: Date; loiNhan: string | null;
   }, events: readonly M04EventDraft[] = []): Promise<ChangeRequestRecord> {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const row = await tx.interviewChangeRequest.create({ data: input });
-        const interview = await tx.interview.findUniqueOrThrow({ where: { id: input.interviewId } });
-        await this.enqueueEvents(tx, events, row.id, {
-          applicationId: interview.applicationId, interviewId: input.interviewId,
-          changeRequestId: row.id,
+        const interview = await tx.interview.findUniqueOrThrow({ where: { maPhongVan: input.maPhongVan } });
+        await this.enqueueEvents(tx, events, row.maYeuCau, {
+          maPhieu: interview.maPhieu, maPhongVan: input.maPhongVan,
+          changeRequestId: row.maYeuCau,
         });
         return this.changeRequest(row);
       });
@@ -183,56 +183,56 @@ export class PrismaM04Repository implements M04Repository {
   }
 
   async decideChangeRequest(input: {
-    interviewId: string; decision: 'APPROVED' | 'REJECTED'; decidedBy: string; at: Date;
+    maPhongVan: string; quyetDinh: 'APPROVED' | 'REJECTED'; maNguoiQuyetDinh: string; at: Date;
   }, events: readonly M04EventDraft[] = []): Promise<ChangeRequestRecord> {
     return this.prisma.$transaction(async (tx) => {
-      const current = await tx.interviewChangeRequest.findUnique({ where: { interviewId: input.interviewId } });
-      if (!current || current.decision !== 'PENDING') throw new M04WorkflowError('CONCURRENT_CHANGE');
-      if (input.decision === 'APPROVED' && current.proposedAt.getTime() <= input.at.getTime()) {
+      const current = await tx.interviewChangeRequest.findUnique({ where: { maPhongVan: input.maPhongVan } });
+      if (!current || current.quyetDinh !== 'PENDING') throw new M04WorkflowError('CONCURRENT_CHANGE');
+      if (input.quyetDinh === 'APPROVED' && current.thoiDiemDeXuatDoiLich.getTime() <= input.at.getTime()) {
         throw new M04WorkflowError('INVALID_STATE');
       }
       const changed = await tx.interviewChangeRequest.updateMany({
-        where: { id: current.id, decision: 'PENDING' },
-        data: { decision: input.decision, decidedBy: input.decidedBy, decidedAt: input.at },
+        where: { maYeuCau: current.maYeuCau, quyetDinh: 'PENDING' },
+        data: { quyetDinh: input.quyetDinh, maNguoiQuyetDinh: input.maNguoiQuyetDinh, thoiDiemQuyetDinh: input.at },
       });
       if (changed.count !== 1) throw new M04WorkflowError('CONCURRENT_CHANGE');
-      if (input.decision === 'APPROVED') {
-        await tx.interview.update({ where: { id: input.interviewId }, data: { scheduledAt: current.proposedAt } });
+      if (input.quyetDinh === 'APPROVED') {
+        await tx.interview.update({ where: { maPhongVan: input.maPhongVan }, data: { thoiGian: current.thoiDiemDeXuatDoiLich } });
       }
-      const interview = await tx.interview.findUniqueOrThrow({ where: { id: input.interviewId } });
-      await this.enqueueEvents(tx, events, current.id, {
-        applicationId: interview.applicationId, interviewId: input.interviewId,
-        changeRequestId: current.id,
+      const interview = await tx.interview.findUniqueOrThrow({ where: { maPhongVan: input.maPhongVan } });
+      await this.enqueueEvents(tx, events, current.maYeuCau, {
+        maPhieu: interview.maPhieu, maPhongVan: input.maPhongVan,
+        changeRequestId: current.maYeuCau,
       });
-      return this.changeRequest(await tx.interviewChangeRequest.findUniqueOrThrow({ where: { id: current.id } }));
+      return this.changeRequest(await tx.interviewChangeRequest.findUniqueOrThrow({ where: { maYeuCau: current.maYeuCau } }));
     });
   }
 
   async recordInterviewResult(input: {
-    interviewId: string; result: 'ACCEPTED' | 'REJECTED'; actorId: string; at: Date; reason?: string;
+    maPhongVan: string; ketQua: 'ACCEPTED' | 'REJECTED'; maNguoiThucHien: string; at: Date; lyDo?: string;
   }, events: readonly M04EventDraft[] = []): Promise<InterviewRecord> {
     return this.prisma.$transaction(async (tx) => {
-      const current = await tx.interview.findUnique({ where: { id: input.interviewId } });
-      if (!current || current.result || current.scheduledAt.getTime() > input.at.getTime()) {
+      const current = await tx.interview.findUnique({ where: { maPhongVan: input.maPhongVan } });
+      if (!current || current.ketQua || current.thoiGian.getTime() > input.at.getTime()) {
         throw new M04WorkflowError('CONCURRENT_CHANGE');
       }
       const changed = await tx.application.updateMany({
-        where: { id: current.applicationId, status: 'INTERVIEW_SCHEDULED' },
-        data: { status: input.result, ...(input.reason ? { rejectionReason: input.reason } : {}) },
+        where: { maPhieu: current.maPhieu, trangThai: 'INTERVIEW_SCHEDULED' },
+        data: { trangThai: input.ketQua, ...(input.lyDo ? { lyDoTuChoi: input.lyDo } : {}) },
       });
       if (changed.count !== 1) throw new M04WorkflowError('CONCURRENT_CHANGE');
       const result = await tx.interview.updateMany({
-        where: { id: input.interviewId, result: null }, data: { result: input.result, resultAt: input.at },
+        where: { maPhongVan: input.maPhongVan, ketQua: null }, data: { ketQua: input.ketQua, thoiDiemKetQua: input.at },
       });
       if (result.count !== 1) throw new M04WorkflowError('CONCURRENT_CHANGE');
       await tx.applicationStatusHistory.create({ data: {
-        applicationId: current.applicationId, actorId: input.actorId,
-        fromStatus: 'INTERVIEW_SCHEDULED', toStatus: input.result, reason: input.reason,
+        maPhieu: current.maPhieu, maNguoiThucHien: input.maNguoiThucHien,
+        trangThaiTruoc: 'INTERVIEW_SCHEDULED', trangThaiSau: input.ketQua, lyDo: input.lyDo,
       } });
-      await this.enqueueEvents(tx, events, input.interviewId, {
-        applicationId: current.applicationId, interviewId: input.interviewId,
+      await this.enqueueEvents(tx, events, input.maPhongVan, {
+        maPhieu: current.maPhieu, maPhongVan: input.maPhongVan,
       });
-      return this.interview(await tx.interview.findUniqueOrThrow({ where: { id: input.interviewId } }));
+      return this.interview(await tx.interview.findUniqueOrThrow({ where: { maPhongVan: input.maPhongVan } }));
     });
   }
 
@@ -243,69 +243,69 @@ export class PrismaM04Repository implements M04Repository {
   private async enqueueEvents(
     tx: Prisma.TransactionClient,
     events: readonly M04EventDraft[],
-    entityId: string,
+    maThucThe: string,
     entityIds: Readonly<Record<string, string>>,
   ): Promise<void> {
     for (const event of events) {
-      const eventEntityId = event.entityType === 'APPLICATION'
-        ? entityIds['applicationId'] ?? entityId
-        : event.entityType === 'INTERVIEW'
-          ? entityIds['interviewId'] ?? entityId
-          : entityIds['changeRequestId'] ?? entityId;
-      const payload: Record<string, unknown> = { ...event.payload, ...entityIds,
-        actorId: event.actorId, recipientId: event.recipientId };
-      if (event.eventType === 'JOB_CLOSE_SUGGESTED') {
-        const jobId = payload['jobId'];
-        if (typeof jobId !== 'string') throw new TypeError('JOB_CLOSE_SUGGESTED requires jobId.');
-        payload['acceptedCount'] = await tx.application.count({
-          where: { jobId, status: ApplicationStatus.ACCEPTED },
+      const eventEntityId = event.loaiThucThe === 'APPLICATION'
+        ? entityIds['maPhieu'] ?? maThucThe
+        : event.loaiThucThe === 'INTERVIEW'
+          ? entityIds['maPhongVan'] ?? maThucThe
+          : entityIds['changeRequestId'] ?? maThucThe;
+      const duLieu: Record<string, unknown> = { ...event.duLieu, ...entityIds,
+        maNguoiThucHien: event.maNguoiThucHien, maNguoiNhan: event.maNguoiNhan };
+      if (event.loaiSuKien === 'JOB_CLOSE_SUGGESTED') {
+        const maTin = duLieu['maTin'];
+        if (typeof maTin !== 'string') throw new TypeError('JOB_CLOSE_SUGGESTED requires jobId.');
+        duLieu['soLuongTrungTuyen'] = await tx.application.count({
+          where: { maTin, trangThai: ApplicationStatus.ACCEPTED },
         });
       }
-      const occurrence = event.payload['status'] ?? event.payload['result'] ??
-        event.payload['proposedAt'] ?? event.payload['scheduledAt'] ?? 'once';
-      const dedupeKey = `${event.eventType}:${eventEntityId}:${event.recipientId}:${String(occurrence)}`;
+      const occurrence = event.duLieu['status'] ?? event.duLieu['result'] ??
+        event.duLieu['thoiDiemDeXuatDoiLich'] ?? event.duLieu['thoiGian'] ?? 'once';
+      const khoaChongTrung = `${event.loaiSuKien}:${eventEntityId}:${event.maNguoiNhan}:${String(occurrence)}`;
       await tx.m04EventOutbox.create({ data: {
-        eventType: event.eventType,
-        entityType: event.entityType,
-        entityId: eventEntityId,
-        actorId: event.actorId,
-        recipientId: event.recipientId,
-        payload: payload as Prisma.InputJsonValue,
-        dedupeKey,
+        loaiSuKien: event.loaiSuKien,
+        loaiThucThe: event.loaiThucThe,
+        maThucThe: eventEntityId,
+        maNguoiThucHien: event.maNguoiThucHien,
+        maNguoiNhan: event.maNguoiNhan,
+        duLieu: duLieu as Prisma.InputJsonValue,
+        khoaChongTrung,
       } });
     }
   }
 
   private application(row: Application): ApplicationRecord {
     return {
-      id: row.id, studentId: row.studentId, jobId: row.jobId, cvId: row.cvId,
-      cvSnapshot: row.cvSnapshot as unknown as CvSnapshotDto,
-      coverLetter: row.coverLetter, status: row.status as ApplicationStatus,
-      rejectionReason: row.rejectionReason, createdAt: row.createdAt,
+      maPhieu: row.maPhieu, maTaiKhoanSinhVien: row.maTaiKhoanSinhVien, maTin: row.maTin, maCV: row.maCV,
+      banChupCV: row.banChupCV as unknown as CvSnapshotDto,
+      thuGioiThieu: row.thuGioiThieu, trangThai: row.trangThai as ApplicationStatus,
+      lyDoTuChoi: row.lyDoTuChoi, ngayNop: row.ngayNop,
     };
   }
 
   private history(row: ApplicationStatusHistory): ApplicationHistoryRecord {
     return {
-      id: row.id, actorId: row.actorId,
-      fromStatus: row.fromStatus as ApplicationStatus | null,
-      toStatus: row.toStatus as ApplicationStatus,
-      reason: row.reason, createdAt: row.createdAt,
+      maLichSu: row.maLichSu, maNguoiThucHien: row.maNguoiThucHien,
+      trangThaiTruoc: row.trangThaiTruoc as ApplicationStatus | null,
+      trangThaiSau: row.trangThaiSau as ApplicationStatus,
+      lyDo: row.lyDo, thoiDiemTao: row.thoiDiemTao,
     };
   }
 
   private interview(row: Interview): InterviewRecord {
     return {
-      id: row.id, applicationId: row.applicationId, scheduledAt: row.scheduledAt,
-      mode: row.mode, locationOrLink: row.locationOrLink, message: row.message,
-      confirmedAt: row.confirmedAt, result: row.result,
+      maPhongVan: row.maPhongVan, maPhieu: row.maPhieu, thoiGian: row.thoiGian,
+      hinhThuc: row.hinhThuc, diaDiemHoacLienKet: row.diaDiemHoacLienKet, loiNhan: row.loiNhan,
+      thoiDiemXacNhan: row.thoiDiemXacNhan, ketQua: row.ketQua,
     };
   }
 
   private changeRequest(row: InterviewChangeRequest): ChangeRequestRecord {
     return {
-      id: row.id, interviewId: row.interviewId, proposedAt: row.proposedAt,
-      message: row.message, decision: row.decision,
+      maYeuCau: row.maYeuCau, maPhongVan: row.maPhongVan, thoiDiemDeXuatDoiLich: row.thoiDiemDeXuatDoiLich,
+      loiNhan: row.loiNhan, quyetDinh: row.quyetDinh,
     };
   }
 
@@ -317,11 +317,11 @@ export class PrismaM04Repository implements M04Repository {
     return {
       interview: this.interview(row),
       application: {
-        id: application.id,
-        studentId: application.studentId,
-        jobId: application.jobId,
-        status: application.status,
-        cvSnapshot: application.cvSnapshot,
+        maPhieu: application.maPhieu,
+        maTaiKhoanSinhVien: application.maTaiKhoanSinhVien,
+        maTin: application.maTin,
+        trangThai: application.trangThai,
+        banChupCV: application.banChupCV,
       },
       changeRequest: row.changeRequest ? this.changeRequest(row.changeRequest) : null,
     };

@@ -15,25 +15,25 @@ export class UpdateNotificationEmailPreferenceUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     dto: UpdateNotificationEmailPreferenceDto,
   ): Promise<NotificationEmailPreferenceDto> {
-    if (!NotificationEmailPreferencePolicy.isEmailCapable(dto.eventType)) {
+    if (!NotificationEmailPreferencePolicy.isEmailCapable(dto.loaiSuKien)) {
       throw new BadRequestException({
-        message: `Sự kiện "${dto.eventType}" không hỗ trợ gửi email`,
+        message: `Sự kiện "${dto.loaiSuKien}" không hỗ trợ gửi email`,
         code: 'EMAIL_NOT_SUPPORTED_FOR_EVENT',
       });
     }
 
     const updated = await this.preferenceRepository.upsert(
-      userId,
-      dto.eventType,
-      dto.emailEnabled,
+      maTaiKhoan,
+      dto.loaiSuKien,
+      dto.batEmail,
     );
 
     return {
-      eventType: updated.eventType as NotificationEmailPreferenceDto['eventType'],
-      emailEnabled: updated.emailEnabled,
+      loaiSuKien: updated.loaiSuKien as NotificationEmailPreferenceDto['loaiSuKien'],
+      batEmail: updated.batEmail,
     };
   }
 }

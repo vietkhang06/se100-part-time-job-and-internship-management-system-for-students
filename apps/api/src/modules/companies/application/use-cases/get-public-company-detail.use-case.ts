@@ -35,8 +35,8 @@ export class GetPublicCompanyDetailUseCase {
         branches: branches.map((b) => b.toPublicDto()),
         activeJobs: activeJobs.map((j) =>
           j.toPublicDto({
-            companyName: company.name,
-            companyLogoUrl: company.logoUrl,
+            tenDoanhNghiep: company.tenDoanhNghiep,
+            duongDanLogoDoanhNghiep: company.duongDanLogo,
           }),
         ),
         // C-18 là DRAFT nên reviewSummary không tích hợp trực tiếp, để null với ghi chú theo dõi

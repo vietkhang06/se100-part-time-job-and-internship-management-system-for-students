@@ -73,49 +73,49 @@ describe('Account State Enforcement (e2e)', () => {
   }
 
   async function seedTestUsers() {
-    const passwordHash = await PasswordHasher.hash(testPassword);
+    const matKhauBam = await PasswordHasher.hash(testPassword);
 
     await prisma.user.create({
       data: {
         email: pendingEmail,
-        passwordHash,
-        fullName: 'Pending Student',
-        role: UserRole.STUDENT,
-        status: UserStatus.PENDING_VERIFICATION,
-        emailVerifiedAt: null,
+        matKhauBam,
+        hoTen: 'Pending Student',
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.PENDING_VERIFICATION,
+        thoiDiemXacMinhEmail: null,
       },
     });
 
     await prisma.user.create({
       data: {
         email: activeEmail,
-        passwordHash,
-        fullName: 'Active Student',
-        role: UserRole.STUDENT,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
+        matKhauBam,
+        hoTen: 'Active Student',
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.ACTIVE,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
 
     await prisma.user.create({
       data: {
         email: suspendedEmail,
-        passwordHash,
-        fullName: 'Suspended Student',
-        role: UserRole.STUDENT,
-        status: UserStatus.SUSPENDED,
-        emailVerifiedAt: new Date(),
+        matKhauBam,
+        hoTen: 'Suspended Student',
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.SUSPENDED,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
 
     await prisma.user.create({
       data: {
         email: lockedEmail,
-        passwordHash,
-        fullName: 'Locked Student',
-        role: UserRole.STUDENT,
-        status: UserStatus.LOCKED,
-        emailVerifiedAt: new Date(),
+        matKhauBam,
+        hoTen: 'Locked Student',
+        vaiTro: UserRole.STUDENT,
+        trangThai: UserStatus.LOCKED,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
   }
@@ -144,7 +144,7 @@ describe('Account State Enforcement (e2e)', () => {
         .expect(200);
 
       expect(res.body).toHaveProperty('accessToken');
-      expect(res.body.user.status).toBe(UserStatus.ACTIVE);
+      expect(res.body.user.trangThai).toBe(UserStatus.ACTIVE);
       expect(res.headers['set-cookie']).toBeDefined();
     });
 
@@ -210,8 +210,8 @@ describe('Account State Enforcement (e2e)', () => {
 
       // Change user status to SUSPENDED
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.SUSPENDED },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.SUSPENDED },
       });
 
       const res = await request(app.getHttpServer())
@@ -223,8 +223,8 @@ describe('Account State Enforcement (e2e)', () => {
 
       // Restore active status
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
     });
 
@@ -242,8 +242,8 @@ describe('Account State Enforcement (e2e)', () => {
 
       // Change user status to LOCKED
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.LOCKED },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.LOCKED },
       });
 
       const res = await request(app.getHttpServer())
@@ -255,8 +255,8 @@ describe('Account State Enforcement (e2e)', () => {
 
       // Restore active status
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
     });
 
@@ -273,8 +273,8 @@ describe('Account State Enforcement (e2e)', () => {
       const user = await prisma.user.findUnique({ where: { email: activeEmail } });
 
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.PENDING_VERIFICATION },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.PENDING_VERIFICATION },
       });
 
       const res = await request(app.getHttpServer())
@@ -286,15 +286,15 @@ describe('Account State Enforcement (e2e)', () => {
 
       // Restore active status
       await prisma.user.update({
-        where: { id: user!.id },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: user!.maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
     });
   });
 
   describe('3. JWT Protected Route Access Matrix (/api/v1/auth/me)', () => {
     let validAccessToken: string;
-    let userId: string;
+    let maTaiKhoan: string;
 
     beforeEach(async () => {
       const loginRes = await request(app.getHttpServer())
@@ -306,13 +306,13 @@ describe('Account State Enforcement (e2e)', () => {
         .expect(200);
 
       validAccessToken = loginRes.body.accessToken;
-      userId = loginRes.body.user.id;
+      maTaiKhoan = loginRes.body.user.maTaiKhoan;
     });
 
     afterEach(async () => {
       await prisma.user.update({
-        where: { id: userId },
-        data: { status: UserStatus.ACTIVE },
+        where: { maTaiKhoan: maTaiKhoan },
+        data: { trangThai: UserStatus.ACTIVE },
       });
     });
 
@@ -323,13 +323,13 @@ describe('Account State Enforcement (e2e)', () => {
         .expect(200);
 
       expect(res.body.user.email).toBe(activeEmail);
-      expect(res.body.user.status).toBe(UserStatus.ACTIVE);
+      expect(res.body.user.trangThai).toBe(UserStatus.ACTIVE);
     });
 
     it('should reject access with 403 ACCOUNT_SUSPENDED when account becomes SUSPENDED', async () => {
       await prisma.user.update({
-        where: { id: userId },
-        data: { status: UserStatus.SUSPENDED },
+        where: { maTaiKhoan: maTaiKhoan },
+        data: { trangThai: UserStatus.SUSPENDED },
       });
 
       const res = await request(app.getHttpServer())
@@ -342,8 +342,8 @@ describe('Account State Enforcement (e2e)', () => {
 
     it('should reject access with 403 ACCOUNT_LOCKED when account becomes LOCKED', async () => {
       await prisma.user.update({
-        where: { id: userId },
-        data: { status: UserStatus.LOCKED },
+        where: { maTaiKhoan: maTaiKhoan },
+        data: { trangThai: UserStatus.LOCKED },
       });
 
       const res = await request(app.getHttpServer())
@@ -356,8 +356,8 @@ describe('Account State Enforcement (e2e)', () => {
 
     it('should reject access with 403 ACCOUNT_PENDING_VERIFICATION when account becomes PENDING_VERIFICATION', async () => {
       await prisma.user.update({
-        where: { id: userId },
-        data: { status: UserStatus.PENDING_VERIFICATION },
+        where: { maTaiKhoan: maTaiKhoan },
+        data: { trangThai: UserStatus.PENDING_VERIFICATION },
       });
 
       const res = await request(app.getHttpServer())
@@ -410,16 +410,16 @@ describe('Account State Enforcement (e2e)', () => {
   describe('5. Email Verification Transition (PENDING_VERIFICATION -> ACTIVE)', () => {
     it('should activate user and transition status from PENDING_VERIFICATION to ACTIVE', async () => {
       const user = await prisma.user.findUnique({ where: { email: pendingEmail } });
-      expect(user!.status).toBe(UserStatus.PENDING_VERIFICATION);
+      expect(user!.trangThai).toBe(UserStatus.PENDING_VERIFICATION);
 
       const rawToken = TokenUtils.generateRandomToken(32);
-      const tokenHash = TokenUtils.hashToken(rawToken);
+      const maBamToken = TokenUtils.hashToken(rawToken);
 
       await prisma.emailVerificationToken.create({
         data: {
-          userId: user!.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          maTaiKhoan: user!.maTaiKhoan,
+          maBamToken,
+          thoiDiemHetHan: new Date(Date.now() + 24 * 60 * 60 * 1000),
         },
       });
 
@@ -431,9 +431,9 @@ describe('Account State Enforcement (e2e)', () => {
       expect(res.body.message).toContain('now active');
 
       // Verify DB state transition
-      const updatedUser = await prisma.user.findUnique({ where: { id: user!.id } });
-      expect(updatedUser!.status).toBe(UserStatus.ACTIVE);
-      expect(updatedUser!.emailVerifiedAt).not.toBeNull();
+      const updatedUser = await prisma.user.findUnique({ where: { maTaiKhoan: user!.maTaiKhoan } });
+      expect(updatedUser!.trangThai).toBe(UserStatus.ACTIVE);
+      expect(updatedUser!.thoiDiemXacMinhEmail).not.toBeNull();
 
       // Now the user can log in!
       await request(app.getHttpServer())

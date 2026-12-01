@@ -28,11 +28,11 @@ export class UpdateBranchUseCase {
   ) {}
 
   async execute(
-    userId: string,
-    branchId: string,
+    maTaiKhoan: string,
+    maChiNhanh: string,
     dto: UpdateCompanyBranchDto,
   ): Promise<CompanyBranchResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -52,7 +52,7 @@ export class UpdateBranchUseCase {
       });
     }
 
-    const branch = await this.branchRepo.findById(branchId);
+    const branch = await this.branchRepo.findById(maChiNhanh);
     if (!branch) {
       throw new NotFoundException({
         statusCode: 404,
@@ -63,7 +63,7 @@ export class UpdateBranchUseCase {
     }
 
     // Tenant isolation: Branch must belong to user's company
-    if (branch.companyId !== membership.companyId) {
+    if (branch.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền chỉnh sửa chi nhánh của doanh nghiệp khác.',
@@ -73,22 +73,22 @@ export class UpdateBranchUseCase {
     }
 
     // Single headquarter policy
-    if (dto.isHeadquarter && !branch.isHeadquarter) {
-      await this.branchRepo.unsetHeadquarter(membership.companyId);
+    if (dto.laTruSoChinh && !branch.laTruSoChinh) {
+      await this.branchRepo.unsetHeadquarter(membership.maDoanhNghiep);
     }
 
     branch.update({
-      branchName: dto.branchName,
-      addressLine: dto.addressLine,
-      ward: dto.ward,
-      district: dto.district,
-      city: dto.city,
-      country: dto.country,
-      phone: dto.phone,
+      tenChiNhanh: dto.tenChiNhanh,
+      diaChi: dto.diaChi,
+      phuongXa: dto.phuongXa,
+      quanHuyen: dto.quanHuyen,
+      thanhPho: dto.thanhPho,
+      quocGia: dto.quocGia,
+      soDienThoai: dto.soDienThoai,
       email: dto.email,
-      latitude: dto.latitude,
-      longitude: dto.longitude,
-      isHeadquarter: dto.isHeadquarter,
+      viDo: dto.viDo,
+      kinhDo: dto.kinhDo,
+      laTruSoChinh: dto.laTruSoChinh,
     });
 
     const updated = await this.branchRepo.save(branch);

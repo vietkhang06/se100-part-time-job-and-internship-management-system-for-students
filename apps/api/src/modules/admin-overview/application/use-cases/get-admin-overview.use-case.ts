@@ -43,7 +43,7 @@ export class GetAdminOverviewUseCase {
     }
   }
 
-  private unavailable(definition: OverviewGroupDefinition, reason: string): OverviewGroupDto {
+  private unavailable(definition: OverviewGroupDefinition, lyDo: string): OverviewGroupDto {
     return {
       key: definition.key,
       label: definition.label,
@@ -51,7 +51,7 @@ export class GetAdminOverviewUseCase {
       total: null,
       breakdownLabel: null,
       breakdown: [],
-      unavailableReason: reason,
+      unavailableReason: lyDo,
     };
   }
 }

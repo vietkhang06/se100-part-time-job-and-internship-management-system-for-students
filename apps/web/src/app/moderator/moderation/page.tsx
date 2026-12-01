@@ -43,18 +43,18 @@ const TARGET_OPTIONS = [
 ];
 
 function itemTitle(item: ModerationItemDto): string {
-  return item.summary ?? `${TARGET_TYPE_LABEL[item.targetType] ?? item.targetType} #${item.targetId.slice(0, 8)}`;
+  return item.tomTat ?? `${TARGET_TYPE_LABEL[item.loaiDoiTuong] ?? item.loaiDoiTuong} #${item.maDoiTuong.slice(0, 8)}`;
 }
 
 
 export default function ModerationPage() {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const role: string | null = user ? user.role : null;
-  const canModerate = role === 'MODERATOR' || role === 'ADMIN';
+  const vaiTro: string | null = user ? user.vaiTro : null;
+  const canModerate = vaiTro === 'MODERATOR' || vaiTro === 'ADMIN';
 
   const [status, setStatus] = React.useState('PENDING');
-  const [targetType, setTargetType] = React.useState('');
-  const [assignedToMe, setAssignedToMe] = React.useState(false);
+  const [loaiDoiTuong, setTargetType] = React.useState('');
+  const [chiPhanCongChoToi, setAssignedToMe] = React.useState(false);
   const [page, setPage] = React.useState(1);
 
   const [data, setData] = React.useState<PaginatedResponse<ModerationItemDto> | null>(null);
@@ -69,9 +69,9 @@ export default function ModerationPage() {
     setError(null);
     try {
       const result = await listModerationQueue({
-        status,
-        targetType: targetType || undefined,
-        assignedToMe,
+        trangThai: status,
+        loaiDoiTuong: loaiDoiTuong || undefined,
+        chiPhanCongChoToi,
         page,
         limit: PAGE_SIZE,
       });
@@ -88,7 +88,7 @@ export default function ModerationPage() {
     } finally {
       if (requestId === latestRequest.current) setIsLoading(false);
     }
-  }, [status, targetType, assignedToMe, page]);
+  }, [status, loaiDoiTuong, chiPhanCongChoToi, page]);
 
   React.useEffect(() => {
     if (canModerate) {
@@ -161,7 +161,7 @@ export default function ModerationPage() {
   }
 
   const items = data?.data ?? [];
-  const meta = data?.meta; 
+  const meta = data?.meta;
   return (
     <div className="space-y-6">
       {header}
@@ -176,14 +176,14 @@ export default function ModerationPage() {
           />
           <Select
             label="Loại nội dung"
-            value={targetType}
+            value={loaiDoiTuong}
             onChange={(e) => handleTargetTypeChange(e.target.value)}
             options={TARGET_OPTIONS}
           />
           <label className="flex h-10 items-center gap-2 text-sm text-foreground">
             <input
               type="checkbox"
-              checked={assignedToMe}
+              checked={chiPhanCongChoToi}
               onChange={(e) => handleAssignedToMeChange(e.target.checked)}
               className="h-4 w-4"
             />
@@ -206,29 +206,29 @@ export default function ModerationPage() {
       ) : (
         <div className="space-y-3" aria-busy={isLoading}>
           {items.map((item) => (
-            <Card key={item.id} className="p-4">
+            <Card key={item.maMucKiemDuyet} className="p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{TARGET_TYPE_LABEL[item.targetType] ?? item.targetType}</Badge>
-                    <Badge variant={STATUS_VARIANT[item.status] ?? 'outline'}>
-                      {STATUS_LABEL[item.status] ?? item.status}
+                    <Badge variant="outline">{TARGET_TYPE_LABEL[item.loaiDoiTuong] ?? item.loaiDoiTuong}</Badge>
+                    <Badge variant={STATUS_VARIANT[item.trangThai] ?? 'outline'}>
+                      {STATUS_LABEL[item.trangThai] ?? item.trangThai}
                     </Badge>
-                    {item.round > 1 && <Badge variant="secondary">Duyệt lại · vòng {item.round}</Badge>}
+                    {item.vongDuyet > 1 && <Badge variant="secondary">Duyệt lại · vòng {item.vongDuyet}</Badge>}
                   </div>
                   <p className="truncate text-sm font-semibold text-foreground">{itemTitle(item)}</p>
                   <p className="text-xs text-muted-foreground">
-                    Vào hàng chờ: {formatDateTime(item.enqueuedAt)}
-                    {item.assigneeId ? (item.assigneeId === user?.id ? ' · Bạn đã nhận' : ' · Đã có người nhận') : ''}
+                    Vào hàng chờ: {formatDateTime(item.thoiDiemXepHang)}
+                    {item.maNguoiPhuTrach ? (item.maNguoiPhuTrach === user?.maTaiKhoan ? ' · Bạn đã nhận' : ' · Đã có người nhận') : ''}
                   </p>
                 </div>
                 <Button
                   type="button"
                   size="sm"
-                  variant={item.status === 'PENDING' ? 'primary' : 'outline'}
-                  onClick={() => setSelectedId(item.id)}
+                  variant={item.trangThai === 'PENDING' ? 'primary' : 'outline'}
+                  onClick={() => setSelectedId(item.maMucKiemDuyet)}
                 >
-                  {item.status === 'PENDING' ? 'Xử lý' : 'Xem'}
+                  {item.trangThai === 'PENDING' ? 'Xử lý' : 'Xem'}
                 </Button>
               </div>
             </Card>
@@ -265,9 +265,9 @@ export default function ModerationPage() {
       )}
 
       <ModerationItemDialog
-        itemId={selectedId}
-        currentUserId={user?.id ?? ''}
-        isAdmin={role === 'ADMIN'}
+        maMucKiemDuyet={selectedId}
+        currentUserId={user?.maTaiKhoan ?? ''}
+        isAdmin={vaiTro === 'ADMIN'}
         onClose={() => setSelectedId(null)}
         onChanged={() => void fetchQueue()}
       />

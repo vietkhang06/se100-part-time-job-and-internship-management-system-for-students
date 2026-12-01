@@ -11,15 +11,15 @@ import { getM05ErrorCode, getM05ErrorMessage } from '@/lib/m05-labels';
 const REPLY_MAX = 1000;
 
 export interface ReplyDialogProps {
-  reviewId: string | null;
+  maDanhGia: string | null;
   onClose: () => void;
   /** Gọi sau khi gửi thành công hoặc khi đánh giá đã có phản hồi (để làm mới danh sách). */
   onReplied: () => void;
 }
 
 /** UC47 — phản hồi một lần cho mỗi đánh giá. */
-export function ReplyDialog({ reviewId, onClose, onReplied }: ReplyDialogProps) {
-  const [content, setContent] = React.useState('');
+export function ReplyDialog({ maDanhGia, onClose, onReplied }: ReplyDialogProps) {
+  const [noiDung, setContent] = React.useState('');
   const [contentError, setContentError] = React.useState<string | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -28,12 +28,12 @@ export function ReplyDialog({ reviewId, onClose, onReplied }: ReplyDialogProps) 
     setContent('');
     setContentError(null);
     setFormError(null);
-  }, [reviewId]);
+  }, [maDanhGia]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!reviewId || isSubmitting) return;
-    if (!content.trim()) {
+    if (!maDanhGia || isSubmitting) return;
+    if (!noiDung.trim()) {
       setContentError('Vui lòng nhập nội dung phản hồi.');
       return;
     }
@@ -41,7 +41,7 @@ export function ReplyDialog({ reviewId, onClose, onReplied }: ReplyDialogProps) 
     setFormError(null);
     setIsSubmitting(true);
     try {
-      await replyToReview(reviewId, content.trim());
+      await replyToReview(maDanhGia, noiDung.trim());
       onReplied();
       onClose();
     } catch (error) {
@@ -56,7 +56,7 @@ export function ReplyDialog({ reviewId, onClose, onReplied }: ReplyDialogProps) 
 
   return (
     <Dialog
-      isOpen={reviewId !== null}
+      isOpen={maDanhGia !== null}
       onClose={onClose}
       title="Phản hồi đánh giá"
       description="Mỗi đánh giá chỉ được phản hồi một lần và không thể sửa sau khi gửi."
@@ -65,7 +65,7 @@ export function ReplyDialog({ reviewId, onClose, onReplied }: ReplyDialogProps) 
         {formError && <Alert variant="destructive">{formError}</Alert>}
         <Textarea
           label="Nội dung phản hồi"
-          value={content}
+          value={noiDung}
           onChange={(e) => setContent(e.target.value)}
           error={contentError ?? undefined}
           disabled={isSubmitting}

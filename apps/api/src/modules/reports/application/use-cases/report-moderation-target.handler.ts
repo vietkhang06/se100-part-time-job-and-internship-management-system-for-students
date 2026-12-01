@@ -23,19 +23,19 @@ export class ReportModerationTargetHandler implements IModerationTargetHandler {
 
   async applyDecision(context: ModerationDecisionContext): Promise<void> {
     const status =
-      context.decision === ModerationDecisionType.SUBSTANTIATE
+      context.ketQua === ModerationDecisionType.SUBSTANTIATE
         ? ViolationReportStatus.SUBSTANTIATED
-        : context.decision === ModerationDecisionType.DISMISS
+        : context.ketQua === ModerationDecisionType.DISMISS
           ? ViolationReportStatus.DISMISSED
           : null;
 
     if (!status) {
-      throw new Error(`Unsupported decision for REPORT: ${context.decision}`);
+      throw new Error(`Unsupported decision for REPORT: ${context.ketQua}`);
     }
 
-    const updated = await this.repository.applyModerationOutcome(context.targetId, status, new Date());
+    const updated = await this.repository.applyModerationOutcome(context.maDoiTuong, status, new Date());
     if (!updated) {
-      throw new Error(`Report ${context.targetId} not found`);
+      throw new Error(`Report ${context.maDoiTuong} not found`);
     }
   }
 }

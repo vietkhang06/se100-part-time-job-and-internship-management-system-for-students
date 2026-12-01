@@ -44,27 +44,27 @@ export function sanctionTargetType(type: SanctionType): SanctionTargetType {
 }
 
 /** Trả mã lỗi nếu thời hạn không hợp lệ cho loại chế tài, ngược lại null. */
-export function validateDuration(type: SanctionType, durationDays: number | undefined): string | null {
+export function validateDuration(type: SanctionType, soNgayApDung: number | undefined): string | null {
   if (type === SanctionType.APPLICATION_LOCK) {
     if (
-      durationDays === undefined ||
-      !Number.isInteger(durationDays) ||
-      durationDays < MIN_LOCK_DAYS ||
-      durationDays > MAX_LOCK_DAYS
+      soNgayApDung === undefined ||
+      !Number.isInteger(soNgayApDung) ||
+      soNgayApDung < MIN_LOCK_DAYS ||
+      soNgayApDung > MAX_LOCK_DAYS
     ) {
       return `Khóa quyền ứng tuyển cần thời hạn từ ${MIN_LOCK_DAYS} đến ${MAX_LOCK_DAYS} ngày.`;
     }
     return null;
   }
-  if (durationDays !== undefined) {
+  if (soNgayApDung !== undefined) {
     return 'Chế tài này không có thời hạn.';
   }
   return null;
 }
 
-export function computeEndsAt(type: SanctionType, durationDays: number | undefined, now: Date): Date | null {
-  if (type === SanctionType.APPLICATION_LOCK && durationDays !== undefined) {
-    return new Date(now.getTime() + durationDays * DAY_MS);
+export function computeEndsAt(type: SanctionType, soNgayApDung: number | undefined, now: Date): Date | null {
+  if (type === SanctionType.APPLICATION_LOCK && soNgayApDung !== undefined) {
+    return new Date(now.getTime() + soNgayApDung * DAY_MS);
   }
   return null;
 }
@@ -113,13 +113,13 @@ export function checkSanctionTier(
 }
 
 /** Mô tả ngắn hiển thị trong thông báo gửi người bị chế tài. */
-export function describeSanction(type: SanctionType, endsAt: Date | null): string {
+export function describeSanction(type: SanctionType, thoiDiemHetHan: Date | null): string {
   switch (type) {
     case SanctionType.WARNING:
       return 'cảnh cáo';
     case SanctionType.APPLICATION_LOCK:
-      return endsAt
-        ? `khóa quyền ứng tuyển đến ${endsAt.toLocaleDateString('vi-VN')}`
+      return thoiDiemHetHan
+        ? `khóa quyền ứng tuyển đến ${thoiDiemHetHan.toLocaleDateString('vi-VN')}`
         : 'khóa quyền ứng tuyển';
     case SanctionType.COMPANY_SUSPENSION:
       return 'đình chỉ hoạt động doanh nghiệp';

@@ -18,15 +18,15 @@ export function getNotificationPreferences(): Promise<NotificationEmailPreferenc
  * Cập nhật tùy chọn nhận email cho một loại sự kiện thông báo (C-20 / R-M05-02).
  */
 export function updateNotificationPreference(
-  eventType: string,
-  emailEnabled: boolean,
+  loaiSuKien: string,
+  batEmail: boolean,
 ): Promise<NotificationEmailPreferenceDto> {
   return request<NotificationEmailPreferenceDto>('/notifications/preferences', {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ eventType, emailEnabled }),
+    body: JSON.stringify({ loaiSuKien, batEmail }),
   });
 }
 

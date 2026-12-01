@@ -6,16 +6,16 @@ export const EMAIL_VERIFICATION_TOKEN_REPOSITORY_TOKEN = Symbol(
 
 export interface IEmailVerificationTokenRepository {
   create(data: {
-    userId: string;
-    tokenHash: string;
-    expiresAt: Date;
+    maTaiKhoan: string;
+    maBamToken: string;
+    thoiDiemHetHan: Date;
   }): Promise<EmailVerificationTokenEntity>;
 
-  findByTokenHash(tokenHash: string): Promise<EmailVerificationTokenEntity | null>;
+  findByTokenHash(maBamToken: string): Promise<EmailVerificationTokenEntity | null>;
 
-  findLatestByUserId(userId: string): Promise<EmailVerificationTokenEntity | null>;
+  findLatestByUserId(maTaiKhoan: string): Promise<EmailVerificationTokenEntity | null>;
 
-  invalidatePendingTokensForUser(userId: string): Promise<void>;
+  invalidatePendingTokensForUser(maTaiKhoan: string): Promise<void>;
 
-  consumeTokenAndVerifyUser(tokenHash: string, userId: string): Promise<boolean>;
+  consumeTokenAndVerifyUser(maBamToken: string, maTaiKhoan: string): Promise<boolean>;
 }

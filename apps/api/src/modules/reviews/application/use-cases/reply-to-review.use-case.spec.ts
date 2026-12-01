@@ -7,8 +7,8 @@ import { IReviewRepository } from '../../domain/repositories/review.repository.i
 
 const make = (over: Partial<ConstructorParameters<typeof ReviewEntity>[0]> = {}) =>
   new ReviewEntity({
-    id: 'r1', applicationId: 'a1', studentId: 'stu1', companyId: 'c1', rating: 4, comment: null,
-    visibility: ReviewVisibility.VISIBLE, createdAt: new Date(), reply: null, ...over,
+    maDanhGia: 'r1', maPhieu: 'a1', maTaiKhoanSinhVien: 'stu1', maDoanhNghiep: 'c1', soSao: 4, noiDung: null,
+    cheDoHienThi: ReviewVisibility.VISIBLE, thoiDiemTao: new Date(), phanHoiDoanhNghiep: null, ...over,
   });
 
 describe('ReplyToReviewUseCase', () => {
@@ -25,7 +25,7 @@ describe('ReplyToReviewUseCase', () => {
     };
     sources = new ReviewSourcesRegistry();
     companies = {
-      findByEmployer: jest.fn().mockResolvedValue({ companyId: 'c1', companyName: 'ACME', ownerUserId: 'emp1' }),
+      findByEmployer: jest.fn().mockResolvedValue({ maDoanhNghiep: 'c1', tenDoanhNghiep: 'ACME', maChuSoHuu: 'emp1' }),
       findByJob: jest.fn(),
     };
     sources.registerCompanyDirectory(companies);
@@ -35,16 +35,16 @@ describe('ReplyToReviewUseCase', () => {
   it('lets the owning employer reply once and trims the content', async () => {
     repo.findById
       .mockResolvedValueOnce(make())
-      .mockResolvedValueOnce(make({ reply: { employerId: 'emp1', content: 'Cảm ơn', createdAt: new Date() } }));
+      .mockResolvedValueOnce(make({ phanHoiDoanhNghiep: { maNhaTuyenDung: 'emp1', noiDung: 'Cảm ơn', thoiDiemTao: new Date() } }));
 
     const dto = await useCase.execute('emp1', 'r1', '  Cảm ơn  ');
 
-    expect(repo.createReply).toHaveBeenCalledWith({ reviewId: 'r1', employerId: 'emp1', content: 'Cảm ơn' });
-    expect(dto.reply?.content).toBe('Cảm ơn');
+    expect(repo.createReply).toHaveBeenCalledWith({ maDanhGia: 'r1', maNhaTuyenDung: 'emp1', noiDung: 'Cảm ơn' });
+    expect(dto.phanHoiDoanhNghiep?.noiDung).toBe('Cảm ơn');
   });
 
   it('returns 409 when the review already has a reply', async () => {
-    repo.findById.mockResolvedValue(make({ reply: { employerId: 'emp1', content: 'x', createdAt: new Date() } }));
+    repo.findById.mockResolvedValue(make({ phanHoiDoanhNghiep: { maNhaTuyenDung: 'emp1', noiDung: 'x', thoiDiemTao: new Date() } }));
     await expect(useCase.execute('emp1', 'r1', 'again')).rejects.toBeInstanceOf(ConflictException);
     expect(repo.createReply).not.toHaveBeenCalled();
   });
@@ -55,12 +55,12 @@ describe('ReplyToReviewUseCase', () => {
   });
 
   it('hides reviews of other companies behind 404', async () => {
-    companies.findByEmployer.mockResolvedValue({ companyId: 'other', companyName: 'X', ownerUserId: 'emp2' });
+    companies.findByEmployer.mockResolvedValue({ maDoanhNghiep: 'other', tenDoanhNghiep: 'X', maChuSoHuu: 'emp2' });
     await expect(useCase.execute('emp2', 'r1', 'hi')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('treats hidden reviews as not found', async () => {
-    repo.findById.mockResolvedValue(make({ visibility: ReviewVisibility.HIDDEN }));
+    repo.findById.mockResolvedValue(make({ cheDoHienThi: ReviewVisibility.HIDDEN }));
     await expect(useCase.execute('emp1', 'r1', 'hi')).rejects.toBeInstanceOf(NotFoundException);
   });
 

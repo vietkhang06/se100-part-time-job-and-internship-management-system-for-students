@@ -1,22 +1,22 @@
 export class AuthSessionEntity {
   constructor(
-    public readonly id: string,
-    public readonly userId: string,
-    public readonly tokenHash: string,
-    public readonly tokenFamily: string,
-    public readonly expiresAt: Date,
-    public readonly revokedAt?: Date | null,
-    public readonly userAgent?: string | null,
-    public readonly ipAddress?: string | null,
-    public readonly createdAt?: Date,
+    public readonly maPhien: string,
+    public readonly maTaiKhoan: string,
+    public readonly maBamToken: string,
+    public readonly nhomToken: string,
+    public readonly thoiDiemHetHan: Date,
+    public readonly thoiDiemThuHoi?: Date | null,
+    public readonly trinhDuyet?: string | null,
+    public readonly diaChiIP?: string | null,
+    public readonly thoiDiemTao?: Date,
   ) {}
 
   isRevoked(): boolean {
-    return this.revokedAt !== null && this.revokedAt !== undefined;
+    return this.thoiDiemThuHoi !== null && this.thoiDiemThuHoi !== undefined;
   }
 
   isExpired(): boolean {
-    return this.expiresAt <= new Date();
+    return this.thoiDiemHetHan <= new Date();
   }
 
   isValid(): boolean {

@@ -21,8 +21,8 @@ describe('notifications-api client (R-M05-02 / C-20)', () => {
 
   it('fetches notification email preferences via GET /notifications/preferences', async () => {
     const mockPreferences = [
-      { eventType: NotificationEventType.APPLICATION_STATUS_CHANGED, emailEnabled: true },
-      { eventType: NotificationEventType.INTERVIEW_INVITED, emailEnabled: false },
+      { loaiSuKien: NotificationEventType.APPLICATION_STATUS_CHANGED, batEmail: true },
+      { loaiSuKien: NotificationEventType.INTERVIEW_INVITED, batEmail: false },
     ];
 
     const fetchMock = jest.fn().mockResolvedValueOnce({
@@ -43,8 +43,8 @@ describe('notifications-api client (R-M05-02 / C-20)', () => {
 
   it('updates notification email preference via PATCH /notifications/preferences', async () => {
     const updatedPref = {
-      eventType: NotificationEventType.APPLICATION_STATUS_CHANGED,
-      emailEnabled: false,
+      loaiSuKien: NotificationEventType.APPLICATION_STATUS_CHANGED,
+      batEmail: false,
     };
 
     const fetchMock = jest.fn().mockResolvedValueOnce({
@@ -66,8 +66,8 @@ describe('notifications-api client (R-M05-02 / C-20)', () => {
     expect(url).toContain('/notifications/preferences');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toEqual({
-      eventType: NotificationEventType.APPLICATION_STATUS_CHANGED,
-      emailEnabled: false,
+      loaiSuKien: NotificationEventType.APPLICATION_STATUS_CHANGED,
+      batEmail: false,
     });
   });
 

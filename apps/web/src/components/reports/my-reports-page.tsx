@@ -40,18 +40,18 @@ export function MyReportsList() {
       ) : (
         <div className="space-y-3" aria-busy={isLoading}>
           {items.map((report) => (
-            <Card key={report.id} className="space-y-2 p-4">
+            <Card key={report.maBaoCao} className="space-y-2 p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline">{VIOLATION_TARGET_LABEL[report.targetType] ?? report.targetType}</Badge>
-                <Badge variant={REPORT_STATUS_VARIANT[report.status] ?? 'outline'}>
-                  {REPORT_STATUS_LABEL[report.status] ?? report.status}
+                <Badge variant="outline">{VIOLATION_TARGET_LABEL[report.loaiDoiTuong] ?? report.loaiDoiTuong}</Badge>
+                <Badge variant={REPORT_STATUS_VARIANT[report.trangThai] ?? 'outline'}>
+                  {REPORT_STATUS_LABEL[report.trangThai] ?? report.trangThai}
                 </Badge>
-                <span className="text-sm font-medium">{VIOLATION_REASON_LABEL[report.reason] ?? report.reason}</span>
+                <span className="text-sm font-medium">{VIOLATION_REASON_LABEL[report.loaiViPham] ?? report.loaiViPham}</span>
               </div>
-              {report.targetLabel && <p className="text-sm text-muted-foreground">Đối tượng: {report.targetLabel}</p>}
-              <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm">{report.description}</p>
+              {report.tenDoiTuong && <p className="text-sm text-muted-foreground">Đối tượng: {report.tenDoiTuong}</p>}
+              <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm">{report.noiDung}</p>
               <p className="text-xs text-muted-foreground">
-                Gửi lúc {formatDateTime(report.createdAt)} · {report.evidenceCount} bằng chứng
+                Gửi lúc {formatDateTime(report.thoiDiemGui)} · {report.soMinhChung} bằng chứng
               </p>
             </Card>
           ))}

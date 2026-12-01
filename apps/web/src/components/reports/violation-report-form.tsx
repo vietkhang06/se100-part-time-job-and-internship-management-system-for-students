@@ -26,7 +26,7 @@ export const REPORT_TARGETS_BY_ROLE: Record<string, string[]> = {
 
 export interface ViolationReportFormProps {
   /** Đối tượng cố định (nhúng từ trang của đối tượng): ẩn ô chọn loại và mã. */
-  fixedTarget?: { targetType: string; targetId: string };
+  fixedTarget?: { loaiDoiTuong: string; maDoiTuong: string };
   /** Chế độ tự chọn đối tượng: các loại được phép chọn. */
   allowedTypes?: string[];
   initialTargetType?: string;
@@ -36,11 +36,11 @@ export interface ViolationReportFormProps {
 }
 
 interface FormErrors {
-  targetType?: string;
-  targetId?: string;
-  reason?: string;
+  loaiDoiTuong?: string;
+  maDoiTuong?: string;
+  lyDo?: string;
   description?: string;
-  evidence?: string;
+  minhChung?: string;
   form?: string;
 }
 
@@ -53,32 +53,32 @@ export function ViolationReportForm({
   onSubmitted,
   onCancel,
 }: ViolationReportFormProps) {
-  const [targetType, setTargetType] = React.useState(
+  const [loaiDoiTuong, setTargetType] = React.useState(
     allowedTypes.includes(initialTargetType) ? initialTargetType : '',
   );
-  const [targetId, setTargetId] = React.useState(initialTargetId);
-  const [reason, setReason] = React.useState('');
+  const [maDoiTuong, setTargetId] = React.useState(initialTargetId);
+  const [lyDo, setReason] = React.useState('');
   const [description, setDescription] = React.useState('');
   const [evidenceUrls, setEvidenceUrls] = React.useState<string[]>([]);
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  const effectiveType = fixedTarget ? fixedTarget.targetType : targetType;
-  const effectiveId = fixedTarget ? fixedTarget.targetId : targetId.trim();
+  const effectiveType = fixedTarget ? fixedTarget.loaiDoiTuong : loaiDoiTuong;
+  const effectiveId = fixedTarget ? fixedTarget.maDoiTuong : maDoiTuong.trim();
 
   const validate = (): boolean => {
     const next: FormErrors = {};
     if (!fixedTarget) {
-      if (!targetType) next.targetType = 'Vui lòng chọn loại đối tượng.';
-      if (!UUID_PATTERN.test(effectiveId)) next.targetId = 'Mã đối tượng phải là một UUID hợp lệ.';
+      if (!loaiDoiTuong) next.loaiDoiTuong = 'Vui lòng chọn loại đối tượng.';
+      if (!UUID_PATTERN.test(effectiveId)) next.maDoiTuong = 'Mã đối tượng phải là một UUID hợp lệ.';
     }
-    if (!reason) next.reason = 'Vui lòng chọn lý do báo cáo.';
+    if (!lyDo) next.lyDo = 'Vui lòng chọn lý do báo cáo.';
     const text = description.trim();
     if (text.length < DESCRIPTION_MIN) next.description = `Mô tả cần ít nhất ${DESCRIPTION_MIN} ký tự.`;
     if (text.length > DESCRIPTION_MAX) next.description = `Mô tả tối đa ${DESCRIPTION_MAX} ký tự.`;
     const filled = evidenceUrls.map((u) => u.trim()).filter(Boolean);
     if (filled.some((u) => !/^https?:\/\/\S+$/i.test(u))) {
-      next.evidence = 'Bằng chứng phải là đường dẫn bắt đầu bằng http:// hoặc https://.';
+      next.minhChung = 'Bằng chứng phải là đường dẫn bắt đầu bằng http:// hoặc https://.';
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -90,16 +90,16 @@ export function ViolationReportForm({
 
     setIsSubmitting(true);
     try {
-      const evidence = evidenceUrls
+      const minhChung = evidenceUrls
         .map((u) => u.trim())
         .filter(Boolean)
-        .map((url) => ({ url }));
+        .map((duongDanThamChieu) => ({ duongDanThamChieu }));
       await createReport({
-        targetType: effectiveType,
-        targetId: effectiveId,
-        reason,
-        description: description.trim(),
-        evidence: evidence.length > 0 ? evidence : undefined,
+        loaiDoiTuong: effectiveType,
+        maDoiTuong: effectiveId,
+        loaiViPham: lyDo,
+        noiDung: description.trim(),
+        minhChung: minhChung.length > 0 ? minhChung : undefined,
       });
       onSubmitted?.();
     } catch (error) {
@@ -117,9 +117,9 @@ export function ViolationReportForm({
         <>
           <Select
             label="Loại đối tượng bị báo cáo"
-            value={targetType}
+            value={loaiDoiTuong}
             onChange={(e) => setTargetType(e.target.value)}
-            error={errors.targetType}
+            error={errors.loaiDoiTuong}
             disabled={isSubmitting}
             options={[
               { label: '-- Chọn loại đối tượng --', value: '' },
@@ -129,9 +129,9 @@ export function ViolationReportForm({
           <Input
             label="Mã đối tượng (UUID)"
             placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-            value={targetId}
+            value={maDoiTuong}
             onChange={(e) => setTargetId(e.target.value)}
-            error={errors.targetId}
+            error={errors.maDoiTuong}
             disabled={isSubmitting}
           />
           <p className="-mt-2 text-xs text-muted-foreground">
@@ -142,9 +142,9 @@ export function ViolationReportForm({
 
       <Select
         label="Lý do"
-        value={reason}
+        value={lyDo}
         onChange={(e) => setReason(e.target.value)}
-        error={errors.reason}
+        error={errors.lyDo}
         disabled={isSubmitting}
         options={[
           { label: '-- Chọn lý do --', value: '' },
@@ -166,12 +166,12 @@ export function ViolationReportForm({
         <p className="text-xs font-semibold text-foreground/80">
           Bằng chứng (đường dẫn, tối đa {MAX_EVIDENCE}, không bắt buộc)
         </p>
-        {evidenceUrls.map((url, index) => (
+        {evidenceUrls.map((duongDanThamChieu, index) => (
           <div key={index} className="flex items-start gap-2">
             <Input
               aria-label={`Bằng chứng ${index + 1}`}
               placeholder="https://..."
-              value={url}
+              value={duongDanThamChieu}
               onChange={(e) =>
                 setEvidenceUrls((list) => list.map((item, i) => (i === index ? e.target.value : item)))
               }
@@ -188,7 +188,7 @@ export function ViolationReportForm({
             </Button>
           </div>
         ))}
-        {errors.evidence && <p className="text-xs text-destructive">{errors.evidence}</p>}
+        {errors.minhChung && <p className="text-xs text-destructive">{errors.minhChung}</p>}
         {evidenceUrls.length < MAX_EVIDENCE && (
           <Button
             type="button"

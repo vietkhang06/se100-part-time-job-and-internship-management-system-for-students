@@ -44,24 +44,24 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
   describe('toDomain mapping with normalized studentSkills', () => {
     it('should extract skill display names from normalized studentSkills relation', async () => {
       const rawDbRecord = {
-        id: 'profile-1',
-        userId: 'user-1',
-        university: 'UIT',
-        major: 'SE',
-        graduationYear: 2025,
-        jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-        bio: 'Hello',
+        maHoSo: 'profile-1',
+        maTaiKhoan: 'user-1',
+        truong: 'UIT',
+        chuyenNganh: 'SE',
+        namTotNghiep: 2025,
+        trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+        gioiThieu: 'Hello',
         user: {
-          fullName: 'Nguyen Van A',
+          hoTen: 'Nguyen Van A',
           email: 'student@example.com',
-          phone: null,
+          soDienThoai: null,
         },
         studentSkills: [
-          { skill: { id: 's1', name: 'TypeScript', normalizedName: 'typescript' } },
-          { skill: { id: 's2', name: 'NestJS', normalizedName: 'nestjs' } },
+          { skill: { maKyNang: 's1', tenKyNang: 'TypeScript', tenChuanHoa: 'typescript' } },
+          { skill: { maKyNang: 's2', tenKyNang: 'NestJS', tenChuanHoa: 'nestjs' } },
         ],
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        thoiDiemTao: new Date(),
+        thoiDiemCapNhat: new Date(),
       };
 
       mockPrisma.studentProfile.findUnique.mockResolvedValue(rawDbRecord);
@@ -69,17 +69,17 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
       const profile = await repository.findByUserId('user-1');
 
       expect(profile).not.toBeNull();
-      expect(profile!.skills).toEqual(['TypeScript', 'NestJS']);
+      expect(profile!.kyNang).toEqual(['TypeScript', 'NestJS']);
     });
 
     it('should return empty skills array if studentSkills is undefined or empty', async () => {
       const rawDbRecord = {
-        id: 'profile-2',
-        userId: 'user-2',
-        jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-        user: { fullName: 'B', email: 'b@example.com' },
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        maHoSo: 'profile-2',
+        maTaiKhoan: 'user-2',
+        trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+        user: { hoTen: 'B', email: 'b@example.com' },
+        thoiDiemTao: new Date(),
+        thoiDiemCapNhat: new Date(),
       };
 
       mockPrisma.studentProfile.findUnique.mockResolvedValue(rawDbRecord);
@@ -87,19 +87,19 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
       const profile = await repository.findByUserId('user-2');
 
       expect(profile).not.toBeNull();
-      expect(profile!.skills).toEqual([]);
+      expect(profile!.kyNang).toEqual([]);
     });
 
     it('should load profile with normalized skills by id (findById)', async () => {
       const rawDbRecord = {
-        id: 'profile-3',
-        userId: 'user-3',
-        user: { fullName: 'C', email: 'c@example.com' },
+        maHoSo: 'profile-3',
+        maTaiKhoan: 'user-3',
+        user: { hoTen: 'C', email: 'c@example.com' },
         studentSkills: [
-          { skill: { id: 's1', name: 'Docker', normalizedName: 'docker' } },
+          { skill: { maKyNang: 's1', tenKyNang: 'Docker', tenChuanHoa: 'docker' } },
         ],
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        thoiDiemTao: new Date(),
+        thoiDiemCapNhat: new Date(),
       };
 
       mockPrisma.studentProfile.findUnique.mockResolvedValue(rawDbRecord);
@@ -107,17 +107,17 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
       const profile = await repository.findById('profile-3');
 
       expect(profile).not.toBeNull();
-      expect(profile!.skills).toEqual(['Docker']);
+      expect(profile!.kyNang).toEqual(['Docker']);
       expect(mockPrisma.studentProfile.findUnique).toHaveBeenCalledWith({
-        where: { id: 'profile-3' },
+        where: { maHoSo: 'profile-3' },
         include: {
           user: true,
           studentSkills: { include: { skill: true } },
           avatarFileAsset: {
             select: {
-              id: true,
-              status: true,
-              updatedAt: true,
+              maTep: true,
+              trangThai: true,
+              thoiDiemCapNhat: true,
             },
           },
         },
@@ -127,29 +127,29 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
     it('should map studentCode and opaque avatarUrl without leaking storageKey (R-M02-02)', async () => {
       const avatarUpdatedAt = new Date('2026-11-29T01:00:00.000Z');
       mockPrisma.studentProfile.findUnique.mockResolvedValue({
-        id: 'profile-4',
-        userId: 'user-4',
-        studentCode: '21520099',
-        avatarFileAssetId: 'asset-avatar-1',
+        maHoSo: 'profile-4',
+        maTaiKhoan: 'user-4',
+        maSinhVien: '21520099',
+        maTepAnhDaiDien: 'asset-avatar-1',
         avatarFileAsset: {
-          id: 'asset-avatar-1',
-          status: 'PERMANENT',
-          updatedAt: avatarUpdatedAt,
+          maTep: 'asset-avatar-1',
+          trangThai: 'PERMANENT',
+          thoiDiemCapNhat: avatarUpdatedAt,
         },
-        user: { fullName: 'D', email: 'd@example.com' },
+        user: { hoTen: 'D', email: 'd@example.com' },
         studentSkills: [],
-        createdAt: avatarUpdatedAt,
-        updatedAt: avatarUpdatedAt,
+        thoiDiemTao: avatarUpdatedAt,
+        thoiDiemCapNhat: avatarUpdatedAt,
       });
 
       const profile = await repository.findByUserId('user-4');
 
       expect(profile).not.toBeNull();
-      expect(profile!.studentCode).toBe('21520099');
-      expect(profile!.avatarUrl).toBe(
+      expect(profile!.maSinhVien).toBe('21520099');
+      expect(profile!.duongDanAnhDaiDien).toBe(
         `/api/v1/students/profile/avatar?v=${avatarUpdatedAt.getTime()}`,
       );
-      expect(profile!.avatarUrl).not.toContain('asset-avatar-1');
+      expect(profile!.duongDanAnhDaiDien).not.toContain('asset-avatar-1');
     });
   });
 
@@ -157,32 +157,32 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
     it('returns previousAvatarFileAssetId atomically when replacing or clearing avatar', async () => {
       const now = new Date('2026-11-29T02:00:00.000Z');
       mockPrisma.studentProfile.findUnique.mockResolvedValueOnce({
-        id: 'profile-1',
-        avatarFileAssetId: 'old-avatar-id',
+        maHoSo: 'profile-1',
+        maTepAnhDaiDien: 'old-avatar-id',
       });
       mockPrisma.studentProfile.update.mockResolvedValueOnce({
-        id: 'profile-1',
-        userId: 'user-1',
-        studentCode: '21520001',
-        avatarFileAssetId: 'new-avatar-id',
+        maHoSo: 'profile-1',
+        maTaiKhoan: 'user-1',
+        maSinhVien: '21520001',
+        maTepAnhDaiDien: 'new-avatar-id',
         avatarFileAsset: {
-          id: 'new-avatar-id',
-          status: 'PERMANENT',
-          updatedAt: now,
+          maTep: 'new-avatar-id',
+          trangThai: 'PERMANENT',
+          thoiDiemCapNhat: now,
         },
-        user: { fullName: 'A', email: 'a@example.com' },
+        user: { hoTen: 'A', email: 'a@example.com' },
         studentSkills: [],
-        createdAt: now,
-        updatedAt: now,
+        thoiDiemTao: now,
+        thoiDiemCapNhat: now,
       });
 
       const replaced = await repository.updateAvatarByUserId('user-1', 'new-avatar-id');
 
       expect(replaced.previousAvatarFileAssetId).toBe('old-avatar-id');
-      expect(replaced.profile.avatarUrl).toBe(
+      expect(replaced.profile.duongDanAnhDaiDien).toBe(
         `/api/v1/students/profile/avatar?v=${now.getTime()}`,
       );
-      expect(replaced.profile.studentCode).toBe('21520001');
+      expect(replaced.profile.maSinhVien).toBe('21520001');
     });
   });
 
@@ -190,15 +190,15 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
     it('should normalize skills, upsert canonical skills, and reconcile studentSkill associations', async () => {
       const profileId = 'profile-1';
       mockPrisma.studentProfile.upsert.mockResolvedValue({
-        id: profileId,
-        userId: 'user-1',
+        maHoSo: profileId,
+        maTaiKhoan: 'user-1',
       });
 
       mockPrisma.skill.upsert.mockImplementation(({ where, create }) => {
         return Promise.resolve({
-          id: `id-${where.normalizedName}`,
-          name: create.name,
-          normalizedName: where.normalizedName,
+          maKyNang: `id-${where.tenChuanHoa}`,
+          tenKyNang: create.tenKyNang,
+          tenChuanHoa: where.tenChuanHoa,
         });
       });
 
@@ -206,43 +206,46 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
       mockPrisma.studentSkill.upsert.mockResolvedValue({});
 
       mockPrisma.studentProfile.findUnique.mockResolvedValue({
-        id: profileId,
-        userId: 'user-1',
-        jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-        user: { fullName: 'A', email: 'a@example.com' },
+        maHoSo: profileId,
+        maTaiKhoan: 'user-1',
+        trangThaiTimViec: JobSeekingStatus.ACTIVELY_LOOKING,
+        user: { hoTen: 'A', email: 'a@example.com' },
         studentSkills: [
-          { skill: { id: 'id-react', name: 'React', normalizedName: 'react' } },
-          { skill: { id: 'id-typescript', name: 'TypeScript', normalizedName: 'typescript' } },
+          { skill: { maKyNang: 'id-react', tenKyNang: 'React', tenChuanHoa: 'react' } },
+          { skill: { maKyNang: 'id-typescript', tenKyNang: 'TypeScript', tenChuanHoa: 'typescript' } },
         ],
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        thoiDiemTao: new Date(),
+        thoiDiemCapNhat: new Date(),
       });
 
       const result = await repository.updateByUserId('user-1', {
-        skills: [' React ', 'react', 'REACT', '  ', 'TypeScript'],
+        kyNang: [' React ', 'react', 'REACT', '  ', 'TypeScript'],
       });
 
       // Verify transaction called
       expect(mockPrisma.$transaction).toHaveBeenCalled();
+      expect(mockPrisma.studentProfile.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { maHoSo: profileId } }),
+      );
 
       // Verify Skill.upsert called for deduplicated canonical skills only (2 times: react, typescript)
       expect(mockPrisma.skill.upsert).toHaveBeenCalledTimes(2);
       expect(mockPrisma.skill.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { normalizedName: 'react' },
+          where: { tenChuanHoa: 'react' },
         }),
       );
       expect(mockPrisma.skill.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { normalizedName: 'typescript' },
+          where: { tenChuanHoa: 'typescript' },
         }),
       );
 
       // Verify StudentSkill.deleteMany removes obsolete associations
       expect(mockPrisma.studentSkill.deleteMany).toHaveBeenCalledWith({
         where: {
-          studentProfileId: profileId,
-          skillId: { notIn: ['id-react', 'id-typescript'] },
+          maHoSo: profileId,
+          maKyNang: { notIn: ['id-react', 'id-typescript'] },
         },
       });
 
@@ -250,7 +253,7 @@ describe('PrismaStudentProfileRepository (W2-DB-01 Skill Normalization & Persist
       expect(mockPrisma.studentSkill.upsert).toHaveBeenCalledTimes(2);
 
       // Verify returned domain entity has cleaned display names
-      expect(result.skills).toEqual(['React', 'TypeScript']);
+      expect(result.kyNang).toEqual(['React', 'TypeScript']);
     });
   });
 });

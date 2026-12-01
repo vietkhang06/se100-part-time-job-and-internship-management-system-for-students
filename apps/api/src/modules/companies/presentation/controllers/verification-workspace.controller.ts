@@ -20,19 +20,19 @@ export class VerificationWorkspaceController {
   @Post('documents')
   @Roles(UserRole.EMPLOYER)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
-  async upload(@CurrentUser('id') ownerUserId: string, @UploadedFile() file?: {buffer: Buffer; originalname: string}) {
+  async upload(@CurrentUser('maTaiKhoan') maChuSoHuu: string, @UploadedFile() file?: {buffer: Buffer; originalname: string}) {
     if (!file || file.buffer.subarray(0, 5).toString() !== '%PDF-') throw new BadRequestException('Hãy chọn giấy tờ dạng PDF.');
-    const asset = await this.assets.storeFileAsset({ ownerUserId, mimeType: 'application/pdf',
-      buffer: file.buffer, originalFilename: file.originalname, status: FileAssetStatus.PENDING_UPLOAD });
-    return this.resubmit.execute(ownerUserId, { documents: [{ fileAssetId: asset.id }] });
+    const asset = await this.assets.storeFileAsset({ maChuSoHuu, loaiMime: 'application/pdf',
+      buffer: file.buffer, tenGoc: file.originalname, trangThai: FileAssetStatus.PENDING_UPLOAD });
+    return this.resubmit.execute(maChuSoHuu, { documents: [{ maTep: asset.maTep }] });
   }
 
   @Get('jobs/:id')
   @Roles(UserRole.MODERATOR, UserRole.ADMIN)
   async reviewJob(@Param('id') id:string) {
-    const job = await this.db.jobPosting.findUnique({ where:{id},
-      select:{ title:true, description:true, schedule:true, salary:true, benefits:true, deadline:true,
-        branch:{select:{branchName:true,city:true}}, company:{select:{name:true,verificationStatus:true}} } });
+    const job = await this.db.jobPosting.findUnique({ where:{maTin: id},
+      select:{ tieuDe:true, moTa:true, lichLamViec:true, mucLuongHienThi:true, quyenLoi:true, hanNop:true,
+        branch:{select:{tenChiNhanh:true,thanhPho:true}}, company:{select:{tenDoanhNghiep:true,trangThaiXacThuc:true}} } });
     if (!job) throw new NotFoundException('Tin không còn tồn tại.');
     return job;
   }
@@ -42,9 +42,9 @@ export class VerificationWorkspaceController {
   pending(@Query('page') page = '1') {
     const index = Number(page);
     if (!Number.isSafeInteger(index) || index < 1 || index > 100000) throw new BadRequestException('Trang không hợp lệ.');
-    return this.db.company.findMany({ where: { verificationStatus: 'PENDING_REVIEW' }, skip: (index-1)*20, take: 20,
-      orderBy: [{ createdAt: 'asc' },{ id: 'asc' }], select: { id: true, name: true, taxId: true,
-        verifications: { take: 1, orderBy: { submittedAt: 'desc' }, select: { documents: { select: { id: true } } } } } });
+    return this.db.company.findMany({ where: { trangThaiXacThuc: 'PENDING_REVIEW' }, skip: (index-1)*20, take: 20,
+      orderBy: [{ thoiDiemTao: 'asc' },{ maDoanhNghiep: 'asc' }], select: { maDoanhNghiep: true, tenDoanhNghiep: true, maSoThue: true,
+        verifications: { take: 1, orderBy: { thoiDiemGuiDuyet: 'desc' }, select: { documents: { select: { maTaiLieu: true } } } } } });
   }
 
   @Get('documents/:id')
@@ -52,8 +52,8 @@ export class VerificationWorkspaceController {
   @Header('Cache-Control','no-store')
   @Header('X-Content-Type-Options','nosniff')
   async download(@Param('id') id: string) {
-    const doc = await this.db.companyVerificationDocument.findUnique({ where: { id }, include: { fileAsset: true } });
+    const doc = await this.db.companyVerificationDocument.findUnique({ where: { maTaiLieu: id }, include: { fileAsset: true } });
     if (!doc) throw new NotFoundException();
-    return new StreamableFile(await this.storage.read(doc.fileAsset.storageKey), { type: 'application/octet-stream', disposition: 'attachment; filename="document.pdf"' });
+    return new StreamableFile(await this.storage.read(doc.fileAsset.khoaLuuTru), { type: 'application/octet-stream', disposition: 'attachment; filename="document.pdf"' });
   }
 }

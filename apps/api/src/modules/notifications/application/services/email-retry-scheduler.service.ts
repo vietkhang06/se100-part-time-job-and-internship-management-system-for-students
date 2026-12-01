@@ -112,21 +112,21 @@ export class EmailRetrySchedulerService
       const batchLimit = Number(
         this.configService.get<string>('EMAIL_RETRY_BATCH_LIMIT', '50'),
       );
-      const summary: RetryEmailsSummary = await this.retryUseCase.execute(
+      const tomTat: RetryEmailsSummary = await this.retryUseCase.execute(
         batchLimit,
         new Date(),
       );
 
       this.logger.log(
-        `[EmailRetryScheduler] [${correlationId}] Completed email retry run: picked=${summary.picked}, sent=${summary.sent}, failed=${summary.failed}, skipped=${summary.skipped}.`,
+        `[EmailRetryScheduler] [${correlationId}] Completed email retry run: picked=${tomTat.picked}, sent=${tomTat.sent}, failed=${tomTat.failed}, skipped=${tomTat.skipped}.`,
       );
 
       return {
         correlationId,
-        picked: summary.picked,
-        sent: summary.sent,
-        failed: summary.failed,
-        skipped: summary.skipped,
+        picked: tomTat.picked,
+        sent: tomTat.sent,
+        failed: tomTat.failed,
+        skipped: tomTat.skipped,
         status: 'COMPLETED',
       };
     } catch (err: unknown) {

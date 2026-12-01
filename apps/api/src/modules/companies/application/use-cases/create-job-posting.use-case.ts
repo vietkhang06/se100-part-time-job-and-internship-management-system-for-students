@@ -37,10 +37,10 @@ export class CreateJobPostingUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     dto: CreateJobPostingDto,
   ): Promise<JobPostingResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -61,8 +61,8 @@ export class CreateJobPostingUseCase {
     }
 
     // Kiểm tra chi nhánh có thuộc doanh nghiệp này hay không
-    const branch = await this.branchRepo.findById(dto.branchId);
-    if (!branch || branch.companyId !== membership.companyId) {
+    const branch = await this.branchRepo.findById(dto.maChiNhanh);
+    if (!branch || branch.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message:
@@ -72,8 +72,8 @@ export class CreateJobPostingUseCase {
       });
     }
 
-    const deadline = new Date(dto.deadline);
-    if (isNaN(deadline.getTime())) {
+    const hanNop = new Date(dto.hanNop);
+    if (isNaN(hanNop.getTime())) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Hạn nộp hồ sơ không hợp lệ.',
@@ -82,7 +82,7 @@ export class CreateJobPostingUseCase {
       });
     }
 
-    if (deadline.getTime() <= Date.now()) {
+    if (hanNop.getTime() <= Date.now()) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Hạn nộp hồ sơ phải là một thời điểm trong tương lai.',
@@ -92,11 +92,11 @@ export class CreateJobPostingUseCase {
     }
 
     if (
-      dto.salaryMin !== undefined &&
-      dto.salaryMin !== null &&
-      dto.salaryMax !== undefined &&
-      dto.salaryMax !== null &&
-      dto.salaryMin > dto.salaryMax
+      dto.luongToiThieu !== undefined &&
+      dto.luongToiThieu !== null &&
+      dto.luongToiDa !== undefined &&
+      dto.luongToiDa !== null &&
+      dto.luongToiThieu > dto.luongToiDa
     ) {
       throw new BadRequestException({
         statusCode: 400,
@@ -107,22 +107,22 @@ export class CreateJobPostingUseCase {
     }
 
     const job = await this.jobRepo.create({
-      companyId: membership.companyId,
-      branchId: dto.branchId,
-      title: dto.title.trim(),
-      description: dto.description.trim(),
-      industry: dto.industry.trim(),
-      type: dto.type,
-      skills: dto.skills,
-      quantity: dto.quantity,
-      salary: dto.salary?.trim() ?? null,
-      salaryMin: dto.salaryMin ?? null,
-      salaryMax: dto.salaryMax ?? null,
-      isSalaryNegotiable: dto.isSalaryNegotiable ?? false,
-      schedule: dto.schedule?.trim() ?? null,
-      benefits: dto.benefits?.trim() ?? null,
-      deadline,
-      status: JobStatus.PENDING_APPROVAL, // Tin mới tạo luôn ở trạng thái Chờ duyệt
+      maDoanhNghiep: membership.maDoanhNghiep,
+      maChiNhanh: dto.maChiNhanh,
+      tieuDe: dto.tieuDe.trim(),
+      moTa: dto.moTa.trim(),
+      nganhNghe: dto.nganhNghe.trim(),
+      loaiCongViec: dto.loaiCongViec,
+      kyNangYeuCau: dto.kyNangYeuCau,
+      soLuongTuyen: dto.soLuongTuyen,
+      mucLuongHienThi: dto.mucLuongHienThi?.trim() ?? null,
+      luongToiThieu: dto.luongToiThieu ?? null,
+      luongToiDa: dto.luongToiDa ?? null,
+      luongThoaThuan: dto.luongThoaThuan ?? false,
+      lichLamViec: dto.lichLamViec?.trim() ?? null,
+      quyenLoi: dto.quyenLoi?.trim() ?? null,
+      hanNop,
+      trangThai: JobStatus.PENDING_APPROVAL, // Tin mới tạo luôn ở trạng thái Chờ duyệt
     });
 
     return { job: job.toDto() };

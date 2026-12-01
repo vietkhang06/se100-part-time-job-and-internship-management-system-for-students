@@ -25,14 +25,14 @@ import { INotificationPublisher } from '../../../notifications/application/ports
 
 const sanction = (over: Partial<ConstructorParameters<typeof SanctionEntity>[0]> = {}) =>
   new SanctionEntity({
-    id: 's1', reportId: 'r1', targetType: SanctionTargetType.STUDENT, targetId: 'stu1', type: S.APPLICATION_LOCK,
-    storedStatus: SanctionStatus.ACTIVE, reason: 'x', startsAt: new Date('2026-10-01T00:00:00Z'),
-    endsAt: new Date('2026-12-01T00:00:00Z'), imposedBy: 'adm1', liftedAt: null, liftReason: null,
-    createdAt: new Date(), ...over,
+    maCheTai: 's1', maBaoCao: 'r1', loaiDoiTuong: SanctionTargetType.STUDENT, maDoiTuong: 'stu1', loaiCheTai: S.APPLICATION_LOCK,
+    storedStatus: SanctionStatus.ACTIVE, lyDo: 'x', thoiGianApDung: new Date('2026-10-01T00:00:00Z'),
+    thoiDiemHetHan: new Date('2026-12-01T00:00:00Z'), maNguoiQuyetDinh: 'adm1', thoiDiemThuHoi: null, lyDoThuHoi: null,
+    thoiDiemTao: new Date(), ...over,
   });
 
 describe('LiftSanctionUseCase', () => {
-  const admin = { id: 'adm1' };
+  const admin = { maTaiKhoan: 'adm1' };
   const now = new Date('2026-10-15T00:00:00.000Z');
   let repo: jest.Mocked<ISanctionRepository>;
   let handlers: CompanySanctionHandlerRegistry;
@@ -43,7 +43,7 @@ describe('LiftSanctionUseCase', () => {
       create: jest.fn(), list: jest.fn(), listByTarget: jest.fn(), findLiftedReportIds: jest.fn(), recordExpired: jest.fn(),
       findActiveByTarget: jest.fn(), recordAudit: jest.fn(),
       findById: jest.fn().mockResolvedValue({ sanction: sanction(), events: [] }),
-      lift: jest.fn().mockResolvedValue(sanction({ storedStatus: SanctionStatus.LIFTED, liftedAt: now })),
+      lift: jest.fn().mockResolvedValue(sanction({ storedStatus: SanctionStatus.LIFTED, thoiDiemThuHoi: now })),
     };
     handlers = new CompanySanctionHandlerRegistry();
     useCase = new LiftSanctionUseCase(repo, handlers);
@@ -52,7 +52,7 @@ describe('LiftSanctionUseCase', () => {
   it('lifts an active sanction with a reason and returns the history', async () => {
     const dto = await useCase.execute(admin, 's1', '  Khiếu nại thành công ', now);
     expect(repo.lift).toHaveBeenCalledWith('s1', 'adm1', 'Khiếu nại thành công', now);
-    expect(dto.status).toBe(SanctionStatus.LIFTED);
+    expect(dto.trangThai).toBe(SanctionStatus.LIFTED);
   });
 
   it('requires a reason and an existing sanction', async () => {
@@ -62,7 +62,7 @@ describe('LiftSanctionUseCase', () => {
   });
 
   it('refuses to lift a sanction that already expired or was lifted', async () => {
-    repo.findById.mockResolvedValue({ sanction: sanction({ endsAt: new Date('2026-10-10T00:00:00Z') }), events: [] });
+    repo.findById.mockResolvedValue({ sanction: sanction({ thoiDiemHetHan: new Date('2026-10-10T00:00:00Z') }), events: [] });
     await expect(useCase.execute(admin, 's1', 'ok', now)).rejects.toBeInstanceOf(ConflictException);
     repo.findById.mockResolvedValue({ sanction: sanction({ storedStatus: SanctionStatus.LIFTED }), events: [] });
     await expect(useCase.execute(admin, 's1', 'ok', now)).rejects.toBeInstanceOf(ConflictException);
@@ -77,7 +77,7 @@ describe('LiftSanctionUseCase', () => {
   describe('company suspension', () => {
     beforeEach(() => {
       repo.findById.mockResolvedValue({
-        sanction: sanction({ type: S.COMPANY_SUSPENSION, targetType: SanctionTargetType.COMPANY, targetId: 'c1', endsAt: null }),
+        sanction: sanction({ loaiCheTai: S.COMPANY_SUSPENSION, loaiDoiTuong: SanctionTargetType.COMPANY, maDoiTuong: 'c1', thoiDiemHetHan: null }),
         events: [],
       });
     });
@@ -101,7 +101,7 @@ describe('LiftSanctionUseCase', () => {
 });
 
 describe('CloseReportWithoutSanctionUseCase', () => {
-  const admin = { id: 'adm1' };
+  const admin = { maTaiKhoan: 'adm1' };
   let repo: jest.Mocked<ISanctionRepository>;
   let reports: jest.Mocked<IReportAdmin>;
   let notifications: jest.Mocked<INotificationPublisher>;
@@ -109,9 +109,9 @@ describe('CloseReportWithoutSanctionUseCase', () => {
 
   const report = (status: RS) =>
     new ViolationReportEntity({
-      id: 'r1', reporterId: 'rep1', targetType: V.STUDENT, targetId: 'stu1', targetLabel: null,
-      reason: ViolationReason.SPAM, description: 'x'.repeat(30), status, evidence: [],
-      moderatedAt: null, resolvedAt: null, createdAt: new Date(),
+      maBaoCao: 'r1', maNguoiBaoCao: 'rep1', loaiDoiTuong: V.STUDENT, maDoiTuong: 'stu1', tenDoiTuong: null,
+      loaiViPham: ViolationReason.SPAM, noiDung: 'x'.repeat(30), trangThai: status, minhChung: [],
+      thoiDiemKiemDuyet: null, thoiDiemXuLy: null, thoiDiemGui: new Date(),
     });
 
   beforeEach(() => {
@@ -132,13 +132,13 @@ describe('CloseReportWithoutSanctionUseCase', () => {
     await useCase.execute(admin, 'r1', '  Đã nhắc nhở  ');
     expect(reports.markResolved).toHaveBeenCalledWith('r1', expect.any(Date));
     expect(repo.recordAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'REPORT_CLOSED_WITHOUT_SANCTION', entityId: 'r1' }),
+      expect.objectContaining({ action: 'REPORT_CLOSED_WITHOUT_SANCTION', maThucThe: 'r1' }),
     );
     expect(notifications.publish).toHaveBeenCalledWith(
       expect.objectContaining({
-        eventType: NotificationEventType.REPORT_RESOLVED,
-        recipientId: 'rep1',
-        payload: expect.objectContaining({ reportId: 'r1', outcome: 'CLOSED_WITHOUT_SANCTION' }),
+        loaiSuKien: NotificationEventType.REPORT_RESOLVED,
+        maNguoiNhan: 'rep1',
+        duLieu: expect.objectContaining({ maBaoCao: 'r1', outcome: 'CLOSED_WITHOUT_SANCTION' }),
       }),
     );
   });

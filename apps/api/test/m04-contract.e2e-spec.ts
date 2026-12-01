@@ -11,9 +11,9 @@ class FixtureJwtGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest();
     const id = req.headers['x-test-user'];
-    const role = req.headers['x-test-role'];
-    if (!id || !role) return false;
-    req.user = { id, role };
+    const vaiTro = req.headers['x-test-role'];
+    if (!id || !vaiTro) return false;
+    req.user = { maTaiKhoan: id, vaiTro };
     return true;
   }
 }
@@ -43,21 +43,21 @@ describe('M04 API contract with fixture adapters', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('accepts a student application request and passes only authenticated identity to the workflow', async () => {
-    workflow.submit.mockResolvedValue({ id: 'app-1' });
+    workflow.submit.mockResolvedValue({ maPhieu: 'app-1' });
     await request(app.getHttpServer()).post('/api/v1/jobs/job-a/apply')
       .set('x-test-user', 'student-a').set('x-test-role', 'STUDENT')
-      .send({ cvId: 'cv-1', coverLetter: 'Hello' })
-      .expect(201, { id: 'app-1' });
+      .send({ maCV: 'cv-1', thuGioiThieu: 'Hello' })
+      .expect(201, { maPhieu: 'app-1' });
     expect(workflow.submit).toHaveBeenCalledWith('student-a', 'job-a', 'cv-1', 'Hello');
   });
 
   it('blocks the wrong role and rejects an invalid application request', async () => {
     await request(app.getHttpServer()).post('/api/v1/jobs/job-a/apply')
       .set('x-test-user', 'employer-a').set('x-test-role', 'EMPLOYER')
-      .send({ cvId: 'cv-1' }).expect(403);
+      .send({ maCV: 'cv-1' }).expect(403);
     await request(app.getHttpServer()).post('/api/v1/jobs/job-a/apply')
       .set('x-test-user', 'student-a').set('x-test-role', 'STUDENT')
-      .send({ cvId: '' }).expect(400);
+      .send({ maCV: '' }).expect(400);
     expect(workflow.submit).not.toHaveBeenCalled();
   });
 
@@ -75,12 +75,12 @@ describe('M04 API contract with fixture adapters', () => {
   it('validates invitation input before calling the workflow', async () => {
     await request(app.getHttpServer()).post('/api/v1/employer/applications/app-1/interviews')
       .set('x-test-user', 'employer-a').set('x-test-role', 'EMPLOYER')
-      .send({ scheduledAt: 'not-a-date', mode: 'ONLINE', locationOrLink: 'https://example.org' })
+      .send({ thoiGian: 'not-a-date', hinhThuc: 'ONLINE', diaDiemHoacLienKet: 'https://example.org' })
       .expect(400);
     expect(workflow.invite).not.toHaveBeenCalled();
     await request(app.getHttpServer()).post('/api/v1/employer/applications/app-1/interviews')
       .set('x-test-user', 'employer-a').set('x-test-role', 'EMPLOYER')
-      .send({ scheduledAt: '2026-12-01T10:00:00', mode: 'ONLINE', locationOrLink: 'https://example.org' })
+      .send({ thoiGian: '2026-12-01T10:00:00', hinhThuc: 'ONLINE', diaDiemHoacLienKet: 'https://example.org' })
       .expect(400);
   });
 
@@ -98,7 +98,7 @@ describe('M04 API contract with fixture adapters', () => {
     workflow.submit.mockRejectedValue(new M04WorkflowError('QUOTA_EXCEEDED'));
     const res = await request(app.getHttpServer()).post('/api/v1/jobs/job-a/apply')
       .set('x-test-user', 'student-a').set('x-test-role', 'STUDENT')
-      .send({ cvId: 'cv-1' })
+      .send({ maCV: 'cv-1' })
       .expect(409);
     expect(res.body.code).toBe('QUOTA_EXCEEDED');
   });
@@ -108,10 +108,10 @@ describe('M04 API contract with fixture adapters', () => {
     workflow.submit.mockRejectedValue(new M04WorkflowError('APPLICATION_LOCKED', until));
     const response = await request(app.getHttpServer()).post('/api/v1/jobs/job-a/apply')
       .set('x-test-user', 'student-a').set('x-test-role', 'STUDENT')
-      .send({ cvId: 'cv-1' }).expect(403);
+      .send({ maCV: 'cv-1' }).expect(403);
     expect(response.body).toMatchObject({ code: 'APPLICATION_LOCKED', lockedUntil: until.toISOString() });
-    expect(response.body).not.toHaveProperty('sanctionId');
-    expect(response.body).not.toHaveProperty('reason');
+    expect(response.body).not.toHaveProperty('maCheTai');
+    expect(response.body).not.toHaveProperty('lyDo');
   });
 });
 

@@ -38,14 +38,14 @@ export class RolesGuard implements CanActivate {
     const user = request.user;
 
     // Safe handling when user context is missing or unauthenticated
-    if (!user || !user.role) {
+    if (!user || !user.vaiTro) {
       throw new UnauthorizedException({
         message: 'Vui lòng đăng nhập để tiếp tục.',
         code: AuthErrorCode.UNAUTHORIZED,
       });
     }
 
-    const hasRequiredRole = requiredRoles.includes(user.role as UserRole);
+    const hasRequiredRole = requiredRoles.includes(user.vaiTro as UserRole);
     if (!hasRequiredRole) {
       throw new ForbiddenException({
         message: 'Bạn không có quyền truy cập tài nguyên này.',

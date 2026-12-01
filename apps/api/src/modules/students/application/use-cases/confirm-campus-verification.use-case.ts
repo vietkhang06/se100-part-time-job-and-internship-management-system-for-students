@@ -42,10 +42,10 @@ export class ConfirmCampusVerificationUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     dto: ConfirmCampusVerificationDto,
   ): Promise<ConfirmCampusVerificationResponseDto> {
-    const normalizedEmail = normalizeCampusEmail(dto.campusEmail);
+    const normalizedEmail = normalizeCampusEmail(dto.emailTruong);
     const otp = (dto.otp ?? '').trim();
 
     const allowedSuffixes = parseCsvPolicyList(
@@ -79,11 +79,11 @@ export class ConfirmCampusVerificationUseCase {
       });
     }
 
-    const profile = await this.profileRepository.createOrFind(userId);
+    const profile = await this.profileRepository.createOrFind(maTaiKhoan);
 
     const existingOwner =
       await this.profileRepository.findByVerifiedCampusEmail(normalizedEmail);
-    if (existingOwner && existingOwner.id !== profile.id) {
+    if (existingOwner && existingOwner.maHoSo !== profile.maHoSo) {
       throw new ConflictException({
         statusCode: 409,
         message:
@@ -95,7 +95,7 @@ export class ConfirmCampusVerificationUseCase {
 
     const token =
       await this.verificationRepository.findLatestByProfileAndEmail(
-        profile.id,
+        profile.maHoSo,
         normalizedEmail,
       );
 
@@ -133,16 +133,16 @@ export class ConfirmCampusVerificationUseCase {
 
     const otpSecret = this.configService.get<string>('CAMPUS_OTP_SECRET');
     const isMatch = verifyCampusOtpHash({
-      studentProfileId: profile.id,
-      campusEmail: normalizedEmail,
+      maHoSo: profile.maHoSo,
+      emailTruong: normalizedEmail,
       otp,
-      expectedHash: token.otpHash,
+      expectedHash: token.maBamOTP,
       secret: otpSecret,
     });
 
     if (!isMatch) {
       const updated = await this.verificationRepository.incrementFailedAttempts(
-        token.id,
+        token.maToken,
       );
       if (updated && updated.hasReachedMaxAttempts()) {
         throw new HttpException(
@@ -167,12 +167,12 @@ export class ConfirmCampusVerificationUseCase {
 
     const outcome =
       await this.verificationRepository.consumeOtpAndVerifyProfile({
-        tokenId: token.id,
-        studentProfileId: profile.id,
-        userId,
-        campusEmail: normalizedEmail,
+        tokenId: token.maToken,
+        maHoSo: profile.maHoSo,
+        maTaiKhoan,
+        emailTruong: normalizedEmail,
         now,
-        maxAttempts: token.maxAttempts,
+        soLanThuToiDa: token.soLanThuToiDa,
       });
 
     if (outcome === 'EMAIL_ALREADY_IN_USE') {
@@ -194,14 +194,14 @@ export class ConfirmCampusVerificationUseCase {
       });
     }
 
-    const verifiedProfile = await this.profileRepository.createOrFind(userId);
+    const verifiedProfile = await this.profileRepository.createOrFind(maTaiKhoan);
     this.logger.log(
-      `Campus email ${normalizedEmail} verified for profile ${profile.id}`,
+      `Campus email ${normalizedEmail} verified for profile ${profile.maHoSo}`,
     );
 
     return {
       message: 'Xác thực email trường thành công.',
-      campusVerifiedAt: now.toISOString(),
+      thoiDiemXacMinhTruong: now.toISOString(),
       profile: mapStudentProfileToDto(verifiedProfile),
     };
   }

@@ -101,7 +101,7 @@ export function nextApplicationStatus(
   current: ApplicationStatus,
   action: ApplicationAction,
   actor: UserRole,
-  reason?: string,
+  lyDo?: string,
 ): ApplicationStatus {
   const rule = APPLICATION_TRANSITIONS[action];
   if (actor !== rule.actor || !rule.from.includes(current)) {
@@ -109,7 +109,7 @@ export function nextApplicationStatus(
       `Transition ${action} not allowed from ${current} by ${actor}.`,
     );
   }
-  if (rule.requiresReason && (!reason || !reason.trim())) {
+  if (rule.requiresReason && (!lyDo || !lyDo.trim())) {
     throw new InvalidApplicationTransitionError(`Reason is required for action ${action}.`);
   }
   return rule.to;

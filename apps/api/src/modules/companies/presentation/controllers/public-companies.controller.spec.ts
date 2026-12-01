@@ -10,13 +10,13 @@ describe('PublicCompaniesController', () => {
   let getDetailUseCase: jest.Mocked<Partial<GetPublicCompanyDetailUseCase>>;
 
   const mockCompanyDto = {
-    id: 'comp-1',
-    name: 'Tech Corp',
-    legalName: 'Tech Corporation',
-    industry: 'IT',
-    description: 'A great company',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    maDoanhNghiep: 'comp-1',
+    tenDoanhNghiep: 'Tech Corp',
+    tenPhapLy: 'Tech Corporation',
+    linhVuc: 'IT',
+    moTa: 'A great company',
+    thoiDiemTao: new Date().toISOString(),
+    thoiDiemCapNhat: new Date().toISOString(),
   };
 
   const mockDetailDto = {
@@ -74,13 +74,13 @@ describe('PublicCompaniesController', () => {
 
     expect(searchUseCase.execute).toHaveBeenCalledWith(query);
     expect(res.total).toBe(1);
-    expect(res.companies[0].name).toBe('Tech Corp');
+    expect(res.companies[0].tenDoanhNghiep).toBe('Tech Corp');
   });
 
   it('getDetail() gọi đúng GetPublicCompanyDetailUseCase', async () => {
     const res = await controller.getDetail('comp-1');
 
     expect(getDetailUseCase.execute).toHaveBeenCalledWith('comp-1');
-    expect(res.company.id).toBe('comp-1');
+    expect(res.company.maDoanhNghiep).toBe('comp-1');
   });
 });

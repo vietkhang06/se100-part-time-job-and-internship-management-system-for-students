@@ -17,10 +17,10 @@ describe('LoginUseCase', () => {
   let configService: ConfigService;
 
   const validPassword = 'SecurePassword123!';
-  let passwordHash: string;
+  let matKhauBam: string;
 
   beforeAll(async () => {
-    passwordHash = await PasswordHasher.hash(validPassword);
+    matKhauBam = await PasswordHasher.hash(validPassword);
   });
 
   beforeEach(() => {
@@ -60,7 +60,7 @@ describe('LoginUseCase', () => {
     const user = new UserEntity(
       'user-1',
       'student@example.com',
-      passwordHash,
+      matKhauBam,
       'Nguyen Van A',
       UserRole.STUDENT,
       UserStatus.ACTIVE,
@@ -87,23 +87,23 @@ describe('LoginUseCase', () => {
 
     expect(result).toHaveProperty('accessToken', 'mock.jwt.access_token');
     expect(result).toHaveProperty('refreshToken');
-    expect(result.user.id).toBe('user-1');
+    expect(result.user.maTaiKhoan).toBe('user-1');
     expect(result.user.email).toBe('student@example.com');
-    expect(result.user.emailVerified).toBe(true);
+    expect(result.user.daXacMinhEmail).toBe(true);
 
     expect(userRepository.findByEmail).toHaveBeenCalledWith('student@example.com');
     expect(authSessionRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        userId: 'user-1',
-        userAgent: 'Chrome/120',
-        ipAddress: '127.0.0.1',
+        maTaiKhoan: 'user-1',
+        trinhDuyet: 'Chrome/120',
+        diaChiIP: '127.0.0.1',
       }),
     );
     expect(jwtService.sign).toHaveBeenCalledWith(
       expect.objectContaining({
         sub: 'user-1',
         email: 'student@example.com',
-        role: UserRole.STUDENT,
+        vaiTro: UserRole.STUDENT,
         sessionId: 'session-1',
       }),
     );
@@ -121,7 +121,7 @@ describe('LoginUseCase', () => {
     const user = new UserEntity(
       'user-1',
       'student@example.com',
-      passwordHash,
+      matKhauBam,
       'Nguyen Van A',
       UserRole.STUDENT,
       UserStatus.ACTIVE,
@@ -137,7 +137,7 @@ describe('LoginUseCase', () => {
     const user = new UserEntity(
       'user-1',
       'suspended@example.com',
-      passwordHash,
+      matKhauBam,
       'Nguyen Van Suspended',
       UserRole.STUDENT,
       UserStatus.SUSPENDED,
@@ -153,7 +153,7 @@ describe('LoginUseCase', () => {
     const user = new UserEntity(
       'user-1',
       'locked@example.com',
-      passwordHash,
+      matKhauBam,
       'Nguyen Van Locked',
       UserRole.STUDENT,
       UserStatus.LOCKED,
@@ -169,7 +169,7 @@ describe('LoginUseCase', () => {
     const user = new UserEntity(
       'user-1',
       'pending@example.com',
-      passwordHash,
+      matKhauBam,
       'Nguyen Van Pending',
       UserRole.STUDENT,
       UserStatus.PENDING_VERIFICATION,

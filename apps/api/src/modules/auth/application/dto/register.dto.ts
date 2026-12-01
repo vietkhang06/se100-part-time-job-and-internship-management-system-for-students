@@ -32,7 +32,7 @@ export class RegisterDto implements RegisterRequestDto {
   @ApiProperty({ example: 'Nguyen Van A', description: 'Full name' })
   @IsString()
   @MinLength(2, { message: 'Full name must be at least 2 characters long' })
-  fullName!: string;
+  hoTen!: string;
 
   @ApiProperty({
     enum: [UserRole.STUDENT, UserRole.EMPLOYER],
@@ -43,10 +43,10 @@ export class RegisterDto implements RegisterRequestDto {
   @IsIn([UserRole.STUDENT, UserRole.EMPLOYER], {
     message: 'Only STUDENT and EMPLOYER roles are permitted for self-registration',
   })
-  role!: UserRole.STUDENT | UserRole.EMPLOYER;
+  vaiTro!: UserRole.STUDENT | UserRole.EMPLOYER;
 
   @ApiProperty({ example: '0901234567', required: false, description: 'Phone number' })
   @IsOptional()
   @IsString()
-  phone?: string;
+  soDienThoai?: string;
 }

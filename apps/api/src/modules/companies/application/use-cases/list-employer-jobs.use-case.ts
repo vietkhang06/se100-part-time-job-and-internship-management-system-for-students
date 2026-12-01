@@ -33,10 +33,10 @@ export class ListEmployerJobsUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    maTaiKhoan: string,
     query: JobPostingQueryDto,
   ): Promise<JobPostingListResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -50,20 +50,20 @@ export class ListEmployerJobsUseCase {
     const limit = query.limit ?? 20;
 
     const { jobs, total } = await this.jobRepo.findByCompanyId(
-      membership.companyId,
+      membership.maDoanhNghiep,
       {
-        status: query.status,
+        status: query.trangThai,
         page,
         limit,
       },
     );
 
-    const jobIds = jobs.map((j) => j.id);
-    const saveCounts = await this.savedJobRepo.countByJobIds(jobIds);
+    const danhSachMaTin = jobs.map((j) => j.maTin);
+    const saveCounts = await this.savedJobRepo.countByJobIds(danhSachMaTin);
 
     return {
       jobs: jobs.map((j) =>
-        j.toDto({ saveCount: saveCounts[j.id] ?? 0 }),
+        j.toDto({ soLuotLuu: saveCounts[j.maTin] ?? 0 }),
       ),
       total,
       page,

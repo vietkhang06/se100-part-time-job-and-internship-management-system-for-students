@@ -17,77 +17,77 @@ export class PrismaCampusVerificationRepository
     raw: CampusEmailVerificationToken,
   ): CampusEmailVerificationTokenEntity {
     return new CampusEmailVerificationTokenEntity(
-      raw.id,
-      raw.studentProfileId,
-      raw.campusEmail,
-      raw.otpHash,
-      raw.attempts,
-      raw.maxAttempts,
-      raw.expiresAt,
-      raw.usedAt,
-      raw.createdAt,
+      raw.maToken,
+      raw.maHoSo,
+      raw.emailTruong,
+      raw.maBamOTP,
+      raw.soLanThu,
+      raw.soLanThuToiDa,
+      raw.thoiDiemHetHan,
+      raw.thoiDiemSuDung,
+      raw.thoiDiemTao,
     );
   }
 
   async findLatestByProfileId(
-    studentProfileId: string,
+    maHoSo: string,
   ): Promise<CampusEmailVerificationTokenEntity | null> {
     const raw = await this.prisma.campusEmailVerificationToken.findFirst({
-      where: { studentProfileId },
-      orderBy: { createdAt: 'desc' },
+      where: { maHoSo },
+      orderBy: { thoiDiemTao: 'desc' },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
   async findLatestByProfileAndEmail(
-    studentProfileId: string,
-    campusEmail: string,
+    maHoSo: string,
+    emailTruong: string,
   ): Promise<CampusEmailVerificationTokenEntity | null> {
     const raw = await this.prisma.campusEmailVerificationToken.findFirst({
-      where: { studentProfileId, campusEmail },
-      orderBy: { createdAt: 'desc' },
+      where: { maHoSo, emailTruong },
+      orderBy: { thoiDiemTao: 'desc' },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
   async countRequestsSince(
-    studentProfileId: string,
+    maHoSo: string,
     since: Date,
   ): Promise<number> {
     return this.prisma.campusEmailVerificationToken.count({
       where: {
-        studentProfileId,
-        createdAt: { gte: since },
+        maHoSo,
+        thoiDiemTao: { gte: since },
       },
     });
   }
 
   async createOtpAndInvalidatePending(data: {
-    studentProfileId: string;
-    campusEmail: string;
-    otpHash: string;
-    expiresAt: Date;
-    maxAttempts: number;
+    maHoSo: string;
+    emailTruong: string;
+    maBamOTP: string;
+    thoiDiemHetHan: Date;
+    soLanThuToiDa: number;
   }): Promise<CampusEmailVerificationTokenEntity> {
     const now = new Date();
     const raw = await this.prisma.$transaction(async (tx) => {
       await tx.campusEmailVerificationToken.updateMany({
         where: {
-          studentProfileId: data.studentProfileId,
-          usedAt: null,
+          maHoSo: data.maHoSo,
+          thoiDiemSuDung: null,
         },
         data: {
-          usedAt: now,
+          thoiDiemSuDung: now,
         },
       });
 
       return tx.campusEmailVerificationToken.create({
         data: {
-          studentProfileId: data.studentProfileId,
-          campusEmail: data.campusEmail,
-          otpHash: data.otpHash,
-          expiresAt: data.expiresAt,
-          maxAttempts: data.maxAttempts,
+          maHoSo: data.maHoSo,
+          emailTruong: data.emailTruong,
+          maBamOTP: data.maBamOTP,
+          thoiDiemHetHan: data.thoiDiemHetHan,
+          soLanThuToiDa: data.soLanThuToiDa,
         },
       });
     });
@@ -97,7 +97,7 @@ export class PrismaCampusVerificationRepository
 
   async deleteTokenById(tokenId: string): Promise<void> {
     await this.prisma.campusEmailVerificationToken.deleteMany({
-      where: { id: tokenId },
+      where: { maToken: tokenId },
     });
   }
 
@@ -107,18 +107,18 @@ export class PrismaCampusVerificationRepository
     const now = new Date();
     const updated = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.campusEmailVerificationToken.findUnique({
-        where: { id: tokenId },
+        where: { maToken: tokenId },
       });
-      if (!existing || existing.usedAt !== null) {
+      if (!existing || existing.thoiDiemSuDung !== null) {
         return null;
       }
 
-      const nextAttempts = existing.attempts + 1;
+      const nextAttempts = existing.soLanThu + 1;
       return tx.campusEmailVerificationToken.update({
-        where: { id: tokenId },
+        where: { maToken: tokenId },
         data: {
-          attempts: nextAttempts,
-          ...(nextAttempts >= existing.maxAttempts ? { usedAt: now } : {}),
+          soLanThu: nextAttempts,
+          ...(nextAttempts >= existing.soLanThuToiDa ? { thoiDiemSuDung: now } : {}),
         },
       });
     });
@@ -128,25 +128,25 @@ export class PrismaCampusVerificationRepository
 
   async consumeOtpAndVerifyProfile(params: {
     tokenId: string;
-    studentProfileId: string;
-    userId: string;
-    campusEmail: string;
+    maHoSo: string;
+    maTaiKhoan: string;
+    emailTruong: string;
     now: Date;
-    maxAttempts: number;
+    soLanThuToiDa: number;
   }): Promise<ConsumeCampusOtpResult> {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const consumeResult = await tx.campusEmailVerificationToken.updateMany({
           where: {
-            id: params.tokenId,
-            studentProfileId: params.studentProfileId,
-            campusEmail: params.campusEmail,
-            usedAt: null,
-            expiresAt: { gt: params.now },
-            attempts: { lt: params.maxAttempts },
+            maToken: params.tokenId,
+            maHoSo: params.maHoSo,
+            emailTruong: params.emailTruong,
+            thoiDiemSuDung: null,
+            thoiDiemHetHan: { gt: params.now },
+            soLanThu: { lt: params.soLanThuToiDa },
           },
           data: {
-            usedAt: params.now,
+            thoiDiemSuDung: params.now,
           },
         });
 
@@ -156,11 +156,11 @@ export class PrismaCampusVerificationRepository
 
         const existingOwner = await tx.studentProfile.findFirst({
           where: {
-            campusEmail: params.campusEmail,
-            isCampusVerified: true,
-            id: { not: params.studentProfileId },
+            emailTruong: params.emailTruong,
+            daXacMinhTruong: true,
+            maHoSo: { not: params.maHoSo },
           },
-          select: { id: true },
+          select: { maHoSo: true },
         });
 
         if (existingOwner) {
@@ -168,32 +168,32 @@ export class PrismaCampusVerificationRepository
         }
 
         await tx.studentProfile.update({
-          where: { id: params.studentProfileId },
+          where: { maHoSo: params.maHoSo },
           data: {
-            isCampusVerified: true,
-            campusEmail: params.campusEmail,
-            campusVerifiedAt: params.now,
+            daXacMinhTruong: true,
+            emailTruong: params.emailTruong,
+            thoiDiemXacMinhTruong: params.now,
           },
         });
 
         await tx.campusEmailVerificationToken.updateMany({
           where: {
-            studentProfileId: params.studentProfileId,
-            usedAt: null,
+            maHoSo: params.maHoSo,
+            thoiDiemSuDung: null,
           },
           data: {
-            usedAt: params.now,
+            thoiDiemSuDung: params.now,
           },
         });
 
         await tx.auditLog.create({
           data: {
-            actorId: params.userId,
-            action: 'CAMPUS_EMAIL_VERIFIED',
-            entityType: 'StudentProfile',
-            entityId: params.studentProfileId,
-            metadata: {
-              campusEmail: params.campusEmail,
+            maNguoiThucHien: params.maTaiKhoan,
+            hanhDong: 'CAMPUS_EMAIL_VERIFIED',
+            loaiThucThe: 'StudentProfile',
+            maThucThe: params.maHoSo,
+            duLieuBoSung: {
+              emailTruong: params.emailTruong,
               verifiedAt: params.now.toISOString(),
             },
           },

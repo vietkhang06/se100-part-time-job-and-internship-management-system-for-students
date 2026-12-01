@@ -49,72 +49,72 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
   // Test accounts with deterministic prefix 'ai-'
   const accounts = {
     studentA: {
-      id: '',
+      maTaiKhoan: '',
       email: 'ai-student-a@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
       token: '',
       profileId: '',
-      cvId: '',
+      maCV: '',
     },
     studentB: {
-      id: '',
+      maTaiKhoan: '',
       email: 'ai-student-b@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.ACTIVE,
       token: '',
       profileId: '',
-      cvId: '',
+      maCV: '',
     },
     employerA: {
-      id: '',
+      maTaiKhoan: '',
       email: 'ai-employer-a@campusjob.local',
-      role: UserRole.EMPLOYER,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.EMPLOYER,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     employerB: {
-      id: '',
+      maTaiKhoan: '',
       email: 'ai-employer-b@campusjob.local',
-      role: UserRole.EMPLOYER,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.EMPLOYER,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     moderator: {
-      id: '',
+      maTaiKhoan: '',
       email: 'ai-moderator@campusjob.local',
-      role: UserRole.MODERATOR,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.MODERATOR,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     admin: {
-      id: '',
+      maTaiKhoan: '',
       email: 'ai-admin@campusjob.local',
-      role: UserRole.ADMIN,
-      status: UserStatus.ACTIVE,
+      vaiTro: UserRole.ADMIN,
+      trangThai: UserStatus.ACTIVE,
       token: '',
     },
     suspendedStudent: {
-      id: '',
+      maTaiKhoan: '',
       email: 'ai-suspended-student@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.SUSPENDED,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.SUSPENDED,
       token: '',
       profileId: '',
     },
     lockedStudent: {
-      id: '',
+      maTaiKhoan: '',
       email: 'ai-locked-student@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.LOCKED,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.LOCKED,
       token: '',
       profileId: '',
     },
     pendingStudent: {
-      id: '',
+      maTaiKhoan: '',
       email: 'ai-pending-student@campusjob.local',
-      role: UserRole.STUDENT,
-      status: UserStatus.PENDING_VERIFICATION,
+      vaiTro: UserRole.STUDENT,
+      trangThai: UserStatus.PENDING_VERIFICATION,
       token: '',
       profileId: '',
     },
@@ -130,43 +130,43 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
 
   // Contract Test Adapter for CvSnapshotSource (M02 boundary isolation)
   const testCvSnapshotSource: CvSnapshotSource = {
-    async getOwnedSnapshot(studentId: string, cvId: string): Promise<CvSnapshotDto> {
-      if (cvId === accounts.studentA.cvId && studentId === accounts.studentA.id) {
+    async getOwnedSnapshot(maTaiKhoanSinhVien: string, maCV: string): Promise<CvSnapshotDto> {
+      if (maCV === accounts.studentA.maCV && maTaiKhoanSinhVien === accounts.studentA.maTaiKhoan) {
         return {
-          snapshotId: 'ai-snapshot-a',
-          originalCvId: accounts.studentA.cvId,
-          studentId: accounts.studentA.id,
-          fullName: 'AI Student A',
+          maBanChup: 'ai-snapshot-a',
+          maCV: accounts.studentA.maCV,
+          maTaiKhoanSinhVien: accounts.studentA.maTaiKhoan,
+          hoTen: 'AI Student A',
           email: accounts.studentA.email,
-          phone: '0901234567',
-          title: 'CV Student A - Integration',
-          summary: 'Summary A',
-          educations: [],
-          experiences: [],
-          skills: ['TypeScript', 'NestJS'],
-          projects: [],
-          certifications: [],
-          fileUrl: null,
-          capturedAt: new Date().toISOString(),
+          soDienThoai: '0901234567',
+          tenCV: 'CV Student A - Integration',
+          tomTat: 'Summary A',
+          hocVan: [],
+          kinhNghiem: [],
+          kyNang: ['TypeScript', 'NestJS'],
+          duAn: [],
+          chungChi: [],
+          duongDanTep: null,
+          thoiDiemTao: new Date().toISOString(),
         };
       }
-      if (cvId === accounts.studentB.cvId && studentId === accounts.studentB.id) {
+      if (maCV === accounts.studentB.maCV && maTaiKhoanSinhVien === accounts.studentB.maTaiKhoan) {
         return {
-          snapshotId: 'ai-snapshot-b',
-          originalCvId: accounts.studentB.cvId,
-          studentId: accounts.studentB.id,
-          fullName: 'AI Student B',
+          maBanChup: 'ai-snapshot-b',
+          maCV: accounts.studentB.maCV,
+          maTaiKhoanSinhVien: accounts.studentB.maTaiKhoan,
+          hoTen: 'AI Student B',
           email: accounts.studentB.email,
-          phone: '0909876543',
-          title: 'CV Student B - Integration',
-          summary: 'Summary B',
-          educations: [],
-          experiences: [],
-          skills: ['React', 'Next.js'],
-          projects: [],
-          certifications: [],
-          fileUrl: null,
-          capturedAt: new Date().toISOString(),
+          soDienThoai: '0909876543',
+          tenCV: 'CV Student B - Integration',
+          tomTat: 'Summary B',
+          hocVan: [],
+          kinhNghiem: [],
+          kyNang: ['React', 'Next.js'],
+          duAn: [],
+          chungChi: [],
+          duongDanTep: null,
+          thoiDiemTao: new Date().toISOString(),
         };
       }
       throw new M04WorkflowError('NOT_FOUND');
@@ -175,22 +175,22 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
 
   // Contract Test Adapter for JobAccessSource (M03 boundary isolation)
   const testJobAccessSource: JobAccessSource = {
-    async assertAcceptingApplications(jobId: string): Promise<void> {
-      if (jobId === testJobIdA) return;
+    async assertAcceptingApplications(maTin: string): Promise<void> {
+      if (maTin === testJobIdA) return;
       throw new M04WorkflowError('NOT_FOUND');
     },
-    async assertManagedBy(jobId: string, employerUserId: string): Promise<void> {
-      if (jobId === testJobIdA && employerUserId === accounts.employerA.id) {
+    async assertManagedBy(maTin: string, employerUserId: string): Promise<void> {
+      if (maTin === testJobIdA && employerUserId === accounts.employerA.maTaiKhoan) {
         return;
       }
       throw new M04WorkflowError('FORBIDDEN');
     },
-    async getApplicationContext(jobId: string) {
-      if (jobId !== testJobIdA) throw new M04WorkflowError('NOT_FOUND');
+    async getApplicationContext(maTin: string) {
+      if (maTin !== testJobIdA) throw new M04WorkflowError('NOT_FOUND');
       return {
-        id: jobId, title: 'Account integration job', companyId: 'account-int-company',
-        companyName: 'Account Integration Company', requiredSkills: [], targetCount: 1,
-        managerUserIds: [accounts.employerA.id],
+        maTin: maTin, tieuDe: 'Account integration job', maDoanhNghiep: 'account-int-company',
+        tenDoanhNghiep: 'Account Integration Company', kyNangYeuCau: [], chiTieuTuyen: 1,
+        maNguoiQuanLy: [accounts.employerA.maTaiKhoan],
       };
     },
     async suggestClosingWhenFilled(): Promise<boolean> {
@@ -210,86 +210,86 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
     const hash = await PasswordHasher.hash(defaultPassword);
 
     for (const [key, acc] of Object.entries(accounts)) {
-      const isVerified = acc.status !== UserStatus.PENDING_VERIFICATION;
+      const isVerified = acc.trangThai !== UserStatus.PENDING_VERIFICATION;
       const user = await prisma.user.upsert({
         where: { email: acc.email },
         create: {
           email: acc.email,
-          passwordHash: hash,
-          fullName: `AI User ${key}`,
-          role: acc.role,
-          status: acc.status,
-          emailVerifiedAt: isVerified ? new Date() : null,
+          matKhauBam: hash,
+          hoTen: `AI User ${key}`,
+          vaiTro: acc.vaiTro,
+          trangThai: acc.trangThai,
+          thoiDiemXacMinhEmail: isVerified ? new Date() : null,
         },
         update: {
-          passwordHash: hash,
-          status: acc.status,
-          emailVerifiedAt: isVerified ? new Date() : null,
+          matKhauBam: hash,
+          trangThai: acc.trangThai,
+          thoiDiemXacMinhEmail: isVerified ? new Date() : null,
         },
       });
-      acc.id = user.id;
+      acc.maTaiKhoan = user.maTaiKhoan;
 
       // Seed StudentProfile for students
-      if (acc.role === UserRole.STUDENT) {
+      if (acc.vaiTro === UserRole.STUDENT) {
         const profile = await prisma.studentProfile.upsert({
-          where: { userId: user.id },
+          where: { maTaiKhoan: user.maTaiKhoan },
           create: {
-            userId: user.id,
-            university: 'Đại học Quốc gia',
-            major: 'Khoa học máy tính',
-            graduationYear: 2026,
-            bio: `Initial bio for ${key}`,
+            maTaiKhoan: user.maTaiKhoan,
+            truong: 'Đại học Quốc gia',
+            chuyenNganh: 'Khoa học máy tính',
+            namTotNghiep: 2026,
+            gioiThieu: `Initial bio for ${key}`,
           },
           update: {
-            bio: `Initial bio for ${key}`,
+            gioiThieu: `Initial bio for ${key}`,
           },
         });
-        Object.assign(acc, { profileId: profile.id });
+        Object.assign(acc, { profileId: profile.maHoSo });
       }
     }
 
     // Seed CV for Student A
     const cvA = await prisma.cv.create({
       data: {
-        studentProfileId: accounts.studentA.profileId,
-        title: 'CV Backend Node.js - Student A',
-        isDefault: true,
-        skills: ['TypeScript', 'NestJS'],
+        maHoSo: accounts.studentA.profileId,
+        tenCV: 'CV Backend Node.js - Student A',
+        macDinh: true,
+        kyNang: ['TypeScript', 'NestJS'],
       },
     });
-    accounts.studentA.cvId = cvA.id;
+    accounts.studentA.maCV = cvA.maCV;
 
     // Seed CV for Student B
     const cvB = await prisma.cv.create({
       data: {
-        studentProfileId: accounts.studentB.profileId,
-        title: 'CV Frontend React - Student B',
-        isDefault: true,
-        skills: ['React', 'Next.js'],
+        maHoSo: accounts.studentB.profileId,
+        tenCV: 'CV Frontend React - Student B',
+        macDinh: true,
+        kyNang: ['React', 'Next.js'],
       },
     });
-    accounts.studentB.cvId = cvB.id;
+    accounts.studentB.maCV = cvB.maCV;
 
     // Seed Notifications
     const notifA = await prisma.notification.create({
       data: {
-        recipientId: accounts.studentA.id,
-        eventType: 'APPLICATION_STATUS_CHANGED',
-        title: 'Thông báo hồ sơ - Sinh viên A',
-        body: 'Hồ sơ của bạn đã được tiếp nhận.',
+        maNguoiNhan: accounts.studentA.maTaiKhoan,
+        loaiSuKien: 'APPLICATION_STATUS_CHANGED',
+        tieuDe: 'Thông báo hồ sơ - Sinh viên A',
+        noiDung: 'Hồ sơ của bạn đã được tiếp nhận.',
       },
     });
-    notifAId = notifA.id;
+    notifAId = notifA.maThongBao;
 
     const notifB = await prisma.notification.create({
       data: {
-        recipientId: accounts.studentB.id,
-        eventType: 'APPLICATION_STATUS_CHANGED',
-        title: 'Thông báo hồ sơ - Sinh viên B',
-        body: 'Nhà tuyển dụng đã xem hồ sơ của bạn.',
+        maNguoiNhan: accounts.studentB.maTaiKhoan,
+        loaiSuKien: 'APPLICATION_STATUS_CHANGED',
+        tieuDe: 'Thông báo hồ sơ - Sinh viên B',
+        noiDung: 'Nhà tuyển dụng đã xem hồ sơ của bạn.',
       },
     });
-    notifBId = notifB.id;
+    notifBId = notifB.maThongBao;
 
     // Obtain tokens for active accounts
     accounts.studentA.token = await loginAndGetToken(accounts.studentA.email);
@@ -300,62 +300,62 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
     accounts.admin.token = await loginAndGetToken(accounts.admin.email);
 
     // For suspended user: issue token then revert status to SUSPENDED
-    await prisma.user.update({ where: { id: accounts.suspendedStudent.id }, data: { status: UserStatus.ACTIVE } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.suspendedStudent.maTaiKhoan }, data: { trangThai: UserStatus.ACTIVE } });
     accounts.suspendedStudent.token = await loginAndGetToken(accounts.suspendedStudent.email);
-    await prisma.user.update({ where: { id: accounts.suspendedStudent.id }, data: { status: UserStatus.SUSPENDED } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.suspendedStudent.maTaiKhoan }, data: { trangThai: UserStatus.SUSPENDED } });
 
     // For locked user: issue token then revert status to LOCKED
-    await prisma.user.update({ where: { id: accounts.lockedStudent.id }, data: { status: UserStatus.ACTIVE } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.lockedStudent.maTaiKhoan }, data: { trangThai: UserStatus.ACTIVE } });
     accounts.lockedStudent.token = await loginAndGetToken(accounts.lockedStudent.email);
-    await prisma.user.update({ where: { id: accounts.lockedStudent.id }, data: { status: UserStatus.LOCKED } });
+    await prisma.user.update({ where: { maTaiKhoan: accounts.lockedStudent.maTaiKhoan }, data: { trangThai: UserStatus.LOCKED } });
 
     // For pending user: issue token then revert status to PENDING_VERIFICATION
     await prisma.user.update({
-      where: { id: accounts.pendingStudent.id },
-      data: { status: UserStatus.ACTIVE, emailVerifiedAt: new Date() },
+      where: { maTaiKhoan: accounts.pendingStudent.maTaiKhoan },
+      data: { trangThai: UserStatus.ACTIVE, thoiDiemXacMinhEmail: new Date() },
     });
     accounts.pendingStudent.token = await loginAndGetToken(accounts.pendingStudent.email);
     await prisma.user.update({
-      where: { id: accounts.pendingStudent.id },
-      data: { status: UserStatus.PENDING_VERIFICATION, emailVerifiedAt: null },
+      where: { maTaiKhoan: accounts.pendingStudent.maTaiKhoan },
+      data: { trangThai: UserStatus.PENDING_VERIFICATION, thoiDiemXacMinhEmail: null },
     });
   }
 
   async function cleanupTestData() {
     try {
       const allEmails = Object.values(accounts).map((a) => a.email);
-      const userIds = (await prisma.user.findMany({ where: { email: { in: allEmails } }, select: { id: true } })).map((u) => u.id);
+      const userIds = (await prisma.user.findMany({ where: { email: { in: allEmails } }, select: { maTaiKhoan: true } })).map((u) => u.maTaiKhoan);
 
       if (userIds.length > 0) {
         // Delete Notifications
         await prisma.notification.deleteMany({
-          where: { recipientId: { in: userIds } },
+          where: { maNguoiNhan: { in: userIds } },
         });
 
         // Delete M04 records
         await prisma.applicationStatusHistory.deleteMany({
-          where: { actorId: { in: userIds } },
+          where: { maNguoiThucHien: { in: userIds } },
         });
         await prisma.application.deleteMany({
-          where: { studentId: { in: userIds } },
+          where: { maTaiKhoanSinhVien: { in: userIds } },
         });
 
         // Delete CVs and Profiles
-        const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: userIds } }, select: { id: true } });
-        const profileIds = profiles.map((p) => p.id);
+        const profiles = await prisma.studentProfile.findMany({ where: { maTaiKhoan: { in: userIds } }, select: { maHoSo: true } });
+        const profileIds = profiles.map((p) => p.maHoSo);
         if (profileIds.length > 0) {
-          await prisma.cv.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-          await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: profileIds } } });
-          await prisma.studentProfile.deleteMany({ where: { id: { in: profileIds } } });
+          await prisma.cv.deleteMany({ where: { maHoSo: { in: profileIds } } });
+          await prisma.studentSkill.deleteMany({ where: { maHoSo: { in: profileIds } } });
+          await prisma.studentProfile.deleteMany({ where: { maHoSo: { in: profileIds } } });
         }
 
         // Delete Auth sessions and tokens
-        await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
-        await prisma.passwordResetToken.deleteMany({ where: { userId: { in: userIds } } });
-        await prisma.emailVerificationToken.deleteMany({ where: { userId: { in: userIds } } });
+        await prisma.authSession.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+        await prisma.passwordResetToken.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
+        await prisma.emailVerificationToken.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
 
         // Delete users
-        await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+        await prisma.user.deleteMany({ where: { maTaiKhoan: { in: userIds } } });
       }
     } catch {
       // Ignore cleanup error on teardown
@@ -420,17 +420,17 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
         .expect(200);
 
       expect(res.body.profile).toBeDefined();
-      expect(res.body.profile.userId).toBe(accounts.studentA.id);
+      expect(res.body.profile.maTaiKhoan).toBe(accounts.studentA.maTaiKhoan);
       expect(res.body.profile.email).toBe(accounts.studentA.email);
-      expect(res.body.profile.id).toBe(accounts.studentA.profileId);
+      expect(res.body.profile.maHoSo).toBe(accounts.studentA.profileId);
     });
 
     it('TC-02 & TC-03: caller cannot spoof identity by passing forged userId in request body, and other user profile is not modified', async () => {
-      // Student A tries to update Student B's profile by injecting studentB.id in request body
+      // Student A tries to update Student B's profile by injecting studentB.maTaiKhoan in request body
       const spoofedBody = {
-        userId: accounts.studentB.id,
-        bio: 'Malicious Bio Injected by Student A',
-        skills: ['TypeScript', 'SecurityAuditing'],
+        maTaiKhoan: accounts.studentB.maTaiKhoan,
+        gioiThieu: 'Malicious Bio Injected by Student A',
+        kyNang: ['TypeScript', 'SecurityAuditing'],
       };
 
       const res = await request(app.getHttpServer())
@@ -440,21 +440,21 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
         .expect(200);
 
       // Verify that the response reflects Student A's profile updated, NOT Student B's
-      expect(res.body.profile.userId).toBe(accounts.studentA.id);
-      expect(res.body.profile.bio).toBe('Malicious Bio Injected by Student A');
+      expect(res.body.profile.maTaiKhoan).toBe(accounts.studentA.maTaiKhoan);
+      expect(res.body.profile.gioiThieu).toBe('Malicious Bio Injected by Student A');
 
       // Verify in database: Student A's profile was updated
       const studentAInDb = await prisma.studentProfile.findUnique({
-        where: { userId: accounts.studentA.id },
+        where: { maTaiKhoan: accounts.studentA.maTaiKhoan },
       });
-      expect(studentAInDb?.bio).toBe('Malicious Bio Injected by Student A');
+      expect(studentAInDb?.gioiThieu).toBe('Malicious Bio Injected by Student A');
 
       // Crucial assertion: Student B's profile in database remains completely UNTOUCHED
       const studentBInDb = await prisma.studentProfile.findUnique({
-        where: { userId: accounts.studentB.id },
+        where: { maTaiKhoan: accounts.studentB.maTaiKhoan },
       });
-      expect(studentBInDb?.bio).toBe('Initial bio for studentB');
-      expect(studentBInDb?.userId).toBe(accounts.studentB.id);
+      expect(studentBInDb?.gioiThieu).toBe('Initial bio for studentB');
+      expect(studentBInDb?.maTaiKhoan).toBe(accounts.studentB.maTaiKhoan);
     });
 
     it('TC-04: cross-role access is rejected per RBAC rules (EMPLOYER and MODERATOR rejected with 403 FORBIDDEN)', async () => {
@@ -545,7 +545,7 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
         .expect(200);
 
       expect(Array.isArray(resA.body.data)).toBe(true);
-      const idsA = resA.body.data.map((n: { id: string }) => n.id);
+      const idsA = resA.body.data.map((n: { maThongBao: string }) => n.maThongBao);
       expect(idsA).toContain(notifAId);
       expect(idsA).not.toContain(notifBId); // Student A CANNOT see Student B's notification
 
@@ -556,7 +556,7 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
         .expect(200);
 
       expect(Array.isArray(resB.body.data)).toBe(true);
-      const idsB = resB.body.data.map((n: { id: string }) => n.id);
+      const idsB = resB.body.data.map((n: { maThongBao: string }) => n.maThongBao);
       expect(idsB).toContain(notifBId);
       expect(idsB).not.toContain(notifAId); // Student B CANNOT see Student A's notification
     });
@@ -571,28 +571,28 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
       const res = await request(m04App.getHttpServer())
         .post(`/api/v1/jobs/${testJobIdA}/apply`)
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
-        .send({ cvId: accounts.studentA.cvId, coverLetter: 'Account Integration Cover Letter' })
+        .send({ maCV: accounts.studentA.maCV, thuGioiThieu: 'Account Integration Cover Letter' })
         .expect(201);
 
-      expect(res.body.id).toBeDefined();
-      expect(res.body.studentId).toBe(accounts.studentA.id);
-      expect(res.body.jobId).toBe(testJobIdA);
-      expect(res.body.status).toBe('SUBMITTED');
+      expect(res.body.maPhieu).toBeDefined();
+      expect(res.body.maTaiKhoanSinhVien).toBe(accounts.studentA.maTaiKhoan);
+      expect(res.body.maTin).toBe(testJobIdA);
+      expect(res.body.trangThai).toBe('SUBMITTED');
 
-      createdApplicationIdA = res.body.id;
+      createdApplicationIdA = res.body.maPhieu;
 
       // Verify persistent record in PostgreSQL
-      const persisted = await prisma.application.findUnique({ where: { id: createdApplicationIdA } });
+      const persisted = await prisma.application.findUnique({ where: { maPhieu: createdApplicationIdA } });
       expect(persisted).not.toBeNull();
-      expect(persisted!.studentId).toBe(accounts.studentA.id);
-      expect(persisted!.jobId).toBe(testJobIdA);
+      expect(persisted!.maTaiKhoanSinhVien).toBe(accounts.studentA.maTaiKhoan);
+      expect(persisted!.maTin).toBe(testJobIdA);
     });
 
     it('TC-12: M04 enforces RBAC restrictions (EMPLOYER rejected from applying with 403 FORBIDDEN)', async () => {
       const res = await request(m04App.getHttpServer())
         .post(`/api/v1/jobs/${testJobIdA}/apply`)
         .set('Authorization', `Bearer ${accounts.employerA.token}`)
-        .send({ cvId: accounts.studentA.cvId, coverLetter: 'Employer applying' })
+        .send({ maCV: accounts.studentA.maCV, thuGioiThieu: 'Employer applying' })
         .expect(403);
 
       expect(res.body.code).toBe(AuthErrorCode.FORBIDDEN);
@@ -614,7 +614,7 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
         .expect(200);
 
       expect(Array.isArray(res.body.data)).toBe(true);
-      const appIds = res.body.data.map((a: { id: string }) => a.id);
+      const appIds = res.body.data.map((a: { maPhieu: string }) => a.maPhieu);
       expect(appIds).toContain(createdApplicationIdA);
       expect(res.body.meta).toEqual(expect.objectContaining({ page: 1, pageSize: 20 }));
     });

@@ -41,8 +41,8 @@ export class SubmitJobPostingUseCase {
     private readonly moderationQueue: IJobModerationQueuePort,
   ) {}
 
-  async execute(userId: string, jobId: string): Promise<SubmitJobPostingResponseDto> {
-    const membership = await this.memberRepo.findActiveByUserId(userId);
+  async execute(maTaiKhoan: string, maTin: string): Promise<SubmitJobPostingResponseDto> {
+    const membership = await this.memberRepo.findActiveByUserId(maTaiKhoan);
     if (!membership) {
       throw new NotFoundException({
         statusCode: 404,
@@ -61,7 +61,7 @@ export class SubmitJobPostingUseCase {
       });
     }
 
-    const job = await this.jobRepo.findById(jobId);
+    const job = await this.jobRepo.findById(maTin);
     if (!job) {
       throw new NotFoundException({
         statusCode: 404,
@@ -71,7 +71,7 @@ export class SubmitJobPostingUseCase {
       });
     }
 
-    if (job.companyId !== membership.companyId) {
+    if (job.maDoanhNghiep !== membership.maDoanhNghiep) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền thao tác trên tin tuyển dụng của doanh nghiệp khác.',
@@ -80,7 +80,7 @@ export class SubmitJobPostingUseCase {
       });
     }
 
-    if (job.status === JobStatus.CLOSED) {
+    if (job.trangThai === JobStatus.CLOSED) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Tin tuyển dụng đã đóng, không thể gửi duyệt.',
@@ -89,7 +89,7 @@ export class SubmitJobPostingUseCase {
       });
     }
 
-    if (job.status === JobStatus.OPEN) {
+    if (job.trangThai === JobStatus.OPEN) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Tin tuyển dụng đang được công khai tuyển dụng, không cần gửi duyệt lại.',
@@ -99,7 +99,7 @@ export class SubmitJobPostingUseCase {
     }
 
     if (job.isExpired()) {
-      await this.jobRepo.update(jobId, { status: JobStatus.CLOSED });
+      await this.jobRepo.update(maTin, { trangThai: JobStatus.CLOSED });
       throw new BadRequestException({
         statusCode: 400,
         message: 'Tin tuyển dụng đã quá hạn nộp hồ sơ và đã được chuyển sang trạng thái ĐÃ ĐÓNG (CLOSED).',
@@ -111,15 +111,15 @@ export class SubmitJobPostingUseCase {
     // Gửi sang cổng kiểm duyệt C-16
     // Xóa lý do từ chối cũ khi nộp lại (resubmit clears rejection fields)
     let activeJob = job;
-    if (job.rejectionReason) {
-      activeJob = await this.jobRepo.update(jobId, {
-        rejectionReason: null,
-        rejectedAt: null,
+    if (job.lyDoTuChoi) {
+      activeJob = await this.jobRepo.update(maTin, {
+        lyDoTuChoi: null,
+        thoiDiemTuChoi: null,
       });
     }
 
     // Gửi sang cổng kiểm duyệt C-16
-    const enqueueResult = await this.moderationQueue.enqueueJob(activeJob, userId);
+    const enqueueResult = await this.moderationQueue.enqueueJob(activeJob, maTaiKhoan);
 
     return {
       message:

@@ -11,15 +11,15 @@ export class InvalidInterviewActionError extends Error {
 
 /** SRS PV01: a future time and the location appropriate to the interview mode are required. */
 export function assertValidInterviewSchedule(
-  scheduledAt: Date,
+  thoiGian: Date,
   mode: InterviewMode,
-  locationOrLink: string,
+  diaDiemHoacLienKet: string,
   now: Date,
 ): void {
   if (
-    !Number.isFinite(scheduledAt.getTime()) ||
-    scheduledAt.getTime() <= now.getTime() ||
-    locationOrLink.trim().length === 0
+    !Number.isFinite(thoiGian.getTime()) ||
+    thoiGian.getTime() <= now.getTime() ||
+    diaDiemHoacLienKet.trim().length === 0
   ) {
     throw new InvalidInterviewActionError('Interview schedule is incomplete or not in the future.');
   }
@@ -31,21 +31,21 @@ export function assertValidInterviewSchedule(
 /** SRS PV04: exactly one change request may be made for each interview. */
 export function assertCanRequestReschedule(
   existingRequestCount: number,
-  scheduledAt: Date,
-  proposedAt: Date,
+  thoiGian: Date,
+  thoiDiemDeXuatDoiLich: Date,
   now: Date,
 ): void {
-  if (existingRequestCount !== 0 || scheduledAt.getTime() <= now.getTime()) {
+  if (existingRequestCount !== 0 || thoiGian.getTime() <= now.getTime()) {
     throw new InvalidInterviewActionError('Reschedule request is no longer allowed.');
   }
-  if (!Number.isFinite(proposedAt.getTime()) || proposedAt.getTime() <= now.getTime()) {
+  if (!Number.isFinite(thoiDiemDeXuatDoiLich.getTime()) || thoiDiemDeXuatDoiLich.getTime() <= now.getTime()) {
     throw new InvalidInterviewActionError('Proposed interview time must be in the future.');
   }
 }
 
 /** SRS PV05: a request already decided cannot be processed again. */
-export function assertCanDecideReschedule(decision: 'PENDING' | 'APPROVED' | 'REJECTED'): void {
-  if (decision !== 'PENDING') {
+export function assertCanDecideReschedule(ketQua: 'PENDING' | 'APPROVED' | 'REJECTED'): void {
+  if (ketQua !== 'PENDING') {
     throw new InvalidInterviewActionError('Reschedule request has already been decided.');
   }
 }
@@ -53,13 +53,13 @@ export function assertCanDecideReschedule(decision: 'PENDING' | 'APPROVED' | 'RE
 /** SRS PV06/PV07: HR records a result only after the interview takes place. */
 export function assertCanRecordInterviewResult(
   applicationStatus: ApplicationStatus,
-  scheduledAt: Date,
+  thoiGian: Date,
   now: Date,
 ): void {
   if (
     applicationStatus !== ApplicationStatus.INTERVIEW_SCHEDULED ||
-    !Number.isFinite(scheduledAt.getTime()) ||
-    scheduledAt.getTime() > now.getTime()
+    !Number.isFinite(thoiGian.getTime()) ||
+    thoiGian.getTime() > now.getTime()
   ) {
     throw new InvalidInterviewActionError('Interview result cannot be recorded yet.');
   }

@@ -44,8 +44,8 @@ export class RefreshUseCase {
 
   async execute(
     refreshToken?: string,
-    userAgent?: string,
-    ipAddress?: string,
+    trinhDuyet?: string,
+    diaChiIP?: string,
   ): Promise<RefreshResult> {
     if (!refreshToken) {
       throw new UnauthorizedException({
@@ -54,8 +54,8 @@ export class RefreshUseCase {
       });
     }
 
-    const tokenHash = TokenUtils.hashToken(refreshToken);
-    const session = await this.authSessionRepository.findByTokenHash(tokenHash);
+    const maBamToken = TokenUtils.hashToken(refreshToken);
+    const session = await this.authSessionRepository.findByTokenHash(maBamToken);
 
     if (!session) {
       throw new UnauthorizedException({
@@ -67,9 +67,9 @@ export class RefreshUseCase {
     // Reuse detection: If session was already revoked, revoke the entire token family!
     if (session.isRevoked()) {
       this.logger.warn(
-        `Refresh token reuse detected for family ${session.tokenFamily}! Revoking all sessions.`,
+        `Refresh token reuse detected for family ${session.nhomToken}! Revoking all sessions.`,
       );
-      await this.authSessionRepository.revokeFamily(session.tokenFamily);
+      await this.authSessionRepository.revokeFamily(session.nhomToken);
       throw new UnauthorizedException({
         message:
           'Phát hiện hành vi sử dụng lại token đã thu hồi. Tất cả phiên đăng nhập liên quan đã bị hủy.',
@@ -85,7 +85,7 @@ export class RefreshUseCase {
     }
 
     // Check user and account status before rotating session
-    const user = await this.userRepository.findById(session.userId);
+    const user = await this.userRepository.findById(session.maTaiKhoan);
     if (!user) {
       throw new UnauthorizedException({
         message: 'Tài khoản không tồn tại.',
@@ -93,21 +93,21 @@ export class RefreshUseCase {
       });
     }
 
-    if (user.status === UserStatus.SUSPENDED) {
+    if (user.trangThai === UserStatus.SUSPENDED) {
       throw new ForbiddenException({
         message: 'Tài khoản đã bị đình chỉ hoạt động.',
         code: AuthErrorCode.ACCOUNT_SUSPENDED,
       });
     }
 
-    if (user.status === UserStatus.LOCKED) {
+    if (user.trangThai === UserStatus.LOCKED) {
       throw new ForbiddenException({
         message: 'Tài khoản đang bị khóa tạm thời. Vui lòng liên hệ quản trị viên.',
         code: AuthErrorCode.ACCOUNT_LOCKED,
       });
     }
 
-    if (user.status === UserStatus.PENDING_VERIFICATION) {
+    if (user.trangThai === UserStatus.PENDING_VERIFICATION) {
       throw new ForbiddenException({
         message:
           'Tài khoản chưa được xác minh email. Vui lòng kiểm tra email để kích hoạt hoặc yêu cầu gửi lại mã.',
@@ -118,43 +118,43 @@ export class RefreshUseCase {
     // Rotate token
     const newRefreshToken = TokenUtils.generateRandomToken(40);
     const newTokenHash = TokenUtils.hashToken(newRefreshToken);
-    const expiresAt = new Date(
+    const thoiDiemHetHan = new Date(
       Date.now() + this.refreshTtlDays * 24 * 60 * 60 * 1000,
     );
 
     const newSession = await this.authSessionRepository.rotateSession(
-      session.id,
+      session.maPhien,
       {
-        userId: session.userId,
-        accessTokenVersion: user.accessTokenVersion,
-        tokenHash: newTokenHash,
-        tokenFamily: session.tokenFamily,
-        userAgent: userAgent ?? null,
-        ipAddress: ipAddress ?? null,
-        expiresAt,
+        maTaiKhoan: session.maTaiKhoan,
+        phienBanToken: user.phienBanToken,
+        maBamToken: newTokenHash,
+        nhomToken: session.nhomToken,
+        trinhDuyet: trinhDuyet ?? null,
+        diaChiIP: diaChiIP ?? null,
+        thoiDiemHetHan,
       },
     );
 
     const accessToken = this.jwtService.sign({
-      sub: user.id,
+      sub: user.maTaiKhoan,
       email: user.email,
-      role: user.role,
-      sessionId: newSession.id,
-      ...(user.accessTokenVersion ? { accessTokenVersion: user.accessTokenVersion } : {}),
+      vaiTro: user.vaiTro,
+      sessionId: newSession.maPhien,
+      ...(user.phienBanToken ? { phienBanToken: user.phienBanToken } : {}),
     });
 
-    this.logger.log(`Session refreshed successfully for user: ${user.id}`);
+    this.logger.log(`Session refreshed successfully for user: ${user.maTaiKhoan}`);
 
     return {
       accessToken,
       refreshToken: newRefreshToken,
       user: {
-        id: user.id,
+        maTaiKhoan: user.maTaiKhoan,
         email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        status: user.status,
-        emailVerified: user.isVerified(),
+        hoTen: user.hoTen,
+        vaiTro: user.vaiTro,
+        trangThai: user.trangThai,
+        daXacMinhEmail: user.isVerified(),
       },
     };
   }

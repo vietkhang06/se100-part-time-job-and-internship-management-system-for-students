@@ -11,64 +11,64 @@ export const M04_JOB_SOURCE = Symbol('M04_JOB_SOURCE');
 export const M04_REPOSITORY = Symbol('M04_REPOSITORY');
 
 export type ApplicationRecord = Readonly<{
-  id: string;
-  studentId: string;
-  jobId: string;
-  cvId: string;
-  cvSnapshot: CvSnapshotDto;
-  coverLetter: string | null;
-  status: ApplicationStatus;
-  rejectionReason: string | null;
-  createdAt: Date;
+  maPhieu: string;
+  maTaiKhoanSinhVien: string;
+  maTin: string;
+  maCV: string;
+  banChupCV: CvSnapshotDto;
+  thuGioiThieu: string | null;
+  trangThai: ApplicationStatus;
+  lyDoTuChoi: string | null;
+  ngayNop: Date;
 }>;
 
 export type InterviewRecord = Readonly<{
-  id: string;
-  applicationId: string;
-  scheduledAt: Date;
-  mode: InterviewMode;
-  locationOrLink: string;
-  message: string | null;
-  confirmedAt: Date | null;
-  result: 'ACCEPTED' | 'REJECTED' | null;
+  maPhongVan: string;
+  maPhieu: string;
+  thoiGian: Date;
+  hinhThuc: InterviewMode;
+  diaDiemHoacLienKet: string;
+  loiNhan: string | null;
+  thoiDiemXacNhan: Date | null;
+  ketQua: 'ACCEPTED' | 'REJECTED' | null;
 }>;
 
 export type ChangeRequestRecord = Readonly<{
-  id: string;
-  interviewId: string;
-  proposedAt: Date;
-  message: string | null;
-  decision: 'PENDING' | 'APPROVED' | 'REJECTED';
+  maYeuCau: string;
+  maPhongVan: string;
+  thoiDiemDeXuatDoiLich: Date;
+  loiNhan: string | null;
+  quyetDinh: 'PENDING' | 'APPROVED' | 'REJECTED';
 }>;
 
 export type InterviewViewRecord = Readonly<{
   interview: InterviewRecord;
-  application: Pick<ApplicationRecord, 'id' | 'studentId' | 'jobId' | 'status' | 'cvSnapshot'>;
+  application: Pick<ApplicationRecord, 'maPhieu' | 'maTaiKhoanSinhVien' | 'maTin' | 'trangThai' | 'banChupCV'>;
   changeRequest: ChangeRequestRecord | null;
 }>;
 
 export type JobApplicationContext = Readonly<ApplicationJobContextDto>;
 
 export type M04EventDraft = Readonly<{
-  eventType: NotificationEventType | 'JOB_CLOSE_SUGGESTED';
-  entityType: 'APPLICATION' | 'INTERVIEW' | 'INTERVIEW_CHANGE_REQUEST';
-  actorId: string;
-  recipientId: string;
-  payload: Readonly<Record<string, unknown>>;
+  loaiSuKien: NotificationEventType | 'JOB_CLOSE_SUGGESTED';
+  loaiThucThe: 'APPLICATION' | 'INTERVIEW' | 'INTERVIEW_CHANGE_REQUEST';
+  maNguoiThucHien: string;
+  maNguoiNhan: string;
+  duLieu: Readonly<Record<string, unknown>>;
 }>;
 
 export type ApplicationHistoryRecord = Readonly<{
-  id: string;
-  actorId: string;
-  fromStatus: ApplicationStatus | null;
-  toStatus: ApplicationStatus;
-  reason: string | null;
-  createdAt: Date;
+  maLichSu: string;
+  maNguoiThucHien: string;
+  trangThaiTruoc: ApplicationStatus | null;
+  trangThaiSau: ApplicationStatus;
+  lyDo: string | null;
+  thoiDiemTao: Date;
 }>;
 
 /** M02 must verify CV ownership and return an immutable snapshot. */
 export interface CvSnapshotSource {
-  getOwnedSnapshot(studentId: string, cvId: string): Promise<CvSnapshotDto>;
+  getOwnedSnapshot(maTaiKhoanSinhVien: string, maCV: string): Promise<CvSnapshotDto>;
 }
 
 /** M03 owns job eligibility and the real employer-to-job relationship. */
@@ -85,54 +85,54 @@ export interface M04EventDispatcher {
  */
 export interface M04Repository {
   createApplication(input: {
-    studentId: string;
-    jobId: string;
-    cvId: string;
-    cvSnapshot: CvSnapshotDto;
-    coverLetter: string | null;
+    maTaiKhoanSinhVien: string;
+    maTin: string;
+    maCV: string;
+    banChupCV: CvSnapshotDto;
+    thuGioiThieu: string | null;
   }, events?: readonly M04EventDraft[], assertAllowed?: (transaction: Prisma.TransactionClient) => Promise<void>): Promise<ApplicationRecord>;
   getApplication(id: string): Promise<ApplicationRecord | null>;
   getApplicationHistory(id: string): Promise<ApplicationHistoryRecord[]>;
-  listStudentApplications(studentId: string): Promise<ApplicationRecord[]>;
-  listJobApplications(jobId: string): Promise<ApplicationRecord[]>;
+  listStudentApplications(maTaiKhoanSinhVien: string): Promise<ApplicationRecord[]>;
+  listJobApplications(maTin: string): Promise<ApplicationRecord[]>;
   changeApplicationStatus(input: {
-    id: string;
+    maPhieu: string;
     expected: ApplicationStatus;
     next: ApplicationStatus;
-    actorId: string;
-    reason?: string;
+    maNguoiThucHien: string;
+    lyDo?: string;
   }, events?: readonly M04EventDraft[]): Promise<ApplicationRecord>;
   createInterview(input: {
-    applicationId: string;
-    actorId: string;
-    scheduledAt: Date;
-    mode: InterviewMode;
-    locationOrLink: string;
-    message: string | null;
+    maPhieu: string;
+    maNguoiThucHien: string;
+    thoiGian: Date;
+    hinhThuc: InterviewMode;
+    diaDiemHoacLienKet: string;
+    loiNhan: string | null;
   }, events?: readonly M04EventDraft[]): Promise<InterviewRecord>;
   getInterview(id: string): Promise<InterviewRecord | null>;
-  listStudentInterviews(studentId: string): Promise<InterviewRecord[]>;
-  listStudentInterviewViews(studentId: string): Promise<InterviewViewRecord[]>;
-  listJobInterviewViews(jobId: string): Promise<InterviewViewRecord[]>;
+  listStudentInterviews(maTaiKhoanSinhVien: string): Promise<InterviewRecord[]>;
+  listStudentInterviewViews(maTaiKhoanSinhVien: string): Promise<InterviewViewRecord[]>;
+  listJobInterviewViews(maTin: string): Promise<InterviewViewRecord[]>;
   confirmInterview(id: string, at: Date, events?: readonly M04EventDraft[]): Promise<InterviewRecord>;
-  getChangeRequest(interviewId: string): Promise<ChangeRequestRecord | null>;
+  getChangeRequest(maPhongVan: string): Promise<ChangeRequestRecord | null>;
   createChangeRequest(input: {
-    interviewId: string;
-    proposedAt: Date;
-    message: string | null;
+    maPhongVan: string;
+    thoiDiemDeXuatDoiLich: Date;
+    loiNhan: string | null;
   }, events?: readonly M04EventDraft[]): Promise<ChangeRequestRecord>;
   decideChangeRequest(input: {
-    interviewId: string;
-    decision: 'APPROVED' | 'REJECTED';
-    decidedBy: string;
+    maPhongVan: string;
+    quyetDinh: 'APPROVED' | 'REJECTED';
+    maNguoiQuyetDinh: string;
     at: Date;
   }, events?: readonly M04EventDraft[]): Promise<ChangeRequestRecord>;
   recordInterviewResult(input: {
-    interviewId: string;
-    result: 'ACCEPTED' | 'REJECTED';
-    actorId: string;
+    maPhongVan: string;
+    ketQua: 'ACCEPTED' | 'REJECTED';
+    maNguoiThucHien: string;
     at: Date;
-    reason?: string;
+    lyDo?: string;
   }, events?: readonly M04EventDraft[]): Promise<InterviewRecord>;
 }
 

@@ -18,11 +18,11 @@ export type CvCardBusyActionType = 'view' | 'edit' | 'download' | 'default' | 'd
 
 export interface CvCardProps {
   cv: CvListItemDto;
-  busyAction: { cvId: string; action: CvCardBusyActionType } | null;
-  onView: (cvId: string) => void;
-  onEdit: (cvId: string) => void;
+  busyAction: { maCV: string; action: CvCardBusyActionType } | null;
+  onView: (maCV: string) => void;
+  onEdit: (maCV: string) => void;
   onDownload: (cv: CvListItemDto) => void;
-  onSetDefault: (cvId: string) => void;
+  onSetDefault: (maCV: string) => void;
   onDelete: (cv: CvListItemDto) => void;
 }
 
@@ -35,18 +35,18 @@ export function CvCard({
   onSetDefault,
   onDelete,
 }: CvCardProps) {
-  const isBusyThisCv = busyAction?.cvId === cv.id;
+  const isBusyThisCv = busyAction?.maCV === cv.maCV;
   const isSwitchingAnyDefault = busyAction?.action === 'default';
   const disableAllCardActions = isBusyThisCv || isSwitchingAnyDefault;
 
-  const hasFileAsset = Boolean(cv.fileAssetId);
-  const hasExternalUrl = Boolean(cv.fileUrl && isValidHttpUrl(cv.fileUrl));
-  const mimeLabel = getMimeTypeLabel(cv.fileAsset?.mimeType);
+  const hasFileAsset = Boolean(cv.maTep);
+  const hasExternalUrl = Boolean(cv.duongDanTep && isValidHttpUrl(cv.duongDanTep));
+  const mimeLabel = getMimeTypeLabel(cv.fileAsset?.loaiMime);
 
   return (
     <Card
       className={`flex flex-col justify-between transition-all ${
-        cv.isDefault
+        cv.macDinh
           ? 'border-primary ring-1 ring-primary/30 shadow-md bg-card'
           : 'hover:border-border/80'
       }`}
@@ -54,13 +54,13 @@ export function CvCard({
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="text-base line-clamp-2 break-words min-w-0">
-            {cv.title}
+            {cv.tenCV}
           </CardTitle>
           <div className="flex flex-col items-end gap-1 shrink-0">
-            {cv.isDefault && <Badge variant="success">Mặc định</Badge>}
+            {cv.macDinh && <Badge variant="success">Mặc định</Badge>}
             {hasFileAsset ? (
               <Badge variant="outline" className="text-[11px] whitespace-nowrap">
-                Đính kèm {cv.fileAsset?.mimeType ? mimeLabel : 'PDF/DOCX'}
+                Đính kèm {cv.fileAsset?.loaiMime ? mimeLabel : 'PDF/DOCX'}
               </Badge>
             ) : hasExternalUrl ? (
               <Badge variant="outline" className="text-[11px] whitespace-nowrap">
@@ -70,7 +70,7 @@ export function CvCard({
           </div>
         </div>
         <CardDescription className="text-xs">
-          Cập nhật: {new Date(cv.updatedAt).toLocaleDateString('vi-VN')}
+          Cập nhật: {new Date(cv.thoiDiemCapNhat).toLocaleDateString('vi-VN')}
         </CardDescription>
       </CardHeader>
 
@@ -78,33 +78,33 @@ export function CvCard({
         {hasFileAsset && (
           <div className="rounded-md border border-border bg-muted/20 px-2.5 py-2 text-xs">
             <p className="font-medium text-foreground break-all line-clamp-1">
-              {cv.fileAsset?.originalName || 'Tệp tài liệu CV đã tải lên'}
+              {cv.fileAsset?.tenGoc || 'Tệp tài liệu CV đã tải lên'}
             </p>
             {cv.fileAsset && (
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                {mimeLabel} · {formatFileSize(cv.fileAsset.sizeBytes)}
+                {mimeLabel} · {formatFileSize(cv.fileAsset.kichThuocByte)}
               </p>
             )}
           </div>
         )}
 
-        {!hasFileAsset && hasExternalUrl && cv.fileUrl && (
+        {!hasFileAsset && hasExternalUrl && cv.duongDanTep && (
           <div className="rounded-md border border-border bg-muted/20 px-2.5 py-2 text-xs break-all">
             <span className="text-muted-foreground">Liên kết CV: </span>
             <a
-              href={cv.fileUrl}
+              href={cv.duongDanTep}
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary underline hover:opacity-80"
             >
-              {cv.fileUrl}
+              {cv.duongDanTep}
             </a>
           </div>
         )}
 
-        {cv.skills && cv.skills.length > 0 ? (
+        {cv.kyNang && cv.kyNang.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
-            {cv.skills.slice(0, 6).map((skill, index) => (
+            {cv.kyNang.slice(0, 6).map((skill, index) => (
               <span
                 key={`${skill}-${index}`}
                 className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-muted text-muted-foreground break-all"
@@ -112,9 +112,9 @@ export function CvCard({
                 {skill}
               </span>
             ))}
-            {cv.skills.length > 6 && (
+            {cv.kyNang.length > 6 && (
               <span className="text-xs text-muted-foreground self-center">
-                +{cv.skills.length - 6}
+                +{cv.kyNang.length - 6}
               </span>
             )}
           </div>
@@ -131,10 +131,10 @@ export function CvCard({
             type="button"
             variant="outline"
             size="sm"
-            aria-label={`Xem chi tiết CV ${cv.title}`}
+            aria-label={`Xem chi tiết CV ${cv.tenCV}`}
             isLoading={isBusyThisCv && busyAction?.action === 'view'}
             disabled={disableAllCardActions}
-            onClick={() => onView(cv.id)}
+            onClick={() => onView(cv.maCV)}
           >
             Xem
           </Button>
@@ -142,10 +142,10 @@ export function CvCard({
             type="button"
             variant="outline"
             size="sm"
-            aria-label={`Chỉnh sửa CV ${cv.title}`}
+            aria-label={`Chỉnh sửa CV ${cv.tenCV}`}
             isLoading={isBusyThisCv && busyAction?.action === 'edit'}
             disabled={disableAllCardActions}
-            onClick={() => onEdit(cv.id)}
+            onClick={() => onEdit(cv.maCV)}
           >
             Sửa
           </Button>
@@ -154,26 +154,26 @@ export function CvCard({
               type="button"
               variant="secondary"
               size="sm"
-              aria-label={`Tải tệp CV ${cv.title}`}
+              aria-label={`Tải tệp CV ${cv.tenCV}`}
               isLoading={isBusyThisCv && busyAction?.action === 'download'}
               disabled={disableAllCardActions}
               onClick={() => onDownload(cv)}
             >
-              {cv.fileAsset?.mimeType ? `Tải ${mimeLabel}` : 'Tải tệp CV'}
+              {cv.fileAsset?.loaiMime ? `Tải ${mimeLabel}` : 'Tải tệp CV'}
             </Button>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {!cv.isDefault && (
+          {!cv.macDinh && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              aria-label={`Đặt ${cv.title} làm CV mặc định`}
+              aria-label={`Đặt ${cv.tenCV} làm CV mặc định`}
               isLoading={isBusyThisCv && busyAction?.action === 'default'}
               disabled={disableAllCardActions}
-              onClick={() => onSetDefault(cv.id)}
+              onClick={() => onSetDefault(cv.maCV)}
             >
               Đặt mặc định
             </Button>
@@ -182,7 +182,7 @@ export function CvCard({
             type="button"
             variant="ghost"
             size="sm"
-            aria-label={`Xóa CV ${cv.title}`}
+            aria-label={`Xóa CV ${cv.tenCV}`}
             className="text-destructive hover:bg-destructive/10"
             disabled={disableAllCardActions}
             onClick={() => onDelete(cv)}

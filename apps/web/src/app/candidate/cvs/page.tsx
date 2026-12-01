@@ -45,25 +45,25 @@ import {
 } from '@campusjob/contracts';
 
 const EMPTY_CV_FORM: CvFormValues = {
-  title: '',
-  summary: '',
-  isDefault: false,
-  fileUrl: '',
-  fileAssetId: null,
-  skills: [],
-  educations: [],
-  experiences: [],
-  projects: [],
-  certifications: [],
+  tenCV: '',
+  tomTat: '',
+  macDinh: false,
+  duongDanTep: '',
+  maTep: null,
+  kyNang: [],
+  hocVan: [],
+  kinhNghiem: [],
+  duAn: [],
+  chungChi: [],
 };
 
 function buildDownloadFallbackName(
   title: string,
-  originalName?: string | null,
-  mimeType?: string | null,
+  tenGoc?: string | null,
+  loaiMime?: string | null,
 ): string {
-  if (originalName?.trim()) {
-    return originalName.trim();
+  if (tenGoc?.trim()) {
+    return tenGoc.trim();
   }
   const safeSlug = title
     .trim()
@@ -71,9 +71,9 @@ function buildDownloadFallbackName(
     .replace(/[^a-z0-9]+/gi, '-')
     .replace(/^-|-$/g, '');
   let ext = 'pdf';
-  if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+  if (loaiMime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
     ext = 'docx';
-  } else if (mimeType === 'application/msword') {
+  } else if (loaiMime === 'application/msword') {
     ext = 'doc';
   }
   return `${safeSlug || 'cv'}.${ext}`;
@@ -87,7 +87,7 @@ function CandidateCvsContent() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<{
-    cvId: string;
+    maCV: string;
     action: CvCardBusyActionType;
   } | null>(null);
 
@@ -145,28 +145,28 @@ function CandidateCvsContent() {
   const attachedFileMeta = useMemo<AttachedFileMeta | null>(() => {
     if (uploadedAsset) {
       return {
-        originalName: uploadedAsset.originalName || 'Tệp CV mới đã tải lên',
-        mimeType: uploadedAsset.mimeType,
-        sizeBytes: uploadedAsset.sizeBytes,
+        tenGoc: uploadedAsset.tenGoc || 'Tệp CV mới đã tải lên',
+        loaiMime: uploadedAsset.loaiMime,
+        kichThuocByte: uploadedAsset.kichThuocByte,
         isPendingUpload: true,
       };
     }
     if (existingFileAsset) {
       return {
-        originalName: existingFileAsset.originalName || 'Tệp tài liệu CV đã đính kèm',
-        mimeType: existingFileAsset.mimeType,
-        sizeBytes: existingFileAsset.sizeBytes,
+        tenGoc: existingFileAsset.tenGoc || 'Tệp tài liệu CV đã đính kèm',
+        loaiMime: existingFileAsset.loaiMime,
+        kichThuocByte: existingFileAsset.kichThuocByte,
         isPendingUpload: false,
       };
     }
-    if (form.fileAssetId) {
+    if (form.maTep) {
       return {
-        originalName: 'Tệp tài liệu CV đã lưu trên hệ thống',
+        tenGoc: 'Tệp tài liệu CV đã lưu trên hệ thống',
         isPendingUpload: false,
       };
     }
     return null;
-  }, [uploadedAsset, existingFileAsset, form.fileAssetId]);
+  }, [uploadedAsset, existingFileAsset, form.maTep]);
 
   const clearFieldError = useCallback((field: string) => {
     setFieldErrors((prev) => {
@@ -185,7 +185,7 @@ function CandidateCvsContent() {
     setEditorLoadError(null);
     setForm({
       ...EMPTY_CV_FORM,
-      isDefault: cvs.length === 0,
+      macDinh: cvs.length === 0,
     });
     setFieldErrors({});
     setFormError(null);
@@ -196,14 +196,14 @@ function CandidateCvsContent() {
     setExistingFileAsset(null);
   };
 
-  const openEditModal = useCallback(async (cvId: string) => {
+  const openEditModal = useCallback(async (maCV: string) => {
     setActionError(null);
     setSuccessMessage(null);
     setEditorMode('edit');
-    setEditingCvId(cvId);
+    setEditingCvId(maCV);
     setEditorLoading(true);
     setEditorLoadError(null);
-    setBusyAction({ cvId, action: 'edit' });
+    setBusyAction({ maCV, action: 'edit' });
     setFieldErrors({});
     setFormError(null);
     setUploadError(null);
@@ -213,27 +213,27 @@ function CandidateCvsContent() {
     setExistingFileAsset(null);
 
     try {
-      const res = await m02Api.getCvDetail(cvId);
+      const res = await m02Api.getCvDetail(maCV);
       const cv = res.cv;
       setExistingFileAsset(cv.fileAsset ?? null);
       setForm({
-        title: cv.title || '',
-        summary: cv.summary || '',
-        isDefault: cv.isDefault ?? false,
-        fileUrl: cv.fileUrl || '',
-        fileAssetId: cv.fileAssetId ?? null,
-        skills: Array.isArray(cv.skills) ? [...cv.skills] : [],
-        educations: Array.isArray(cv.educations)
-          ? cv.educations.map((e) => ({ ...e }))
+        tenCV: cv.tenCV || '',
+        tomTat: cv.tomTat || '',
+        macDinh: cv.macDinh ?? false,
+        duongDanTep: cv.duongDanTep || '',
+        maTep: cv.maTep ?? null,
+        kyNang: Array.isArray(cv.kyNang) ? [...cv.kyNang] : [],
+        hocVan: Array.isArray(cv.hocVan)
+          ? cv.hocVan.map((e) => ({ ...e }))
           : [],
-        experiences: Array.isArray(cv.experiences)
-          ? cv.experiences.map((e) => ({ ...e }))
+        kinhNghiem: Array.isArray(cv.kinhNghiem)
+          ? cv.kinhNghiem.map((e) => ({ ...e }))
           : [],
-        projects: Array.isArray(cv.projects)
-          ? cv.projects.map((p) => ({ ...p }))
+        duAn: Array.isArray(cv.duAn)
+          ? cv.duAn.map((p) => ({ ...p }))
           : [],
-        certifications: Array.isArray(cv.certifications)
-          ? cv.certifications.map((c) => ({ ...c }))
+        chungChi: Array.isArray(cv.chungChi)
+          ? cv.chungChi.map((c) => ({ ...c }))
           : [],
       });
     } catch (err) {
@@ -277,7 +277,7 @@ function CandidateCvsContent() {
       setExistingFileAsset(null);
       setForm((prev) => ({
         ...prev,
-        fileAssetId: asset.id,
+        maTep: asset.maTep,
       }));
     } catch (err) {
       setCanRetryUpload(true);
@@ -325,7 +325,7 @@ function CandidateCvsContent() {
     lastFailedFileRef.current = null;
     setForm((prev) => ({
       ...prev,
-      fileAssetId: null,
+      maTep: null,
     }));
   };
 
@@ -343,10 +343,10 @@ function CandidateCvsContent() {
     setFieldErrors({});
     setSubmitting(true);
 
-    const cleanedEducations: EducationItemDto[] = form.educations.map((edu) => ({
-      ...(edu.id ? { id: edu.id } : {}),
+    const cleanedEducations: EducationItemDto[] = form.hocVan.map((edu) => ({
+      ...(edu.id ? { maCV: edu.id } : {}),
       school: edu.school.trim(),
-      major: edu.major.trim(),
+      chuyenNganh: edu.chuyenNganh.trim(),
       startDate: edu.startDate.trim(),
       endDate: edu.isCurrent ? null : edu.endDate?.trim() || null,
       isCurrent: Boolean(edu.isCurrent),
@@ -354,8 +354,8 @@ function CandidateCvsContent() {
       ...(edu.description?.trim() ? { description: edu.description.trim() } : {}),
     }));
 
-    const cleanedExperiences: ExperienceItemDto[] = form.experiences.map((exp) => ({
-      ...(exp.id ? { id: exp.id } : {}),
+    const cleanedExperiences: ExperienceItemDto[] = form.kinhNghiem.map((exp) => ({
+      ...(exp.id ? { maCV: exp.id } : {}),
       company: exp.company.trim(),
       position: exp.position.trim(),
       startDate: exp.startDate.trim(),
@@ -364,18 +364,18 @@ function CandidateCvsContent() {
       ...(exp.description?.trim() ? { description: exp.description.trim() } : {}),
     }));
 
-    const cleanedProjects: ProjectItemDto[] = form.projects.map((proj) => ({
-      ...(proj.id ? { id: proj.id } : {}),
+    const cleanedProjects: ProjectItemDto[] = form.duAn.map((proj) => ({
+      ...(proj.id ? { maCV: proj.id } : {}),
       name: proj.name.trim(),
-      ...(proj.role?.trim() ? { role: proj.role.trim() } : {}),
+      ...(proj.vaiTro?.trim() ? { vaiTro: proj.vaiTro.trim() } : {}),
       ...(proj.startDate?.trim() ? { startDate: proj.startDate.trim() } : {}),
       ...(proj.endDate?.trim() ? { endDate: proj.endDate.trim() } : {}),
       ...(proj.url?.trim() ? { url: proj.url.trim() } : {}),
       ...(proj.description?.trim() ? { description: proj.description.trim() } : {}),
     }));
 
-    const cleanedCertifications: CertificationItemDto[] = form.certifications.map((cert) => ({
-      ...(cert.id ? { id: cert.id } : {}),
+    const cleanedCertifications: CertificationItemDto[] = form.chungChi.map((cert) => ({
+      ...(cert.id ? { maCV: cert.id } : {}),
       name: cert.name.trim(),
       issuer: cert.issuer.trim(),
       ...(cert.issueDate?.trim() ? { issueDate: cert.issueDate.trim() } : {}),
@@ -385,31 +385,31 @@ function CandidateCvsContent() {
     try {
       if (editorMode === 'create') {
         const createPayload: CreateCvRequestDto = {
-          title: form.title.trim(),
-          summary: form.summary.trim() || undefined,
-          isDefault: form.isDefault,
-          fileUrl: form.fileUrl?.trim() || undefined,
-          fileAssetId: form.fileAssetId || undefined,
-          skills: form.skills,
-          educations: cleanedEducations,
-          experiences: cleanedExperiences,
-          projects: cleanedProjects,
-          certifications: cleanedCertifications,
+          tenCV: form.tenCV.trim(),
+          tomTat: form.tomTat.trim() || undefined,
+          macDinh: form.macDinh,
+          duongDanTep: form.duongDanTep?.trim() || undefined,
+          maTep: form.maTep || undefined,
+          kyNang: form.kyNang,
+          hocVan: cleanedEducations,
+          kinhNghiem: cleanedExperiences,
+          duAn: cleanedProjects,
+          chungChi: cleanedCertifications,
         };
         await m02Api.createCv(createPayload);
         setSuccessMessage('Tạo CV mới thành công.');
       } else if (editorMode === 'edit' && editingCvId) {
         const updatePayload: UpdateCvRequestDto = {
-          title: form.title.trim(),
-          summary: form.summary.trim(),
-          isDefault: form.isDefault,
-          fileUrl: form.fileUrl?.trim() ? form.fileUrl.trim() : null,
-          fileAssetId: form.fileAssetId ?? null,
-          skills: form.skills,
-          educations: cleanedEducations,
-          experiences: cleanedExperiences,
-          projects: cleanedProjects,
-          certifications: cleanedCertifications,
+          tenCV: form.tenCV.trim(),
+          tomTat: form.tomTat.trim(),
+          macDinh: form.macDinh,
+          duongDanTep: form.duongDanTep?.trim() ? form.duongDanTep.trim() : null,
+          maTep: form.maTep ?? null,
+          kyNang: form.kyNang,
+          hocVan: cleanedEducations,
+          kinhNghiem: cleanedExperiences,
+          duAn: cleanedProjects,
+          chungChi: cleanedCertifications,
         };
         await m02Api.updateCv(editingCvId, updatePayload);
         setSuccessMessage('Cập nhật thông tin CV thành công.');
@@ -434,18 +434,18 @@ function CandidateCvsContent() {
     }
   };
 
-  const handleOpenDetail = useCallback(async (cvId: string) => {
+  const handleOpenDetail = useCallback(async (maCV: string) => {
     setActionError(null);
     setDetailDownloadError(null);
     setDetailLoadError(null);
     setSelectedCv(null);
-    setDetailTargetId(cvId);
+    setDetailTargetId(maCV);
     setIsDetailOpen(true);
     setDetailLoading(true);
-    setBusyAction({ cvId, action: 'view' });
+    setBusyAction({ maCV, action: 'view' });
 
     try {
-      const res = await m02Api.getCvDetail(cvId);
+      const res = await m02Api.getCvDetail(maCV);
       setSelectedCv(res.cv);
     } catch (err) {
       setDetailLoadError(
@@ -457,12 +457,12 @@ function CandidateCvsContent() {
     }
   }, []);
 
-  const handleSetDefault = async (cvId: string) => {
-    setBusyAction({ cvId, action: 'default' });
+  const handleSetDefault = async (maCV: string) => {
+    setBusyAction({ maCV, action: 'default' });
     setActionError(null);
     setSuccessMessage(null);
     try {
-      const res = await m02Api.setDefaultCv(cvId);
+      const res = await m02Api.setDefaultCv(maCV);
       setSuccessMessage(res.message || 'Đã đặt làm CV mặc định thành công.');
       await loadCvs();
     } catch (err) {
@@ -475,19 +475,19 @@ function CandidateCvsContent() {
   };
 
   const handleDownloadFile = async (
-    cvId: string,
+    maCV: string,
     title: string,
-    originalName?: string | null,
-    mimeType?: string | null,
+    tenGoc?: string | null,
+    loaiMime?: string | null,
     fromModal = false,
   ) => {
-    setBusyAction({ cvId, action: 'download' });
+    setBusyAction({ maCV, action: 'download' });
     setActionError(null);
     if (fromModal) setDetailDownloadError(null);
 
     try {
-      const fallbackName = buildDownloadFallbackName(title, originalName, mimeType);
-      await m02Api.downloadCvFile(cvId, fallbackName);
+      const fallbackName = buildDownloadFallbackName(title, tenGoc, loaiMime);
+      await m02Api.downloadCvFile(maCV, fallbackName);
     } catch (err) {
       const msg = formatM02ErrorMessage(
         err,
@@ -509,10 +509,10 @@ function CandidateCvsContent() {
     setDeleteError(null);
     setActionError(null);
     setSuccessMessage(null);
-    setBusyAction({ cvId: deleteTarget.id, action: 'delete' });
+    setBusyAction({ maCV: deleteTarget.maCV, action: 'delete' });
 
     try {
-      const res = await m02Api.deleteCv(deleteTarget.id);
+      const res = await m02Api.deleteCv(deleteTarget.maCV);
       setDeleteTarget(null);
       setSuccessMessage(res.message || 'Đã xóa CV thành công.');
       await loadCvs();
@@ -616,17 +616,17 @@ function CandidateCvsContent() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {cvs.map((cv) => (
                 <CvCard
-                  key={cv.id}
+                  key={cv.maCV}
                   cv={cv}
                   busyAction={busyAction}
                   onView={(id) => void handleOpenDetail(id)}
                   onEdit={(id) => void openEditModal(id)}
                   onDownload={(item) =>
                     void handleDownloadFile(
-                      item.id,
-                      item.title,
-                      item.fileAsset?.originalName,
-                      item.fileAsset?.mimeType,
+                      item.maCV,
+                      item.tenCV,
+                      item.fileAsset?.tenGoc,
+                      item.fileAsset?.loaiMime,
                     )
                   }
                   onSetDefault={(id) => void handleSetDefault(id)}
@@ -659,7 +659,7 @@ function CandidateCvsContent() {
         editingCvId={editingCvId}
         downloadingCurrent={
           Boolean(editingCvId) &&
-          busyAction?.cvId === editingCvId &&
+          busyAction?.maCV === editingCvId &&
           busyAction?.action === 'download'
         }
         onClose={closeEditorModal}
@@ -674,9 +674,9 @@ function CandidateCvsContent() {
           if (!editingCvId) return;
           void handleDownloadFile(
             editingCvId,
-            form.title || 'cv',
-            existingFileAsset?.originalName,
-            existingFileAsset?.mimeType,
+            form.tenCV || 'cv',
+            existingFileAsset?.tenGoc,
+            existingFileAsset?.loaiMime,
           );
         }}
         onSubmit={handleEditorSubmit}
@@ -689,20 +689,20 @@ function CandidateCvsContent() {
         loadError={detailLoadError}
         onRetryLoad={() => detailTargetId && void handleOpenDetail(detailTargetId)}
         cv={selectedCv}
-        userFullName={user?.fullName}
+        userFullName={user?.hoTen}
         userEmail={user?.email}
         downloading={
           Boolean(selectedCv) &&
-          busyAction?.cvId === selectedCv?.id &&
+          busyAction?.maCV === selectedCv?.maCV &&
           busyAction?.action === 'download'
         }
         downloadError={detailDownloadError}
         onDownload={(cv) =>
           void handleDownloadFile(
-            cv.id,
-            cv.title,
-            cv.fileAsset?.originalName,
-            cv.fileAsset?.mimeType,
+            cv.maCV,
+            cv.tenCV,
+            cv.fileAsset?.tenGoc,
+            cv.fileAsset?.loaiMime,
             true,
           )
         }
@@ -722,7 +722,7 @@ function CandidateCvsContent() {
           setDeleteTarget(null);
         }}
         title="Xác nhận xóa CV"
-        description={`Bạn có chắc chắn muốn xóa "${deleteTarget?.title}" không? Nếu CV đang được sử dụng trong đơn ứng tuyển đang hoạt động, hệ thống sẽ từ chối xóa để bảo vệ hồ sơ ứng tuyển.`}
+        description={`Bạn có chắc chắn muốn xóa "${deleteTarget?.tenCV}" không? Nếu CV đang được sử dụng trong đơn ứng tuyển đang hoạt động, hệ thống sẽ từ chối xóa để bảo vệ hồ sơ ứng tuyển.`}
       >
         <div className="space-y-4">
           {deleteError && (

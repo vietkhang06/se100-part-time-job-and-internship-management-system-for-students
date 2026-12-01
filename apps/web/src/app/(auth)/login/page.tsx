@@ -34,7 +34,7 @@ export default function LoginPage() {
     setErrors({});
     try {
       const loggedInUser = await login({ email: email.trim(), password });
-      router.replace(getDashboardPath(loggedInUser.role));
+      router.replace(getDashboardPath(loggedInUser.vaiTro));
     } catch (error) {
       setErrors({ form: getAuthErrorMessage(error, 'Đăng nhập thất bại. Vui lòng thử lại.') });
       setPassword('');
@@ -43,7 +43,7 @@ export default function LoginPage() {
     }
   };
   const isBusy = isSubmitting || isAuthLoading;
-    
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <Card className="w-full max-w-md">
@@ -58,18 +58,18 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={handleSubmit} noValidate aria-busy={isBusy}>
-            <Input 
-              label="Email đăng nhập" 
-              type="email" 
-              placeholder="name@domain.com" 
+            <Input
+              label="Email đăng nhập"
+              type="email"
+              placeholder="name@domain.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               error={errors.email}
               disabled={isSubmitting || isAuthLoading}
               autoComplete="email"/>
-            <Input 
-              label="Mật khẩu" 
-              type="password" 
+            <Input
+              label="Mật khẩu"
+              type="password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

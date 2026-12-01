@@ -10,9 +10,9 @@ import { UserRole, type RegisterRequestDto, type RegisterResponseDto } from '@ca
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState<RegisterRequestDto>({
-    fullName: '',
+    hoTen: '',
     email: '',
-    role: UserRole.STUDENT,
+    vaiTro: UserRole.STUDENT,
     password: '',
   });
 
@@ -25,7 +25,7 @@ export default function RegisterPage() {
 
     setError('');
     setSuccess('');
-    
+
     if (formData.password.length < 8) {
       setError('Mật khẩu phải có ít nhất 8 kí tự');
       return;
@@ -65,27 +65,27 @@ export default function RegisterPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <Input 
-              label="Họ và tên" 
-              placeholder="Nguyễn Văn A" 
-              required 
-              value={formData.fullName} 
-              onChange={(e) => setFormData({ ...formData, fullName: e.target.value})}/>
-            <Input 
-              label="Email" 
-              type="email" 
-              placeholder="name@domain.com" 
-              required 
+            <Input
+              label="Họ và tên"
+              placeholder="Nguyễn Văn A"
+              required
+              value={formData.hoTen}
+              onChange={(e) => setFormData({ ...formData, hoTen: e.target.value})}/>
+            <Input
+              label="Email"
+              type="email"
+              placeholder="name@domain.com"
+              required
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value})}
               />
             <Select
               label="Vai trò"
-              value={formData.role}
+              value={formData.vaiTro}
               onChange={(e) =>
                 setFormData({
                   ...formData,
-                  role: e.target.value as UserRole.STUDENT | UserRole.EMPLOYER,
+                  vaiTro: e.target.value as UserRole.STUDENT | UserRole.EMPLOYER,
                 })
               }
               options={[
@@ -93,11 +93,11 @@ export default function RegisterPage() {
                 { label: 'Nhà tuyển dụng (Doanh nghiệp)', value: UserRole.EMPLOYER },
               ]}
             />
-            <Input 
-              label="Mật khẩu" 
-              type="password" 
-              placeholder="Tối thiểu 8 ký tự" 
-              required 
+            <Input
+              label="Mật khẩu"
+              type="password"
+              placeholder="Tối thiểu 8 ký tự"
+              required
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value})}
               />

@@ -31,7 +31,7 @@ import {
 } from '@/lib/moderation-labels';
 
 export interface ModerationItemDialogProps {
-  itemId: string | null;
+  maMucKiemDuyet: string | null;
   currentUserId: string;
   isAdmin: boolean;
   onClose: () => void;
@@ -40,9 +40,9 @@ export interface ModerationItemDialogProps {
 }
 
 interface FormErrors {
-  decision?: string;
-  reason?: string;
-  proposedAction?: string;
+  ketQua?: string;
+  lyDo?: string;
+  hanhDongDeXuat?: string;
   form?: string;
 }
 
@@ -61,7 +61,7 @@ function InfoRow({ label, children }: { label: string; children: React.ReactNode
 }
 
 export function ModerationItemDialog({
-  itemId,
+  maMucKiemDuyet,
   currentUserId,
   isAdmin,
   onClose,
@@ -71,9 +71,9 @@ export function ModerationItemDialog({
   const [isLoading, setIsLoading] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [isClaiming, setIsClaiming] = React.useState(false);
-  const [decision, setDecision] = React.useState('');
-  const [reason, setReason] = React.useState('');
-  const [proposedAction, setProposedAction] = React.useState('');
+  const [ketQua, setDecision] = React.useState('');
+  const [lyDo, setReason] = React.useState('');
+  const [hanhDongDeXuat, setProposedAction] = React.useState('');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [notice, setNotice] = React.useState<Notice | null>(null);
@@ -106,21 +106,21 @@ export function ModerationItemDialog({
     setDetail(null);
     setNotice(null);
     resetForm();
-    if (itemId) {
-      void load(itemId);
+    if (maMucKiemDuyet) {
+      void load(maMucKiemDuyet);
     } else {
       latestRequest.current++;
     }
-  }, [itemId, load, resetForm]);
+  }, [maMucKiemDuyet, load, resetForm]);
 
-  const isPending = detail?.status === 'PENDING';
-  const assigneeId = detail?.assigneeId ?? null;
-  const assignedToMe = assigneeId !== null && assigneeId === currentUserId;
-  const assignedToOther = assigneeId !== null && !assignedToMe;
+  const isPending = detail?.trangThai === 'PENDING';
+  const maNguoiPhuTrach = detail?.maNguoiPhuTrach ?? null;
+  const chiPhanCongChoToi = maNguoiPhuTrach !== null && maNguoiPhuTrach === currentUserId;
+  const assignedToOther = maNguoiPhuTrach !== null && !chiPhanCongChoToi;
   const canDecide = Boolean(isPending) && (!assignedToOther || isAdmin);
-  const decisionOptions = detail ? (DECISIONS_BY_TARGET[detail.targetType] ?? []) : [];
+  const decisionOptions = detail ? (DECISIONS_BY_TARGET[detail.loaiDoiTuong] ?? []) : [];
 
-  const assigneeText = assigneeId === null ? 'Chưa ai nhận' : assignedToMe ? 'Bạn' : 'Kiểm duyệt viên khác';
+  const assigneeText = maNguoiPhuTrach === null ? 'Chưa ai nhận' : chiPhanCongChoToi ? 'Bạn' : 'Kiểm duyệt viên khác';
 
   const handleClaim = async () => {
     if (!detail || isClaiming) return;
@@ -128,15 +128,15 @@ export function ModerationItemDialog({
     setErrors({});
     setNotice(null);
     try {
-      await claimModerationItem(detail.id);
+      await claimModerationItem(detail.maMucKiemDuyet);
       setNotice({ variant: 'success', text: 'Bạn đã nhận xử lý mục này.' });
       onChanged();
-      await load(detail.id);
+      await load(detail.maMucKiemDuyet);
     } catch (error) {
       setErrors({ form: getModerationErrorMessage(error, 'Không thể nhận xử lý mục này.') });
       if (getErrorCode(error) === 'MODERATION_ALREADY_DECIDED') {
         onChanged();
-        await load(detail.id);
+        await load(detail.maMucKiemDuyet);
       }
     } finally {
       setIsClaiming(false);
@@ -145,17 +145,17 @@ export function ModerationItemDialog({
 
   const validate = (): boolean => {
     const next: FormErrors = {};
-    if (!decision) {
-      next.decision = 'Vui lòng chọn quyết định.';
+    if (!ketQua) {
+      next.ketQua = 'Vui lòng chọn quyết định.';
     }
-    if (decision && REASON_REQUIRED.includes(decision as ModerationDecisionValue) && !reason.trim()) {
-      next.reason = 'Vui lòng nhập lý do cho quyết định này.';
+    if (ketQua && REASON_REQUIRED.includes(ketQua as ModerationDecisionValue) && !lyDo.trim()) {
+      next.lyDo = 'Vui lòng nhập lý do cho quyết định này.';
     }
-    if (reason.length > REASON_MAX_LENGTH) {
-      next.reason = `Lý do tối đa ${REASON_MAX_LENGTH} ký tự.`;
+    if (lyDo.length > REASON_MAX_LENGTH) {
+      next.lyDo = `Lý do tối đa ${REASON_MAX_LENGTH} ký tự.`;
     }
-    if (proposedAction.length > PROPOSED_ACTION_MAX_LENGTH) {
-      next.proposedAction = `Đề xuất tối đa ${PROPOSED_ACTION_MAX_LENGTH} ký tự.`;
+    if (hanhDongDeXuat.length > PROPOSED_ACTION_MAX_LENGTH) {
+      next.hanhDongDeXuat = `Đề xuất tối đa ${PROPOSED_ACTION_MAX_LENGTH} ký tự.`;
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -168,14 +168,14 @@ export function ModerationItemDialog({
     setIsSubmitting(true);
     setNotice(null);
     try {
-      const isReport = detail.targetType === 'REPORT';
-      const result = await decideModerationItem(detail.id, {
-        decision: decision as ModerationDecisionValue,
-        reason: reason.trim() || undefined,
-        proposedAction: isReport && proposedAction.trim() ? proposedAction.trim() : undefined,
+      const isReport = detail.loaiDoiTuong === 'REPORT';
+      const result = await decideModerationItem(detail.maMucKiemDuyet, {
+        ketQua: ketQua as ModerationDecisionValue,
+        lyDo: lyDo.trim() || undefined,
+        hanhDongDeXuat: isReport && hanhDongDeXuat.trim() ? hanhDongDeXuat.trim() : undefined,
       });
       setNotice(
-        result.decision.targetSynced
+        result.ketQua.daDongBoDoiTuong
           ? { variant: 'success', text: 'Đã ghi nhận quyết định.' }
           : {
               variant: 'warning',
@@ -184,26 +184,26 @@ export function ModerationItemDialog({
       );
       resetForm();
       onChanged();
-      await load(detail.id);
+      await load(detail.maMucKiemDuyet);
     } catch (error) {
       setErrors({ form: getModerationErrorMessage(error, 'Không thể ghi nhận quyết định. Vui lòng thử lại.') });
       if (getErrorCode(error) === 'MODERATION_ALREADY_DECIDED') {
         onChanged();
-        await load(detail.id);
+        await load(detail.maMucKiemDuyet);
       }
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const showProposedAction = detail?.targetType === 'REPORT';
+  const showProposedAction = detail?.loaiDoiTuong === 'REPORT';
 
   return (
     <Dialog
-      isOpen={itemId !== null}
+      isOpen={maMucKiemDuyet !== null}
       onClose={onClose}
       title="Chi tiết kiểm duyệt"
-      description={detail ? (TARGET_TYPE_LABEL[detail.targetType] ?? detail.targetType) : undefined}
+      description={detail ? (TARGET_TYPE_LABEL[detail.loaiDoiTuong] ?? detail.loaiDoiTuong) : undefined}
       footer={
         <Button type="button" variant="outline" onClick={onClose}>
           Đóng
@@ -229,23 +229,23 @@ export function ModerationItemDialog({
           <>
             <dl className="space-y-2">
               <InfoRow label="Trạng thái">
-                <Badge variant={STATUS_VARIANT[detail.status] ?? 'outline'}>
-                  {STATUS_LABEL[detail.status] ?? detail.status}
+                <Badge variant={STATUS_VARIANT[detail.trangThai] ?? 'outline'}>
+                  {STATUS_LABEL[detail.trangThai] ?? detail.trangThai}
                 </Badge>
               </InfoRow>
-              <InfoRow label="Nội dung">{detail.summary ?? '—'}</InfoRow>
+              <InfoRow label="Nội dung">{detail.tomTat ?? '—'}</InfoRow>
               <InfoRow label="Mã đối tượng">
-                <span className="font-mono text-xs">{detail.targetId}</span>
+                <span className="font-mono text-xs">{detail.maDoiTuong}</span>
               </InfoRow>
-              <InfoRow label="Vòng kiểm duyệt">{detail.round}</InfoRow>
-              <InfoRow label="Vào hàng chờ">{formatDateTime(detail.enqueuedAt)}</InfoRow>
+              <InfoRow label="Vòng kiểm duyệt">{detail.vongDuyet}</InfoRow>
+              <InfoRow label="Vào hàng chờ">{formatDateTime(detail.thoiDiemXepHang)}</InfoRow>
               <InfoRow label="Người phụ trách">{assigneeText}</InfoRow>
-              {detail.decidedAt && <InfoRow label="Xử lý lúc">{formatDateTime(detail.decidedAt)}</InfoRow>}
+              {detail.thoiDiemQuyetDinh && <InfoRow label="Xử lý lúc">{formatDateTime(detail.thoiDiemQuyetDinh)}</InfoRow>}
             </dl>
 
-            {detail.targetType === 'REPORT' && (
+            {detail.loaiDoiTuong === 'REPORT' && (
               // key theo số quyết định để tải lại báo cáo (trạng thái mới) sau khi vừa ra quyết định.
-              <ReportDetailLoader key={`${detail.targetId}-${detail.decisions.length}`} reportId={detail.targetId} />
+              <ReportDetailLoader key={`${detail.maDoiTuong}-${detail.decisions.length}`} maBaoCao={detail.maDoiTuong} />
             )}
 
             <div className="space-y-2">
@@ -255,15 +255,15 @@ export function ModerationItemDialog({
               ) : (
                 <ul className="space-y-2">
                   {detail.decisions.map((item) => (
-                    <li key={item.id} className="rounded-lg border border-border p-3 text-sm">
+                    <li key={item.maLuotDuyet} className="rounded-lg border border-border p-3 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{DECISION_LABEL[item.decision] ?? item.decision}</span>
-                        <span className="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</span>
-                        {!item.targetSynced && <Badge variant="warning">Chưa đồng bộ</Badge>}
+                        <span className="font-medium">{DECISION_LABEL[item.ketQua] ?? item.ketQua}</span>
+                        <span className="text-xs text-muted-foreground">{formatDateTime(item.thoiDiem)}</span>
+                        {!item.daDongBoDoiTuong && <Badge variant="warning">Chưa đồng bộ</Badge>}
                       </div>
-                      {item.reason && <p className="mt-1 text-muted-foreground">Lý do: {item.reason}</p>}
-                      {item.proposedAction && (
-                        <p className="mt-1 text-muted-foreground">Đề xuất xử lý: {item.proposedAction}</p>
+                      {item.lyDo && <p className="mt-1 text-muted-foreground">Lý do: {item.lyDo}</p>}
+                      {item.hanhDongDeXuat && (
+                        <p className="mt-1 text-muted-foreground">Đề xuất xử lý: {item.hanhDongDeXuat}</p>
                       )}
                     </li>
                   ))}
@@ -281,7 +281,7 @@ export function ModerationItemDialog({
 
             {errors.form && <Alert variant="destructive">{errors.form}</Alert>}
 
-            {isPending && !assignedToMe && (!assignedToOther || isAdmin) && (
+            {isPending && !chiPhanCongChoToi && (!assignedToOther || isAdmin) && (
               <Button type="button" variant="secondary" isLoading={isClaiming} onClick={handleClaim}>
                 {assignedToOther ? 'Nhận lại xử lý' : 'Nhận xử lý'}
               </Button>
@@ -291,9 +291,9 @@ export function ModerationItemDialog({
               <form className="space-y-4 border-t border-border pt-4" onSubmit={handleSubmit} noValidate>
                 <Select
                   label="Quyết định"
-                  value={decision}
+                  value={ketQua}
                   onChange={(e) => setDecision(e.target.value)}
-                  error={errors.decision}
+                  error={errors.ketQua}
                   disabled={isSubmitting}
                   options={[
                     { label: '-- Chọn quyết định --', value: '' },
@@ -303,7 +303,7 @@ export function ModerationItemDialog({
                     })),
                   ]}
                 />
-                {detail.targetType === 'REPORT' && decision === 'SUBSTANTIATE' && (
+                {detail.loaiDoiTuong === 'REPORT' && ketQua === 'SUBSTANTIATE' && (
                   <Alert variant="info">
                     Kết luận "có căn cứ" chỉ là kết luận sơ bộ: báo cáo sẽ được chuyển cho Quản trị viên phán quyết.
                     Bạn không áp chế tài trực tiếp.
@@ -311,14 +311,14 @@ export function ModerationItemDialog({
                 )}
                 <Textarea
                   label={
-                    decision && REASON_REQUIRED.includes(decision as ModerationDecisionValue)
+                    ketQua && REASON_REQUIRED.includes(ketQua as ModerationDecisionValue)
                       ? 'Lý do (bắt buộc)'
                       : 'Lý do (không bắt buộc)'
                   }
                   placeholder="Nêu rõ căn cứ để người liên quan hiểu quyết định này"
-                  value={reason}
+                  value={lyDo}
                   onChange={(e) => setReason(e.target.value)}
-                  error={errors.reason}
+                  error={errors.lyDo}
                   disabled={isSubmitting}
                   maxLength={REASON_MAX_LENGTH}
                 />
@@ -326,9 +326,9 @@ export function ModerationItemDialog({
                   <Textarea
                     label="Đề xuất xử lý (không bắt buộc)"
                     placeholder="Ví dụ: đề xuất cảnh cáo hoặc khóa tạm thời. Quyết định cuối thuộc về Quản trị viên."
-                    value={proposedAction}
+                    value={hanhDongDeXuat}
                     onChange={(e) => setProposedAction(e.target.value)}
-                    error={errors.proposedAction}
+                    error={errors.hanhDongDeXuat}
                     disabled={isSubmitting}
                     maxLength={PROPOSED_ACTION_MAX_LENGTH}
                   />

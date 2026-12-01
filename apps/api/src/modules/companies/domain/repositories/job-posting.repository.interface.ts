@@ -4,82 +4,82 @@ import { JobPostingEntity } from '../entities/job-posting.entity';
 export const JOB_POSTING_REPOSITORY_TOKEN = Symbol('JOB_POSTING_REPOSITORY_TOKEN');
 
 export interface CreateJobPostingData {
-  companyId: string;
-  branchId: string;
-  title: string;
-  description: string;
-  industry: string;
-  type: JobType;
-  skills: string[];
-  quantity: number;
-  salary?: string | null;
-  salaryMin?: number | null;
-  salaryMax?: number | null;
-  isSalaryNegotiable?: boolean;
-  schedule?: string | null;
-  benefits?: string | null;
-  deadline: Date;
-  status?: JobStatus;
-  rejectionReason?: string | null;
-  rejectedAt?: Date | null;
-  hiddenByModeration?: boolean;
+  maDoanhNghiep: string;
+  maChiNhanh: string;
+  tieuDe: string;
+  moTa: string;
+  nganhNghe: string;
+  loaiCongViec: JobType;
+  kyNangYeuCau: string[];
+  soLuongTuyen: number;
+  mucLuongHienThi?: string | null;
+  luongToiThieu?: number | null;
+  luongToiDa?: number | null;
+  luongThoaThuan?: boolean;
+  lichLamViec?: string | null;
+  quyenLoi?: string | null;
+  hanNop: Date;
+  trangThai?: JobStatus;
+  lyDoTuChoi?: string | null;
+  thoiDiemTuChoi?: Date | null;
+  biAnKiemDuyet?: boolean;
 }
 
 export interface UpdateJobPostingData {
-  branchId?: string;
-  title?: string;
-  description?: string;
-  industry?: string;
-  type?: JobType;
-  skills?: string[];
-  quantity?: number;
-  salary?: string | null;
-  salaryMin?: number | null;
-  salaryMax?: number | null;
-  isSalaryNegotiable?: boolean;
-  schedule?: string | null;
-  benefits?: string | null;
-  deadline?: Date;
-  status?: JobStatus;
-  rejectionReason?: string | null;
-  rejectedAt?: Date | null;
-  hiddenByModeration?: boolean;
+  maChiNhanh?: string;
+  tieuDe?: string;
+  moTa?: string;
+  nganhNghe?: string;
+  loaiCongViec?: JobType;
+  kyNangYeuCau?: string[];
+  soLuongTuyen?: number;
+  mucLuongHienThi?: string | null;
+  luongToiThieu?: number | null;
+  luongToiDa?: number | null;
+  luongThoaThuan?: boolean;
+  lichLamViec?: string | null;
+  quyenLoi?: string | null;
+  hanNop?: Date;
+  trangThai?: JobStatus;
+  lyDoTuChoi?: string | null;
+  thoiDiemTuChoi?: Date | null;
+  biAnKiemDuyet?: boolean;
 }
 
 export interface SearchPublicJobsOptions {
   keyword?: string;
-  industry?: string;
-  city?: string;
-  type?: JobType;
-  salaryMin?: number;
-  salaryMax?: number;
-  schedule?: string;
+  nganhNghe?: string;
+  thanhPho?: string;
+  loaiCongViec?: JobType;
+  luongToiThieu?: number;
+  luongToiDa?: number;
+  lichLamViec?: string;
   page?: number;
   limit?: number;
 }
 
 export interface PublicJobWithDetails {
   job: JobPostingEntity;
-  companyName: string;
-  companyLogoUrl?: string | null;
-  branchCity: string;
-  branchName: string;
+  tenDoanhNghiep: string;
+  duongDanLogoDoanhNghiep?: string | null;
+  thanhPhoChiNhanh: string;
+  tenChiNhanh: string;
 }
 
 export interface IJobPostingRepository {
   create(data: CreateJobPostingData): Promise<JobPostingEntity>;
   findById(id: string): Promise<JobPostingEntity | null>;
   findByCompanyId(
-    companyId: string,
+    maDoanhNghiep: string,
     options?: { status?: JobStatus; page?: number; limit?: number },
   ): Promise<{ jobs: JobPostingEntity[]; total: number }>;
   update(id: string, data: UpdateJobPostingData): Promise<JobPostingEntity>;
-  countByBranchId(branchId: string): Promise<number>;
+  countByBranchId(maChiNhanh: string): Promise<number>;
   searchPublic(
     options: SearchPublicJobsOptions,
   ): Promise<{ jobs: PublicJobWithDetails[]; total: number }>;
   findPublicById(id: string): Promise<PublicJobWithDetails | null>;
-  recordPublicView(jobId: string, viewerKey: string): Promise<boolean>;
+  recordPublicView(maTin: string, khoaNguoiXem: string): Promise<boolean>;
   closeExpiredJobs(now?: Date): Promise<number>;
   findExpiringJobs(now: Date, withinDays: number): Promise<JobPostingEntity[]>;
   getAdminJobMetrics(): Promise<{
@@ -87,22 +87,22 @@ export interface IJobPostingRepository {
     totalViews: number;
     totalSaves: number;
     jobs: Array<{
-      jobId: string;
-      title: string;
-      companyId: string;
-      companyName: string;
-      status: JobStatus;
-      viewCount: number;
-      saveCount: number;
+      maTin: string;
+      tieuDe: string;
+      maDoanhNghiep: string;
+      tenDoanhNghiep: string;
+      trangThai: JobStatus;
+      soLuotXem: number;
+      soLuotLuu: number;
     }>;
   }>;
-  getSingleJobMetrics(jobId: string): Promise<{
-    jobId: string;
-    title: string;
-    companyId: string;
-    companyName: string;
-    status: JobStatus;
-    viewCount: number;
-    saveCount: number;
+  getSingleJobMetrics(maTin: string): Promise<{
+    maTin: string;
+    tieuDe: string;
+    maDoanhNghiep: string;
+    tenDoanhNghiep: string;
+    trangThai: JobStatus;
+    soLuotXem: number;
+    soLuotLuu: number;
   } | null>;
 }

@@ -13,9 +13,9 @@ export class LogoutAllUseCase {
     private readonly authSessionRepository: IAuthSessionRepository,
   ) {}
 
-  async execute(userId: string): Promise<{ ok: boolean; message: string }> {
-    await this.authSessionRepository.revokeAllForUser(userId);
-    this.logger.log(`All sessions revoked for user: ${userId}`);
+  async execute(maTaiKhoan: string): Promise<{ ok: boolean; message: string }> {
+    await this.authSessionRepository.revokeAllForUser(maTaiKhoan);
+    this.logger.log(`All sessions revoked for user: ${maTaiKhoan}`);
     return { ok: true, message: 'Đã thu hồi tất cả phiên đăng nhập.' };
   }
 }

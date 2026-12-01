@@ -12,8 +12,8 @@ export class GetSavedJobIdsUseCase {
     private readonly savedJobRepo: ISavedJobRepository,
   ) {}
 
-  async execute(studentId: string): Promise<SavedJobIdsResponseDto> {
-    const jobIds = await this.savedJobRepo.findSavedJobIds(studentId);
-    return { jobIds };
+  async execute(maTaiKhoanSinhVien: string): Promise<SavedJobIdsResponseDto> {
+    const danhSachMaTin = await this.savedJobRepo.findSavedJobIds(maTaiKhoanSinhVien);
+    return { danhSachMaTin };
   }
 }

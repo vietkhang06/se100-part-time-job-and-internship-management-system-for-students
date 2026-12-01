@@ -5,14 +5,14 @@ import { PrismaService } from '../../../../shared/database/prisma.service';
 import { ListAdminUsersQueryDto } from '../dto/admin-users.dto';
 
 const accountSelect = {
-  id: true,
+  maTaiKhoan: true,
   email: true,
-  fullName: true,
-  role: true,
-  status: true,
-  emailVerifiedAt: true,
-  createdAt: true,
-  updatedAt: true,
+  hoTen: true,
+  vaiTro: true,
+  trangThai: true,
+  thoiDiemXacMinhEmail: true,
+  thoiDiemTao: true,
+  thoiDiemCapNhat: true,
 } satisfies Prisma.UserSelect;
 
 const statusTransitions: Record<UserStatus, readonly UserStatus[]> = {
@@ -27,14 +27,14 @@ export class AdminUsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(query: ListAdminUsersQueryDto) {
-    const { role, status, page, pageSize } = query;
+    const { vaiTro, trangThai: status, page, pageSize } = query;
     const search = query.search?.trim().replace(/[\\%_]/g, '\\$&');
     const where: Prisma.UserWhereInput = {
-      role,
-      status,
+      vaiTro,
+      trangThai: status,
       ...(search ? {
         OR: [
-          { fullName: { contains: search, mode: 'insensitive' } },
+          { hoTen: { contains: search, mode: 'insensitive' } },
           { email: { contains: search, mode: 'insensitive' } },
         ],
       } : {}),
@@ -44,7 +44,7 @@ export class AdminUsersService {
       this.prisma.user.findMany({
         where,
         select: accountSelect,
-        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        orderBy: [{ thoiDiemTao: 'desc' }, { maTaiKhoan: 'asc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
@@ -55,87 +55,87 @@ export class AdminUsersService {
   }
 
   async detail(id: string) {
-    const account = await this.prisma.user.findUnique({ where: { id }, select: accountSelect });
+    const account = await this.prisma.user.findUnique({ where: { maTaiKhoan: id }, select: accountSelect });
     if (!account) throw new NotFoundException('User not found.');
     return account;
   }
 
-  changeStatus(actorId: string, id: string, status: UserStatus) {
-    return this.changeAccount(actorId, id, async (tx, account) => {
-      if (account.status === status) return account;
-      if (!statusTransitions[account.status].includes(status)) {
+  changeStatus(maNguoiThucHien: string, id: string, status: UserStatus) {
+    return this.changeAccount(maNguoiThucHien, id, async (tx, account) => {
+      if (account.trangThai === status) return account;
+      if (!statusTransitions[account.trangThai].includes(status)) {
         throw new ConflictException('Invalid account status transition.');
       }
 
       const updated = await tx.user.update({
-        where: { id },
+        where: { maTaiKhoan: id },
         data: {
-          status,
-          ...(status !== UserStatus.ACTIVE ? { accessTokenVersion: { increment: 1 } } : {}),
+          trangThai: status,
+          ...(status !== UserStatus.ACTIVE ? { phienBanToken: { increment: 1 } } : {}),
         },
         select: accountSelect,
       });
       if (status !== UserStatus.ACTIVE) {
         await tx.authSession.updateMany({
-          where: { userId: id, revokedAt: null },
-          data: { revokedAt: new Date() },
+          where: { maTaiKhoan: id, thoiDiemThuHoi: null },
+          data: { thoiDiemThuHoi: new Date() },
         });
       }
       await tx.auditLog.create({
         data: {
-          actorId,
-          action: 'USER_STATUS_CHANGED',
-          entityType: 'USER',
-          entityId: id,
-          metadata: { fromStatus: account.status, toStatus: status },
+          maNguoiThucHien,
+          hanhDong: 'USER_STATUS_CHANGED',
+          loaiThucThe: 'USER',
+          maThucThe: id,
+          duLieuBoSung: { trangThaiTruoc: account.trangThai, trangThaiSau: status },
         },
       });
       return updated;
     });
   }
 
-  changeModeratorRole(actorId: string, id: string, enabled: boolean) {
-    return this.changeAccount(actorId, id, async (tx, account) => {
-      if (!enabled && account.role !== UserRole.MODERATOR) return account;
-      if (enabled && account.role === UserRole.MODERATOR) return account;
+  changeModeratorRole(maNguoiThucHien: string, id: string, enabled: boolean) {
+    return this.changeAccount(maNguoiThucHien, id, async (tx, account) => {
+      if (!enabled && account.vaiTro !== UserRole.MODERATOR) return account;
+      if (enabled && account.vaiTro === UserRole.MODERATOR) return account;
 
-      let role: UserRole;
+      let vaiTro: UserRole;
       if (enabled) {
-        if (account.status !== UserStatus.ACTIVE) {
+        if (account.trangThai !== UserStatus.ACTIVE) {
           throw new ConflictException('Only active accounts can become moderators.');
         }
-        role = UserRole.MODERATOR;
+        vaiTro = UserRole.MODERATOR;
       } else {
         const previous = await tx.user.findUniqueOrThrow({
-          where: { id },
-          select: { roleBeforeModeration: true },
+          where: { maTaiKhoan: id },
+          select: { vaiTroTruocKiemDuyet: true },
         });
-        if (previous.roleBeforeModeration !== UserRole.STUDENT &&
-            previous.roleBeforeModeration !== UserRole.EMPLOYER) {
+        if (previous.vaiTroTruocKiemDuyet !== UserRole.STUDENT &&
+            previous.vaiTroTruocKiemDuyet !== UserRole.EMPLOYER) {
           throw new ConflictException('Previous role must be verified before revocation.');
         }
         const assignment = await tx.moderationItem.findFirst({
-          where: { assigneeId: id, status: ModerationStatus.PENDING },
-          select: { id: true },
+          where: { maNguoiPhuTrach: id, trangThai: ModerationStatus.PENDING },
+          select: { maMucKiemDuyet: true },
         });
         if (assignment) {
           throw new ConflictException('Reassign pending moderation items before revocation.');
         }
-        role = previous.roleBeforeModeration;
+        vaiTro = previous.vaiTroTruocKiemDuyet;
       }
 
       const updated = await tx.user.update({
-        where: { id },
-        data: { role, roleBeforeModeration: enabled ? account.role : null },
+        where: { maTaiKhoan: id },
+        data: { vaiTro, vaiTroTruocKiemDuyet: enabled ? account.vaiTro : null },
         select: accountSelect,
       });
       await tx.auditLog.create({
         data: {
-          actorId,
-          action: enabled ? 'MODERATOR_ROLE_GRANTED' : 'MODERATOR_ROLE_REVOKED',
-          entityType: 'USER',
-          entityId: id,
-          metadata: { fromRole: account.role, toRole: role },
+          maNguoiThucHien,
+          hanhDong: enabled ? 'MODERATOR_ROLE_GRANTED' : 'MODERATOR_ROLE_REVOKED',
+          loaiThucThe: 'USER',
+          maThucThe: id,
+          duLieuBoSung: { vaiTroTruoc: account.vaiTro, vaiTroSau: vaiTro },
         },
       });
       return updated;
@@ -143,20 +143,20 @@ export class AdminUsersService {
   }
 
   private async changeAccount(
-    actorId: string,
+    maNguoiThucHien: string,
     id: string,
     change: (
       tx: Prisma.TransactionClient,
       account: Prisma.UserGetPayload<{ select: typeof accountSelect }>,
     ) => Promise<Prisma.UserGetPayload<{ select: typeof accountSelect }>>,
   ) {
-    if (actorId === id) throw new ForbiddenException('You cannot manage your own account.');
+    if (maNguoiThucHien === id) throw new ForbiddenException('You cannot manage your own account.');
     return this.prisma.$transaction(async (tx) => {
       // Serialize concurrent administrative changes to this account.
       await lockUserRow(tx, id);
-      const account = await tx.user.findUnique({ where: { id }, select: accountSelect });
+      const account = await tx.user.findUnique({ where: { maTaiKhoan: id }, select: accountSelect });
       if (!account) throw new NotFoundException('User not found.');
-      if (account.role === UserRole.ADMIN) {
+      if (account.vaiTro === UserRole.ADMIN) {
         throw new ForbiddenException('Administrator accounts cannot be modified here.');
       }
       return change(tx, account);

@@ -1,22 +1,22 @@
 export const STORAGE_SERVICE_TOKEN = Symbol('STORAGE_SERVICE_TOKEN');
 
 export interface StoredFileResult {
-  storageKey: string;
+  khoaLuuTru: string;
   byteSize: number;
-  checksumSha256: string;
+  maBamSha256: string;
 }
 
 export interface StoreFileOptions {
   buffer: Buffer;
-  originalFilename?: string;
-  mimeType?: string;
+  tenGoc?: string;
+  loaiMime?: string;
 }
 
 export interface IStorageService {
   store(options: StoreFileOptions): Promise<StoredFileResult>;
-  read(storageKey: string): Promise<Buffer>;
-  delete(storageKey: string): Promise<void>;
-  exists(storageKey: string): Promise<boolean>;
+  read(khoaLuuTru: string): Promise<Buffer>;
+  delete(khoaLuuTru: string): Promise<void>;
+  exists(khoaLuuTru: string): Promise<boolean>;
   getStorageRoot(): string;
 }
 

@@ -23,9 +23,9 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
   beforeEach(() => {
     mockStorageService = {
       store: jest.fn().mockResolvedValue({
-        storageKey: '550e8400-e29b-41d4-a716-446655440000.pdf',
+        khoaLuuTru: '550e8400-e29b-41d4-a716-446655440000.pdf',
         byteSize: 1024,
-        checksumSha256: 'abc123def456',
+        maBamSha256: 'abc123def456',
       }),
       read: jest.fn().mockResolvedValue(Buffer.from('test-content')),
       delete: jest.fn().mockResolvedValue(undefined),
@@ -45,7 +45,7 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       $transaction: jest.fn(async (cb: (tx: FileAssetPrismaMock) => Promise<unknown>) => cb(mockPrisma)),
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'asset-1' }]),
+      $queryRaw: jest.fn().mockResolvedValue([{ maTep: 'asset-1' }]),
     };
 
     const prisma = Object.assign(Object.create(PrismaService.prototype) as PrismaService, mockPrisma);
@@ -56,43 +56,43 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
     it('should store physical file and persist FileAsset record successfully', async () => {
       const buffer = Buffer.from('test-cv-content');
       const mockCreatedAsset = {
-        id: 'asset-uuid-1',
-        ownerUserId: 'user-1',
-        originalName: 'resume.pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: 1024,
-        checksumSha256: 'abc123def456',
-        storageKey: '550e8400-e29b-41d4-a716-446655440000.pdf',
-        status: FileAssetStatus.PERMANENT,
-        uploadedAt: new Date(),
-        updatedAt: new Date(),
+        maTep: 'asset-uuid-1',
+        maChuSoHuu: 'user-1',
+        tenGoc: 'resume.pdf',
+        loaiMime: 'application/pdf',
+        kichThuocByte: 1024,
+        maBamSha256: 'abc123def456',
+        khoaLuuTru: '550e8400-e29b-41d4-a716-446655440000.pdf',
+        trangThai: FileAssetStatus.PERMANENT,
+        thoiDiemTaiLen: new Date(),
+        thoiDiemCapNhat: new Date(),
       };
       mockPrisma.fileAsset.create.mockResolvedValue(mockCreatedAsset);
 
       const result = await service.storeFileAsset({
         buffer,
-        originalFilename: 'resume.pdf',
-        mimeType: 'application/pdf',
-        ownerUserId: 'user-1',
+        tenGoc: 'resume.pdf',
+        loaiMime: 'application/pdf',
+        maChuSoHuu: 'user-1',
       });
 
       expect(mockStorageService.store).toHaveBeenCalledWith({
         buffer,
-        originalFilename: 'resume.pdf',
-        mimeType: 'application/pdf',
+        tenGoc: 'resume.pdf',
+        loaiMime: 'application/pdf',
       });
       expect(mockPrisma.fileAsset.create).toHaveBeenCalledWith({
         data: {
-          ownerUserId: 'user-1',
-          originalName: 'resume.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 1024,
-          checksumSha256: 'abc123def456',
-          storageKey: '550e8400-e29b-41d4-a716-446655440000.pdf',
-          status: FileAssetStatus.PERMANENT,
+          maChuSoHuu: 'user-1',
+          tenGoc: 'resume.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 1024,
+          maBamSha256: 'abc123def456',
+          khoaLuuTru: '550e8400-e29b-41d4-a716-446655440000.pdf',
+          trangThai: FileAssetStatus.PERMANENT,
         },
       });
-      expect(result.id).toBe('asset-uuid-1');
+      expect(result.maTep).toBe('asset-uuid-1');
     });
 
     it('should compensate by deleting physical file if DB persistence fails', async () => {
@@ -102,9 +102,9 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
       await expect(
         service.storeFileAsset({
           buffer,
-          originalFilename: 'resume.pdf',
-          mimeType: 'application/pdf',
-          ownerUserId: 'user-1',
+          tenGoc: 'resume.pdf',
+          loaiMime: 'application/pdf',
+          maChuSoHuu: 'user-1',
         }),
       ).rejects.toThrow('DB Connection Timeout');
 
@@ -117,8 +117,8 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
       await expect(
         service.storeFileAsset({
           buffer: Buffer.alloc(0),
-          mimeType: 'application/pdf',
-          ownerUserId: 'user-1',
+          loaiMime: 'application/pdf',
+          maChuSoHuu: 'user-1',
         }),
       ).rejects.toThrow(BadRequestException);
     });
@@ -127,14 +127,14 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
   describe('verifyOwnership', () => {
     it('should return asset if user is the legitimate owner', async () => {
       const mockAsset = {
-        id: 'asset-1',
-        ownerUserId: 'user-1',
-        status: FileAssetStatus.PERMANENT,
+        maTep: 'asset-1',
+        maChuSoHuu: 'user-1',
+        trangThai: FileAssetStatus.PERMANENT,
       };
       mockPrisma.fileAsset.findUnique.mockResolvedValue(mockAsset);
 
       const result = await service.verifyOwnership('asset-1', 'user-1');
-      expect(result.id).toBe('asset-1');
+      expect(result.maTep).toBe('asset-1');
     });
 
     it('should throw NotFoundException if asset does not exist', async () => {
@@ -147,9 +147,9 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
 
     it('should throw ForbiddenException if asset is owned by another user', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-1',
-        ownerUserId: 'user-different',
-        status: FileAssetStatus.PERMANENT,
+        maTep: 'asset-1',
+        maChuSoHuu: 'user-different',
+        trangThai: FileAssetStatus.PERMANENT,
       });
 
       await expect(service.verifyOwnership('asset-1', 'user-1')).rejects.toThrow(
@@ -159,9 +159,9 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
 
     it('should throw BadRequestException if asset is in PENDING_DELETION status', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-1',
-        ownerUserId: 'user-1',
-        status: FileAssetStatus.PENDING_DELETION,
+        maTep: 'asset-1',
+        maChuSoHuu: 'user-1',
+        trangThai: FileAssetStatus.PENDING_DELETION,
       });
 
       await expect(service.verifyOwnership('asset-1', 'user-1')).rejects.toThrow(
@@ -173,11 +173,11 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
   describe('deleteFileAsset & multi-reference integrity', () => {
     it('should not delete physical file if asset is still referenced by a CV', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-1',
-        ownerUserId: 'user-1',
-        storageKey: 'key-1.pdf',
-        status: FileAssetStatus.PERMANENT,
-        cv: { id: 'cv-1' },
+        maTep: 'asset-1',
+        maChuSoHuu: 'user-1',
+        khoaLuuTru: 'key-1.pdf',
+        trangThai: FileAssetStatus.PERMANENT,
+        cv: { maCV: 'cv-1' },
         companyVerificationDocuments: [],
       });
 
@@ -185,19 +185,19 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
       expect(result.deleted).toBe(false);
       expect(result.outcome).toBe('STILL_REFERENCED');
       expect(result.assetStatus).toBe(FileAssetStatus.PERMANENT);
-      expect(result.status).toBe('IN_USE');
+      expect(result.trangThai).toBe('IN_USE');
       expect(mockStorageService.delete).not.toHaveBeenCalled();
       expect(mockPrisma.fileAsset.delete).not.toHaveBeenCalled();
     });
 
     it('should not delete physical file if referenced by CompanyVerificationDocument', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-1',
-        ownerUserId: 'user-1',
-        storageKey: 'key-1.pdf',
-        status: FileAssetStatus.PERMANENT,
+        maTep: 'asset-1',
+        maChuSoHuu: 'user-1',
+        khoaLuuTru: 'key-1.pdf',
+        trangThai: FileAssetStatus.PERMANENT,
         cv: null,
-        companyVerificationDocuments: [{ id: 'doc-1' }],
+        companyVerificationDocuments: [{ maTep: 'doc-1' }],
       });
 
       const result = await service.deleteFileAsset('asset-1', 'user-1');
@@ -209,10 +209,10 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
 
     it('should not delete physical file if referenced by Application.cvSnapshot (S4-M02-02)', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-snapshot-1',
-        ownerUserId: 'user-1',
-        storageKey: 'key-snapshot-1.pdf',
-        status: FileAssetStatus.PERMANENT,
+        maTep: 'asset-snapshot-1',
+        maChuSoHuu: 'user-1',
+        khoaLuuTru: 'key-snapshot-1.pdf',
+        trangThai: FileAssetStatus.PERMANENT,
         cv: null, // CV was replaced or deleted after terminal application
         companyVerificationDocuments: [],
       });
@@ -222,17 +222,17 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
       expect(result.deleted).toBe(false);
       expect(result.outcome).toBe('STILL_REFERENCED');
       expect(result.assetStatus).toBe(FileAssetStatus.PERMANENT);
-      expect(result.status).toBe('IN_USE');
+      expect(result.trangThai).toBe('IN_USE');
       expect(mockStorageService.delete).not.toHaveBeenCalled();
       expect(mockPrisma.fileAsset.delete).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException when non-owner attempts to delete a FileAsset (S4-M02-02)', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-1',
-        ownerUserId: 'user-owner',
-        storageKey: 'key-1.pdf',
-        status: FileAssetStatus.PERMANENT,
+        maTep: 'asset-1',
+        maChuSoHuu: 'user-owner',
+        khoaLuuTru: 'key-1.pdf',
+        trangThai: FileAssetStatus.PERMANENT,
         cv: null,
         companyVerificationDocuments: [],
       });
@@ -246,9 +246,9 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
 
     it('should delete from storage and database when completely unreferenced', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-1',
-        ownerUserId: 'user-1',
-        storageKey: 'key-1.pdf',
+        maTep: 'asset-1',
+        maChuSoHuu: 'user-1',
+        khoaLuuTru: 'key-1.pdf',
         cv: null,
         companyVerificationDocuments: [],
       });
@@ -258,24 +258,24 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
       const result = await service.deleteFileAsset('asset-1', 'user-1');
 
       expect(mockPrisma.fileAsset.update).toHaveBeenCalledWith({
-        where: { id: 'asset-1' },
-        data: { status: FileAssetStatus.PENDING_DELETION },
+        where: { maTep: 'asset-1' },
+        data: { trangThai: FileAssetStatus.PENDING_DELETION },
       });
       expect(mockStorageService.delete).toHaveBeenCalledWith('key-1.pdf');
       expect(mockPrisma.fileAsset.delete).toHaveBeenCalledWith({
-        where: { id: 'asset-1' },
+        where: { maTep: 'asset-1' },
       });
       expect(result.deleted).toBe(true);
       expect(result.outcome).toBe('DELETED');
       expect(result.assetStatus).toBeNull();
-      expect(result.status).toBe('DELETED');
+      expect(result.trangThai).toBe('DELETED');
     });
 
     it('should acquire explicit row lock (FOR UPDATE) inside transaction before checking references to prevent race conditions', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-1',
-        ownerUserId: 'user-1',
-        storageKey: 'key-1.pdf',
+        maTep: 'asset-1',
+        maChuSoHuu: 'user-1',
+        khoaLuuTru: 'key-1.pdf',
         cv: null,
         companyVerificationDocuments: [],
       });
@@ -300,9 +300,9 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
 
     it('should retain PENDING_DELETION status if physical storage deletion fails', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-1',
-        ownerUserId: 'user-1',
-        storageKey: 'key-1.pdf',
+        maTep: 'asset-1',
+        maChuSoHuu: 'user-1',
+        khoaLuuTru: 'key-1.pdf',
         cv: null,
         companyVerificationDocuments: [],
       });
@@ -314,7 +314,7 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
       expect(result.deleted).toBe(false);
       expect(result.outcome).toBe('RETAINED_PENDING_RETRY');
       expect(result.assetStatus).toBe(FileAssetStatus.PENDING_DELETION);
-      expect(result.status).toBe('PENDING_DELETION');
+      expect(result.trangThai).toBe('PENDING_DELETION');
       expect(mockPrisma.fileAsset.delete).not.toHaveBeenCalled();
     });
   });
@@ -323,14 +323,14 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
     it('should retry physical deletion for PENDING_DELETION assets and remove record inside transaction', async () => {
       mockPrisma.fileAsset.findMany.mockResolvedValue([
         {
-          id: 'asset-retry-1',
-          storageKey: 'key-retry.pdf',
+          maTep: 'asset-retry-1',
+          khoaLuuTru: 'key-retry.pdf',
           cv: null,
           companyVerificationDocuments: [],
         },
       ]);
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-retry-1',
+        maTep: 'asset-retry-1',
         cv: null,
         companyVerificationDocuments: [],
       });
@@ -343,23 +343,23 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
       expect(stats.failed).toBe(0);
       expect(mockStorageService.delete).toHaveBeenCalledWith('key-retry.pdf');
       expect(mockPrisma.fileAsset.delete).toHaveBeenCalledWith({
-        where: { id: 'asset-retry-1' },
+        where: { maTep: 'asset-retry-1' },
       });
     });
 
     it('should restore PERMANENT status if an asset was concurrently re-referenced', async () => {
       mockPrisma.fileAsset.findMany.mockResolvedValue([
         {
-          id: 'asset-concurrent-1',
-          storageKey: 'key-concurrent.pdf',
+          maTep: 'asset-concurrent-1',
+          khoaLuuTru: 'key-concurrent.pdf',
           cv: null,
           companyVerificationDocuments: [],
         },
       ]);
       // Concurrently attached before transaction commit
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-concurrent-1',
-        cv: { id: 'cv-new' },
+        maTep: 'asset-concurrent-1',
+        cv: { maCV: 'cv-new' },
         companyVerificationDocuments: [],
       });
 
@@ -367,20 +367,20 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
 
       expect(stats).toEqual({ attempted: 1, succeeded: 1, failed: 0 });
       expect(mockPrisma.fileAsset.update).toHaveBeenCalledWith({
-        where: { id: 'asset-concurrent-1' },
-        data: { status: FileAssetStatus.PERMANENT },
+        where: { maTep: 'asset-concurrent-1' },
+        data: { trangThai: FileAssetStatus.PERMANENT },
       });
       expect(mockPrisma.fileAsset.delete).not.toHaveBeenCalled();
     });
 
     it('should not delete physical file if referenced by StudentProfile.avatarFileAsset (R-M02-02)', async () => {
       mockPrisma.fileAsset.findUnique.mockResolvedValue({
-        id: 'asset-avatar-1',
-        ownerUserId: 'user-1',
-        storageKey: 'avatar-key-1.png',
-        status: FileAssetStatus.PERMANENT,
+        maTep: 'asset-avatar-1',
+        maChuSoHuu: 'user-1',
+        khoaLuuTru: 'avatar-key-1.png',
+        trangThai: FileAssetStatus.PERMANENT,
         cv: null,
-        studentAvatarProfile: { id: 'profile-1' },
+        studentAvatarProfile: { maHoSo: 'profile-1' },
         companyVerificationDocuments: [],
       });
 
@@ -388,7 +388,7 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
       expect(result.deleted).toBe(false);
       expect(result.outcome).toBe('STILL_REFERENCED');
       expect(result.assetStatus).toBe(FileAssetStatus.PERMANENT);
-      expect(result.status).toBe('IN_USE');
+      expect(result.trangThai).toBe('IN_USE');
       expect(mockStorageService.delete).not.toHaveBeenCalled();
       expect(mockPrisma.fileAsset.delete).not.toHaveBeenCalled();
     });
@@ -396,10 +396,10 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
     it('should restore PERMANENT during retryPendingDeletions if re-attached as StudentProfile avatar (R-M02-02)', async () => {
       mockPrisma.fileAsset.findMany.mockResolvedValue([
         {
-          id: 'asset-avatar-retry',
-          storageKey: 'avatar-retry.png',
+          maTep: 'asset-avatar-retry',
+          khoaLuuTru: 'avatar-retry.png',
           cv: null,
-          studentAvatarProfile: { id: 'profile-1' },
+          studentAvatarProfile: { maHoSo: 'profile-1' },
           companyVerificationDocuments: [],
         },
       ]);
@@ -408,8 +408,8 @@ describe('FileAssetService (W2-DB-02 / W2-DO-01 / S4-M02-02)', () => {
 
       expect(stats).toEqual({ attempted: 1, succeeded: 0, failed: 0 });
       expect(mockPrisma.fileAsset.update).toHaveBeenCalledWith({
-        where: { id: 'asset-avatar-retry' },
-        data: { status: FileAssetStatus.PERMANENT },
+        where: { maTep: 'asset-avatar-retry' },
+        data: { trangThai: FileAssetStatus.PERMANENT },
       });
       expect(mockStorageService.delete).not.toHaveBeenCalled();
     });

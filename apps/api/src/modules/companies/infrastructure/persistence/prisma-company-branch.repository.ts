@@ -12,67 +12,67 @@ export class PrismaCompanyBranchRepository
 
   private toDomain(raw: CompanyBranch): CompanyBranchEntity {
     return new CompanyBranchEntity({
-      id: raw.id,
-      companyId: raw.companyId,
-      branchName: raw.branchName,
-      addressLine: raw.addressLine,
-      ward: raw.ward,
-      district: raw.district,
-      city: raw.city,
-      country: raw.country,
-      phone: raw.phone,
+      maChiNhanh: raw.maChiNhanh,
+      maDoanhNghiep: raw.maDoanhNghiep,
+      tenChiNhanh: raw.tenChiNhanh,
+      diaChi: raw.diaChi,
+      phuongXa: raw.phuongXa,
+      quanHuyen: raw.quanHuyen,
+      thanhPho: raw.thanhPho,
+      quocGia: raw.quocGia,
+      soDienThoai: raw.soDienThoai,
       email: raw.email,
-      latitude: raw.latitude,
-      longitude: raw.longitude,
-      isHeadquarter: raw.isHeadquarter,
-      createdAt: raw.createdAt,
-      updatedAt: raw.updatedAt,
+      viDo: raw.viDo,
+      kinhDo: raw.kinhDo,
+      laTruSoChinh: raw.laTruSoChinh,
+      thoiDiemTao: raw.thoiDiemTao,
+      thoiDiemCapNhat: raw.thoiDiemCapNhat,
     });
   }
 
   async findById(id: string): Promise<CompanyBranchEntity | null> {
     const row = await this.prisma.companyBranch.findUnique({
-      where: { id },
+      where: { maChiNhanh: id },
     });
     return row ? this.toDomain(row) : null;
   }
 
-  async findByCompanyId(companyId: string): Promise<CompanyBranchEntity[]> {
+  async findByCompanyId(maDoanhNghiep: string): Promise<CompanyBranchEntity[]> {
     const rows = await this.prisma.companyBranch.findMany({
-      where: { companyId },
-      orderBy: [{ isHeadquarter: 'desc' }, { createdAt: 'asc' }],
+      where: { maDoanhNghiep },
+      orderBy: [{ laTruSoChinh: 'desc' }, { thoiDiemTao: 'asc' }],
     });
     return rows.map((r) => this.toDomain(r));
   }
 
   async create(data: {
-    companyId: string;
-    branchName: string;
-    addressLine: string;
-    ward?: string | null;
-    district?: string | null;
-    city: string;
-    country?: string;
-    phone?: string | null;
+    maDoanhNghiep: string;
+    tenChiNhanh: string;
+    diaChi: string;
+    phuongXa?: string | null;
+    quanHuyen?: string | null;
+    thanhPho: string;
+    quocGia?: string;
+    soDienThoai?: string | null;
     email?: string | null;
-    latitude?: number | null;
-    longitude?: number | null;
-    isHeadquarter?: boolean;
+    viDo?: number | null;
+    kinhDo?: number | null;
+    laTruSoChinh?: boolean;
   }): Promise<CompanyBranchEntity> {
     const created = await this.prisma.companyBranch.create({
       data: {
-        companyId: data.companyId,
-        branchName: data.branchName,
-        addressLine: data.addressLine,
-        ward: data.ward ?? null,
-        district: data.district ?? null,
-        city: data.city,
-        country: data.country ?? 'Vietnam',
-        phone: data.phone ?? null,
+        maDoanhNghiep: data.maDoanhNghiep,
+        tenChiNhanh: data.tenChiNhanh,
+        diaChi: data.diaChi,
+        phuongXa: data.phuongXa ?? null,
+        quanHuyen: data.quanHuyen ?? null,
+        thanhPho: data.thanhPho,
+        quocGia: data.quocGia ?? 'Vietnam',
+        soDienThoai: data.soDienThoai ?? null,
         email: data.email ?? null,
-        latitude: data.latitude ?? null,
-        longitude: data.longitude ?? null,
-        isHeadquarter: data.isHeadquarter ?? false,
+        viDo: data.viDo ?? null,
+        kinhDo: data.kinhDo ?? null,
+        laTruSoChinh: data.laTruSoChinh ?? false,
       },
     });
     return this.toDomain(created);
@@ -80,19 +80,19 @@ export class PrismaCompanyBranchRepository
 
   async save(branch: CompanyBranchEntity): Promise<CompanyBranchEntity> {
     const updated = await this.prisma.companyBranch.update({
-      where: { id: branch.id },
+      where: { maChiNhanh: branch.maChiNhanh },
       data: {
-        branchName: branch.branchName,
-        addressLine: branch.addressLine,
-        ward: branch.ward,
-        district: branch.district,
-        city: branch.city,
-        country: branch.country,
-        phone: branch.phone,
+        tenChiNhanh: branch.tenChiNhanh,
+        diaChi: branch.diaChi,
+        phuongXa: branch.phuongXa,
+        quanHuyen: branch.quanHuyen,
+        thanhPho: branch.thanhPho,
+        quocGia: branch.quocGia,
+        soDienThoai: branch.soDienThoai,
         email: branch.email,
-        latitude: branch.latitude,
-        longitude: branch.longitude,
-        isHeadquarter: branch.isHeadquarter,
+        viDo: branch.viDo,
+        kinhDo: branch.kinhDo,
+        laTruSoChinh: branch.laTruSoChinh,
       },
     });
     return this.toDomain(updated);
@@ -100,22 +100,22 @@ export class PrismaCompanyBranchRepository
 
   async delete(id: string): Promise<void> {
     await this.prisma.companyBranch.delete({
-      where: { id },
+      where: { maChiNhanh: id },
     });
   }
 
-  async isBranchInUse(branchId: string): Promise<boolean> {
+  async isBranchInUse(maChiNhanh: string): Promise<boolean> {
     // S4-M03-03: Kiểm tra ràng buộc tin tuyển dụng (JobPosting)
     const count = await this.prisma.jobPosting.count({
-      where: { branchId },
+      where: { maChiNhanh },
     });
     return count > 0;
   }
 
-  async unsetHeadquarter(companyId: string): Promise<void> {
+  async unsetHeadquarter(maDoanhNghiep: string): Promise<void> {
     await this.prisma.companyBranch.updateMany({
-      where: { companyId, isHeadquarter: true },
-      data: { isHeadquarter: false },
+      where: { maDoanhNghiep, laTruSoChinh: true },
+      data: { laTruSoChinh: false },
     });
   }
 }

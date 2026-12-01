@@ -41,11 +41,11 @@ describe('GlobalExceptionFilter', () => {
     } as ArgumentsHost;
 
     filter.catch(exception, host);
-    const payload: unknown = json.mock.calls[0]?.[0];
-    if (!isApiErrorResponse(payload)) {
+    const duLieu: unknown = json.mock.calls[0]?.[0];
+    if (!isApiErrorResponse(duLieu)) {
       throw new Error('GlobalExceptionFilter returned an invalid ApiErrorResponse.');
     }
-    return payload;
+    return duLieu;
   };
 
   it('preserves a string message', () => {

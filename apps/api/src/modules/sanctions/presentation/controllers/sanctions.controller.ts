@@ -49,23 +49,23 @@ export class SanctionsController {
     return this.listReportsForVerdict.execute(query.page, query.limit);
   }
 
-  @Post('reports/:reportId/close')
+  @Post('reports/:maBaoCao/close')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'UC59 — Phán quyết không xử phạt và đóng báo cáo' })
   close(
-    @CurrentUser() admin: { id: string },
-    @Param('reportId', new ParseUUIDPipe()) reportId: string,
-    @Body() body: ReasonDto,
-  ): Promise<{ reportId: string }> {
-    return this.closeReport.execute(admin, reportId, body.reason);
+    @CurrentUser() admin: { maTaiKhoan: string },
+    @Param('maBaoCao', new ParseUUIDPipe()) maBaoCao: string,
+    @Body() noiDung: ReasonDto,
+  ): Promise<{ maBaoCao: string }> {
+    return this.closeReport.execute(admin, maBaoCao, noiDung.lyDo);
   }
 
   @Get('mine')
   @Roles(UserRole.STUDENT)
   @ApiOperation({ summary: 'Chế tài áp lên tài khoản của tôi (sinh viên)' })
-  mine(@CurrentUser('id') studentId: string, @Query() query: PageQueryDto): Promise<PaginatedResponse<SanctionDto>> {
-    return this.listMySanctions.execute(studentId, query.page, query.limit);
+  mine(@CurrentUser('maTaiKhoan') maTaiKhoanSinhVien: string, @Query() query: PageQueryDto): Promise<PaginatedResponse<SanctionDto>> {
+    return this.listMySanctions.execute(maTaiKhoanSinhVien, query.page, query.limit);
   }
 
   @Get()
@@ -80,8 +80,8 @@ export class SanctionsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'UC59/UC60/UC56 — Áp chế tài dựa trên báo cáo đã có căn cứ' })
   @ApiResponse({ status: 409, description: 'SANCTION_REPORT_NOT_SUBSTANTIATED | SANCTION_ESCALATION_REQUIRED | ...' })
-  apply(@CurrentUser() admin: { id: string }, @Body() body: ApplySanctionDto): Promise<SanctionDetailDto> {
-    return this.applySanction.execute(admin, body);
+  apply(@CurrentUser() admin: { maTaiKhoan: string }, @Body() noiDung: ApplySanctionDto): Promise<SanctionDetailDto> {
+    return this.applySanction.execute(admin, noiDung);
   }
 
   @Get(':id')
@@ -96,10 +96,10 @@ export class SanctionsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'UC57 — Gỡ chế tài đang hiệu lực' })
   lift(
-    @CurrentUser() admin: { id: string },
+    @CurrentUser() admin: { maTaiKhoan: string },
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: ReasonDto,
+    @Body() noiDung: ReasonDto,
   ): Promise<SanctionDetailDto> {
-    return this.liftSanction.execute(admin, id, body.reason);
+    return this.liftSanction.execute(admin, id, noiDung.lyDo);
   }
 }

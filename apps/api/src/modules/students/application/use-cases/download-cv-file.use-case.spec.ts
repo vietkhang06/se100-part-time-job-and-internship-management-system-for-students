@@ -113,25 +113,25 @@ describe('DownloadCvFileUseCase (S3-M02-02 & S4-M02-02 CV/FileAsset Lifecycle & 
       mockCvRepo.findById.mockResolvedValue(sampleCvWithFile);
       getFile.mockResolvedValue({
         fileAsset: {
-          id: 'file-asset-uuid-1',
-          ownerUserId: 'user-owner-id',
-          originalName: 'my_resume.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 1024,
-          checksumSha256: 'checksum-1',
-          storageKey: 'resume.pdf',
-          status: FileAssetStatus.PERMANENT,
-          uploadedAt: new Date(),
-          updatedAt: new Date(),
+          maTep: 'file-asset-uuid-1',
+          maChuSoHuu: 'user-owner-id',
+          tenGoc: 'my_resume.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 1024,
+          maBamSha256: 'checksum-1',
+          khoaLuuTru: 'resume.pdf',
+          trangThai: FileAssetStatus.PERMANENT,
+          thoiDiemTaiLen: new Date(),
+          thoiDiemCapNhat: new Date(),
         },
         buffer: Buffer.from('%PDF-1.7 Authentic PDF test content'),
       });
 
       const result = await useCase.execute('user-owner-id', 'cv-1-id', UserRole.STUDENT);
 
-      expect(result.fileName).toBe('my_resume.pdf');
-      expect(result.mimeType).toBe('application/pdf');
-      expect(result.sizeBytes).toBe(1024);
+      expect(result.tenTep).toBe('my_resume.pdf');
+      expect(result.loaiMime).toBe('application/pdf');
+      expect(result.kichThuocByte).toBe(1024);
       expect(result.buffer.toString()).toContain('%PDF-1.7');
       expect(getFile).toHaveBeenCalledWith('file-asset-uuid-1', 'user-owner-id');
     });
@@ -187,42 +187,42 @@ describe('DownloadCvFileUseCase (S3-M02-02 & S4-M02-02 CV/FileAsset Lifecycle & 
       mockProfileRepo.findByUserId.mockResolvedValue(sampleStudentProfile);
       mockCvRepo.findById.mockResolvedValue(null);
       findApplication.mockResolvedValue({
-        id: 'app-hist-student',
-        cvId: 'cv-1-id',
-        studentId: 'user-owner-id',
-        jobId: 'job-999',
-        cvSnapshot: {
-          snapshotId: 'snap-stu-1',
-          originalCvId: 'cv-1-id',
-          studentId: 'user-owner-id',
+        maPhieu: 'app-hist-student',
+        maCV: 'cv-1-id',
+        maTaiKhoanSinhVien: 'user-owner-id',
+        maTin: 'job-999',
+        banChupCV: {
+          maBanChup: 'snap-stu-1',
+          maCV: 'cv-1-id',
+          maTaiKhoanSinhVien: 'user-owner-id',
           title: 'CV Đã Nộp Và Đã Xóa Bản Gốc',
-          fileAssetId: 'file-asset-snapshot-uuid',
+          maTep: 'file-asset-snapshot-uuid',
         },
-        coverLetter: null,
-        status: ApplicationStatus.ACCEPTED,
-        rejectionReason: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        thuGioiThieu: null,
+        trangThai: ApplicationStatus.ACCEPTED,
+        lyDoTuChoi: null,
+        ngayNop: new Date(),
+        thoiDiemCapNhat: new Date(),
       });
       getFile.mockResolvedValue({
         fileAsset: {
-          id: 'file-asset-snapshot-uuid',
-          ownerUserId: 'user-owner-id',
-          originalName: 'my_submitted_snapshot.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 1024,
-          checksumSha256: 'checksum-snap',
-          storageKey: 'snap.pdf',
-          status: FileAssetStatus.PERMANENT,
-          uploadedAt: new Date(),
-          updatedAt: new Date(),
+          maTep: 'file-asset-snapshot-uuid',
+          maChuSoHuu: 'user-owner-id',
+          tenGoc: 'my_submitted_snapshot.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 1024,
+          maBamSha256: 'checksum-snap',
+          khoaLuuTru: 'snap.pdf',
+          trangThai: FileAssetStatus.PERMANENT,
+          thoiDiemTaiLen: new Date(),
+          thoiDiemCapNhat: new Date(),
         },
         buffer: Buffer.from('%PDF-1.7 Student Own Snapshot Content'),
       });
 
       const result = await useCase.execute('user-owner-id', 'cv-1-id', UserRole.STUDENT);
 
-      expect(result.fileName).toBe('my_submitted_snapshot.pdf');
+      expect(result.tenTep).toBe('my_submitted_snapshot.pdf');
       expect(getFile).toHaveBeenCalledWith('file-asset-snapshot-uuid', 'user-owner-id');
     });
   });
@@ -232,37 +232,37 @@ describe('DownloadCvFileUseCase (S3-M02-02 & S4-M02-02 CV/FileAsset Lifecycle & 
       mockCvRepo.findById.mockResolvedValue(sampleCvWithFile);
       findManagedJobs.mockResolvedValue([{ id: 'job-999' } as never]);
       findApplication.mockResolvedValue({
-        id: 'app-123',
-        cvId: 'cv-1-id',
-        studentId: 'profile-owner-id',
-        jobId: 'job-999',
-        cvSnapshot: { fileAssetId: 'file-asset-uuid-1', title: 'CV Lập Trình Viên Backend' },
-        coverLetter: null,
-        status: ApplicationStatus.SUBMITTED,
-        rejectionReason: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        maPhieu: 'app-123',
+        maCV: 'cv-1-id',
+        maTaiKhoanSinhVien: 'profile-owner-id',
+        maTin: 'job-999',
+        banChupCV: { maTep: 'file-asset-uuid-1', title: 'CV Lập Trình Viên Backend' },
+        thuGioiThieu: null,
+        trangThai: ApplicationStatus.SUBMITTED,
+        lyDoTuChoi: null,
+        ngayNop: new Date(),
+        thoiDiemCapNhat: new Date(),
       });
       getFile.mockResolvedValue({
         fileAsset: {
-          id: 'file-asset-uuid-1',
-          ownerUserId: 'user-owner-id',
-          originalName: 'applicant_cv.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 2048,
-          checksumSha256: 'checksum-1',
-          storageKey: 'resume.pdf',
-          status: FileAssetStatus.PERMANENT,
-          uploadedAt: new Date(),
-          updatedAt: new Date(),
+          maTep: 'file-asset-uuid-1',
+          maChuSoHuu: 'user-owner-id',
+          tenGoc: 'applicant_cv.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 2048,
+          maBamSha256: 'checksum-1',
+          khoaLuuTru: 'resume.pdf',
+          trangThai: FileAssetStatus.PERMANENT,
+          thoiDiemTaiLen: new Date(),
+          thoiDiemCapNhat: new Date(),
         },
         buffer: Buffer.from('%PDF-1.7 Applicant CV Content'),
       });
 
       const result = await useCase.execute('employer-user-id', 'cv-1-id', UserRole.EMPLOYER);
 
-      expect(result.fileName).toBe('applicant_cv.pdf');
-      expect(result.mimeType).toBe('application/pdf');
+      expect(result.tenTep).toBe('applicant_cv.pdf');
+      expect(result.loaiMime).toBe('application/pdf');
       expect(getFile).toHaveBeenCalledWith('file-asset-uuid-1');
     });
 
@@ -283,41 +283,41 @@ describe('DownloadCvFileUseCase (S3-M02-02 & S4-M02-02 CV/FileAsset Lifecycle & 
       mockCvRepo.findById.mockResolvedValue(null);
       findManagedJobs.mockResolvedValue([{ id: 'job-999' } as never]);
       findApplication.mockResolvedValue({
-        id: 'app-historical-1',
-        cvId: 'cv-1-id',
-        studentId: 'profile-owner-id',
-        jobId: 'job-999',
-        cvSnapshot: {
-          snapshotId: 'snap-1',
-          originalCvId: 'cv-1-id',
+        maPhieu: 'app-historical-1',
+        maCV: 'cv-1-id',
+        maTaiKhoanSinhVien: 'profile-owner-id',
+        maTin: 'job-999',
+        banChupCV: {
+          maBanChup: 'snap-1',
+          maCV: 'cv-1-id',
           title: 'CV Snapshot Đã Nộp',
-          fileAssetId: 'file-asset-snapshot-uuid',
+          maTep: 'file-asset-snapshot-uuid',
         },
-        coverLetter: null,
-        status: ApplicationStatus.ACCEPTED,
-        rejectionReason: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        thuGioiThieu: null,
+        trangThai: ApplicationStatus.ACCEPTED,
+        lyDoTuChoi: null,
+        ngayNop: new Date(),
+        thoiDiemCapNhat: new Date(),
       });
       getFile.mockResolvedValue({
         fileAsset: {
-          id: 'file-asset-snapshot-uuid',
-          ownerUserId: 'user-owner-id',
-          originalName: 'snapshot_resume_v1.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 2048,
-          checksumSha256: 'checksum-snap',
-          storageKey: 'snap.pdf',
-          status: FileAssetStatus.PERMANENT,
-          uploadedAt: new Date(),
-          updatedAt: new Date(),
+          maTep: 'file-asset-snapshot-uuid',
+          maChuSoHuu: 'user-owner-id',
+          tenGoc: 'snapshot_resume_v1.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 2048,
+          maBamSha256: 'checksum-snap',
+          khoaLuuTru: 'snap.pdf',
+          trangThai: FileAssetStatus.PERMANENT,
+          thoiDiemTaiLen: new Date(),
+          thoiDiemCapNhat: new Date(),
         },
         buffer: Buffer.from('%PDF-1.7 Immutable Snapshot PDF Content'),
       });
 
       const result = await useCase.execute('employer-user-id', 'cv-1-id', UserRole.EMPLOYER);
 
-      expect(result.fileName).toBe('snapshot_resume_v1.pdf');
+      expect(result.tenTep).toBe('snapshot_resume_v1.pdf');
       expect(getFile).toHaveBeenCalledWith('file-asset-snapshot-uuid');
     });
   });
@@ -327,23 +327,23 @@ describe('DownloadCvFileUseCase (S3-M02-02 & S4-M02-02 CV/FileAsset Lifecycle & 
       mockCvRepo.findById.mockResolvedValue(sampleCvWithFile);
       getFile.mockResolvedValue({
         fileAsset: {
-          id: 'file-asset-uuid-1',
-          ownerUserId: 'user-owner-id',
-          originalName: 'admin_audit.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 4096,
-          checksumSha256: 'checksum-1',
-          storageKey: 'resume.pdf',
-          status: FileAssetStatus.PERMANENT,
-          uploadedAt: new Date(),
-          updatedAt: new Date(),
+          maTep: 'file-asset-uuid-1',
+          maChuSoHuu: 'user-owner-id',
+          tenGoc: 'admin_audit.pdf',
+          loaiMime: 'application/pdf',
+          kichThuocByte: 4096,
+          maBamSha256: 'checksum-1',
+          khoaLuuTru: 'resume.pdf',
+          trangThai: FileAssetStatus.PERMANENT,
+          thoiDiemTaiLen: new Date(),
+          thoiDiemCapNhat: new Date(),
         },
         buffer: Buffer.from('%PDF-1.7 Content for Admin Audit'),
       });
 
       const result = await useCase.execute('admin-user-id', 'cv-1-id', UserRole.ADMIN);
 
-      expect(result.fileName).toBe('admin_audit.pdf');
+      expect(result.tenTep).toBe('admin_audit.pdf');
       expect(getFile).toHaveBeenCalledWith('file-asset-uuid-1');
     });
   });

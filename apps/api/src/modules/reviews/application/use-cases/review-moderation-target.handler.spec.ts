@@ -7,9 +7,9 @@ import {
 import { ReviewModerationTargetHandler } from './review-moderation-target.handler';
 import { IReviewRepository } from '../../domain/repositories/review.repository.interface';
 
-const ctx = (decision: D) => ({
-  itemId: 'i1', decisionId: 'd1', targetType: T.REVIEW, targetId: 'rev1', decision,
-  newStatus: S.HIDDEN, reason: 'x', proposedAction: null, reviewerId: 'mod1',
+const ctx = (ketQua: D) => ({
+  maMucKiemDuyet: 'i1', maLuotDuyet: 'd1', loaiDoiTuong: T.REVIEW, maDoiTuong: 'rev1', ketQua: ketQua,
+  trangThaiMoi: S.HIDDEN, lyDo: 'x', hanhDongDeXuat: null, maNguoiDuyet: 'mod1',
 });
 
 describe('ReviewModerationTargetHandler', () => {

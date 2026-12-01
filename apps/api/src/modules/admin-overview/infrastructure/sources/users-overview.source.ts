@@ -24,13 +24,13 @@ export class UsersOverviewSource implements IOverviewSource {
   constructor(private readonly prisma: PrismaService) {}
 
   async collect(): Promise<OverviewSourceResult> {
-    const rows = await this.prisma.user.groupBy({ by: ['role'], _count: { _all: true } });
-    const counts = new Map<string, number>(rows.map((r) => [String(r.role), r._count._all]));
+    const rows = await this.prisma.user.groupBy({ by: ['vaiTro'], _count: { _all: true } });
+    const counts = new Map<string, number>(rows.map((r) => [String(r.vaiTro), r._count._all]));
 
-    const breakdown = Object.values(UserRole).map((role) => ({
-      key: role,
-      label: ROLE_LABEL[role] ?? role,
-      count: counts.get(role) ?? 0,
+    const breakdown = Object.values(UserRole).map((vaiTro) => ({
+      key: vaiTro,
+      label: ROLE_LABEL[vaiTro] ?? vaiTro,
+      count: counts.get(vaiTro) ?? 0,
     }));
     return {
       total: breakdown.reduce((sum, item) => sum + item.count, 0),

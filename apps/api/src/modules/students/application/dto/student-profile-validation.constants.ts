@@ -26,12 +26,12 @@ export const STUDENT_AVATAR_API_URL = '/api/v1/students/profile/avatar';
  * Builds a deterministic, cache-busting API URL for the student's avatar without
  * ever exposing the underlying FileAsset ID or physical storageKey.
  */
-export function buildStudentAvatarUrl(updatedAt?: Date | string | null): string {
+export function buildStudentAvatarUrl(thoiDiemCapNhat?: Date | string | null): string {
   let version = 0;
-  if (updatedAt instanceof Date) {
-    version = Number.isNaN(updatedAt.getTime()) ? 0 : updatedAt.getTime();
-  } else if (typeof updatedAt === 'string') {
-    const parsed = Date.parse(updatedAt);
+  if (thoiDiemCapNhat instanceof Date) {
+    version = Number.isNaN(thoiDiemCapNhat.getTime()) ? 0 : thoiDiemCapNhat.getTime();
+  } else if (typeof thoiDiemCapNhat === 'string') {
+    const parsed = Date.parse(thoiDiemCapNhat);
     version = Number.isNaN(parsed) ? 0 : parsed;
   }
   return version > 0 ? `${STUDENT_AVATAR_API_URL}?v=${version}` : STUDENT_AVATAR_API_URL;
@@ -102,9 +102,9 @@ export function detectAvatarImageMimeType(
   return null;
 }
 
-export function isAllowedCvDocumentMimeType(mimeType?: string | null): boolean {
-  if (!mimeType || typeof mimeType !== 'string') return false;
+export function isAllowedCvDocumentMimeType(loaiMime?: string | null): boolean {
+  if (!loaiMime || typeof loaiMime !== 'string') return false;
   return (CV_ALLOWED_DOCUMENT_MIME_TYPES as readonly string[]).includes(
-    mimeType.trim().toLowerCase(),
+    loaiMime.trim().toLowerCase(),
   );
 }

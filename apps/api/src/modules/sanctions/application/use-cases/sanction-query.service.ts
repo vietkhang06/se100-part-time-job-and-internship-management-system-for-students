@@ -13,21 +13,21 @@ export class SanctionQueryService implements ISanctionQuery {
 
   constructor(@Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository) {}
 
-  async getApplicationLock(studentId: string, now: Date = new Date(), transaction?: Prisma.TransactionClient): Promise<ApplicationLockState> {
+  async getApplicationLock(maTaiKhoanSinhVien: string, now: Date = new Date(), transaction?: Prisma.TransactionClient): Promise<ApplicationLockState> {
     // Hết hạn chỉ tính khi đọc; ghi SanctionEvent(EXPIRED)/AuditLog lần đầu thấy hết hạn. Lỗi ghi không chặn kiểm tra.
     try {
       // The initial query records expiry; the guarded recheck must not acquire another connection.
-      if (!transaction) await this.repository.recordExpired(now, studentId);
+      if (!transaction) await this.repository.recordExpired(now, maTaiKhoanSinhVien);
     } catch (err: unknown) {
-      this.logger.warn(`recordExpired failed for ${studentId}: ${err instanceof Error ? err.message : String(err)}`);
+      this.logger.warn(`recordExpired failed for ${maTaiKhoanSinhVien}: ${err instanceof Error ? err.message : String(err)}`);
     }
     const active = await this.repository.findActiveByTarget(
       SanctionTargetType.STUDENT,
-      studentId,
+      maTaiKhoanSinhVien,
       SanctionType.APPLICATION_LOCK,
       now,
       transaction,
     );
-    return active ? { locked: true, until: active.endsAt } : { locked: false, until: null };
+    return active ? { locked: true, until: active.thoiDiemHetHan } : { locked: false, until: null };
   }
 }

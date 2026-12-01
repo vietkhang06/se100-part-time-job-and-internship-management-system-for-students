@@ -47,34 +47,34 @@ export class LoginUseCase {
 
   async execute(
     dto: LoginDto,
-    userAgent?: string,
-    ipAddress?: string,
+    trinhDuyet?: string,
+    diaChiIP?: string,
   ): Promise<LoginResult> {
     const normalizedEmail = dto.email.trim().toLowerCase();
 
     const user = await this.userRepository.findByEmail(normalizedEmail);
-    if (!user || !user.passwordHash) {
+    if (!user || !user.matKhauBam) {
       throw new UnauthorizedException({
         message: 'Email hoặc mật khẩu không chính xác.',
         code: AuthErrorCode.INVALID_CREDENTIALS,
       });
     }
 
-    if (user.status === UserStatus.SUSPENDED) {
+    if (user.trangThai === UserStatus.SUSPENDED) {
       throw new ForbiddenException({
         message: 'Tài khoản đã bị đình chỉ hoạt động.',
         code: AuthErrorCode.ACCOUNT_SUSPENDED,
       });
     }
 
-    if (user.status === UserStatus.LOCKED) {
+    if (user.trangThai === UserStatus.LOCKED) {
       throw new ForbiddenException({
         message: 'Tài khoản đang bị khóa tạm thời. Vui lòng liên hệ quản trị viên.',
         code: AuthErrorCode.ACCOUNT_LOCKED,
       });
     }
 
-    if (user.status === UserStatus.PENDING_VERIFICATION) {
+    if (user.trangThai === UserStatus.PENDING_VERIFICATION) {
       throw new ForbiddenException({
         message:
           'Tài khoản chưa được xác minh email. Vui lòng kiểm tra email để kích hoạt hoặc yêu cầu gửi lại mã.',
@@ -82,7 +82,7 @@ export class LoginUseCase {
       });
     }
 
-    const isMatch = await PasswordHasher.verify(user.passwordHash, dto.password);
+    const isMatch = await PasswordHasher.verify(user.matKhauBam, dto.password);
     if (!isMatch) {
       throw new UnauthorizedException({
         message: 'Email hoặc mật khẩu không chính xác.',
@@ -92,42 +92,42 @@ export class LoginUseCase {
 
     // Generate Refresh Token & Session
     const rawRefreshToken = TokenUtils.generateRandomToken(40);
-    const tokenHash = TokenUtils.hashToken(rawRefreshToken);
-    const tokenFamily = uuidv4();
-    const expiresAt = new Date(
+    const maBamToken = TokenUtils.hashToken(rawRefreshToken);
+    const nhomToken = uuidv4();
+    const thoiDiemHetHan = new Date(
       Date.now() + this.refreshTtlDays * 24 * 60 * 60 * 1000,
     );
 
     const session = await this.authSessionRepository.create({
-      userId: user.id,
-      accessTokenVersion: user.accessTokenVersion,
-      tokenHash,
-      tokenFamily,
-      userAgent: userAgent ?? null,
-      ipAddress: ipAddress ?? null,
-      expiresAt,
+      maTaiKhoan: user.maTaiKhoan,
+      phienBanToken: user.phienBanToken,
+      maBamToken,
+      nhomToken,
+      trinhDuyet: trinhDuyet ?? null,
+      diaChiIP: diaChiIP ?? null,
+      thoiDiemHetHan,
     });
 
     const accessToken = this.jwtService.sign({
-      sub: user.id,
+      sub: user.maTaiKhoan,
       email: user.email,
-      role: user.role,
-      sessionId: session.id,
-      ...(user.accessTokenVersion ? { accessTokenVersion: user.accessTokenVersion } : {}),
+      vaiTro: user.vaiTro,
+      sessionId: session.maPhien,
+      ...(user.phienBanToken ? { phienBanToken: user.phienBanToken } : {}),
     });
 
-    this.logger.log(`User logged in successfully: ${user.id} (${user.email})`);
+    this.logger.log(`User logged in successfully: ${user.maTaiKhoan} (${user.email})`);
 
     return {
       accessToken,
       refreshToken: rawRefreshToken,
       user: {
-        id: user.id,
+        maTaiKhoan: user.maTaiKhoan,
         email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        status: user.status,
-        emailVerified: user.isVerified(),
+        hoTen: user.hoTen,
+        vaiTro: user.vaiTro,
+        trangThai: user.trangThai,
+        daXacMinhEmail: user.isVerified(),
       },
     };
   }

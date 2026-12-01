@@ -14,37 +14,37 @@ export class UpdateCompanyBranchDto implements UpdateCompanyBranchRequestDto {
   @ApiPropertyOptional({ description: 'Tên chi nhánh' })
   @IsOptional()
   @IsString({ message: 'Tên chi nhánh phải là chuỗi ký tự.' })
-  branchName?: string;
+  tenChiNhanh?: string;
 
   @ApiPropertyOptional({ description: 'Địa chỉ chi tiết' })
   @IsOptional()
   @IsString({ message: 'Địa chỉ phải là chuỗi ký tự.' })
-  addressLine?: string;
+  diaChi?: string;
 
   @ApiPropertyOptional({ description: 'Phường/Xã' })
   @IsOptional()
   @IsString()
-  ward?: string | null;
+  phuongXa?: string | null;
 
   @ApiPropertyOptional({ description: 'Quận/Huyện' })
   @IsOptional()
   @IsString()
-  district?: string | null;
+  quanHuyen?: string | null;
 
   @ApiPropertyOptional({ description: 'Tỉnh/Thành phố' })
   @IsOptional()
   @IsString({ message: 'Thành phố phải là chuỗi ký tự.' })
-  city?: string;
+  thanhPho?: string;
 
   @ApiPropertyOptional({ description: 'Quốc gia' })
   @IsOptional()
   @IsString()
-  country?: string;
+  quocGia?: string;
 
   @ApiPropertyOptional({ description: 'Số điện thoại chi nhánh' })
   @IsOptional()
   @IsString()
-  phone?: string | null;
+  soDienThoai?: string | null;
 
   @ApiPropertyOptional({ description: 'Email liên hệ chi nhánh' })
   @IsOptional()
@@ -58,7 +58,7 @@ export class UpdateCompanyBranchDto implements UpdateCompanyBranchRequestDto {
   @IsNumber({}, { message: 'Vĩ độ (latitude) phải là một số thực.' })
   @Min(-90, { message: 'Vĩ độ (latitude) phải nằm trong khoảng từ -90 đến 90.' })
   @Max(90, { message: 'Vĩ độ (latitude) phải nằm trong khoảng từ -90 đến 90.' })
-  latitude?: number | null;
+  viDo?: number | null;
 
   @ApiPropertyOptional({
     description: 'Kinh độ tọa độ địa lý (-180 đến 180)',
@@ -67,10 +67,10 @@ export class UpdateCompanyBranchDto implements UpdateCompanyBranchRequestDto {
   @IsNumber({}, { message: 'Kinh độ (longitude) phải là một số thực.' })
   @Min(-180, { message: 'Kinh độ (longitude) phải nằm trong khoảng từ -180 đến 180.' })
   @Max(180, { message: 'Kinh độ (longitude) phải nằm trong khoảng từ -180 đến 180.' })
-  longitude?: number | null;
+  kinhDo?: number | null;
 
   @ApiPropertyOptional({ description: 'Có phải trụ sở chính hay không' })
   @IsOptional()
   @IsBoolean()
-  isHeadquarter?: boolean;
+  laTruSoChinh?: boolean;
 }

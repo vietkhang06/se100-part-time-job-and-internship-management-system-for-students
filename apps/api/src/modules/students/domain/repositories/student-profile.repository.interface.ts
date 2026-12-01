@@ -6,13 +6,14 @@ export const STUDENT_PROFILE_REPOSITORY_TOKEN = Symbol(
 );
 
 export interface UpdateStudentProfileData {
-  studentCode?: string | null;
-  university?: string | null;
-  major?: string | null;
-  graduationYear?: number | null;
-  jobSeekingStatus?: JobSeekingStatus;
-  bio?: string | null;
-  skills?: string[];
+  maSinhVien?: string | null;
+  truong?: string | null;
+  chuyenNganh?: string | null;
+  namTotNghiep?: number | null;
+  namHoc?: number | null;
+  trangThaiTimViec?: JobSeekingStatus;
+  gioiThieu?: string | null;
+  kyNang?: string[];
 }
 
 export interface AvatarUpdateResult {
@@ -22,16 +23,16 @@ export interface AvatarUpdateResult {
 
 export interface IStudentProfileRepository {
   findById(id: string): Promise<StudentProfileEntity | null>;
-  findByUserId(userId: string): Promise<StudentProfileEntity | null>;
-  findAvatarFileAssetIdByUserId(userId: string): Promise<string | null>;
-  findByVerifiedCampusEmail(campusEmail: string): Promise<StudentProfileEntity | null>;
-  createOrFind(userId: string): Promise<StudentProfileEntity>;
+  findByUserId(maTaiKhoan: string): Promise<StudentProfileEntity | null>;
+  findAvatarFileAssetIdByUserId(maTaiKhoan: string): Promise<string | null>;
+  findByVerifiedCampusEmail(emailTruong: string): Promise<StudentProfileEntity | null>;
+  createOrFind(maTaiKhoan: string): Promise<StudentProfileEntity>;
   updateByUserId(
-    userId: string,
+    maTaiKhoan: string,
     data: UpdateStudentProfileData,
   ): Promise<StudentProfileEntity>;
   updateAvatarByUserId(
-    userId: string,
-    avatarFileAssetId: string | null,
+    maTaiKhoan: string,
+    maTepAnhDaiDien: string | null,
   ): Promise<AvatarUpdateResult>;
 }

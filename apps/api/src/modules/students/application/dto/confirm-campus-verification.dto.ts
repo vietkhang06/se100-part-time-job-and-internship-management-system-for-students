@@ -19,7 +19,7 @@ export class ConfirmCampusVerificationDto
   @IsNotEmpty({ message: 'Vui lòng nhập địa chỉ email trường.' })
   @IsEmail({}, { message: 'Địa chỉ email trường không đúng định dạng.' })
   @MaxLength(254, { message: 'Địa chỉ email không được vượt quá 254 ký tự.' })
-  campusEmail!: string;
+  emailTruong!: string;
 
   @ApiProperty({
     example: '123456',

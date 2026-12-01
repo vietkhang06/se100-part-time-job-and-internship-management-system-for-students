@@ -16,49 +16,49 @@ export class InMemorySavedJobRepository implements ISavedJobRepository {
     this.jobRepo = jobRepo;
   }
 
-  async save(studentId: string, jobId: string): Promise<SavedJobEntity> {
-    const key = `${studentId}:${jobId}`;
+  async save(maTaiKhoanSinhVien: string, maTin: string): Promise<SavedJobEntity> {
+    const key = `${maTaiKhoanSinhVien}:${maTin}`;
     const existing = this.savedJobs.get(key);
     if (existing) {
       return existing;
     }
 
     const entity = new SavedJobEntity({
-      id: `saved-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      studentId,
-      jobId,
-      createdAt: new Date(),
+      maTinDaLuu: `saved-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      maTaiKhoanSinhVien,
+      maTin,
+      thoiDiemLuu: new Date(),
     });
 
     this.savedJobs.set(key, entity);
     return entity;
   }
 
-  async unsave(studentId: string, jobId: string): Promise<boolean> {
-    const key = `${studentId}:${jobId}`;
+  async unsave(maTaiKhoanSinhVien: string, maTin: string): Promise<boolean> {
+    const key = `${maTaiKhoanSinhVien}:${maTin}`;
     return this.savedJobs.delete(key);
   }
 
   async findByStudentId(
-    studentId: string,
+    maTaiKhoanSinhVien: string,
     options?: { page?: number; limit?: number },
   ): Promise<{ items: SavedJobWithDetails[]; total: number }> {
     const matched: SavedJobWithDetails[] = [];
     const now = new Date();
 
     for (const s of this.savedJobs.values()) {
-      if (s.studentId !== studentId) continue;
+      if (s.maTaiKhoanSinhVien !== maTaiKhoanSinhVien) continue;
 
       let isAvailable = true;
       let jobEntity = null;
       if (this.jobRepo) {
-        const job = await this.jobRepo.findById(s.jobId);
+        const job = await this.jobRepo.findById(s.maTin);
         jobEntity = job;
         if (
           !job ||
-          job.status !== JobStatus.OPEN ||
-          job.hiddenByModeration ||
-          job.deadline.getTime() <= now.getTime()
+          job.trangThai !== JobStatus.OPEN ||
+          job.biAnKiemDuyet ||
+          job.hanNop.getTime() <= now.getTime()
         ) {
           isAvailable = false;
         }
@@ -66,22 +66,22 @@ export class InMemorySavedJobRepository implements ISavedJobRepository {
 
       matched.push({
         savedJob: new SavedJobEntity({
-          id: s.id,
-          studentId: s.studentId,
-          jobId: s.jobId,
-          createdAt: s.createdAt,
+          maTinDaLuu: s.maTinDaLuu,
+          maTaiKhoanSinhVien: s.maTaiKhoanSinhVien,
+          maTin: s.maTin,
+          thoiDiemLuu: s.thoiDiemLuu,
           job: jobEntity,
         }),
         isAvailable,
-        companyName: 'Test Company',
-        companyLogoUrl: null,
-        branchCity: 'Ho Chi Minh',
-        branchName: 'Headquarter',
+        tenDoanhNghiep: 'Test Company',
+        duongDanLogoDoanhNghiep: null,
+        thanhPhoChiNhanh: 'Ho Chi Minh',
+        tenChiNhanh: 'Headquarter',
       });
     }
 
     matched.sort(
-      (a, b) => b.savedJob.createdAt.getTime() - a.savedJob.createdAt.getTime(),
+      (a, b) => b.savedJob.thoiDiemLuu.getTime() - a.savedJob.thoiDiemLuu.getTime(),
     );
 
     const total = matched.length;
@@ -93,36 +93,36 @@ export class InMemorySavedJobRepository implements ISavedJobRepository {
     return { items, total };
   }
 
-  async findSavedJobIds(studentId: string): Promise<string[]> {
+  async findSavedJobIds(maTaiKhoanSinhVien: string): Promise<string[]> {
     const ids: string[] = [];
     for (const s of this.savedJobs.values()) {
-      if (s.studentId === studentId) {
-        ids.push(s.jobId);
+      if (s.maTaiKhoanSinhVien === maTaiKhoanSinhVien) {
+        ids.push(s.maTin);
       }
     }
     return ids;
   }
 
-  async isSaved(studentId: string, jobId: string): Promise<boolean> {
-    return this.savedJobs.has(`${studentId}:${jobId}`);
+  async isSaved(maTaiKhoanSinhVien: string, maTin: string): Promise<boolean> {
+    return this.savedJobs.has(`${maTaiKhoanSinhVien}:${maTin}`);
   }
 
-  async countByJobId(jobId: string): Promise<number> {
+  async countByJobId(maTin: string): Promise<number> {
     let count = 0;
     for (const s of this.savedJobs.values()) {
-      if (s.jobId === jobId) count++;
+      if (s.maTin === maTin) count++;
     }
     return count;
   }
 
-  async countByJobIds(jobIds: string[]): Promise<Record<string, number>> {
+  async countByJobIds(danhSachMaTin: string[]): Promise<Record<string, number>> {
     const res: Record<string, number> = {};
-    for (const id of jobIds) {
+    for (const id of danhSachMaTin) {
       res[id] = 0;
     }
     for (const s of this.savedJobs.values()) {
-      if (res[s.jobId] !== undefined) {
-        res[s.jobId]++;
+      if (res[s.maTin] !== undefined) {
+        res[s.maTin]++;
       }
     }
     return res;

@@ -23,9 +23,9 @@ const CV_INCLUDE = {
   fileAsset: {
     select: {
       id: true,
-      originalName: true,
-      mimeType: true,
-      sizeBytes: true,
+      tenGoc: true,
+      loaiMime: true,
+      kichThuocByte: true,
       status: true,
     },
   },
@@ -46,57 +46,57 @@ export class PrismaCvRepository implements ICvRepository {
   private toDomain(
     raw: Prisma.CvGetPayload<{ include: typeof CV_INCLUDE }>,
   ): CvEntity {
-    const userId = raw.studentProfile?.userId ?? '';
+    const maTaiKhoan = raw.studentProfile?.maTaiKhoan ?? '';
     const fileAsset: CvFileAssetSummaryDto | null = raw.fileAsset
       ? {
-          id: raw.fileAsset.id,
-          originalName: raw.fileAsset.originalName ?? null,
-          mimeType: raw.fileAsset.mimeType,
-          sizeBytes: raw.fileAsset.sizeBytes,
-          status: raw.fileAsset.status as FileAssetStatus,
+          maTep: raw.fileAsset.id,
+          tenGoc: raw.fileAsset.tenGoc ?? null,
+          loaiMime: raw.fileAsset.loaiMime,
+          kichThuocByte: raw.fileAsset.kichThuocByte,
+          trangThai: raw.fileAsset.status as FileAssetStatus,
         }
       : null;
 
     return new CvEntity(
-      raw.id,
-      raw.studentProfileId,
-      userId,
-      raw.title,
-      raw.summary ?? null,
-      raw.isDefault,
-      raw.fileUrl ?? null,
-      raw.skills ?? [],
-      (raw.educations as EducationItemDto[] | null) ?? [],
-      (raw.experiences as ExperienceItemDto[] | null) ?? [],
-      (raw.projects as ProjectItemDto[] | null) ?? [],
-      (raw.certifications as CertificationItemDto[] | null) ?? [],
-      raw.createdAt,
-      raw.updatedAt,
-      raw.fileAssetId ?? null,
+      raw.maCV,
+      raw.maHoSo,
+      maTaiKhoan,
+      raw.tenCV,
+      raw.tomTat ?? null,
+      raw.macDinh,
+      raw.duongDanTep ?? null,
+      raw.kyNang ?? [],
+      (raw.hocVan as EducationItemDto[] | null) ?? [],
+      (raw.kinhNghiem as ExperienceItemDto[] | null) ?? [],
+      (raw.duAn as ProjectItemDto[] | null) ?? [],
+      (raw.chungChi as CertificationItemDto[] | null) ?? [],
+      raw.thoiDiemTao,
+      raw.thoiDiemCapNhat,
+      raw.maTep ?? null,
       fileAsset,
     );
   }
 
-  async findByStudentProfileId(studentProfileId: string): Promise<CvEntity[]> {
+  async findByStudentProfileId(maHoSo: string): Promise<CvEntity[]> {
     const rows = await this.prisma.cv.findMany({
-      where: { studentProfileId },
+      where: { maHoSo },
       include: CV_INCLUDE,
-      orderBy: [{ isDefault: 'desc' }, { updatedAt: 'desc' }],
+      orderBy: [{ macDinh: 'desc' }, { thoiDiemCapNhat: 'desc' }],
     });
     return rows.map((r) => this.toDomain(r));
   }
 
   async findById(id: string): Promise<CvEntity | null> {
     const row = await this.prisma.cv.findUnique({
-      where: { id },
+      where: { maCV: id },
       include: CV_INCLUDE,
     });
     return row ? this.toDomain(row) : null;
   }
 
-  async countByStudentProfileId(studentProfileId: string): Promise<number> {
+  async countByStudentProfileId(maHoSo: string): Promise<number> {
     return this.prisma.cv.count({
-      where: { studentProfileId },
+      where: { maHoSo },
     });
   }
 
@@ -106,21 +106,21 @@ export class PrismaCvRepository implements ICvRepository {
    */
   private async assertAndPromoteCvFileAsset(
     tx: Prisma.TransactionClient,
-    fileAssetId: string,
+    maTep: string,
     expectedOwnerUserId: string | undefined,
     currentCvId?: string,
   ): Promise<void> {
-    await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${fileAssetId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "maTep" = ${maTep} FOR UPDATE`;
 
     const asset = await tx.fileAsset.findUnique({
-      where: { id: fileAssetId },
+      where: { maTep: maTep },
       include: {
         cv: true,
-        studentAvatarProfile: { select: { id: true } },
+        studentAvatarProfile: { select: { maHoSo: true } },
       },
     });
 
-    if (!asset || asset.status === 'PENDING_DELETION') {
+    if (!asset || asset.trangThai === 'PENDING_DELETION') {
       throw new BadRequestException(
         'Tệp tài liệu đang trong trạng thái chờ xóa hoặc không hợp lệ.',
       );
@@ -135,7 +135,7 @@ export class PrismaCvRepository implements ICvRepository {
       });
     }
 
-    if (!isAllowedCvDocumentMimeType(asset.mimeType)) {
+    if (!isAllowedCvDocumentMimeType(asset.loaiMime)) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Loại tệp không hợp lệ cho CV. Hệ thống chỉ chấp nhận PDF, DOC hoặc DOCX.',
@@ -144,7 +144,7 @@ export class PrismaCvRepository implements ICvRepository {
       });
     }
 
-    if (asset.cv && asset.cv.id !== currentCvId) {
+    if (asset.cv && asset.cv.maCV !== currentCvId) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Tệp tài liệu này đã được liên kết với một CV khác.',
@@ -153,7 +153,7 @@ export class PrismaCvRepository implements ICvRepository {
       });
     }
 
-    if (expectedOwnerUserId && asset.ownerUserId !== expectedOwnerUserId) {
+    if (expectedOwnerUserId && asset.maChuSoHuu !== expectedOwnerUserId) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này.',
@@ -163,47 +163,47 @@ export class PrismaCvRepository implements ICvRepository {
     }
 
     await tx.fileAsset.update({
-      where: { id: fileAssetId },
-      data: { status: 'PERMANENT' },
+      where: { maTep: maTep },
+      data: { trangThai: 'PERMANENT' },
     });
   }
 
   async create(data: CreateCvData): Promise<CvEntity> {
-    const isDefault = data.isDefault ?? false;
+    const macDinh = data.macDinh ?? false;
 
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      if (data.fileAssetId) {
+      if (data.maTep) {
         const owningProfile = await tx.studentProfile.findUnique({
-          where: { id: data.studentProfileId },
-          select: { userId: true },
+          where: { maHoSo: data.maHoSo },
+          select: { maTaiKhoan: true },
         });
         await this.assertAndPromoteCvFileAsset(
           tx,
-          data.fileAssetId,
-          owningProfile?.userId,
+          data.maTep,
+          owningProfile?.maTaiKhoan,
         );
       }
 
-      if (isDefault) {
+      if (macDinh) {
         await tx.cv.updateMany({
-          where: { studentProfileId: data.studentProfileId },
-          data: { isDefault: false },
+          where: { maHoSo: data.maHoSo },
+          data: { macDinh: false },
         });
       }
 
       const created = await tx.cv.create({
         data: {
-          studentProfileId: data.studentProfileId,
-          title: data.title,
-          summary: data.summary ?? null,
-          isDefault,
-          fileUrl: data.fileUrl ?? null,
-          fileAssetId: data.fileAssetId ?? null,
-          skills: data.skills ?? [],
-          educations: serializeJson(data.educations ?? []),
-          experiences: serializeJson(data.experiences ?? []),
-          projects: serializeJson(data.projects ?? []),
-          certifications: serializeJson(data.certifications ?? []),
+          maHoSo: data.maHoSo,
+          tenCV: data.tenCV,
+          tomTat: data.tomTat ?? null,
+          macDinh,
+          duongDanTep: data.duongDanTep ?? null,
+          maTep: data.maTep ?? null,
+          kyNang: data.kyNang ?? [],
+          hocVan: serializeJson(data.hocVan ?? []),
+          kinhNghiem: serializeJson(data.kinhNghiem ?? []),
+          duAn: serializeJson(data.duAn ?? []),
+          chungChi: serializeJson(data.chungChi ?? []),
         },
         include: CV_INCLUDE,
       });
@@ -214,44 +214,44 @@ export class PrismaCvRepository implements ICvRepository {
 
   async update(id: string, data: UpdateCvData): Promise<CvEntity> {
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      if (data.fileAssetId) {
+      if (data.maTep) {
         const existingForOwner = await tx.cv.findUnique({
-          where: { id },
-          include: { studentProfile: { select: { userId: true } } },
+          where: { maCV: id },
+          include: { studentProfile: { select: { maTaiKhoan: true } } },
         });
         await this.assertAndPromoteCvFileAsset(
           tx,
-          data.fileAssetId,
-          existingForOwner?.studentProfile?.userId,
+          data.maTep,
+          existingForOwner?.studentProfile?.maTaiKhoan,
           id,
         );
       }
 
       const existing = await tx.cv.findUnique({
-        where: { id },
+        where: { maCV: id },
       });
 
-      if (data.isDefault === true && existing) {
+      if (data.macDinh === true && existing) {
         await tx.cv.updateMany({
-          where: { studentProfileId: existing.studentProfileId },
-          data: { isDefault: false },
+          where: { maHoSo: existing.maHoSo },
+          data: { macDinh: false },
         });
       }
 
       const updatePayload: Prisma.CvUncheckedUpdateInput = {};
-      if (data.title !== undefined) updatePayload.title = data.title;
-      if (data.summary !== undefined) updatePayload.summary = data.summary;
-      if (data.isDefault !== undefined) updatePayload.isDefault = data.isDefault;
-      if (data.fileUrl !== undefined) updatePayload.fileUrl = data.fileUrl;
-      if (data.fileAssetId !== undefined) updatePayload.fileAssetId = data.fileAssetId;
-      if (data.skills !== undefined) updatePayload.skills = data.skills;
-      if (data.educations !== undefined) updatePayload.educations = serializeJson(data.educations);
-      if (data.experiences !== undefined) updatePayload.experiences = serializeJson(data.experiences);
-      if (data.projects !== undefined) updatePayload.projects = serializeJson(data.projects);
-      if (data.certifications !== undefined) updatePayload.certifications = serializeJson(data.certifications);
+      if (data.tenCV !== undefined) updatePayload.tenCV = data.tenCV;
+      if (data.tomTat !== undefined) updatePayload.tomTat = data.tomTat;
+      if (data.macDinh !== undefined) updatePayload.macDinh = data.macDinh;
+      if (data.duongDanTep !== undefined) updatePayload.duongDanTep = data.duongDanTep;
+      if (data.maTep !== undefined) updatePayload.maTep = data.maTep;
+      if (data.kyNang !== undefined) updatePayload.kyNang = data.kyNang;
+      if (data.hocVan !== undefined) updatePayload.hocVan = serializeJson(data.hocVan);
+      if (data.kinhNghiem !== undefined) updatePayload.kinhNghiem = serializeJson(data.kinhNghiem);
+      if (data.duAn !== undefined) updatePayload.duAn = serializeJson(data.duAn);
+      if (data.chungChi !== undefined) updatePayload.chungChi = serializeJson(data.chungChi);
 
       const updated = await tx.cv.update({
-        where: { id },
+        where: { maCV: id },
         data: updatePayload,
         include: CV_INCLUDE,
       });
@@ -260,56 +260,56 @@ export class PrismaCvRepository implements ICvRepository {
     });
   }
 
-  async setDefault(studentProfileId: string, cvId: string): Promise<void> {
+  async setDefault(maHoSo: string, maCV: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await tx.cv.updateMany({
-        where: { studentProfileId },
-        data: { isDefault: false },
+        where: { maHoSo },
+        data: { macDinh: false },
       });
       await tx.cv.update({
-        where: { id: cvId },
-        data: { isDefault: true },
+        where: { maCV: maCV },
+        data: { macDinh: true },
       });
     });
   }
 
   async delete(id: string): Promise<void> {
     await this.prisma.cv.delete({
-      where: { id },
+      where: { maCV: id },
     });
   }
 
   async findDefaultByStudentProfileId(
-    studentProfileId: string,
+    maHoSo: string,
   ): Promise<CvEntity | null> {
     const row = await this.prisma.cv.findFirst({
-      where: { studentProfileId, isDefault: true },
+      where: { maHoSo, macDinh: true },
       include: CV_INCLUDE,
     });
     return row ? this.toDomain(row) : null;
   }
 
   async findLatestByStudentProfileId(
-    studentProfileId: string,
+    maHoSo: string,
     excludeId?: string,
   ): Promise<CvEntity | null> {
     const row = await this.prisma.cv.findFirst({
       where: {
-        studentProfileId,
-        id: excludeId ? { not: excludeId } : undefined,
+        maHoSo,
+        maCV: excludeId ? { not: excludeId } : undefined,
       },
       include: CV_INCLUDE,
-      orderBy: { updatedAt: 'desc' },
+      orderBy: { thoiDiemCapNhat: 'desc' },
     });
     return row ? this.toDomain(row) : null;
   }
 
-  async isCvInUse(cvId: string): Promise<boolean> {
+  async isCvInUse(maCV: string): Promise<boolean> {
     // Contract C-03: Kiểm tra nếu có hồ sơ ứng tuyển liên kết với cvId
     const count = await this.prisma.application.count({
       where: {
-        cvId,
-        status: {
+        maCV,
+        trangThai: {
           notIn: ['ACCEPTED', 'REJECTED', 'WITHDRAWN'],
         },
       },

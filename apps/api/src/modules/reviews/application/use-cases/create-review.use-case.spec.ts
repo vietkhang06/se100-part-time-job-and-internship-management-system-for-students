@@ -7,8 +7,8 @@ import { IReviewRepository } from '../../domain/repositories/review.repository.i
 
 const review = () =>
   new ReviewEntity({
-    id: 'r1', applicationId: 'a1', studentId: 'stu1', companyId: 'c1', rating: 5, comment: 'Tốt',
-    visibility: ReviewVisibility.VISIBLE, createdAt: new Date(), reply: null,
+    maDanhGia: 'r1', maPhieu: 'a1', maTaiKhoanSinhVien: 'stu1', maDoanhNghiep: 'c1', soSao: 5, noiDung: 'Tốt',
+    cheDoHienThi: ReviewVisibility.VISIBLE, thoiDiemTao: new Date(), phanHoiDoanhNghiep: null,
   });
 
 describe('CreateReviewUseCase', () => {
@@ -25,10 +25,10 @@ describe('CreateReviewUseCase', () => {
     };
     sources = new ReviewSourcesRegistry();
     applications = {
-      getOwnedApplication: jest.fn().mockResolvedValue({ applicationId: 'a1', jobId: 'j1', status: 'ACCEPTED' }),
+      getOwnedApplication: jest.fn().mockResolvedValue({ maPhieu: 'a1', maTin: 'j1', trangThai: 'ACCEPTED' }),
     };
     companies = {
-      findByJob: jest.fn().mockResolvedValue({ companyId: 'c1', companyName: 'ACME', ownerUserId: 'emp1' }),
+      findByJob: jest.fn().mockResolvedValue({ maDoanhNghiep: 'c1', tenDoanhNghiep: 'ACME', maChuSoHuu: 'emp1' }),
       findByEmployer: jest.fn(),
     };
     sources.registerApplicationSource(applications);
@@ -36,7 +36,7 @@ describe('CreateReviewUseCase', () => {
     useCase = new CreateReviewUseCase(repo, sources);
   });
 
-  const input = (over = {}) => ({ applicationId: 'a1', rating: 5, comment: '  Tốt  ', ...over });
+  const input = (over = {}) => ({ maPhieu: 'a1', soSao: 5, noiDung: '  Tốt  ', ...over });
 
   it('creates a review for a finished application and trims the comment', async () => {
     repo.create.mockResolvedValue({ review: review(), duplicate: false });
@@ -44,15 +44,15 @@ describe('CreateReviewUseCase', () => {
     const dto = await useCase.execute('stu1', input());
 
     expect(repo.create).toHaveBeenCalledWith({
-      applicationId: 'a1', studentId: 'stu1', companyId: 'c1', rating: 5, comment: 'Tốt',
+      maPhieu: 'a1', maTaiKhoanSinhVien: 'stu1', maDoanhNghiep: 'c1', soSao: 5, noiDung: 'Tốt',
     });
-    expect(dto.id).toBe('r1');
+    expect(dto.maDanhGia).toBe('r1');
   });
 
   it('stores an empty comment as null', async () => {
     repo.create.mockResolvedValue({ review: review(), duplicate: false });
-    await useCase.execute('stu1', input({ comment: '   ' }));
-    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ comment: null }));
+    await useCase.execute('stu1', input({ noiDung: '   ' }));
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ noiDung: null }));
   });
 
   it('fails closed (503) when M03/M04 adapters are not registered', async () => {
@@ -68,7 +68,7 @@ describe('CreateReviewUseCase', () => {
 
   it('rejects applications that are not at a final status', async () => {
     for (const status of ['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED', 'WITHDRAWN']) {
-      applications.getOwnedApplication.mockResolvedValue({ applicationId: 'a1', jobId: 'j1', status });
+      applications.getOwnedApplication.mockResolvedValue({ maPhieu: 'a1', maTin: 'j1', status });
       await expect(useCase.execute('stu1', input())).rejects.toBeInstanceOf(ConflictException);
     }
     expect(repo.create).not.toHaveBeenCalled();

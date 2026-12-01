@@ -40,18 +40,22 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
     const call = api().get('/api/v1/admin/overview');
     return token ? call.set('Authorization', `Bearer ${token}`) : call;
   };
-  const group = (body: AdminOverviewDto, key: OverviewGroupKey) => body.groups.find((g) => g.key === key);
+  const group = (noiDung: AdminOverviewDto, key: OverviewGroupKey) => {
+    const found = noiDung.groups.find((g) => g.key === key);
+    if (!found || found.total === null) throw new Error(`Overview group unavailable: ${key}`);
+    return { ...found, total: found.total };
+  };
 
-  async function createUser(label: string, role: UserRole, login: boolean): Promise<{ id: string; token: string }> {
+  async function createUser(label: string, vaiTro: UserRole, login: boolean): Promise<{ maTaiKhoan: string; token: string }> {
     const email = `${PREFIX}${label}-${RUN_ID}-${++seq}@campusjob.local`;
     const user = await prisma.user.create({
       data: {
         email,
-        fullName: `Overview ${label}`,
-        passwordHash: await PasswordHasher.hash(PASSWORD),
-        role,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
+        hoTen: `Overview ${label}`,
+        matKhauBam: await PasswordHasher.hash(PASSWORD),
+        vaiTro,
+        trangThai: UserStatus.ACTIVE,
+        thoiDiemXacMinhEmail: new Date(),
       },
     });
     let token = '';
@@ -59,15 +63,15 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
       const res = await api().post('/api/v1/auth/login').send({ email, password: PASSWORD }).expect(200);
       token = res.body.accessToken;
     }
-    return { id: user.id, token };
+    return { maTaiKhoan: user.maTaiKhoan, token };
   }
 
   async function cleanup(): Promise<void> {
-    const users = await prisma.user.findMany({ where: { email: { startsWith: PREFIX } }, select: { id: true } });
-    const ids = users.map((u) => u.id);
-    await prisma.violationReport.deleteMany({ where: { reporterId: { in: ids } } });
-    await prisma.authSession.deleteMany({ where: { userId: { in: ids } } });
-    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+    const users = await prisma.user.findMany({ where: { email: { startsWith: PREFIX } }, select: { maTaiKhoan: true } });
+    const ids = users.map((u) => u.maTaiKhoan);
+    await prisma.violationReport.deleteMany({ where: { maNguoiBaoCao: { in: ids } } });
+    await prisma.authSession.deleteMany({ where: { maTaiKhoan: { in: ids } } });
+    await prisma.user.deleteMany({ where: { maTaiKhoan: { in: ids } } });
   }
 
   beforeAll(async () => {
@@ -103,15 +107,15 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
   it('[OV-2] đúng năm nhóm của UC54 theo thứ tự cố định, không có chỉ số ngoài UC54', async () => {
     const res = await overview(adminToken).expect(200);
 
-    const body = res.body as AdminOverviewDto;
-    expect(body.groups.map((g) => g.key)).toEqual([
+    const noiDung = res.body as AdminOverviewDto;
+    expect(noiDung.groups.map((g) => g.key)).toEqual([
       OverviewGroupKey.USERS,
       OverviewGroupKey.COMPANIES,
       OverviewGroupKey.JOBS,
       OverviewGroupKey.APPLICATIONS,
       OverviewGroupKey.REPORTS,
     ]);
-    expect(Number.isNaN(Date.parse(body.generatedAt))).toBe(false);
+    expect(Number.isNaN(Date.parse(noiDung.generatedAt))).toBe(false);
   });
 
   it('[OV-3] nhóm Người dùng khớp truy vấn trực tiếp vào bảng User (tổng và từng vai trò)', async () => {
@@ -120,10 +124,11 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
 
     expect(users.status).toBe(OverviewGroupStatus.AVAILABLE);
     expect(users.total).toBe(await prisma.user.count());
-    for (const role of Object.values(UserRole)) {
-      const item = users.breakdown.find((b) => b.key === role);
+    for (const vaiTro of Object.values(UserRole)) {
+      const item = users.breakdown.find((b) => b.key === vaiTro);
       expect(item).toBeDefined();
-      expect(item.count).toBe(await prisma.user.count({ where: { role } }));
+      if (!item) throw new Error(`Missing role breakdown: ${vaiTro}`);
+      expect(item.count).toBe(await prisma.user.count({ where: { vaiTro } }));
     }
   });
 
@@ -136,7 +141,8 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
     for (const status of Object.values(ViolationReportStatus)) {
       const item = reports.breakdown.find((b) => b.key === status);
       expect(item).toBeDefined();
-      expect(item.count).toBe(await prisma.violationReport.count({ where: { status } }));
+      if (!item) throw new Error(`Missing report breakdown: ${status}`);
+      expect(item.count).toBe(await prisma.violationReport.count({ where: { trangThai: status } }));
     }
   });
 
@@ -148,11 +154,11 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
     const extra = await createUser('extra-student', UserRole.STUDENT, false);
     const report = await prisma.violationReport.create({
       data: {
-        reporterId: extra.id,
-        targetType: 'STUDENT',
-        targetId: extra.id,
-        reason: 'SPAM',
-        description: 'Báo cáo kiểm thử đối soát số liệu tổng quan',
+        maNguoiBaoCao: extra.maTaiKhoan,
+        loaiDoiTuong: 'STUDENT',
+        maDoiTuong: extra.maTaiKhoan,
+        loaiViPham: 'SPAM',
+        noiDung: 'Báo cáo kiểm thử đối soát số liệu tổng quan',
       },
     });
 
@@ -169,7 +175,7 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
       reportsBefore.breakdown.find((b) => b.key === 'SUBMITTED')!.count + 1,
     );
 
-    await prisma.violationReport.delete({ where: { id: report.id } });
+    await prisma.violationReport.delete({ where: { maBaoCao: report.maBaoCao } });
     const restored = await overview(adminToken).expect(200);
     expect(group(restored.body as AdminOverviewDto, OverviewGroupKey.REPORTS).total).toBe(reportsBefore.total);
   });
@@ -177,8 +183,8 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
   it('[OV-6] mỗi nhóm hoặc có số thật (tổng bằng tổng các phần) hoặc UNAVAILABLE kèm lý do, không có số giả', async () => {
     const res = await overview(adminToken).expect(200);
 
-    const body = res.body as AdminOverviewDto;
-    for (const g of body.groups) {
+    const noiDung = res.body as AdminOverviewDto;
+    for (const g of noiDung.groups) {
       if (g.status === OverviewGroupStatus.AVAILABLE) {
         expect(typeof g.total).toBe('number');
         expect(g.breakdown.reduce((sum, item) => sum + item.count, 0)).toBe(g.total);
@@ -188,7 +194,7 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
         expect(g.total).toBeNull();
         expect(g.breakdown).toEqual([]);
         expect(typeof g.unavailableReason).toBe('string');
-        expect(g.unavailableReason.length).toBeGreaterThan(0);
+        expect(g.unavailableReason?.length).toBeGreaterThan(0);
       }
     }
   });

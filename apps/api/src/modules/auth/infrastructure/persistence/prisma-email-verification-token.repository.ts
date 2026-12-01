@@ -13,69 +13,69 @@ export class PrismaEmailVerificationTokenRepository
 
   private toDomain(raw: EmailVerificationToken): EmailVerificationTokenEntity {
     return new EmailVerificationTokenEntity(
-      raw.id,
-      raw.userId,
-      raw.tokenHash,
-      raw.expiresAt,
-      raw.usedAt,
-      raw.createdAt,
+      raw.maToken,
+      raw.maTaiKhoan,
+      raw.maBamToken,
+      raw.thoiDiemHetHan,
+      raw.thoiDiemSuDung,
+      raw.thoiDiemTao,
     );
   }
 
   async create(data: {
-    userId: string;
-    tokenHash: string;
-    expiresAt: Date;
+    maTaiKhoan: string;
+    maBamToken: string;
+    thoiDiemHetHan: Date;
   }): Promise<EmailVerificationTokenEntity> {
     const raw = await this.prisma.emailVerificationToken.create({
       data: {
-        userId: data.userId,
-        tokenHash: data.tokenHash,
-        expiresAt: data.expiresAt,
+        maTaiKhoan: data.maTaiKhoan,
+        maBamToken: data.maBamToken,
+        thoiDiemHetHan: data.thoiDiemHetHan,
       },
     });
     return this.toDomain(raw);
   }
 
-  async findByTokenHash(tokenHash: string): Promise<EmailVerificationTokenEntity | null> {
+  async findByTokenHash(maBamToken: string): Promise<EmailVerificationTokenEntity | null> {
     const raw = await this.prisma.emailVerificationToken.findUnique({
-      where: { tokenHash },
+      where: { maBamToken },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
-  async findLatestByUserId(userId: string): Promise<EmailVerificationTokenEntity | null> {
+  async findLatestByUserId(maTaiKhoan: string): Promise<EmailVerificationTokenEntity | null> {
     const raw = await this.prisma.emailVerificationToken.findFirst({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
+      where: { maTaiKhoan },
+      orderBy: { thoiDiemTao: 'desc' },
     });
     return raw ? this.toDomain(raw) : null;
   }
 
-  async invalidatePendingTokensForUser(userId: string): Promise<void> {
+  async invalidatePendingTokensForUser(maTaiKhoan: string): Promise<void> {
     await this.prisma.emailVerificationToken.updateMany({
       where: {
-        userId,
-        usedAt: null,
+        maTaiKhoan,
+        thoiDiemSuDung: null,
       },
       data: {
-        usedAt: new Date(),
+        thoiDiemSuDung: new Date(),
       },
     });
   }
 
-  async consumeTokenAndVerifyUser(tokenHash: string, userId: string): Promise<boolean> {
+  async consumeTokenAndVerifyUser(maBamToken: string, maTaiKhoan: string): Promise<boolean> {
     const now = new Date();
     return await this.prisma.$transaction(async (tx) => {
       const updateResult = await tx.emailVerificationToken.updateMany({
         where: {
-          tokenHash,
-          userId,
-          usedAt: null,
-          expiresAt: { gt: now },
+          maBamToken,
+          maTaiKhoan,
+          thoiDiemSuDung: null,
+          thoiDiemHetHan: { gt: now },
         },
         data: {
-          usedAt: now,
+          thoiDiemSuDung: now,
         },
       });
 
@@ -84,20 +84,20 @@ export class PrismaEmailVerificationTokenRepository
       }
 
       await tx.user.update({
-        where: { id: userId },
+        where: { maTaiKhoan: maTaiKhoan },
         data: {
-          emailVerifiedAt: now,
-          status: UserStatus.ACTIVE,
+          thoiDiemXacMinhEmail: now,
+          trangThai: UserStatus.ACTIVE,
         },
       });
 
       await tx.auditLog.create({
         data: {
-          actorId: userId,
-          action: 'EMAIL_VERIFIED',
-          entityType: 'User',
-          entityId: userId,
-          metadata: { timestamp: now.toISOString() },
+          maNguoiThucHien: maTaiKhoan,
+          hanhDong: 'EMAIL_VERIFIED',
+          loaiThucThe: 'User',
+          maThucThe: maTaiKhoan,
+          duLieuBoSung: { timestamp: now.toISOString() },
         },
       });
 

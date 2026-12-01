@@ -37,9 +37,9 @@ export function CvPreviewModal({
   onDownload,
   onClose,
 }: CvPreviewModalProps) {
-  const hasFileAsset = Boolean(cv?.fileAssetId);
-  const hasExternalUrl = Boolean(cv?.fileUrl && isValidHttpUrl(cv.fileUrl));
-  const mimeLabel = getMimeTypeLabel(cv?.fileAsset?.mimeType);
+  const hasFileAsset = Boolean(cv?.maTep);
+  const hasExternalUrl = Boolean(cv?.duongDanTep && isValidHttpUrl(cv.duongDanTep));
+  const mimeLabel = getMimeTypeLabel(cv?.fileAsset?.loaiMime);
 
   const footer =
     !loading && !loadError && cv ? (
@@ -98,14 +98,14 @@ export function CvPreviewModal({
                     {userFullName || 'Sinh viên CampusJob'}
                   </h1>
                   <h2 className="text-base sm:text-lg font-semibold text-primary mt-1 break-words">
-                    {cv.title}
+                    {cv.tenCV}
                   </h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 no-print shrink-0">
-                  {cv.isDefault && <Badge variant="success">CV Mặc định</Badge>}
+                  {cv.macDinh && <Badge variant="success">CV Mặc định</Badge>}
                   {hasFileAsset && (
                     <Badge variant="outline">
-                      Có tệp {cv.fileAsset?.mimeType ? mimeLabel : 'PDF/DOCX'}
+                      Có tệp {cv.fileAsset?.loaiMime ? mimeLabel : 'PDF/DOCX'}
                     </Badge>
                   )}
                 </div>
@@ -119,7 +119,7 @@ export function CvPreviewModal({
                 )}
                 <span className="flex items-center gap-1.5">
                   <span className="font-medium text-foreground">Cập nhật:</span>{' '}
-                  {new Date(cv.updatedAt).toLocaleDateString('vi-VN')}
+                  {new Date(cv.thoiDiemCapNhat).toLocaleDateString('vi-VN')}
                 </span>
               </div>
 
@@ -129,20 +129,20 @@ export function CvPreviewModal({
                     <span>
                       Tệp đính kèm:{' '}
                       <strong className="text-foreground">
-                        {cv.fileAsset.originalName || 'Tệp tài liệu CV'}
+                        {cv.fileAsset.tenGoc || 'Tệp tài liệu CV'}
                       </strong>{' '}
-                      ({mimeLabel} · {formatFileSize(cv.fileAsset.sizeBytes)})
+                      ({mimeLabel} · {formatFileSize(cv.fileAsset.kichThuocByte)})
                     </span>
-                  ) : hasExternalUrl && cv.fileUrl ? (
+                  ) : hasExternalUrl && cv.duongDanTep ? (
                     <span>
                       Liên kết CV:{' '}
                       <a
-                        href={cv.fileUrl}
+                        href={cv.duongDanTep}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-primary underline hover:opacity-80"
                       >
-                        {cv.fileUrl}
+                        {cv.duongDanTep}
                       </a>
                     </span>
                   ) : null}
@@ -151,24 +151,24 @@ export function CvPreviewModal({
             </div>
 
             <div className="space-y-6">
-              {cv.summary && (
+              {cv.tomTat && (
                 <section>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-2">
                     Mục tiêu nghề nghiệp
                   </h3>
                   <p className="text-sm text-foreground leading-relaxed whitespace-pre-line bg-muted/30 p-3 rounded-md print:bg-transparent print:p-0">
-                    {cv.summary}
+                    {cv.tomTat}
                   </p>
                 </section>
               )}
 
-              {cv.skills.length > 0 && (
+              {cv.kyNang.length > 0 && (
                 <section>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-2.5">
                     Kỹ năng chuyên môn
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    {cv.skills.map((skill, idx) => (
+                    {cv.kyNang.map((skill, idx) => (
                       <span
                         key={`${skill}-${idx}`}
                         className="px-2.5 py-1 text-xs font-medium rounded bg-muted text-foreground border border-border print:bg-white print:border-gray-300 break-all"
@@ -180,13 +180,13 @@ export function CvPreviewModal({
                 </section>
               )}
 
-              {cv.educations.length > 0 && (
+              {cv.hocVan.length > 0 && (
                 <section>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-3">
                     Học vấn & Bằng cấp
                   </h3>
                   <div className="space-y-3">
-                    {cv.educations.map((edu, idx) => (
+                    {cv.hocVan.map((edu, idx) => (
                       <div key={idx} className="text-sm border-l-2 border-primary/60 pl-3">
                         <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between font-semibold text-foreground gap-1">
                           <span className="break-words">{edu.school}</span>
@@ -196,7 +196,7 @@ export function CvPreviewModal({
                         </div>
                         <div className="text-muted-foreground text-xs sm:text-sm mt-0.5">
                           Chuyên ngành:{' '}
-                          <span className="font-medium text-foreground">{edu.major}</span>
+                          <span className="font-medium text-foreground">{edu.chuyenNganh}</span>
                           {edu.gpa && (
                             <span className="ml-2 text-muted-foreground">(GPA: {edu.gpa})</span>
                           )}
@@ -212,13 +212,13 @@ export function CvPreviewModal({
                 </section>
               )}
 
-              {cv.experiences.length > 0 && (
+              {cv.kinhNghiem.length > 0 && (
                 <section>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-3">
                     Kinh nghiệm làm việc & Thực tập
                   </h3>
                   <div className="space-y-3.5">
-                    {cv.experiences.map((exp, idx) => (
+                    {cv.kinhNghiem.map((exp, idx) => (
                       <div key={idx} className="text-sm border-l-2 border-primary/60 pl-3">
                         <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between font-semibold text-foreground gap-1">
                           <span className="break-words">{exp.position}</span>
@@ -240,13 +240,13 @@ export function CvPreviewModal({
                 </section>
               )}
 
-              {cv.projects && cv.projects.length > 0 && (
+              {cv.duAn && cv.duAn.length > 0 && (
                 <section>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-3">
                     Dự án tiêu biểu
                   </h3>
                   <div className="space-y-3">
-                    {cv.projects.map((proj, idx) => (
+                    {cv.duAn.map((proj, idx) => (
                       <div key={idx} className="text-sm border-l-2 border-primary/60 pl-3">
                         <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between font-semibold text-foreground gap-1">
                           <span className="break-words">{proj.name}</span>
@@ -256,9 +256,9 @@ export function CvPreviewModal({
                             </span>
                           )}
                         </div>
-                        {proj.role && (
+                        {proj.vaiTro && (
                           <div className="text-xs text-muted-foreground font-medium">
-                            Vai trò: {proj.role}
+                            Vai trò: {proj.vaiTro}
                           </div>
                         )}
                         {proj.url && isValidHttpUrl(proj.url) && (
@@ -285,13 +285,13 @@ export function CvPreviewModal({
                 </section>
               )}
 
-              {cv.certifications && cv.certifications.length > 0 && (
+              {cv.chungChi && cv.chungChi.length > 0 && (
                 <section>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-3">
                     Chứng chỉ & Giải thưởng
                   </h3>
                   <div className="space-y-2.5">
-                    {cv.certifications.map((cert, idx) => (
+                    {cv.chungChi.map((cert, idx) => (
                       <div key={idx} className="text-sm border-l-2 border-primary/60 pl-3">
                         <div className="font-semibold text-foreground break-words">{cert.name}</div>
                         <div className="text-xs text-muted-foreground">

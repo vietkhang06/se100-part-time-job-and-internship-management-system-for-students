@@ -9,16 +9,16 @@ describe('UploadCvFileUseCase', () => {
   beforeEach(() => {
     mockFileAssetService = Object.assign(Object.create(FileAssetService.prototype) as FileAssetService, {
       storeFileAsset: jest.fn().mockResolvedValue({
-        id: 'asset-uuid-1',
-        ownerUserId: 'user-student-1',
-        originalName: 'my_cv.pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: 2048,
-        checksumSha256: 'sha256checksumexample',
-        storageKey: '550e8400-e29b-41d4-a716-446655440000.pdf',
-        status: FileAssetStatus.PERMANENT,
-        uploadedAt: new Date('2026-10-16T12:00:00Z'),
-        updatedAt: new Date('2026-10-16T12:00:00Z'),
+        maTep: 'asset-uuid-1',
+        maChuSoHuu: 'user-student-1',
+        tenGoc: 'my_cv.pdf',
+        loaiMime: 'application/pdf',
+        kichThuocByte: 2048,
+        maBamSha256: 'sha256checksumexample',
+        khoaLuuTru: '550e8400-e29b-41d4-a716-446655440000.pdf',
+        trangThai: FileAssetStatus.PERMANENT,
+        thoiDiemTaiLen: new Date('2026-10-16T12:00:00Z'),
+        thoiDiemCapNhat: new Date('2026-10-16T12:00:00Z'),
       }),
     });
 
@@ -37,14 +37,14 @@ describe('UploadCvFileUseCase', () => {
 
     expect(mockFileAssetService.storeFileAsset).toHaveBeenCalledWith({
       buffer: file.buffer,
-      originalFilename: 'my_cv.pdf',
-      mimeType: 'application/pdf',
-      ownerUserId: 'user-student-1',
-      status: FileAssetStatus.PENDING_UPLOAD,
+      tenGoc: 'my_cv.pdf',
+      loaiMime: 'application/pdf',
+      maChuSoHuu: 'user-student-1',
+      trangThai: FileAssetStatus.PENDING_UPLOAD,
     });
 
-    expect(result.id).toBe('asset-uuid-1');
-    expect(result.ownerUserId).toBe('user-student-1');
+    expect(result.maTep).toBe('asset-uuid-1');
+    expect(result.maChuSoHuu).toBe('user-student-1');
   });
 
   it('should accept valid DOCX file with PK magic bytes', async () => {
@@ -59,11 +59,11 @@ describe('UploadCvFileUseCase', () => {
 
     expect(mockFileAssetService.storeFileAsset).toHaveBeenCalledWith(
       expect.objectContaining({
-        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        status: FileAssetStatus.PENDING_UPLOAD,
+        loaiMime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        trangThai: FileAssetStatus.PENDING_UPLOAD,
       }),
     );
-    expect(result.id).toBe('asset-uuid-1');
+    expect(result.maTep).toBe('asset-uuid-1');
   });
 
   it('should reject spoofed file that claims to be PDF but has invalid magic bytes', async () => {

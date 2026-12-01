@@ -16,64 +16,64 @@ export class PrismaNotificationPreferenceRepository
 
   private toDomain(raw: any): NotificationEmailPreferenceEntity {
     return new NotificationEmailPreferenceEntity({
-      id: raw.id,
-      userId: raw.userId,
-      eventType: raw.eventType,
-      emailEnabled: raw.emailEnabled,
-      createdAt: raw.createdAt,
-      updatedAt: raw.updatedAt,
+      maTuyChon: raw.maThongBao,
+      maTaiKhoan: raw.maTaiKhoan,
+      loaiSuKien: raw.loaiSuKien,
+      batEmail: raw.batEmail,
+      thoiDiemTao: raw.thoiDiemTao,
+      thoiDiemCapNhat: raw.thoiDiemCapNhat,
     });
   }
 
-  async findByUser(userId: string): Promise<NotificationEmailPreferenceEntity[]> {
+  async findByUser(maTaiKhoan: string): Promise<NotificationEmailPreferenceEntity[]> {
     const rows = await this.model.findMany({
-      where: { userId },
-      orderBy: { eventType: 'asc' },
+      where: { maTaiKhoan },
+      orderBy: { loaiSuKien: 'asc' },
     });
     return rows.map((r: any) => this.toDomain(r));
   }
 
   async findByUserAndEvent(
-    userId: string,
-    eventType: string,
+    maTaiKhoan: string,
+    loaiSuKien: string,
   ): Promise<NotificationEmailPreferenceEntity | null> {
     const row = await this.model.findUnique({
       where: {
-        userId_eventType: { userId, eventType },
+        maTaiKhoan_loaiSuKien: { maTaiKhoan, loaiSuKien },
       },
     });
     return row ? this.toDomain(row) : null;
   }
 
   async upsert(
-    userId: string,
-    eventType: string,
-    emailEnabled: boolean,
+    maTaiKhoan: string,
+    loaiSuKien: string,
+    batEmail: boolean,
   ): Promise<NotificationEmailPreferenceEntity> {
     const row = await this.model.upsert({
       where: {
-        userId_eventType: { userId, eventType },
+        maTaiKhoan_loaiSuKien: { maTaiKhoan, loaiSuKien },
       },
       create: {
-        userId,
-        eventType,
-        emailEnabled,
+        maTaiKhoan,
+        loaiSuKien,
+        batEmail,
       },
       update: {
-        emailEnabled,
+        batEmail,
       },
     });
     return this.toDomain(row);
   }
 
-  async isEmailEnabled(userId: string, eventType: string): Promise<boolean> {
-    if (!NotificationEmailPreferencePolicy.isEmailCapable(eventType)) {
+  async isEmailEnabled(maTaiKhoan: string, loaiSuKien: string): Promise<boolean> {
+    if (!NotificationEmailPreferencePolicy.isEmailCapable(loaiSuKien)) {
       return false;
     }
-    const pref = await this.findByUserAndEvent(userId, eventType);
+    const pref = await this.findByUserAndEvent(maTaiKhoan, loaiSuKien);
     return NotificationEmailPreferencePolicy.resolveEmailDelivery(
-      eventType,
-      pref ? pref.emailEnabled : null,
+      loaiSuKien,
+      pref ? pref.batEmail : null,
     );
   }
 }

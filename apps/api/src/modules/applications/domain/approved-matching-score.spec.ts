@@ -34,11 +34,11 @@ describe('approved matching formula 1.0.0', () => {
 
   it('distinguishes valid empty CV, empty requirements, and invalid IDs', () => {
     expect(score({ cvSkillIds: [], cvEmptyConfirmed: true, requiredSkillIds, preferredSkillIds })).toMatchObject({ state: 'AVAILABLE', value: 0 });
-    expect(score({ cvSkillIds: [], requiredSkillIds, preferredSkillIds })).toEqual({ state: 'UNAVAILABLE', reason: 'SKILLS_MISSING' });
-    expect(score({ cvSkillIds: null, requiredSkillIds, preferredSkillIds })).toEqual({ state: 'UNAVAILABLE', reason: 'SKILLS_MISSING' });
-    expect(score({ cvSkillIds: [], cvEmptyConfirmed: true, requiredSkillIds: [], preferredSkillIds })).toEqual({ state: 'UNAVAILABLE', reason: 'NO_REQUIRED_SKILLS' });
-    expect(score({ cvSkillIds: ['java'], requiredSkillIds, preferredSkillIds: null })).toEqual({ state: 'UNAVAILABLE', reason: 'SKILLS_MISSING' });
-    expect(score({ cvSkillIds: [''], requiredSkillIds, preferredSkillIds })).toEqual({ state: 'UNAVAILABLE', reason: 'INVALID_SKILL_DATA' });
+    expect(score({ cvSkillIds: [], requiredSkillIds, preferredSkillIds })).toEqual({ state: 'UNAVAILABLE', lyDo: 'SKILLS_MISSING' });
+    expect(score({ cvSkillIds: null, requiredSkillIds, preferredSkillIds })).toEqual({ state: 'UNAVAILABLE', lyDo: 'SKILLS_MISSING' });
+    expect(score({ cvSkillIds: [], cvEmptyConfirmed: true, requiredSkillIds: [], preferredSkillIds })).toEqual({ state: 'UNAVAILABLE', lyDo: 'NO_REQUIRED_SKILLS' });
+    expect(score({ cvSkillIds: ['java'], requiredSkillIds, preferredSkillIds: null })).toEqual({ state: 'UNAVAILABLE', lyDo: 'SKILLS_MISSING' });
+    expect(score({ cvSkillIds: [''], requiredSkillIds, preferredSkillIds })).toEqual({ state: 'UNAVAILABLE', lyDo: 'INVALID_SKILL_DATA' });
   });
 
   it('keeps explanation stable when input order changes', () => {

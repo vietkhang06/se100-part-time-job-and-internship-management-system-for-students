@@ -54,14 +54,14 @@ export class ResendVerificationUseCase {
       };
     }
 
-    if (user.status === UserStatus.SUSPENDED) {
+    if (user.trangThai === UserStatus.SUSPENDED) {
       throw new ForbiddenException({
         message: 'Tài khoản đã bị đình chỉ hoạt động.',
         code: AuthErrorCode.ACCOUNT_SUSPENDED,
       });
     }
 
-    if (user.status === UserStatus.LOCKED) {
+    if (user.trangThai === UserStatus.LOCKED) {
       throw new ForbiddenException({
         message: 'Tài khoản đang bị khóa tạm thời. Vui lòng liên hệ quản trị viên.',
         code: AuthErrorCode.ACCOUNT_LOCKED,
@@ -73,9 +73,9 @@ export class ResendVerificationUseCase {
     }
 
     // Check cooldown from latest token
-    const latestToken = await this.tokenRepository.findLatestByUserId(user.id);
-    if (latestToken && latestToken.createdAt) {
-      const elapsed = Date.now() - latestToken.createdAt.getTime();
+    const latestToken = await this.tokenRepository.findLatestByUserId(user.maTaiKhoan);
+    if (latestToken && latestToken.thoiDiemTao) {
+      const elapsed = Date.now() - latestToken.thoiDiemTao.getTime();
       if (elapsed < RESEND_COOLDOWN_MS) {
         const remainingSec = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
         throw new HttpException(
@@ -86,23 +86,23 @@ export class ResendVerificationUseCase {
     }
 
     // Invalidate prior pending tokens
-    await this.tokenRepository.invalidatePendingTokensForUser(user.id);
+    await this.tokenRepository.invalidatePendingTokensForUser(user.maTaiKhoan);
 
     // Generate new token
     const rawToken = TokenUtils.generateRandomToken(32);
-    const tokenHash = TokenUtils.hashToken(rawToken);
-    const expiresAt = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
+    const maBamToken = TokenUtils.hashToken(rawToken);
+    const thoiDiemHetHan = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
 
     await this.tokenRepository.create({
-      userId: user.id,
-      tokenHash,
-      expiresAt,
+      maTaiKhoan: user.maTaiKhoan,
+      maBamToken,
+      thoiDiemHetHan,
     });
 
     // Dispatch email
     await this.mailService.sendVerificationEmail(user.email, rawToken);
 
-    this.logger.log(`Resent verification email for user ${user.id}`);
+    this.logger.log(`Resent verification email for user ${user.maTaiKhoan}`);
 
     return {
       message: 'A new verification email has been sent. Please check your inbox.',

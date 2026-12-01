@@ -24,19 +24,19 @@ export class M04Workflow {
     private readonly sanctions?: ISanctionQuery,
   ) {}
 
-  async submit(studentId: string, jobId: string, cvId: string, coverLetter?: string): Promise<ApplicationRecord> {
-    await this.assertApplicationUnlocked(studentId);
-    await this.jobs.assertAcceptingApplications(jobId);
-    const job = await this.jobs.getApplicationContext(jobId);
-    const cvSnapshot = await this.cvs.getOwnedSnapshot(studentId, cvId);
-    if (cvSnapshot.studentId !== studentId || cvSnapshot.originalCvId !== cvId) {
+  async submit(maTaiKhoanSinhVien: string, maTin: string, maCV: string, thuGioiThieu?: string): Promise<ApplicationRecord> {
+    await this.assertApplicationUnlocked(maTaiKhoanSinhVien);
+    await this.jobs.assertAcceptingApplications(maTin);
+    const job = await this.jobs.getApplicationContext(maTin);
+    const banChupCV = await this.cvs.getOwnedSnapshot(maTaiKhoanSinhVien, maCV);
+    if (banChupCV.maTaiKhoanSinhVien !== maTaiKhoanSinhVien || banChupCV.maCV !== maCV) {
       throw new M04WorkflowError('FORBIDDEN');
     }
-    const priorApplications = await this.repository.listStudentApplications(studentId);
+    const priorApplications = await this.repository.listStudentApplications(maTaiKhoanSinhVien);
     try {
       assertCanSubmitApplication(
-        jobId,
-        priorApplications.map((app) => ({ jobId: app.jobId, status: app.status })),
+        maTin,
+        priorApplications.map((app) => ({ maTin: app.maTin, trangThai: app.trangThai })),
       );
     } catch (error) {
       if (error instanceof ApplicationSubmissionPolicyError) {
@@ -50,229 +50,229 @@ export class M04Workflow {
       throw error;
     }
     const application = await this.repository.createApplication({
-      studentId, jobId, cvId, cvSnapshot, coverLetter: coverLetter?.trim() || null,
-    }, job.managerUserIds.map((recipientId) => this.event(
-      NotificationEventType.APPLICATION_SUBMITTED, 'APPLICATION', studentId, recipientId,
-      { jobId, jobTitle: job.title, companyId: job.companyId, companyName: job.companyName, studentName: cvSnapshot.fullName },
-    )), (transaction) => this.assertApplicationUnlocked(studentId, transaction));
+      maTaiKhoanSinhVien, maTin, maCV, banChupCV, thuGioiThieu: thuGioiThieu?.trim() || null,
+    }, job.maNguoiQuanLy.map((maNguoiNhan) => this.event(
+      NotificationEventType.APPLICATION_SUBMITTED, 'APPLICATION', maTaiKhoanSinhVien, maNguoiNhan,
+      { maTin, tieuDeTin: job.tieuDe, maDoanhNghiep: job.maDoanhNghiep, tenDoanhNghiep: job.tenDoanhNghiep, studentName: banChupCV.hoTen },
+    )), (transaction) => this.assertApplicationUnlocked(maTaiKhoanSinhVien, transaction));
     await this.dispatchEvents();
     return application;
   }
 
-  private async assertApplicationUnlocked(studentId: string, transaction?: Prisma.TransactionClient): Promise<void> {
+  private async assertApplicationUnlocked(maTaiKhoanSinhVien: string, transaction?: Prisma.TransactionClient): Promise<void> {
     if (!this.sanctions) throw new ServiceUnavailableException('Application lock service is unavailable.');
-    const lock = await this.sanctions.getApplicationLock(studentId, this.now(), transaction);
+    const lock = await this.sanctions.getApplicationLock(maTaiKhoanSinhVien, this.now(), transaction);
     if (lock.locked) throw new M04WorkflowError('APPLICATION_LOCKED', lock.until ?? undefined);
   }
 
-  listMine(studentId: string): Promise<ApplicationRecord[]> {
-    return this.repository.listStudentApplications(studentId);
+  listMine(maTaiKhoanSinhVien: string): Promise<ApplicationRecord[]> {
+    return this.repository.listStudentApplications(maTaiKhoanSinhVien);
   }
 
-  async getMine(studentId: string, id: string): Promise<ApplicationRecord> {
+  async getMine(maTaiKhoanSinhVien: string, id: string): Promise<ApplicationRecord> {
     const application = await this.requireApplication(id);
-    if (application.studentId !== studentId) throw new M04WorkflowError('NOT_FOUND');
+    if (application.maTaiKhoanSinhVien !== maTaiKhoanSinhVien) throw new M04WorkflowError('NOT_FOUND');
     return application;
   }
 
-  async getMineDetail(studentId: string, id: string) {
-    const application = await this.getMine(studentId, id);
+  async getMineDetail(maTaiKhoanSinhVien: string, id: string) {
+    const application = await this.getMine(maTaiKhoanSinhVien, id);
     return { ...application, history: await this.repository.getApplicationHistory(id) };
   }
 
-  async withdraw(studentId: string, id: string): Promise<ApplicationRecord> {
-    const application = await this.getMine(studentId, id);
-    const job = await this.jobs.getApplicationContext(application.jobId);
-    const next = nextApplicationStatus(application.status, 'WITHDRAW', UserRole.STUDENT);
+  async withdraw(maTaiKhoanSinhVien: string, id: string): Promise<ApplicationRecord> {
+    const application = await this.getMine(maTaiKhoanSinhVien, id);
+    const job = await this.jobs.getApplicationContext(application.maTin);
+    const next = nextApplicationStatus(application.trangThai, 'WITHDRAW', UserRole.STUDENT);
     const changed = await this.repository.changeApplicationStatus(
-      { id, expected: application.status, next, actorId: studentId },
-      job.managerUserIds.map((recipientId) => this.statusEvent(application, job.title, studentId, recipientId, next)),
+      { maPhieu: id, expected: application.trangThai, next, maNguoiThucHien: maTaiKhoanSinhVien },
+      job.maNguoiQuanLy.map((maNguoiNhan) => this.statusEvent(application, job.tieuDe, maTaiKhoanSinhVien, maNguoiNhan, next)),
     );
     await this.dispatchEvents();
     return changed;
   }
 
   async listCandidates(
-    employerId: string,
-    jobId: string,
+    maNhaTuyenDung: string,
+    maTin: string,
     query: { sort?: 'asc' | 'desc'; page?: number; pageSize?: number } = {},
   ) {
-    await this.jobs.assertManagedBy(jobId, employerId);
-    const job = await this.jobs.getApplicationContext(jobId);
-    const applications = await this.repository.listJobApplications(jobId);
+    await this.jobs.assertManagedBy(maTin, maNhaTuyenDung);
+    const job = await this.jobs.getApplicationContext(maTin);
+    const applications = await this.repository.listJobApplications(maTin);
     const sort = query.sort ?? 'asc';
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
     const ordered = applications.sort((a, b) => {
-      const time = a.createdAt.getTime() - b.createdAt.getTime();
-      const stable = time === 0 ? a.id.localeCompare(b.id) : time;
+      const time = a.ngayNop.getTime() - b.ngayNop.getTime();
+      const stable = time === 0 ? a.maPhieu.localeCompare(b.maPhieu) : time;
       return sort === 'asc' ? stable : -stable;
     });
     const data = ordered.slice((page - 1) * pageSize, page * pageSize).map((application) => ({
       ...application,
       matchingScore: assessMatchingScore({
-        cvSkills: application.cvSnapshot.skills,
-        requiredSkills: job.requiredSkills,
+        cvSkills: application.banChupCV.kyNang,
+        kyNangYeuCau: job.kyNangYeuCau,
       }),
     }));
     return { data, meta: { page, pageSize, total: ordered.length, totalPages: Math.ceil(ordered.length / pageSize) } };
   }
 
-  async getCandidate(employerId: string, id: string): Promise<ApplicationRecord> {
+  async getCandidate(maNhaTuyenDung: string, id: string): Promise<ApplicationRecord> {
     const application = await this.requireApplication(id);
-    await this.jobs.assertManagedBy(application.jobId, employerId);
+    await this.jobs.assertManagedBy(application.maTin, maNhaTuyenDung);
     return application;
   }
 
-  async getCandidateDetail(employerId: string, id: string) {
-    const application = await this.getCandidate(employerId, id);
-    const job = await this.jobs.getApplicationContext(application.jobId);
+  async getCandidateDetail(maNhaTuyenDung: string, id: string) {
+    const application = await this.getCandidate(maNhaTuyenDung, id);
+    const job = await this.jobs.getApplicationContext(application.maTin);
     return {
       ...application,
       history: await this.repository.getApplicationHistory(id),
       matchingScore: assessMatchingScore({
-        cvSkills: application.cvSnapshot.skills,
-        requiredSkills: job.requiredSkills,
+        cvSkills: application.banChupCV.kyNang,
+        kyNangYeuCau: job.kyNangYeuCau,
       }),
     };
   }
 
-  async markViewed(employerId: string, id: string): Promise<ApplicationRecord> {
-    const application = await this.getCandidate(employerId, id);
-    const job = await this.jobs.getApplicationContext(application.jobId);
-    const next = nextApplicationStatus(application.status, 'MARK_VIEWED', UserRole.EMPLOYER);
+  async markViewed(maNhaTuyenDung: string, id: string): Promise<ApplicationRecord> {
+    const application = await this.getCandidate(maNhaTuyenDung, id);
+    const job = await this.jobs.getApplicationContext(application.maTin);
+    const next = nextApplicationStatus(application.trangThai, 'MARK_VIEWED', UserRole.EMPLOYER);
     const changed = await this.repository.changeApplicationStatus(
-      { id, expected: application.status, next, actorId: employerId },
-      [this.statusEvent(application, job.title, employerId, application.studentId, next)],
+      { maPhieu: id, expected: application.trangThai, next, maNguoiThucHien: maNhaTuyenDung },
+      [this.statusEvent(application, job.tieuDe, maNhaTuyenDung, application.maTaiKhoanSinhVien, next)],
     );
     await this.dispatchEvents();
     return changed;
   }
 
-  async reject(employerId: string, id: string, reason: string): Promise<ApplicationRecord> {
-    if (!reason?.trim()) throw new M04WorkflowError('INVALID_INPUT');
-    const application = await this.getCandidate(employerId, id);
-    const job = await this.jobs.getApplicationContext(application.jobId);
-    const next = nextApplicationStatus(application.status, 'REJECT', UserRole.EMPLOYER, reason.trim());
+  async reject(maNhaTuyenDung: string, id: string, lyDo: string): Promise<ApplicationRecord> {
+    if (!lyDo?.trim()) throw new M04WorkflowError('INVALID_INPUT');
+    const application = await this.getCandidate(maNhaTuyenDung, id);
+    const job = await this.jobs.getApplicationContext(application.maTin);
+    const next = nextApplicationStatus(application.trangThai, 'REJECT', UserRole.EMPLOYER, lyDo.trim());
     const changed = await this.repository.changeApplicationStatus(
-      { id, expected: application.status, next, actorId: employerId, reason: reason.trim() },
-      [this.statusEvent(application, job.title, employerId, application.studentId, next, reason.trim())],
+      { maPhieu: id, expected: application.trangThai, next, maNguoiThucHien: maNhaTuyenDung, lyDo: lyDo.trim() },
+      [this.statusEvent(application, job.tieuDe, maNhaTuyenDung, application.maTaiKhoanSinhVien, next, lyDo.trim())],
     );
     await this.dispatchEvents();
     return changed;
   }
 
-  async invite(employerId: string, id: string, input: {
-    scheduledAt: Date; mode: InterviewMode; locationOrLink: string; message?: string;
+  async invite(maNhaTuyenDung: string, id: string, input: {
+    thoiGian: Date; hinhThuc: InterviewMode; diaDiemHoacLienKet: string; loiNhan?: string;
   }): Promise<InterviewRecord> {
-    const application = await this.getCandidate(employerId, id);
-    const job = await this.jobs.getApplicationContext(application.jobId);
-    nextApplicationStatus(application.status, 'SCHEDULE_INTERVIEW', UserRole.EMPLOYER);
-    assertValidInterviewSchedule(input.scheduledAt, input.mode, input.locationOrLink, this.now());
+    const application = await this.getCandidate(maNhaTuyenDung, id);
+    const job = await this.jobs.getApplicationContext(application.maTin);
+    nextApplicationStatus(application.trangThai, 'SCHEDULE_INTERVIEW', UserRole.EMPLOYER);
+    assertValidInterviewSchedule(input.thoiGian, input.hinhThuc, input.diaDiemHoacLienKet, this.now());
     const interview = await this.repository.createInterview({
-      applicationId: id, actorId: employerId, scheduledAt: input.scheduledAt,
-      mode: input.mode, locationOrLink: input.locationOrLink.trim(), message: input.message?.trim() || null,
+      maPhieu: id, maNguoiThucHien: maNhaTuyenDung, thoiGian: input.thoiGian,
+      hinhThuc: input.hinhThuc, diaDiemHoacLienKet: input.diaDiemHoacLienKet.trim(), loiNhan: input.loiNhan?.trim() || null,
     }, [this.event(
-      NotificationEventType.INTERVIEW_INVITED, 'INTERVIEW', employerId, application.studentId,
-      { jobId: application.jobId, jobTitle: job.title, companyId: job.companyId, companyName: job.companyName,
-        scheduledAt: input.scheduledAt.toISOString(), mode: input.mode, locationOrLink: input.locationOrLink.trim() },
+      NotificationEventType.INTERVIEW_INVITED, 'INTERVIEW', maNhaTuyenDung, application.maTaiKhoanSinhVien,
+      { maTin: application.maTin, tieuDeTin: job.tieuDe, maDoanhNghiep: job.maDoanhNghiep, tenDoanhNghiep: job.tenDoanhNghiep,
+        thoiGian: input.thoiGian.toISOString(), hinhThuc: input.hinhThuc, diaDiemHoacLienKet: input.diaDiemHoacLienKet.trim() },
     )]);
     await this.dispatchEvents();
     return interview;
   }
 
-  listMyInterviews(studentId: string) {
-    return this.repository.listStudentInterviewViews(studentId);
+  listMyInterviews(maTaiKhoanSinhVien: string) {
+    return this.repository.listStudentInterviewViews(maTaiKhoanSinhVien);
   }
 
-  async listEmployerInterviews(employerId: string, jobId: string) {
-    await this.jobs.assertManagedBy(jobId, employerId);
-    return this.repository.listJobInterviewViews(jobId);
+  async listEmployerInterviews(maNhaTuyenDung: string, maTin: string) {
+    await this.jobs.assertManagedBy(maTin, maNhaTuyenDung);
+    return this.repository.listJobInterviewViews(maTin);
   }
 
-  async confirmInterview(studentId: string, interviewId: string): Promise<InterviewRecord> {
-    const { interview, application } = await this.getMyInterview(studentId, interviewId);
-    if (interview.confirmedAt || interview.result || interview.scheduledAt.getTime() <= this.now().getTime()) {
+  async confirmInterview(maTaiKhoanSinhVien: string, maPhongVan: string): Promise<InterviewRecord> {
+    const { interview, application } = await this.getMyInterview(maTaiKhoanSinhVien, maPhongVan);
+    if (interview.thoiDiemXacNhan || interview.ketQua || interview.thoiGian.getTime() <= this.now().getTime()) {
       throw new M04WorkflowError('INVALID_STATE');
     }
-    const job = await this.jobs.getApplicationContext(application.jobId);
+    const job = await this.jobs.getApplicationContext(application.maTin);
     const confirmed = await this.repository.confirmInterview(
-      interviewId,
+      maPhongVan,
       this.now(),
-      job.managerUserIds.map((recipientId) => this.event(
-        NotificationEventType.INTERVIEW_CONFIRMED, 'INTERVIEW', studentId, recipientId,
-        { jobId: application.jobId, jobTitle: job.title, scheduledAt: interview.scheduledAt.toISOString() },
+      job.maNguoiQuanLy.map((maNguoiNhan) => this.event(
+        NotificationEventType.INTERVIEW_CONFIRMED, 'INTERVIEW', maTaiKhoanSinhVien, maNguoiNhan,
+        { maTin: application.maTin, tieuDeTin: job.tieuDe, thoiGian: interview.thoiGian.toISOString() },
       )),
     );
     await this.dispatchEvents();
     return confirmed;
   }
 
-  async requestReschedule(studentId: string, interviewId: string, proposedAt: Date, message?: string) {
-    const { interview, application } = await this.getMyInterview(studentId, interviewId);
-    if (application.status !== ApplicationStatus.INTERVIEW_SCHEDULED || interview.result) {
+  async requestReschedule(maTaiKhoanSinhVien: string, maPhongVan: string, thoiDiemDeXuatDoiLich: Date, message?: string) {
+    const { interview, application } = await this.getMyInterview(maTaiKhoanSinhVien, maPhongVan);
+    if (application.trangThai !== ApplicationStatus.INTERVIEW_SCHEDULED || interview.ketQua) {
       throw new M04WorkflowError('INVALID_STATE');
     }
-    const existing = await this.repository.getChangeRequest(interviewId);
-    assertCanRequestReschedule(existing ? 1 : 0, interview.scheduledAt, proposedAt, this.now());
-    const job = await this.jobs.getApplicationContext(application.jobId);
+    const existing = await this.repository.getChangeRequest(maPhongVan);
+    assertCanRequestReschedule(existing ? 1 : 0, interview.thoiGian, thoiDiemDeXuatDoiLich, this.now());
+    const job = await this.jobs.getApplicationContext(application.maTin);
     const request = await this.repository.createChangeRequest(
-      { interviewId, proposedAt, message: message?.trim() || null },
-      job.managerUserIds.map((recipientId) => this.event(
-        NotificationEventType.INTERVIEW_RESCHEDULE_REQUESTED, 'INTERVIEW_CHANGE_REQUEST', studentId, recipientId,
-        { jobId: application.jobId, jobTitle: job.title, proposedAt: proposedAt.toISOString(), reason: message?.trim() },
+      { maPhongVan, thoiDiemDeXuatDoiLich, loiNhan: message?.trim() || null },
+      job.maNguoiQuanLy.map((maNguoiNhan) => this.event(
+        NotificationEventType.INTERVIEW_RESCHEDULE_REQUESTED, 'INTERVIEW_CHANGE_REQUEST', maTaiKhoanSinhVien, maNguoiNhan,
+        { maTin: application.maTin, tieuDeTin: job.tieuDe, thoiDiemDeXuatDoiLich: thoiDiemDeXuatDoiLich.toISOString(), lyDo: message?.trim() },
       )),
     );
     await this.dispatchEvents();
     return request;
   }
 
-  async decideReschedule(employerId: string, interviewId: string, decision: 'APPROVED' | 'REJECTED') {
-    const { application, interview } = await this.requireInterviewAndApplication(interviewId);
-    await this.jobs.assertManagedBy(application.jobId, employerId);
-    if (application.status !== ApplicationStatus.INTERVIEW_SCHEDULED || interview.result || interview.scheduledAt <= this.now()) {
+  async decideReschedule(maNhaTuyenDung: string, maPhongVan: string, ketQua: 'APPROVED' | 'REJECTED') {
+    const { application, interview } = await this.requireInterviewAndApplication(maPhongVan);
+    await this.jobs.assertManagedBy(application.maTin, maNhaTuyenDung);
+    if (application.trangThai !== ApplicationStatus.INTERVIEW_SCHEDULED || interview.ketQua || interview.thoiGian <= this.now()) {
       throw new M04WorkflowError('INVALID_STATE');
     }
-    const request = await this.repository.getChangeRequest(interviewId);
+    const request = await this.repository.getChangeRequest(maPhongVan);
     if (!request) throw new M04WorkflowError('NOT_FOUND');
-    assertCanDecideReschedule(request.decision);
-    if (decision === 'APPROVED' && request.proposedAt.getTime() <= this.now().getTime()) {
+    assertCanDecideReschedule(request.quyetDinh);
+    if (ketQua === 'APPROVED' && request.thoiDiemDeXuatDoiLich.getTime() <= this.now().getTime()) {
       throw new M04WorkflowError('INVALID_STATE');
     }
-    const job = await this.jobs.getApplicationContext(application.jobId);
+    const job = await this.jobs.getApplicationContext(application.maTin);
     const changed = await this.repository.decideChangeRequest(
-      { interviewId, decision, decidedBy: employerId, at: this.now() },
+      { maPhongVan, quyetDinh: ketQua, maNguoiQuyetDinh: maNhaTuyenDung, at: this.now() },
       [this.event(
-        NotificationEventType.INTERVIEW_RESCHEDULE_RESOLVED, 'INTERVIEW_CHANGE_REQUEST', employerId,
-        application.studentId, { jobId: application.jobId, jobTitle: job.title, result: decision,
-          proposedAt: request.proposedAt.toISOString() },
+        NotificationEventType.INTERVIEW_RESCHEDULE_RESOLVED, 'INTERVIEW_CHANGE_REQUEST', maNhaTuyenDung,
+        application.maTaiKhoanSinhVien, { maTin: application.maTin, tieuDeTin: job.tieuDe, result: ketQua,
+          thoiDiemDeXuatDoiLich: request.thoiDiemDeXuatDoiLich.toISOString() },
       )],
     );
     await this.dispatchEvents();
     return changed;
   }
 
-  async recordResult(employerId: string, interviewId: string, result: 'ACCEPTED' | 'REJECTED', reason?: string): Promise<InterviewRecord> {
-    const { interview, application } = await this.requireInterviewAndApplication(interviewId);
-    await this.jobs.assertManagedBy(application.jobId, employerId);
-    assertCanRecordInterviewResult(application.status, interview.scheduledAt, this.now());
-    if (interview.result) throw new M04WorkflowError('INVALID_STATE');
-    if (result === 'REJECTED' && !reason?.trim()) throw new M04WorkflowError('INVALID_INPUT');
-    nextApplicationStatus(application.status, result === 'ACCEPTED' ? 'ACCEPT_AFTER_INTERVIEW' : 'REJECT_AFTER_INTERVIEW', UserRole.EMPLOYER, reason?.trim());
-    const job = await this.jobs.getApplicationContext(application.jobId);
+  async recordResult(maNhaTuyenDung: string, maPhongVan: string, result: 'ACCEPTED' | 'REJECTED', lyDo?: string): Promise<InterviewRecord> {
+    const { interview, application } = await this.requireInterviewAndApplication(maPhongVan);
+    await this.jobs.assertManagedBy(application.maTin, maNhaTuyenDung);
+    assertCanRecordInterviewResult(application.trangThai, interview.thoiGian, this.now());
+    if (interview.ketQua) throw new M04WorkflowError('INVALID_STATE');
+    if (result === 'REJECTED' && !lyDo?.trim()) throw new M04WorkflowError('INVALID_INPUT');
+    nextApplicationStatus(application.trangThai, result === 'ACCEPTED' ? 'ACCEPT_AFTER_INTERVIEW' : 'REJECT_AFTER_INTERVIEW', UserRole.EMPLOYER, lyDo?.trim());
+    const job = await this.jobs.getApplicationContext(application.maTin);
     const recorded = await this.repository.recordInterviewResult(
-      { interviewId, result, actorId: employerId, at: this.now(), reason: reason?.trim() },
+      { maPhongVan, ketQua: result, maNguoiThucHien: maNhaTuyenDung, at: this.now(), lyDo: lyDo?.trim() },
       [
-        this.event(NotificationEventType.INTERVIEW_RESULT_RECORDED, 'INTERVIEW', employerId, application.studentId,
-          { jobId: application.jobId, jobTitle: job.title, result, reason: reason?.trim() }),
-        this.statusEvent(application, job.title, employerId, application.studentId,
-          result === 'ACCEPTED' ? ApplicationStatus.ACCEPTED : ApplicationStatus.REJECTED, reason?.trim()),
+        this.event(NotificationEventType.INTERVIEW_RESULT_RECORDED, 'INTERVIEW', maNhaTuyenDung, application.maTaiKhoanSinhVien,
+          { maTin: application.maTin, tieuDeTin: job.tieuDe, result, lyDo: lyDo?.trim() }),
+        this.statusEvent(application, job.tieuDe, maNhaTuyenDung, application.maTaiKhoanSinhVien,
+          result === 'ACCEPTED' ? ApplicationStatus.ACCEPTED : ApplicationStatus.REJECTED, lyDo?.trim()),
         ...(result === 'ACCEPTED' ? [{
-          eventType: 'JOB_CLOSE_SUGGESTED' as const,
-          entityType: 'APPLICATION' as const,
-          actorId: employerId,
-          recipientId: job.companyId,
-          payload: { jobId: application.jobId, targetCount: job.targetCount },
+          loaiSuKien: 'JOB_CLOSE_SUGGESTED' as const,
+          loaiThucThe: 'APPLICATION' as const,
+          maNguoiThucHien: maNhaTuyenDung,
+          maNguoiNhan: job.maDoanhNghiep,
+          duLieu: { maTin: application.maTin, chiTieuTuyen: job.chiTieuTuyen },
         }] : []),
       ],
     );
@@ -281,25 +281,25 @@ export class M04Workflow {
   }
 
   private event(
-    eventType: NotificationEventType,
-    entityType: M04EventDraft['entityType'],
-    actorId: string,
-    recipientId: string,
-    payload: Readonly<Record<string, unknown>>,
+    loaiSuKien: NotificationEventType,
+    loaiThucThe: M04EventDraft['loaiThucThe'],
+    maNguoiThucHien: string,
+    maNguoiNhan: string,
+    duLieu: Readonly<Record<string, unknown>>,
   ): M04EventDraft {
-    return { eventType, entityType, actorId, recipientId, payload };
+    return { loaiSuKien, loaiThucThe, maNguoiThucHien, maNguoiNhan, duLieu };
   }
 
   private statusEvent(
     application: ApplicationRecord,
-    jobTitle: string,
-    actorId: string,
-    recipientId: string,
+    tieuDeTin: string,
+    maNguoiThucHien: string,
+    maNguoiNhan: string,
     status: ApplicationStatus,
-    reason?: string,
+    lyDo?: string,
   ): M04EventDraft {
-    return this.event(NotificationEventType.APPLICATION_STATUS_CHANGED, 'APPLICATION', actorId, recipientId, {
-      jobId: application.jobId, jobTitle, fromStatus: application.status, status, reason,
+    return this.event(NotificationEventType.APPLICATION_STATUS_CHANGED, 'APPLICATION', maNguoiThucHien, maNguoiNhan, {
+      maTin: application.maTin, tieuDeTin, trangThaiTruoc: application.trangThai, status, lyDo,
     });
   }
 
@@ -312,16 +312,16 @@ export class M04Workflow {
     }
   }
 
-  private async getMyInterview(studentId: string, interviewId: string) {
-    const records = await this.requireInterviewAndApplication(interviewId);
-    if (records.application.studentId !== studentId) throw new M04WorkflowError('NOT_FOUND');
+  private async getMyInterview(maTaiKhoanSinhVien: string, maPhongVan: string) {
+    const records = await this.requireInterviewAndApplication(maPhongVan);
+    if (records.application.maTaiKhoanSinhVien !== maTaiKhoanSinhVien) throw new M04WorkflowError('NOT_FOUND');
     return records;
   }
 
-  private async requireInterviewAndApplication(interviewId: string) {
-    const interview = await this.repository.getInterview(interviewId);
+  private async requireInterviewAndApplication(maPhongVan: string) {
+    const interview = await this.repository.getInterview(maPhongVan);
     if (!interview) throw new M04WorkflowError('NOT_FOUND');
-    const application = await this.requireApplication(interview.applicationId);
+    const application = await this.requireApplication(interview.maPhieu);
     return { interview, application };
   }
 

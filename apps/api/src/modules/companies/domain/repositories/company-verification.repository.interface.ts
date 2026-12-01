@@ -4,30 +4,30 @@ import {
 } from '@campusjob/contracts';
 
 export interface VerificationDocumentRecord {
-  id: string;
-  verificationId: string;
-  fileAssetId: string;
-  documentType: DocumentType;
-  createdAt: Date;
+  maTaiLieu: string;
+  maHoSoXacThuc: string;
+  maTep: string;
+  loaiTaiLieu: DocumentType;
+  thoiDiemTao: Date;
   fileAsset?: {
-    id: string;
-    originalName: string | null;
-    mimeType: string;
-    sizeBytes: number;
-    uploadedAt: Date;
+    maTep: string;
+    tenGoc: string | null;
+    loaiMime: string;
+    kichThuocByte: number;
+    thoiDiemTaiLen: Date;
   } | null;
 }
 
 export interface VerificationRecord {
-  id: string;
-  companyId: string;
-  reviewerId: string | null;
-  status: CompanyVerificationStatus;
-  rejectionReason: string | null;
-  submittedAt: Date;
-  reviewedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
+  maHoSoXacThuc: string;
+  maDoanhNghiep: string;
+  maNguoiDuyet: string | null;
+  trangThai: CompanyVerificationStatus;
+  lyDoTuChoi: string | null;
+  thoiDiemGuiDuyet: Date;
+  thoiDiemDuyet: Date | null;
+  thoiDiemTao: Date;
+  thoiDiemCapNhat: Date;
   documents: VerificationDocumentRecord[];
 }
 
@@ -37,16 +37,16 @@ export const COMPANY_VERIFICATION_REPOSITORY_TOKEN = Symbol(
 
 export interface ICompanyVerificationRepository {
   createVerification(data: {
-    companyId: string;
-    status?: CompanyVerificationStatus;
-    documents?: { fileAssetId: string; documentType?: DocumentType }[];
+    maDoanhNghiep: string;
+    trangThai?: CompanyVerificationStatus;
+    documents?: { maTep: string; loaiTaiLieu?: DocumentType }[];
   }): Promise<VerificationRecord>;
-  findLatestByCompanyId(companyId: string): Promise<VerificationRecord | null>;
-  findAllByCompanyId(companyId: string): Promise<VerificationRecord[]>;
+  findLatestByCompanyId(maDoanhNghiep: string): Promise<VerificationRecord | null>;
+  findAllByCompanyId(maDoanhNghiep: string): Promise<VerificationRecord[]>;
   recordDecision(data: {
-    verificationId: string;
-    reviewerId: string;
-    status: CompanyVerificationStatus;
-    rejectionReason?: string | null;
+    maHoSoXacThuc: string;
+    maNguoiDuyet: string;
+    trangThai: CompanyVerificationStatus;
+    lyDoTuChoi?: string | null;
   }): Promise<VerificationRecord>;
 }

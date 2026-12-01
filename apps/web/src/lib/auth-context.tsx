@@ -103,8 +103,8 @@ export function getAuthErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-export function getDashboardPath(role: UserRole) {
-  switch (role) {
+export function getDashboardPath(vaiTro: UserRole) {
+  switch (vaiTro) {
     case 'STUDENT':
       return '/candidate';
     case 'EMPLOYER':

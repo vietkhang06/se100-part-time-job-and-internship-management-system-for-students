@@ -21,23 +21,23 @@ const errorMessage = (error: unknown): string =>
 
 export interface StoreFileAssetOptions {
   buffer: Buffer;
-  originalFilename?: string;
-  mimeType: string;
-  ownerUserId: string;
-  status?: FileAssetStatus;
+  tenGoc?: string;
+  loaiMime: string;
+  maChuSoHuu: string;
+  trangThai?: FileAssetStatus;
 }
 
 export interface FileAssetResult {
-  id: string;
-  ownerUserId: string;
-  originalName: string | null;
-  mimeType: string;
-  sizeBytes: number;
-  checksumSha256: string;
-  storageKey: string;
-  status: FileAssetStatus;
-  uploadedAt: Date;
-  updatedAt: Date;
+  maTep: string;
+  maChuSoHuu: string;
+  tenGoc: string | null;
+  loaiMime: string;
+  kichThuocByte: number;
+  maBamSha256: string;
+  khoaLuuTru: string;
+  trangThai: FileAssetStatus;
+  thoiDiemTaiLen: Date;
+  thoiDiemCapNhat: Date;
 }
 
 export type DeleteFileAssetOutcome =
@@ -51,8 +51,8 @@ export interface DeleteFileAssetResult {
   outcome: DeleteFileAssetOutcome;
   assetStatus: FileAssetStatus | null;
   /** For backwards compatibility */
-  status: 'DELETED' | 'IN_USE' | 'PENDING_DELETION' | 'NOT_FOUND';
-  reason?: string;
+  trangThai: 'DELETED' | 'IN_USE' | 'PENDING_DELETION' | 'NOT_FOUND';
+  lyDo?: string;
 }
 
 @Injectable()
@@ -100,47 +100,47 @@ export class FileAssetService implements OnApplicationBootstrap {
     if (!options.buffer || !Buffer.isBuffer(options.buffer) || options.buffer.length === 0) {
       throw new BadRequestException('Buffer tệp không hợp lệ hoặc rỗng.');
     }
-    if (!options.mimeType || typeof options.mimeType !== 'string') {
+    if (!options.loaiMime || typeof options.loaiMime !== 'string') {
       throw new BadRequestException('MIME type không hợp lệ.');
     }
-    if (!options.ownerUserId || typeof options.ownerUserId !== 'string') {
+    if (!options.maChuSoHuu || typeof options.maChuSoHuu !== 'string') {
       throw new BadRequestException('ownerUserId không hợp lệ.');
     }
 
     // 1. Physical write to storage
     const stored = await this.storageService.store({
       buffer: options.buffer,
-      originalFilename: options.originalFilename,
-      mimeType: options.mimeType,
+      tenGoc: options.tenGoc,
+      loaiMime: options.loaiMime,
     });
 
     // 2. Persist metadata in database with compensation on failure
     try {
       const created = await this.prisma.fileAsset.create({
         data: {
-          ownerUserId: options.ownerUserId,
-          originalName: options.originalFilename ?? null,
-          mimeType: options.mimeType,
-          sizeBytes: stored.byteSize,
-          checksumSha256: stored.checksumSha256,
-          storageKey: stored.storageKey,
-          status: options.status ?? FileAssetStatus.PERMANENT,
+          maChuSoHuu: options.maChuSoHuu,
+          tenGoc: options.tenGoc ?? null,
+          loaiMime: options.loaiMime,
+          kichThuocByte: stored.byteSize,
+          maBamSha256: stored.maBamSha256,
+          khoaLuuTru: stored.khoaLuuTru,
+          trangThai: options.trangThai ?? FileAssetStatus.PERMANENT,
         },
       });
 
       return created;
     } catch (dbError: unknown) {
       this.logger.error(
-        `Failed to persist FileAsset metadata for key [${stored.storageKey}]: ${errorMessage(dbError)}. Initiating rollback compensation.`,
+        `Failed to persist FileAsset metadata for key [${stored.khoaLuuTru}]: ${errorMessage(dbError)}. Initiating rollback compensation.`,
       );
 
       // Rollback compensation: remove physical file
       try {
-        await this.storageService.delete(stored.storageKey);
-        this.logger.log(`Rollback compensation succeeded for key [${stored.storageKey}]`);
+        await this.storageService.delete(stored.khoaLuuTru);
+        this.logger.log(`Rollback compensation succeeded for key [${stored.khoaLuuTru}]`);
       } catch (cleanupError: unknown) {
         this.logger.error(
-          `Rollback compensation failed for key [${stored.storageKey}]: ${errorMessage(cleanupError)}`,
+          `Rollback compensation failed for key [${stored.khoaLuuTru}]: ${errorMessage(cleanupError)}`,
         );
       }
 
@@ -152,13 +152,13 @@ export class FileAssetService implements OnApplicationBootstrap {
    * Verifies that the requested FileAsset exists, is owned by the specified user,
    * and is not marked as PENDING_DELETION.
    */
-  async verifyOwnership(fileAssetId: string, expectedOwnerUserId: string): Promise<FileAssetResult> {
-    if (!fileAssetId || typeof fileAssetId !== 'string') {
+  async verifyOwnership(maTep: string, expectedOwnerUserId: string): Promise<FileAssetResult> {
+    if (!maTep || typeof maTep !== 'string') {
       throw new BadRequestException('fileAssetId không hợp lệ.');
     }
 
     const asset = await this.prisma.fileAsset.findUnique({
-      where: { id: fileAssetId },
+      where: { maTep: maTep },
     });
 
     if (!asset) {
@@ -170,7 +170,7 @@ export class FileAssetService implements OnApplicationBootstrap {
       });
     }
 
-    if (asset.ownerUserId !== expectedOwnerUserId) {
+    if (asset.maChuSoHuu !== expectedOwnerUserId) {
       throw new ForbiddenException({
         statusCode: 403,
         message: 'Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này.',
@@ -179,7 +179,7 @@ export class FileAssetService implements OnApplicationBootstrap {
       });
     }
 
-    if (asset.status === 'PENDING_DELETION') {
+    if (asset.trangThai === 'PENDING_DELETION') {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Tệp tài liệu này đang trong trạng thái chờ xóa và không thể sử dụng.',
@@ -197,7 +197,7 @@ export class FileAssetService implements OnApplicationBootstrap {
    */
   private async isReferencedByApplicationSnapshot(
     client: Prisma.TransactionClient | PrismaService,
-    fileAssetId: string,
+    maTep: string,
   ): Promise<boolean> {
     const appDelegate = (client as Partial<PrismaService>).application;
     if (!appDelegate || typeof appDelegate.count !== 'function') {
@@ -206,9 +206,9 @@ export class FileAssetService implements OnApplicationBootstrap {
 
     const count = await appDelegate.count({
       where: {
-        cvSnapshot: {
-          path: ['fileAssetId'],
-          equals: fileAssetId,
+        banChupCV: {
+          path: ['maTep'],
+          equals: maTep,
         },
       },
     });
@@ -225,18 +225,18 @@ export class FileAssetService implements OnApplicationBootstrap {
    *          On failed physical deletion, retain PENDING_DELETION status for startup/retry recovery.
    */
   async deleteFileAsset(
-    fileAssetId: string,
+    maTep: string,
     authorizedUserId?: string,
   ): Promise<DeleteFileAssetResult> {
     const transition = await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       // Step 1: Mandatory row lock on FileAsset via $queryRaw to serialize against concurrent attachments
-      await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${fileAssetId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "maTep" = ${maTep} FOR UPDATE`;
 
       const asset = await tx.fileAsset.findUnique({
-        where: { id: fileAssetId },
+        where: { maTep: maTep },
         include: {
           cv: true,
-          studentAvatarProfile: { select: { id: true } },
+          studentAvatarProfile: { select: { maHoSo: true } },
           companyVerificationDocuments: true,
         },
       });
@@ -245,7 +245,7 @@ export class FileAssetService implements OnApplicationBootstrap {
         return { outcome: 'NOT_FOUND' as const };
       }
 
-      if (authorizedUserId && asset.ownerUserId !== authorizedUserId) {
+      if (authorizedUserId && asset.maChuSoHuu !== authorizedUserId) {
         return { outcome: 'FORBIDDEN' as const };
       }
 
@@ -253,39 +253,39 @@ export class FileAssetService implements OnApplicationBootstrap {
       const hasAvatar = !!asset.studentAvatarProfile;
       const hasDoc =
         asset.companyVerificationDocuments && asset.companyVerificationDocuments.length > 0;
-      const hasAppSnapshot = await this.isReferencedByApplicationSnapshot(tx, fileAssetId);
+      const hasAppSnapshot = await this.isReferencedByApplicationSnapshot(tx, maTep);
 
       if (hasCv || hasAvatar || hasDoc || hasAppSnapshot) {
-        if (asset.status !== FileAssetStatus.PERMANENT) {
+        if (asset.trangThai !== FileAssetStatus.PERMANENT) {
           await tx.fileAsset.update({
-            where: { id: fileAssetId },
-            data: { status: FileAssetStatus.PERMANENT },
+            where: { maTep: maTep },
+            data: { trangThai: FileAssetStatus.PERMANENT },
           });
         }
         return {
           outcome: 'STILL_REFERENCED' as const,
-          storageKey: asset.storageKey,
+          khoaLuuTru: asset.khoaLuuTru,
           assetStatus: FileAssetStatus.PERMANENT,
         };
       }
 
-      if (asset.status === FileAssetStatus.PENDING_DELETION) {
+      if (asset.trangThai === FileAssetStatus.PENDING_DELETION) {
         return {
           outcome: 'ALREADY_PENDING' as const,
-          storageKey: asset.storageKey,
+          khoaLuuTru: asset.khoaLuuTru,
           assetStatus: FileAssetStatus.PENDING_DELETION,
         };
       }
 
       // Atomically transition status to PENDING_DELETION while holding row verification
       await tx.fileAsset.update({
-        where: { id: fileAssetId },
-        data: { status: FileAssetStatus.PENDING_DELETION },
+        where: { maTep: maTep },
+        data: { trangThai: FileAssetStatus.PENDING_DELETION },
       });
 
       return {
         outcome: 'TRANSITIONED' as const,
-        storageKey: asset.storageKey,
+        khoaLuuTru: asset.khoaLuuTru,
         assetStatus: FileAssetStatus.PENDING_DELETION,
       };
     });
@@ -295,8 +295,8 @@ export class FileAssetService implements OnApplicationBootstrap {
         deleted: false,
         outcome: 'NOT_FOUND',
         assetStatus: null,
-        status: 'NOT_FOUND',
-        reason: 'File asset does not exist',
+        trangThai: 'NOT_FOUND',
+        lyDo: 'File asset does not exist',
       };
     }
 
@@ -314,38 +314,38 @@ export class FileAssetService implements OnApplicationBootstrap {
         deleted: false,
         outcome: 'STILL_REFERENCED',
         assetStatus: FileAssetStatus.PERMANENT,
-        status: 'IN_USE',
-        reason:
+        trangThai: 'IN_USE',
+        lyDo:
           'FileAsset is still referenced by domain entities (Cv, StudentProfile.avatar, Application.cvSnapshot, or CompanyVerificationDocument)',
       };
     }
 
     // Phase 2: Delete from physical storage outside DB transaction
     try {
-      await this.storageService.delete(transition.storageKey);
+      await this.storageService.delete(transition.khoaLuuTru);
 
       // Phase 3: Remove DB record now that physical deletion succeeded
       await this.prisma.fileAsset.delete({
-        where: { id: fileAssetId },
+        where: { maTep: maTep },
       });
 
       return {
         deleted: true,
         outcome: 'DELETED',
         assetStatus: null,
-        status: 'DELETED',
+        trangThai: 'DELETED',
       };
     } catch (err: unknown) {
       this.logger.error(
-        `Physical deletion failed for FileAsset [${fileAssetId}] (storageKey [${transition.storageKey}]): ${errorMessage(err)}. Retaining PENDING_DELETION status for retry.`,
+        `Physical deletion failed for FileAsset [${maTep}] (storageKey [${transition.khoaLuuTru}]): ${errorMessage(err)}. Retaining PENDING_DELETION status for retry.`,
       );
 
       return {
         deleted: false,
         outcome: 'RETAINED_PENDING_RETRY',
         assetStatus: FileAssetStatus.PENDING_DELETION,
-        status: 'PENDING_DELETION',
-        reason: `Physical storage deletion failed: ${errorMessage(err)}`,
+        trangThai: 'PENDING_DELETION',
+        lyDo: `Physical storage deletion failed: ${errorMessage(err)}`,
       };
     }
   }
@@ -362,8 +362,8 @@ export class FileAssetService implements OnApplicationBootstrap {
 
     const abandonedAssets = await this.prisma.fileAsset.findMany({
       where: {
-        status: FileAssetStatus.PENDING_UPLOAD,
-        uploadedAt: { lt: cutoffDate },
+        trangThai: FileAssetStatus.PENDING_UPLOAD,
+        thoiDiemTaiLen: { lt: cutoffDate },
         cv: null,
         studentAvatarProfile: null,
         companyVerificationDocuments: { none: {} },
@@ -373,12 +373,12 @@ export class FileAssetService implements OnApplicationBootstrap {
     let succeeded = 0;
     for (const asset of abandonedAssets || []) {
       try {
-        const delResult = await this.deleteFileAsset(asset.id);
+        const delResult = await this.deleteFileAsset(asset.maTep);
         if (delResult.deleted) {
           succeeded++;
         }
       } catch (err: unknown) {
-        this.logger.warn(`Failed to cleanup abandoned upload [${asset.id}]: ${errorMessage(err)}`);
+        this.logger.warn(`Failed to cleanup abandoned upload [${asset.maTep}]: ${errorMessage(err)}`);
       }
     }
 
@@ -391,10 +391,10 @@ export class FileAssetService implements OnApplicationBootstrap {
    */
   async retryPendingDeletions(): Promise<{ attempted: number; succeeded: number; failed: number }> {
     const pendingAssets = await this.prisma.fileAsset.findMany({
-      where: { status: FileAssetStatus.PENDING_DELETION },
+      where: { trangThai: FileAssetStatus.PENDING_DELETION },
       include: {
         cv: true,
-        studentAvatarProfile: { select: { id: true } },
+        studentAvatarProfile: { select: { maHoSo: true } },
         companyVerificationDocuments: true,
       },
     });
@@ -403,7 +403,7 @@ export class FileAssetService implements OnApplicationBootstrap {
     let failed = 0;
 
     for (const asset of pendingAssets || []) {
-      const hasAppSnapshot = await this.isReferencedByApplicationSnapshot(this.prisma, asset.id);
+      const hasAppSnapshot = await this.isReferencedByApplicationSnapshot(this.prisma, asset.maTep);
       const isReferenced =
         !!asset.cv ||
         !!asset.studentAvatarProfile ||
@@ -413,25 +413,25 @@ export class FileAssetService implements OnApplicationBootstrap {
       if (isReferenced) {
         // Recover status if domain record was re-associated
         await this.prisma.fileAsset.update({
-          where: { id: asset.id },
-          data: { status: FileAssetStatus.PERMANENT },
+          where: { maTep: asset.maTep },
+          data: { trangThai: FileAssetStatus.PERMANENT },
         });
         continue;
       }
 
       try {
         // Idempotent storage deletion (already absent file returns success)
-        await this.storageService.delete(asset.storageKey);
+        await this.storageService.delete(asset.khoaLuuTru);
 
         // Transactional check-and-delete preventing race conditions with concurrent attachments
         await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-          await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${asset.id} FOR UPDATE`;
+          await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "maTep" = ${asset.maTep} FOR UPDATE`;
 
           const current = await tx.fileAsset.findUnique({
-            where: { id: asset.id },
+            where: { maTep: asset.maTep },
             include: {
               cv: true,
-              studentAvatarProfile: { select: { id: true } },
+              studentAvatarProfile: { select: { maHoSo: true } },
               companyVerificationDocuments: true,
             },
           });
@@ -440,7 +440,7 @@ export class FileAssetService implements OnApplicationBootstrap {
             return;
           }
 
-          const currentHasAppSnapshot = await this.isReferencedByApplicationSnapshot(tx, asset.id);
+          const currentHasAppSnapshot = await this.isReferencedByApplicationSnapshot(tx, asset.maTep);
           if (
             current.cv ||
             current.studentAvatarProfile ||
@@ -449,21 +449,21 @@ export class FileAssetService implements OnApplicationBootstrap {
           ) {
             // Concurrent re-attachment detected: restore PERMANENT
             await tx.fileAsset.update({
-              where: { id: asset.id },
-              data: { status: FileAssetStatus.PERMANENT },
+              where: { maTep: asset.maTep },
+              data: { trangThai: FileAssetStatus.PERMANENT },
             });
             return;
           }
 
           await tx.fileAsset.delete({
-            where: { id: asset.id },
+            where: { maTep: asset.maTep },
           });
         });
 
         succeeded++;
       } catch (err: unknown) {
         this.logger.warn(
-          `Retry deletion failed for asset [${asset.id}] (storageKey: ${asset.storageKey}): ${errorMessage(err)}`,
+          `Retry deletion failed for asset [${asset.maTep}] (storageKey: ${asset.khoaLuuTru}): ${errorMessage(err)}`,
         );
         failed++;
       }
@@ -480,22 +480,22 @@ export class FileAssetService implements OnApplicationBootstrap {
    * Retrieves file content and metadata safely.
    */
   async getFile(
-    fileAssetId: string,
+    maTep: string,
     authorizedUserId?: string,
   ): Promise<{ fileAsset: FileAssetResult; buffer: Buffer }> {
     const asset = await this.prisma.fileAsset.findUnique({
-      where: { id: fileAssetId },
+      where: { maTep: maTep },
     });
 
-    if (!asset || asset.status === FileAssetStatus.PENDING_DELETION) {
+    if (!asset || asset.trangThai === FileAssetStatus.PENDING_DELETION) {
       throw new NotFoundException('File asset không tồn tại.');
     }
 
-    if (authorizedUserId && asset.ownerUserId !== authorizedUserId) {
+    if (authorizedUserId && asset.maChuSoHuu !== authorizedUserId) {
       throw new ForbiddenException('Bạn không có quyền truy cập file asset này.');
     }
 
-    const buffer = await this.storageService.read(asset.storageKey);
+    const buffer = await this.storageService.read(asset.khoaLuuTru);
 
     return {
       fileAsset: asset,

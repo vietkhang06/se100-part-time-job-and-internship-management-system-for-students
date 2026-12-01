@@ -31,7 +31,7 @@ export class CreateCvDto implements CreateCvRequestDto {
   @IsNotEmpty({ message: 'Tiêu đề CV không được để trống.' })
   @IsString({ message: 'Tiêu đề CV phải là chuỗi ký tự.' })
   @Length(2, 100, { message: 'Tiêu đề CV phải từ 2 đến 100 ký tự.' })
-  title: string;
+  tenCV: string;
 
   @ApiPropertyOptional({
     example: 'Sinh viên năm cuối mong muốn tìm kiếm cơ hội thực tập vị trí Backend Developer.',
@@ -41,7 +41,7 @@ export class CreateCvDto implements CreateCvRequestDto {
   @IsOptional()
   @IsString({ message: 'Tóm tắt mục tiêu phải là chuỗi ký tự.' })
   @MaxLength(1000, { message: 'Tóm tắt mục tiêu nghề nghiệp không được vượt quá 1000 ký tự.' })
-  summary?: string;
+  tomTat?: string;
 
   @ApiPropertyOptional({
     example: false,
@@ -49,7 +49,7 @@ export class CreateCvDto implements CreateCvRequestDto {
   })
   @IsOptional()
   @IsBoolean({ message: 'Giá trị CV mặc định phải là true hoặc false.' })
-  isDefault?: boolean;
+  macDinh?: boolean;
 
   @ApiPropertyOptional({
     example: 'https://storage.campusjob.vn/cvs/example.pdf',
@@ -60,7 +60,7 @@ export class CreateCvDto implements CreateCvRequestDto {
   @IsString({ message: 'Đường dẫn tệp CV phải là chuỗi ký tự.' })
   @IsUrl({}, { message: 'Đường dẫn tệp CV phải là URL hợp lệ.' })
   @MaxLength(500, { message: 'Đường dẫn tệp CV không được vượt quá 500 ký tự.' })
-  fileUrl?: string;
+  duongDanTep?: string;
 
   @ApiPropertyOptional({
     example: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed',
@@ -68,7 +68,7 @@ export class CreateCvDto implements CreateCvRequestDto {
   })
   @IsOptional()
   @IsUUID('4', { message: 'Định danh FileAsset phải là UUID hợp lệ.' })
-  fileAssetId?: string;
+  maTep?: string;
 
   @ApiPropertyOptional({
     example: ['TypeScript', 'NestJS', 'PostgreSQL', 'Docker'],
@@ -80,7 +80,7 @@ export class CreateCvDto implements CreateCvRequestDto {
   @ArrayMaxSize(30, { message: 'Danh sách kỹ năng tối đa 30 mục.' })
   @IsString({ each: true, message: 'Mỗi kỹ năng phải là một chuỗi ký tự.' })
   @MaxLength(50, { each: true, message: 'Mỗi kỹ năng không được vượt quá 50 ký tự.' })
-  skills?: string[];
+  kyNang?: string[];
 
   @ApiPropertyOptional({
     type: [EducationItemDtoClass],
@@ -91,7 +91,7 @@ export class CreateCvDto implements CreateCvRequestDto {
   @ArrayMaxSize(10, { message: 'Danh sách học vấn tối đa 10 mục.' })
   @ValidateNested({ each: true })
   @Type(() => EducationItemDtoClass)
-  educations?: EducationItemDtoClass[];
+  hocVan?: EducationItemDtoClass[];
 
   @ApiPropertyOptional({
     type: [ExperienceItemDtoClass],
@@ -102,7 +102,7 @@ export class CreateCvDto implements CreateCvRequestDto {
   @ArrayMaxSize(10, { message: 'Danh sách kinh nghiệm tối đa 10 mục.' })
   @ValidateNested({ each: true })
   @Type(() => ExperienceItemDtoClass)
-  experiences?: ExperienceItemDtoClass[];
+  kinhNghiem?: ExperienceItemDtoClass[];
 
   @ApiPropertyOptional({
     type: [ProjectItemDtoClass],
@@ -113,7 +113,7 @@ export class CreateCvDto implements CreateCvRequestDto {
   @ArrayMaxSize(10, { message: 'Danh sách dự án tối đa 10 mục.' })
   @ValidateNested({ each: true })
   @Type(() => ProjectItemDtoClass)
-  projects?: ProjectItemDtoClass[];
+  duAn?: ProjectItemDtoClass[];
 
   @ApiPropertyOptional({
     type: [CertificationItemDtoClass],
@@ -124,5 +124,5 @@ export class CreateCvDto implements CreateCvRequestDto {
   @ArrayMaxSize(10, { message: 'Danh sách chứng chỉ tối đa 10 mục.' })
   @ValidateNested({ each: true })
   @Type(() => CertificationItemDtoClass)
-  certifications?: CertificationItemDtoClass[];
+  chungChi?: CertificationItemDtoClass[];
 }

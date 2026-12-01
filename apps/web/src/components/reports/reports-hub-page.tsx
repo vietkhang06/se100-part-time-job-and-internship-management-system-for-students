@@ -32,8 +32,8 @@ const header = (
 function HubContent() {
   const params = useSearchParams();
   const { user } = useAuth();
-  const role: string = user ? user.role : '';
-  const allowedTypes = REPORT_TARGETS_BY_ROLE[role] ?? [];
+  const vaiTro: string = user ? user.vaiTro : '';
+  const allowedTypes = REPORT_TARGETS_BY_ROLE[vaiTro] ?? [];
 
   const [tab, setTab] = React.useState<Tab>(params.get('tab') === 'sent' ? 'sent' : 'form');
   const [submitted, setSubmitted] = React.useState(false);
@@ -95,8 +95,8 @@ function HubContent() {
             <ViolationReportForm
               key={formKey}
               allowedTypes={allowedTypes}
-              initialTargetType={params.get('targetType') ?? ''}
-              initialTargetId={params.get('targetId') ?? ''}
+              initialTargetType={params.get('loaiDoiTuong') ?? ''}
+              initialTargetId={params.get('maDoiTuong') ?? ''}
               onSubmitted={() => setSubmitted(true)}
             />
           </Card>

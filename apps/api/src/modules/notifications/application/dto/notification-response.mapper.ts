@@ -3,13 +3,13 @@ import { NotificationEntity } from '../../domain/entities/notification.entity';
 
 export function toNotificationDto(entity: NotificationEntity): NotificationDto {
   return {
-    id: entity.id,
-    eventType: entity.eventType,
-    title: entity.title,
-    body: entity.body,
-    payload: entity.payload,
-    isRead: entity.isRead(),
-    readAt: entity.readAt ? entity.readAt.toISOString() : null,
-    createdAt: entity.createdAt.toISOString(),
+    maThongBao: entity.maThongBao,
+    loaiSuKien: entity.loaiSuKien,
+    tieuDe: entity.tieuDe,
+    noiDung: entity.noiDung,
+    duLieu: entity.duLieu,
+    daDoc: entity.daDoc(),
+    thoiDiemDoc: entity.thoiDiemDoc ? entity.thoiDiemDoc.toISOString() : null,
+    thoiDiemTao: entity.thoiDiemTao.toISOString(),
   };
 }

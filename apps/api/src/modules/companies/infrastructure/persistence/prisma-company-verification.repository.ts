@@ -22,28 +22,28 @@ export class PrismaCompanyVerificationRepository
 
   private toDomain(raw: VerificationWithDocuments): VerificationRecord {
     return {
-      id: raw.id,
-      companyId: raw.companyId,
-      reviewerId: raw.reviewerId,
-      status: raw.status as CompanyVerificationStatus,
-      rejectionReason: raw.rejectionReason,
-      submittedAt: raw.submittedAt,
-      reviewedAt: raw.reviewedAt,
-      createdAt: raw.createdAt,
-      updatedAt: raw.updatedAt,
+      maHoSoXacThuc: raw.maHoSoXacThuc,
+      maDoanhNghiep: raw.maDoanhNghiep,
+      maNguoiDuyet: raw.maNguoiDuyet,
+      trangThai: raw.trangThai as CompanyVerificationStatus,
+      lyDoTuChoi: raw.lyDoTuChoi,
+      thoiDiemGuiDuyet: raw.thoiDiemGuiDuyet,
+      thoiDiemDuyet: raw.thoiDiemDuyet,
+      thoiDiemTao: raw.thoiDiemTao,
+      thoiDiemCapNhat: raw.thoiDiemCapNhat,
       documents: raw.documents.map((d) => ({
-        id: d.id,
-        verificationId: d.verificationId,
-        fileAssetId: d.fileAssetId,
-        documentType: d.documentType as DocumentType,
-        createdAt: d.createdAt,
+        maTaiLieu: d.maTaiLieu,
+        maHoSoXacThuc: d.maHoSoXacThuc,
+        maTep: d.maTep,
+        loaiTaiLieu: d.loaiTaiLieu as DocumentType,
+        thoiDiemTao: d.thoiDiemTao,
         fileAsset: d.fileAsset
           ? {
-              id: d.fileAsset.id,
-              originalName: d.fileAsset.originalName,
-              mimeType: d.fileAsset.mimeType,
-              sizeBytes: d.fileAsset.sizeBytes,
-              uploadedAt: d.fileAsset.uploadedAt,
+              maTep: d.fileAsset.maTep,
+              tenGoc: d.fileAsset.tenGoc,
+              loaiMime: d.fileAsset.loaiMime,
+              kichThuocByte: d.fileAsset.kichThuocByte,
+              thoiDiemTaiLen: d.fileAsset.thoiDiemTaiLen,
             }
           : null,
       })),
@@ -51,19 +51,19 @@ export class PrismaCompanyVerificationRepository
   }
 
   async createVerification(data: {
-    companyId: string;
-    status?: CompanyVerificationStatus;
-    documents?: { fileAssetId: string; documentType?: DocumentType }[];
+    maDoanhNghiep: string;
+    trangThai?: CompanyVerificationStatus;
+    documents?: { maTep: string; loaiTaiLieu?: DocumentType }[];
   }): Promise<VerificationRecord> {
     const created = await this.prisma.companyVerification.create({
       data: {
-        companyId: data.companyId,
-        status: data.status ?? CompanyVerificationStatus.PENDING_REVIEW,
+        maDoanhNghiep: data.maDoanhNghiep,
+        trangThai: data.trangThai ?? CompanyVerificationStatus.PENDING_REVIEW,
         documents: data.documents && data.documents.length > 0
           ? {
               create: data.documents.map((doc) => ({
-                fileAssetId: doc.fileAssetId,
-                documentType: doc.documentType ?? DocumentType.BUSINESS_LICENSE,
+                maTep: doc.maTep,
+                loaiTaiLieu: doc.loaiTaiLieu ?? DocumentType.BUSINESS_LICENSE,
               })),
             }
           : undefined,
@@ -81,11 +81,11 @@ export class PrismaCompanyVerificationRepository
   }
 
   async findLatestByCompanyId(
-    companyId: string,
+    maDoanhNghiep: string,
   ): Promise<VerificationRecord | null> {
     const row = await this.prisma.companyVerification.findFirst({
-      where: { companyId },
-      orderBy: { submittedAt: 'desc' },
+      where: { maDoanhNghiep },
+      orderBy: { thoiDiemGuiDuyet: 'desc' },
       include: {
         documents: {
           include: {
@@ -98,10 +98,10 @@ export class PrismaCompanyVerificationRepository
     return row ? this.toDomain(row) : null;
   }
 
-  async findAllByCompanyId(companyId: string): Promise<VerificationRecord[]> {
+  async findAllByCompanyId(maDoanhNghiep: string): Promise<VerificationRecord[]> {
     const rows = await this.prisma.companyVerification.findMany({
-      where: { companyId },
-      orderBy: { submittedAt: 'desc' },
+      where: { maDoanhNghiep },
+      orderBy: { thoiDiemGuiDuyet: 'desc' },
       include: {
         documents: {
           include: {
@@ -115,18 +115,18 @@ export class PrismaCompanyVerificationRepository
   }
 
   async recordDecision(data: {
-    verificationId: string;
-    reviewerId: string;
-    status: CompanyVerificationStatus;
-    rejectionReason?: string | null;
+    maHoSoXacThuc: string;
+    maNguoiDuyet: string;
+    trangThai: CompanyVerificationStatus;
+    lyDoTuChoi?: string | null;
   }): Promise<VerificationRecord> {
     const updated = await this.prisma.companyVerification.update({
-      where: { id: data.verificationId },
+      where: { maHoSoXacThuc: data.maHoSoXacThuc },
       data: {
-        reviewerId: data.reviewerId,
-        status: data.status,
-        rejectionReason: data.rejectionReason ?? null,
-        reviewedAt: new Date(),
+        maNguoiDuyet: data.maNguoiDuyet,
+        trangThai: data.trangThai,
+        lyDoTuChoi: data.lyDoTuChoi ?? null,
+        thoiDiemDuyet: new Date(),
       },
       include: {
         documents: {

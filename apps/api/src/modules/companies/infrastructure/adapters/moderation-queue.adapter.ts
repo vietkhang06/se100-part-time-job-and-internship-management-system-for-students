@@ -20,7 +20,7 @@ export class ModerationQueueAdapter implements IJobModerationQueuePort {
 
   async enqueueJob(
     job: JobPostingEntity,
-    submitterId: string,
+    maNguoiGui: string,
   ): Promise<JobModerationEnqueueResult> {
     if (!this.moderationQueue) {
       throw new ServiceUnavailableException({
@@ -33,15 +33,15 @@ export class ModerationQueueAdapter implements IJobModerationQueuePort {
 
     try {
       const res = await this.moderationQueue.enqueue({
-        targetType: ModerationTargetType.JOB,
-        targetId: job.id,
-        submitterId,
-        summary: job.title,
+        loaiDoiTuong: ModerationTargetType.JOB,
+        maDoiTuong: job.maTin,
+        maNguoiGui,
+        tomTat: job.tieuDe,
       });
 
       return {
-        itemId: res.itemId,
-        round: res.round,
+        maMucKiemDuyet: res.maMucKiemDuyet,
+        vongDuyet: res.vongDuyet,
         outcome: res.outcome,
       };
     } catch (error: any) {
