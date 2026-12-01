@@ -14,7 +14,9 @@ import {
   STUDENT_PROFILE_REPOSITORY_TOKEN,
 } from '../../domain/repositories/student-profile.repository.interface';
 import { FileAssetService } from '../../../../shared/storage/file-asset.service';
+import { isAllowedCvDocumentMimeType } from '../dto/student-profile-validation.constants';
 import { CreateCvDto } from '../dto/create-cv.dto';
+import { mapCvToDto } from '../dto/cv-dto.mapper';
 
 @Injectable()
 export class CreateCvUseCase {
@@ -30,9 +32,18 @@ export class CreateCvUseCase {
   async execute(userId: string, dto: CreateCvDto): Promise<CvResponseDto> {
     const profile = await this.profileRepo.createOrFind(userId);
 
-    // Xac thuc quyen so huu fileAsset neu client gui fileAssetId
+    // Xac thuc quyen so huu va loai tep CV (chan gan anh dai dien / tep khong phai tai lieu vao CV)
     if (dto.fileAssetId && this.fileAssetService) {
-      await this.fileAssetService.verifyOwnership(dto.fileAssetId, userId);
+      const asset = await this.fileAssetService.verifyOwnership(dto.fileAssetId, userId);
+      if (typeof asset?.mimeType === 'string' && !isAllowedCvDocumentMimeType(asset.mimeType)) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message:
+            'Chỉ có thể đính kèm tệp tài liệu PDF/DOC/DOCX vào CV (không chấp nhận ảnh đại diện).',
+          error: 'Bad Request',
+          code: CvErrorCode.VALIDATION_ERROR,
+        });
+      }
     }
 
     const count = await this.cvRepo.countByStudentProfileId(profile.id);
@@ -64,23 +75,7 @@ export class CreateCvUseCase {
 
     return {
       message: 'Tạo CV mới thành công.',
-      cv: {
-        id: created.id,
-        studentId: profile.id,
-        userId: profile.userId,
-        title: created.title,
-        summary: created.summary,
-        isDefault: created.isDefault,
-        fileUrl: created.fileUrl,
-        fileAssetId: created.fileAssetId ?? null,
-        educations: created.educations,
-        experiences: created.experiences,
-        skills: created.skills,
-        projects: created.projects,
-        certifications: created.certifications,
-        createdAt: created.createdAt.toISOString(),
-        updatedAt: created.updatedAt.toISOString(),
-      },
+      cv: mapCvToDto(created, profile.id, profile.userId),
     };
   }
 }

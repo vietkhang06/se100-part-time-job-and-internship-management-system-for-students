@@ -34,6 +34,17 @@ export enum StudentProfileErrorCode {
   VALIDATION_ERROR = 'VALIDATION_ERROR',
   INVALID_JOB_SEEKING_STATUS = 'INVALID_JOB_SEEKING_STATUS',
   STUDENT_PROFILE_NOT_FOUND = 'STUDENT_PROFILE_NOT_FOUND',
+  AVATAR_NOT_FOUND = 'AVATAR_NOT_FOUND',
+  AVATAR_INVALID_FILE = 'AVATAR_INVALID_FILE',
+  AVATAR_FILE_TOO_LARGE = 'AVATAR_FILE_TOO_LARGE',
+  CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED = 'CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED',
+  CAMPUS_EMAIL_ALREADY_VERIFIED = 'CAMPUS_EMAIL_ALREADY_VERIFIED',
+  CAMPUS_EMAIL_ALREADY_IN_USE = 'CAMPUS_EMAIL_ALREADY_IN_USE',
+  CAMPUS_OTP_INVALID = 'CAMPUS_OTP_INVALID',
+  CAMPUS_OTP_EXPIRED = 'CAMPUS_OTP_EXPIRED',
+  CAMPUS_OTP_MAX_ATTEMPTS = 'CAMPUS_OTP_MAX_ATTEMPTS',
+  CAMPUS_OTP_RATE_LIMITED = 'CAMPUS_OTP_RATE_LIMITED',
+  CAMPUS_EMAIL_DELIVERY_FAILED = 'CAMPUS_EMAIL_DELIVERY_FAILED',
   UNAUTHORIZED = 'UNAUTHORIZED',
   FORBIDDEN = 'FORBIDDEN',
 }
@@ -77,6 +88,10 @@ export enum CvErrorCode {
   CV_LIMIT_EXCEEDED = 'CV_LIMIT_EXCEEDED',
   CV_IN_USE_CANNOT_DELETE = 'CV_IN_USE_CANNOT_DELETE',
   CANNOT_UNSET_ONLY_DEFAULT_CV = 'CANNOT_UNSET_ONLY_DEFAULT_CV',
+  FILE_ASSET_NOT_FOUND = 'FILE_ASSET_NOT_FOUND',
+  FILE_ASSET_FORBIDDEN = 'FILE_ASSET_FORBIDDEN',
+  FILE_ASSET_PENDING_DELETION = 'FILE_ASSET_PENDING_DELETION',
+  FILE_ASSET_ALREADY_ATTACHED = 'FILE_ASSET_ALREADY_ATTACHED',
   UNAUTHORIZED = 'UNAUTHORIZED',
   FORBIDDEN = 'FORBIDDEN',
 }
@@ -315,6 +330,7 @@ export interface StudentProfileDto {
   fullName: string;
   email: string;
   phone?: string | null;
+  studentCode?: string | null;
   avatarUrl?: string | null;
   university?: string | null;
   major?: string | null;
@@ -329,16 +345,39 @@ export interface StudentProfileDto {
 }
 
 export interface UpdateStudentProfileRequestDto {
-  university?: string;
-  major?: string;
-  graduationYear?: number;
+  studentCode?: string | null;
+  university?: string | null;
+  major?: string | null;
+  graduationYear?: number | null;
   jobSeekingStatus?: JobSeekingStatus;
-  bio?: string;
+  bio?: string | null;
   skills?: string[];
 }
 
 export interface StudentProfileResponseDto {
   message?: string;
+  profile: StudentProfileDto;
+}
+
+export interface RequestCampusVerificationRequestDto {
+  campusEmail: string;
+}
+
+export interface RequestCampusVerificationResponseDto {
+  message: string;
+  campusEmail: string;
+  expiresAt: string;
+  resendCooldownSeconds: number;
+}
+
+export interface ConfirmCampusVerificationRequestDto {
+  campusEmail: string;
+  otp: string;
+}
+
+export interface ConfirmCampusVerificationResponseDto {
+  message: string;
+  campusVerifiedAt: string;
   profile: StudentProfileDto;
 }
 
@@ -385,6 +424,14 @@ export interface CertificationItemDto {
   url?: string | null;
 }
 
+export interface CvFileAssetSummaryDto {
+  id: string;
+  originalName?: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  status: FileAssetStatus;
+}
+
 export interface CvDto {
   id: string;
   studentId: string;
@@ -394,6 +441,7 @@ export interface CvDto {
   isDefault: boolean;
   fileUrl?: string | null;
   fileAssetId?: string | null;
+  fileAsset?: CvFileAssetSummaryDto | null;
   educations: EducationItemDto[];
   experiences: ExperienceItemDto[];
   skills: string[];
@@ -409,6 +457,7 @@ export interface CvListItemDto {
   isDefault: boolean;
   fileUrl?: string | null;
   fileAssetId?: string | null;
+  fileAsset?: CvFileAssetSummaryDto | null;
   skills: string[];
   createdAt: string;
   updatedAt: string;

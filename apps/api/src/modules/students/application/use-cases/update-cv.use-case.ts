@@ -15,7 +15,9 @@ import {
   STUDENT_PROFILE_REPOSITORY_TOKEN,
 } from '../../domain/repositories/student-profile.repository.interface';
 import { FileAssetService } from '../../../../shared/storage/file-asset.service';
+import { isAllowedCvDocumentMimeType } from '../dto/student-profile-validation.constants';
 import { UpdateCvDto } from '../dto/update-cv.dto';
+import { mapCvToDto } from '../dto/cv-dto.mapper';
 
 @Injectable()
 export class UpdateCvUseCase {
@@ -67,9 +69,18 @@ export class UpdateCvUseCase {
       }
     }
 
-    // Xác thực quyền sở hữu fileAsset nếu client gửi fileAssetId mới
+    // Xác thực quyền sở hữu và loại tệp CV nếu client gửi fileAssetId mới
     if (dto.fileAssetId && dto.fileAssetId !== existingCv.fileAssetId && this.fileAssetService) {
-      await this.fileAssetService.verifyOwnership(dto.fileAssetId, userId);
+      const asset = await this.fileAssetService.verifyOwnership(dto.fileAssetId, userId);
+      if (typeof asset?.mimeType === 'string' && !isAllowedCvDocumentMimeType(asset.mimeType)) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message:
+            'Chỉ có thể đính kèm tệp tài liệu PDF/DOC/DOCX vào CV (không chấp nhận ảnh đại diện).',
+          error: 'Bad Request',
+          code: CvErrorCode.VALIDATION_ERROR,
+        });
+      }
     }
 
     const updated = await this.cvRepo.update(cvId, {
@@ -97,23 +108,7 @@ export class UpdateCvUseCase {
 
     return {
       message: 'Cập nhật CV thành công.',
-      cv: {
-        id: updated.id,
-        studentId: profile.id,
-        userId: profile.userId,
-        title: updated.title,
-        summary: updated.summary,
-        isDefault: updated.isDefault,
-        fileUrl: updated.fileUrl,
-        fileAssetId: updated.fileAssetId ?? null,
-        educations: updated.educations,
-        experiences: updated.experiences,
-        skills: updated.skills,
-        projects: updated.projects,
-        certifications: updated.certifications,
-        createdAt: updated.createdAt.toISOString(),
-        updatedAt: updated.updatedAt.toISOString(),
-      },
+      cv: mapCvToDto(updated, profile.id, profile.userId),
     };
   }
 }

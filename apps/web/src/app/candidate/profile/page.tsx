@@ -2,14 +2,15 @@
 
 /**
  * CandidateProfilePage – UC11 (Xem hồ sơ) + UC12 (Cập nhật hồ sơ sinh viên)
- * Task S7-M02-01:
- *  - Kết nối API thật GET / PATCH /api/v1/students/profile qua m02Api (hỗ trợ tự động refresh token khi F5).
- *  - Tích hợp SkillEditor chuẩn hóa (tối đa 20 kỹ năng, mỗi kỹ năng <= 50 ký tự, cho phép xóa hết kỹ năng).
- *  - Validation phía client và server nhất quán theo STUDENT_PROFILE_API_CONTRACT (C-03, C-04, C-05).
- *  - Không thêm bất kỳ trường nào ngoài schema/contract đã chốt.
+ * + COND-M02-01 (Xác thực email trường qua OTP)
+ * Task R-M02-01:
+ *  - Kết nối 100% API thật qua m02Api (tự động refresh phiên khi F5).
+ *  - Chặn người dùng chưa đăng nhập hoặc sai vai trò bằng RoleGate trước khi gọi API.
+ *  - Cho phép xóa trắng các trường tùy chọn (university, major, graduationYear, bio) bền vững qua F5.
+ *  - Xử lý đầy đủ trạng thái loading / error / retry / dirty / success và đảm bảo responsive & A11y.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -21,19 +22,25 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { ErrorState } from '@/components/ui/error-state';
+import { RoleGate } from '@/components/m05/role-gate';
 import { SkillEditor } from '@/components/students/skill-editor';
+import { StudentAvatarUpload } from '@/components/students/student-avatar-upload';
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
 import {
+  CAMPUS_VERIFICATION_LIMITS,
   formatM02ErrorMessage,
   PROFILE_LIMITS,
   StudentProfileFormValues,
+  validateCampusEmail,
+  validateCampusOtp,
   validateStudentProfileForm,
 } from '@/lib/m02-validation';
 import {
   JobSeekingStatus,
   StudentProfileDto,
   UpdateStudentProfileRequestDto,
+  UserRole,
 } from '@campusjob/contracts';
 
 const JOB_SEEKING_OPTIONS = [
@@ -42,36 +49,93 @@ const JOB_SEEKING_OPTIONS = [
   { value: JobSeekingStatus.NOT_LOOKING, label: 'Hiện tạm thời chưa tìm việc' },
 ];
 
-export default function CandidateProfilePage() {
-  const { user, isLoading: authLoading } = useAuth();
+const EMPTY_FORM: StudentProfileFormValues = {
+  studentCode: '',
+  university: '',
+  major: '',
+  graduationYear: '',
+  jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+  bio: '',
+  skills: [],
+};
+
+function profileToFormValues(data: StudentProfileDto): StudentProfileFormValues {
+  return {
+    studentCode: data.studentCode ?? '',
+    university: data.university ?? '',
+    major: data.major ?? '',
+    graduationYear: data.graduationYear?.toString() ?? '',
+    jobSeekingStatus: data.jobSeekingStatus ?? JobSeekingStatus.ACTIVELY_LOOKING,
+    bio: data.bio ?? '',
+    skills: Array.isArray(data.skills) ? [...data.skills] : [],
+  };
+}
+
+function CandidateProfileContent() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [canRetrySubmit, setCanRetrySubmit] = useState(false);
+  const [firstInvalidField, setFirstInvalidField] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [profile, setProfile] = useState<StudentProfileDto | null>(null);
 
-  const [form, setForm] = useState<StudentProfileFormValues>({
-    university: '',
-    major: '',
-    graduationYear: '',
-    jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-    bio: '',
-    skills: [],
-  });
+  const [campusEmailInput, setCampusEmailInput] = useState('');
+  const [campusOtpInput, setCampusOtpInput] = useState('');
+  const [campusPendingEmail, setCampusPendingEmail] = useState<string | null>(null);
+  const [campusExpiresAt, setCampusExpiresAt] = useState<string | null>(null);
+  const [campusCooldown, setCampusCooldown] = useState(0);
+  const [campusRequesting, setCampusRequesting] = useState(false);
+  const [campusConfirming, setCampusConfirming] = useState(false);
+  const [campusError, setCampusError] = useState<string | null>(null);
+  const [campusSuccess, setCampusSuccess] = useState<string | null>(null);
+  const [showChangeCampusEmail, setShowChangeCampusEmail] = useState(false);
+
+  const [form, setForm] = useState<StudentProfileFormValues>(EMPTY_FORM);
 
   const applyProfileToForm = useCallback((data: StudentProfileDto) => {
     setProfile(data);
-    setForm({
-      university: data.university ?? '',
-      major: data.major ?? '',
-      graduationYear: data.graduationYear?.toString() ?? '',
-      jobSeekingStatus: data.jobSeekingStatus ?? JobSeekingStatus.ACTIVELY_LOOKING,
-      bio: data.bio ?? '',
-      skills: Array.isArray(data.skills) ? [...data.skills] : [],
-    });
+    setForm(profileToFormValues(data));
+    setFieldErrors({});
+    setSubmitError(null);
+    setCanRetrySubmit(false);
+    setFirstInvalidField(null);
+    if (data.campusEmail) {
+      setCampusEmailInput((prev) => prev || data.campusEmail || '');
+    }
   }, []);
+
+  const handleAvatarProfileUpdated = useCallback(
+    (updatedProfile: StudentProfileDto) => {
+      setProfile(updatedProfile);
+    },
+    [],
+  );
+
+  const isDirty = useMemo(() => {
+    if (!profile) return false;
+    const saved = profileToFormValues(profile);
+    return (
+      form.studentCode !== saved.studentCode ||
+      form.university !== saved.university ||
+      form.major !== saved.major ||
+      form.graduationYear !== saved.graduationYear ||
+      form.jobSeekingStatus !== saved.jobSeekingStatus ||
+      form.bio !== saved.bio ||
+      JSON.stringify(form.skills) !== JSON.stringify(saved.skills)
+    );
+  }, [form, profile]);
+
+  useEffect(() => {
+    if (campusCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCampusCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [campusCooldown]);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -89,9 +153,8 @@ export default function CandidateProfilePage() {
   }, [applyProfileToForm]);
 
   useEffect(() => {
-    if (authLoading) return;
     void loadProfile();
-  }, [authLoading, loadProfile]);
+  }, [loadProfile]);
 
   function handleFieldChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
@@ -106,6 +169,11 @@ export default function CandidateProfilePage() {
       });
     }
     if (successMessage) setSuccessMessage(null);
+    if (submitError) {
+      setSubmitError(null);
+      setCanRetrySubmit(false);
+      setFirstInvalidField(null);
+    }
   }
 
   function handleSkillsChange(nextSkills: string[]) {
@@ -118,49 +186,155 @@ export default function CandidateProfilePage() {
       });
     }
     if (successMessage) setSuccessMessage(null);
+    if (submitError) {
+      setSubmitError(null);
+      setCanRetrySubmit(false);
+      setFirstInvalidField(null);
+    }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  const focusField = useCallback((fieldKey: string) => {
+    const selector =
+      fieldKey === 'skills' ? '#profile-skill-input' : `[name="${fieldKey}"]`;
+    const target = document.querySelector<HTMLElement>(selector);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.focus({ preventScroll: true });
+    }
+  }, []);
+
+  const saveProfile = useCallback(async () => {
     setSubmitError(null);
+    setCanRetrySubmit(false);
+    setFirstInvalidField(null);
     setSuccessMessage(null);
 
     const validationErrors = validateStudentProfileForm(form);
-    if (Object.keys(validationErrors).length > 0) {
+    const invalidKeys = Object.keys(validationErrors);
+    if (invalidKeys.length > 0) {
+      const primaryKey = invalidKeys[0];
+      const primaryMessage = validationErrors[primaryKey];
       setFieldErrors(validationErrors);
-      setSubmitError('Vui lòng kiểm tra lại các trường thông tin chưa hợp lệ.');
+      setFirstInvalidField(primaryKey);
+      setSubmitError(primaryMessage || 'Vui lòng kiểm tra lại các trường thông tin chưa hợp lệ.');
+      focusField(primaryKey);
       return;
     }
 
     setFieldErrors({});
     setSaving(true);
 
+    const trimmedStudentCode = form.studentCode.trim().toUpperCase();
+    const trimmedUniversity = form.university.trim();
+    const trimmedMajor = form.major.trim();
+    const trimmedGradYear = form.graduationYear.trim();
+    const trimmedBio = form.bio.trim();
+
     const payload: UpdateStudentProfileRequestDto = {
+      studentCode: trimmedStudentCode ? trimmedStudentCode : null,
+      university: trimmedUniversity ? trimmedUniversity : null,
+      major: trimmedMajor ? trimmedMajor : null,
+      graduationYear: trimmedGradYear ? Number(trimmedGradYear) : null,
       jobSeekingStatus: form.jobSeekingStatus,
-      bio: form.bio.trim(),
+      bio: trimmedBio ? trimmedBio : null,
       skills: form.skills,
     };
-
-    if (form.university.trim()) {
-      payload.university = form.university.trim();
-    }
-    if (form.major.trim()) {
-      payload.major = form.major.trim();
-    }
-    if (form.graduationYear.trim()) {
-      payload.graduationYear = Number(form.graduationYear.trim());
-    }
 
     try {
       const res = await m02Api.updateProfile(payload);
       applyProfileToForm(res.profile);
       setSuccessMessage(res.message || 'Hồ sơ sinh viên của bạn đã được cập nhật thành công.');
     } catch (err) {
+      setCanRetrySubmit(true);
       setSubmitError(
         formatM02ErrorMessage(err, 'Cập nhật hồ sơ thất bại. Vui lòng kiểm tra lại thông tin.'),
       );
     } finally {
       setSaving(false);
+    }
+  }, [applyProfileToForm, focusField, form]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await saveProfile();
+  }
+
+  async function handleRequestCampusOtp(targetEmailRaw?: string) {
+    const emailToVerify = (targetEmailRaw ?? campusEmailInput).trim().toLowerCase();
+    setCampusError(null);
+    setCampusSuccess(null);
+
+    const validationErr = validateCampusEmail(emailToVerify);
+    if (validationErr) {
+      setCampusError(validationErr);
+      return;
+    }
+
+    setCampusRequesting(true);
+    try {
+      const res = await m02Api.requestCampusVerification({
+        campusEmail: emailToVerify,
+      });
+      setCampusEmailInput(res.campusEmail);
+      setCampusPendingEmail(res.campusEmail);
+      setCampusExpiresAt(res.expiresAt);
+      setCampusOtpInput('');
+      setCampusCooldown(
+        res.resendCooldownSeconds || CAMPUS_VERIFICATION_LIMITS.COOLDOWN_SECONDS,
+      );
+      setCampusSuccess(res.message);
+    } catch (err) {
+      setCampusError(
+        formatM02ErrorMessage(
+          err,
+          'Không thể gửi mã OTP xác thực email trường. Vui lòng thử lại.',
+        ),
+      );
+    } finally {
+      setCampusRequesting(false);
+    }
+  }
+
+  async function handleConfirmCampusOtp(e: React.FormEvent) {
+    e.preventDefault();
+    const targetEmail = (campusPendingEmail || campusEmailInput).trim().toLowerCase();
+    setCampusError(null);
+    setCampusSuccess(null);
+
+    const emailErr = validateCampusEmail(targetEmail);
+    if (emailErr) {
+      setCampusError(emailErr);
+      return;
+    }
+
+    const otpErr = validateCampusOtp(campusOtpInput);
+    if (otpErr) {
+      setCampusError(otpErr);
+      return;
+    }
+
+    setCampusConfirming(true);
+    try {
+      const res = await m02Api.confirmCampusVerification({
+        campusEmail: targetEmail,
+        otp: campusOtpInput.trim(),
+      });
+      applyProfileToForm(res.profile);
+      setCampusPendingEmail(null);
+      setCampusExpiresAt(null);
+      setCampusOtpInput('');
+      setCampusCooldown(0);
+      setShowChangeCampusEmail(false);
+      setCampusSuccess(res.message);
+    } catch (err) {
+      setCampusError(
+        formatM02ErrorMessage(
+          err,
+          'Xác thực OTP thất bại. Vui lòng kiểm tra lại mã OTP.',
+        ),
+      );
+    } finally {
+      setCampusConfirming(false);
     }
   }
 
@@ -168,7 +342,7 @@ export default function CandidateProfilePage() {
     <div className="space-y-6">
       <PageHeader
         title="Hồ sơ cá nhân"
-        description="Quản lý thông tin học vấn, kỹ năng chuyên môn và trạng thái tìm việc của bạn."
+        description="Quản lý ảnh đại diện, mã số sinh viên, thông tin học vấn, kỹ năng và trạng thái tìm việc của bạn."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -189,40 +363,46 @@ export default function CandidateProfilePage() {
         }
       />
 
-      {authLoading || loading ? (
-        <div className="flex items-center justify-center py-16">
+      {loading ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-16" role="status">
           <Spinner />
+          <span className="text-sm text-muted-foreground">Đang tải hồ sơ sinh viên...</span>
         </div>
       ) : loadError ? (
-        <div className="space-y-4">
-          <ErrorState message={loadError} onRetry={() => void loadProfile()} />
-          {!user && (
-            <div className="flex justify-center">
-              <Link href="/login">
-                <Button variant="primary">Đi tới trang Đăng nhập</Button>
-              </Link>
-            </div>
-          )}
-        </div>
+        <ErrorState message={loadError} onRetry={() => void loadProfile()} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* CỘT TRÁI: THÔNG TIN ĐỊNH DANH TÀI KHOẢN (READ-ONLY TỪ CONTRACT) */}
+          {/* CỘT TRÁI: THÔNG TIN ĐỊNH DANH TÀI KHOẢN */}
           <div className="space-y-6 lg:col-span-1">
             <Card>
               <CardHeader>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-base">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <CardTitle className="text-base break-words">
                       {profile?.fullName || user?.fullName || 'Sinh viên CampusJob'}
                     </CardTitle>
                     <CardDescription className="break-all mt-1">
                       {profile?.email || user?.email}
                     </CardDescription>
                   </div>
-                  <Badge variant="secondary">Tài khoản Sinh viên</Badge>
+                  <Badge variant="secondary" className="shrink-0 whitespace-nowrap">
+                    Tài khoản Sinh viên
+                  </Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
+                <StudentAvatarUpload
+                  fullName={profile?.fullName || user?.fullName || 'Sinh viên CampusJob'}
+                  avatarUrl={profile?.avatarUrl}
+                  disabled={saving}
+                  onProfileUpdated={handleAvatarProfileUpdated}
+                />
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pt-1">
+                  <span className="text-muted-foreground">Mã số sinh viên (MSSV):</span>
+                  <span className="font-medium text-foreground">
+                    {profile?.studentCode || 'Chưa cập nhật'}
+                  </span>
+                </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-t border-border pt-3">
                   <span className="text-muted-foreground">Số điện thoại:</span>
                   <span className="font-medium text-foreground">
@@ -239,36 +419,257 @@ export default function CandidateProfilePage() {
                     }
                   </span>
                 </div>
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-t border-border pt-3">
+                  <span className="text-muted-foreground">Email trường:</span>
+                  <div className="flex flex-col sm:items-end gap-1">
+                    <Badge
+                      variant={profile?.isCampusVerified ? 'success' : 'warning'}
+                      className="shrink-0 whitespace-nowrap w-fit"
+                    >
+                      {profile?.isCampusVerified ? 'Đã xác thực trường' : 'Chưa xác thực'}
+                    </Badge>
+                    {profile?.isCampusVerified && profile.campusEmail && (
+                      <span className="text-xs font-medium text-foreground break-all">
+                        {profile.campusEmail}
+                      </span>
+                    )}
+                  </div>
+                </div>
                 {profile?.updatedAt && (
                   <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-t border-border pt-3 text-xs text-muted-foreground">
                     <span>Cập nhật lần cuối:</span>
-                    <span>
-                      {new Date(profile.updatedAt).toLocaleString('vi-VN')}
-                    </span>
+                    <span>{new Date(profile.updatedAt).toLocaleString('vi-VN')}</span>
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            <Alert variant="info" title="Đồng bộ với CV Snapshot (Contract C-03)">
-              Họ tên, email, số điện thoại và danh sách kỹ năng chuẩn hóa trên hồ sơ giúp nhà tuyển
-              dụng đánh giá chính xác năng lực của bạn khi nộp hồ sơ ứng tuyển.
+            <Alert variant="info" title="Thông tin dùng chung cho hồ sơ ứng tuyển">
+              Họ tên, email, số điện thoại và danh sách kỹ năng trên hồ sơ sẽ giúp nhà tuyển dụng
+              đánh giá chính xác năng lực của bạn khi nộp hồ sơ ứng tuyển.
             </Alert>
+
+            {/* KHỐI XÁC THỰC EMAIL TRƯỜNG / OTP */}
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <CardTitle className="text-base">Xác thực email trường (.edu.vn)</CardTitle>
+                    <CardDescription className="mt-1">
+                      Nhận mã OTP dùng một lần qua hộp thư sinh viên để xác nhận định danh trường.
+                    </CardDescription>
+                  </div>
+                  <Badge
+                    variant={profile?.isCampusVerified ? 'success' : 'outline'}
+                    className="shrink-0 whitespace-nowrap"
+                  >
+                    {profile?.isCampusVerified ? 'Đã xác thực' : 'Tùy chọn'}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {campusError && (
+                  <Alert variant="destructive" title="Xác thực chưa thành công">
+                    <div className="space-y-2">
+                      <p>{campusError}</p>
+                      {!campusRequesting && !campusConfirming && campusEmailInput.trim() && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={campusCooldown > 0}
+                          onClick={() => void handleRequestCampusOtp()}
+                        >
+                          {campusCooldown > 0
+                            ? `Thử lại sau (${campusCooldown}s)`
+                            : 'Thử gửi lại OTP'}
+                        </Button>
+                      )}
+                    </div>
+                  </Alert>
+                )}
+
+                {campusSuccess && (
+                  <Alert variant="success" title="Thông báo xác thực">
+                    {campusSuccess}
+                  </Alert>
+                )}
+
+                {profile?.isCampusVerified && !showChangeCampusEmail ? (
+                  <div className="space-y-3 text-sm">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                      <p className="text-xs font-medium text-emerald-800">
+                        Email trường đã xác thực:
+                      </p>
+                      <p className="font-semibold text-emerald-950 break-all mt-0.5">
+                        {profile.campusEmail}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setShowChangeCampusEmail(true);
+                        setCampusError(null);
+                        setCampusSuccess(null);
+                        setCampusEmailInput('');
+                      }}
+                    >
+                      Đổi email trường khác
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Input
+                        label="Địa chỉ email trường (.edu.vn)"
+                        name="campusEmail"
+                        type="email"
+                        placeholder="VD: 21520001@gm.uit.edu.vn"
+                        maxLength={CAMPUS_VERIFICATION_LIMITS.EMAIL_MAX}
+                        value={campusEmailInput}
+                        disabled={campusRequesting || campusConfirming}
+                        onChange={(e) => {
+                          setCampusEmailInput(e.target.value);
+                          if (campusError) setCampusError(null);
+                        }}
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          isLoading={campusRequesting}
+                          disabled={campusConfirming || campusCooldown > 0}
+                          onClick={() => void handleRequestCampusOtp()}
+                        >
+                          {campusCooldown > 0
+                            ? `Gửi lại OTP sau (${campusCooldown}s)`
+                            : campusPendingEmail
+                              ? 'Gửi lại mã OTP'
+                              : 'Gửi mã OTP'}
+                        </Button>
+                        {showChangeCampusEmail && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={campusRequesting || campusConfirming}
+                            onClick={() => {
+                              setShowChangeCampusEmail(false);
+                              setCampusPendingEmail(null);
+                              setCampusOtpInput('');
+                              setCampusError(null);
+                            }}
+                          >
+                            Hủy
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {campusPendingEmail && (
+                      <form
+                        onSubmit={handleConfirmCampusOtp}
+                        className="space-y-3 border-t border-border pt-3"
+                        noValidate
+                      >
+                        <p className="text-xs text-muted-foreground">
+                          Nhập mã OTP 6 chữ số đã gửi tới{' '}
+                          <span className="font-semibold text-foreground break-all">
+                            {campusPendingEmail}
+                          </span>
+                          {campusExpiresAt
+                            ? ` (hết hạn lúc ${new Date(campusExpiresAt).toLocaleTimeString('vi-VN')})`
+                            : ''}
+                          .
+                        </p>
+                        <Input
+                          label="Mã OTP (6 chữ số)"
+                          name="campusOtp"
+                          inputMode="numeric"
+                          placeholder="123456"
+                          maxLength={CAMPUS_VERIFICATION_LIMITS.OTP_LENGTH}
+                          value={campusOtpInput}
+                          disabled={campusConfirming || campusRequesting}
+                          onChange={(e) => {
+                            const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 6);
+                            setCampusOtpInput(digitsOnly);
+                            if (campusError) setCampusError(null);
+                          }}
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="submit"
+                            variant="primary"
+                            size="sm"
+                            isLoading={campusConfirming}
+                            disabled={campusRequesting}
+                          >
+                            Xác nhận OTP
+                          </Button>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {process.env.NODE_ENV !== 'production'
+                            ? 'Môi trường dev: kiểm tra hộp thư OTP tại Mailpit (cổng 8026).'
+                            : 'Kiểm tra hộp thư đến hoặc thư mục Spam của email trường để lấy mã OTP.'}
+                        </p>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
 
-          {/* CỘT PHẢI: FORM CẬP NHẬT HỒ SƠ & SKILL EDITOR (UC12) */}
+          {/* CỘT PHẢI: FORM CẬP NHẬT HỒ SƠ & SKILL EDITOR */}
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Thông tin học vấn, kỹ năng & tìm việc</CardTitle>
-              <CardDescription>
-                Dữ liệu được kiểm thực đồng nhất giữa trình duyệt và máy chủ theo hợp đồng M02.
-              </CardDescription>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <CardTitle>Thông tin học vấn, kỹ năng & tìm việc</CardTitle>
+                  <CardDescription>
+                    Cập nhật thông tin học vấn, kỹ năng chuyên môn và trạng thái tìm việc của bạn.
+                  </CardDescription>
+                </div>
+                {isDirty && (
+                  <Badge variant="warning" className="shrink-0">
+                    Có thay đổi chưa lưu
+                  </Badge>
+                )}
+              </div>
             </CardHeader>
             <CardContent>
               <form className="space-y-5" onSubmit={handleSubmit} noValidate>
                 {submitError && (
                   <Alert variant="destructive" title="Không thể lưu hồ sơ">
-                    {submitError}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>{submitError}</span>
+                      {canRetrySubmit ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={saving}
+                          onClick={() => void saveProfile()}
+                        >
+                          Thử lưu lại
+                        </Button>
+                      ) : (
+                        firstInvalidField && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={saving}
+                            onClick={() => focusField(firstInvalidField)}
+                          >
+                            Đi tới trường lỗi
+                          </Button>
+                        )
+                      )}
+                    </div>
                   </Alert>
                 )}
 
@@ -278,6 +679,22 @@ export default function CandidateProfilePage() {
                   </Alert>
                 )}
 
+                <div className="space-y-1">
+                  <Input
+                    label="Mã số sinh viên (MSSV — tùy chọn, 4 – 32 ký tự)"
+                    name="studentCode"
+                    placeholder="VD: 21520001 (để trống nếu chưa có)"
+                    maxLength={PROFILE_LIMITS.STUDENT_CODE_MAX}
+                    value={form.studentCode}
+                    error={fieldErrors.studentCode}
+                    disabled={saving}
+                    onChange={handleFieldChange}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Có thể để trống hoặc xóa trắng rồi lưu nếu bạn chưa có MSSV chính thức.
+                  </p>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label="Trường đại học (2 – 150 ký tự)"
@@ -286,6 +703,7 @@ export default function CandidateProfilePage() {
                     maxLength={PROFILE_LIMITS.UNIVERSITY_MAX}
                     value={form.university}
                     error={fieldErrors.university}
+                    disabled={saving}
                     onChange={handleFieldChange}
                   />
 
@@ -296,6 +714,7 @@ export default function CandidateProfilePage() {
                     maxLength={PROFILE_LIMITS.MAJOR_MAX}
                     value={form.major}
                     error={fieldErrors.major}
+                    disabled={saving}
                     onChange={handleFieldChange}
                   />
                 </div>
@@ -310,6 +729,7 @@ export default function CandidateProfilePage() {
                     max={PROFILE_LIMITS.GRADUATION_YEAR_MAX}
                     value={form.graduationYear}
                     error={fieldErrors.graduationYear}
+                    disabled={saving}
                     onChange={handleFieldChange}
                   />
 
@@ -318,6 +738,7 @@ export default function CandidateProfilePage() {
                     name="jobSeekingStatus"
                     value={form.jobSeekingStatus}
                     error={fieldErrors.jobSeekingStatus}
+                    disabled={saving}
                     onChange={handleFieldChange}
                     options={JOB_SEEKING_OPTIONS}
                   />
@@ -343,6 +764,7 @@ export default function CandidateProfilePage() {
                     maxLength={PROFILE_LIMITS.BIO_MAX}
                     value={form.bio}
                     error={fieldErrors.bio}
+                    disabled={saving}
                     onChange={handleFieldChange}
                   />
                 </div>
@@ -363,7 +785,7 @@ export default function CandidateProfilePage() {
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={saving}
+                    disabled={saving || !isDirty}
                     onClick={() => profile && applyProfileToForm(profile)}
                   >
                     Khôi phục
@@ -378,5 +800,21 @@ export default function CandidateProfilePage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CandidateProfilePage() {
+  return (
+    <RoleGate
+      roles={[UserRole.STUDENT]}
+      header={
+        <PageHeader
+          title="Hồ sơ cá nhân"
+          description="Quản lý ảnh đại diện, mã số sinh viên, thông tin học vấn, kỹ năng và trạng thái tìm việc của bạn."
+        />
+      }
+    >
+      <CandidateProfileContent />
+    </RoleGate>
   );
 }

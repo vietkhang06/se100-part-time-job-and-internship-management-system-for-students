@@ -18,9 +18,10 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div
+      role="alert"
       className={twMerge(
         clsx(
-          'flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-destructive/20 bg-destructive/5 p-8 text-center',
+          'flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-destructive/20 bg-destructive/5 p-6 sm:p-8 text-center',
           className,
         ),
       )}
