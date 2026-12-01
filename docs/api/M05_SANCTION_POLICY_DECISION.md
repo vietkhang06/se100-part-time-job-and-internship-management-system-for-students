@@ -125,25 +125,30 @@ Khóa ứng tuyển được thực thi **bằng cổng `ISanctionQuery.getAppli
 > Trạng thái tổng thể: **PENDING** — Chưa có bằng chứng phê duyệt chính thức từ Owner/PM trong repository. Implementation hiện tại (`sanction-rules.policy.ts`, `apply-sanction.use-case.ts`, `sanction-rules.policy.spec.ts`, `apply-sanction.use-case.spec.ts`) đang chạy theo phương án đề xuất bên dưới.
 
 1. **Lần 1 chỉ "ghi nhận" (không cảnh cáo) — đồng ý?**
-   - Đề xuất hiện tại: `N = 1` chỉ đóng báo cáo không xử phạt (`RESOLVED`), không áp `WARNING` hay `APPLICATION_LOCK` (409 `SANCTION_TIER_INVALID`).
-   - Đối chiếu code/test: `WARNING_MIN_VIOLATION = 2` trong `sanction-rules.policy.ts`; SP-01, SP-02 pass.
-   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+   - Đề xuất hiện tại: Tại thời điểm Admin phán quyết, `N` **bao gồm cả báo cáo đang xét**. Với `N = 1`, Admin chỉ đóng báo cáo không xử phạt (`RESOLVED`), không áp `WARNING` hay `APPLICATION_LOCK` (409 `SANCTION_TIER_INVALID`).
+   - Đối chiếu code/test: `ApplySanctionUseCase.countViolations` luôn cộng `currentReportId` (`counted.add(currentReportId)`); `WARNING_MIN_VIOLATION = 2` trong `sanction-rules.policy.ts`; SP-01, SP-02 pass.
+   - Trạng thái: **PENDING — Chờ Owner/PM xác nhận**.
 2. **Đóng không xử phạt sau khi `SUBSTANTIATED` vẫn tính là một lần vi phạm — đồng ý?**
-   - Đề xuất hiện tại: Báo cáo `SUBSTANTIATED` dù Admin đóng không xử phạt vẫn tính vào N trong cửa sổ 180 ngày.
-   - Đối chiếu code/test: `apply-sanction.use-case.ts` đếm báo cáo `SUBSTANTIATED` trong 180 ngày (trừ chế tài `LIFTED`); SP-02 pass.
-   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+   - Đề xuất hiện tại: Báo cáo đã kết luận `SUBSTANTIATED`, sau đó Admin đóng `RESOLVED` không áp chế tài, vẫn được tính là 1 lần vi phạm trong cửa sổ 180 ngày (tính theo `moderatedAt >= now - 180d`). Không nhầm `RESOLVED` (đã xử lý) với `DISMISSED` (không có căn cứ).
+   - Đối chiếu code/test: `ApplySanctionUseCase.countViolations` lấy tất cả báo cáo `SUBSTANTIATED` trong 180 ngày (kể cả đã đóng không xử phạt); SP-02 pass.
+   - Trạng thái: **PENDING — Chờ Owner/PM xác nhận**.
 3. **Chế tài đã `LIFTED` thì không tính vào N — đồng ý?**
-   - Đề xuất hiện tại: Nếu báo cáo có chế tài ở trạng thái `LIFTED`, báo cáo đó không tính vào N.
-   - Đối chiếu code/test: `sanction-rules.policy.ts` / `apply-sanction.use-case.ts` loại trừ `LIFTED`; SP-14 pass.
-   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+   - Đề xuất hiện tại: Nếu một báo cáo từng bị áp chế tài và chế tài đó đã chuyển sang `LIFTED`, **loại cả lần vi phạm (báo cáo) tương ứng khỏi phép tính `N`** (không xóa `ViolationReport`, `Sanction` hay `AuditLog`).
+   - Đối chiếu code/test: `ApplySanctionUseCase.countViolations` gọi `findLiftedReportIds(ids)` và lọc bỏ các `reportId` có chế tài `LIFTED`; SP-14 pass.
+   - Trạng thái: **PENDING — Chờ Owner/PM xác nhận**.
+
+   > **Ví dụ minh họa cách tính `N` (câu 1–3):**
+   > - **Lần 1:** Sinh viên có báo cáo A được kết luận `SUBSTANTIATED`. Khi Admin phán quyết A, `N = 1` (gồm A). Admin đóng A không áp chế tài (`RESOLVED`). A vẫn là 1 lần vi phạm hợp lệ trong 180 ngày.
+   > - **Lần 2:** Trong 180 ngày, sinh viên có báo cáo B được kết luận `SUBSTANTIATED`. Khi Admin phán quyết B, A còn hiệu lực và B được tính nên `N = 2` → Admin được áp `WARNING` (hoặc đóng không xử phạt).
+   > - **Biến thể `LIFTED`:** Giả sử báo cáo A trước đó từng bị áp `WARNING` và sau đó Admin đã gỡ (`LIFTED`). Khi xét báo cáo B trong 180 ngày, A bị loại khỏi `N` nên `N = 1` (chỉ tính B). Lưu ý: trường hợp đóng không áp chế tài không có bản ghi `Sanction` nên không có trạng thái `LIFTED`.
 4. **Thời hạn khóa: chọn (A) Admin nhập 30–90 hay (B) thêm severity?**
    - Đề xuất hiện tại: Chọn **(A)** — Admin nhập `durationDays` nguyên trong `[30, 90]`, không thêm trường `severity` vào schema (không tạo migration).
    - Đối chiếu code/test: `MIN_LOCK_DAYS = 30`, `MAX_LOCK_DAYS = 90` trong `sanction-rules.policy.ts`; SP-06, SP-07, SP-08 pass.
    - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
 5. **Có ghi `SanctionEvent(EXPIRED)` bằng job nền / lazy-on-read (UC61/UC68 chưa có chủ) hay chấp nhận chỉ tính khi đọc và ghi event khi lần đầu đọc thấy hết hạn?**
-   - Đề xuất hiện tại: Ghi `SanctionEvent(EXPIRED)` + `AuditLog` idempotent khi hết hạn (`endsAt <= now`).
-   - Đối chiếu code/test: `getApplicationLock` trả `locked=false` khi `endsAt <= now`; SP-19 pass.
-   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+   - **Code hiện tại (Observed implementation):** `SanctionEntity.effectiveStatus(now)` tính trạng thái `EXPIRED` khi đọc (`endsAt <= now`). Khi M04 gọi `SanctionQueryService.getApplicationLock(studentId, now)` (ngoài transaction), service gọi `PrismaSanctionRepository.recordExpired(now, studentId)` (lazy-on-read) để ghi `SanctionEvent(EXPIRED)` và `AuditLog(SANCTION_EXPIRED)`. Trong `$transaction`, code kiểm tra `tx.sanctionEvent.count` trước khi `create` (chưa có DB unique constraint cho `(sanctionId, action)` nên chưa đảm bảo exactly-once tuyệt đối dưới concurrency cao).
+   - **Phương án đề xuất:** Chọn cơ chế chính thức (lazy-on-read hiện tại hoặc bổ sung background job/scheduler khi UC61/UC68 có owner) và yêu cầu **idempotency exactly-once** (mỗi sanction tối đa 1 event `EXPIRED` khi xử lý lặp hoặc đồng thời, cân nhắc atomic transition / unique constraint).
+   - Trạng thái: **PENDING — Chờ Owner/PM xác nhận**.
 6. **Đổi `UserStatus` hay chỉ chặn ở M04 (đề xuất: chỉ chặn ở M04)?**
    - Đề xuất hiện tại: Chỉ chặn nộp hồ sơ qua `ISanctionQuery.getApplicationLock` ở M04, không đổi `UserStatus` toàn cục ở M01.
    - Đối chiếu code/test: `apply-sanction.use-case.ts` không đổi `UserStatus` của M01.
