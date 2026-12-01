@@ -121,10 +121,34 @@ Khóa ứng tuyển được thực thi **bằng cổng `ISanctionQuery.getAppli
 | FE `verdict-dialog.tsx` | Chọn loại tự do | Hiện N và loại hợp lệ |
 
 ## 8. Điểm cần Owner/PM duyệt trước khi S4 code
-1. Lần 1 chỉ "ghi nhận" (không cảnh cáo) — đồng ý?
-2. Đóng không xử phạt sau khi `SUBSTANTIATED` vẫn tính là một lần vi phạm — đồng ý?
-3. Chế tài đã `LIFTED` thì không tính vào N — đồng ý?
-4. Thời hạn khóa: chọn **(A)** Admin nhập 30–90 hay **(B)** thêm severity?
-5. Có ghi `SanctionEvent(EXPIRED)` bằng job nền / lazy-on-read (UC61/UC68 chưa có chủ) hay chấp nhận chỉ tính khi đọc và ghi event khi lần đầu đọc thấy hết hạn?
-6. Đổi `UserStatus` hay chỉ chặn ở M04 (đề xuất: chỉ chặn ở M04)?
-7. Mapping UC56/UC57 cho doanh nghiệp có thuộc phạm vi M05 hay M03 (sheet ghi "cần xác nhận Owner").
+
+> Trạng thái tổng thể: **PENDING** — Chưa có bằng chứng phê duyệt chính thức từ Owner/PM trong repository. Implementation hiện tại (`sanction-rules.policy.ts`, `apply-sanction.use-case.ts`, `sanction-rules.policy.spec.ts`, `apply-sanction.use-case.spec.ts`) đang chạy theo phương án đề xuất bên dưới.
+
+1. **Lần 1 chỉ "ghi nhận" (không cảnh cáo) — đồng ý?**
+   - Đề xuất hiện tại: `N = 1` chỉ đóng báo cáo không xử phạt (`RESOLVED`), không áp `WARNING` hay `APPLICATION_LOCK` (409 `SANCTION_TIER_INVALID`).
+   - Đối chiếu code/test: `WARNING_MIN_VIOLATION = 2` trong `sanction-rules.policy.ts`; SP-01, SP-02 pass.
+   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+2. **Đóng không xử phạt sau khi `SUBSTANTIATED` vẫn tính là một lần vi phạm — đồng ý?**
+   - Đề xuất hiện tại: Báo cáo `SUBSTANTIATED` dù Admin đóng không xử phạt vẫn tính vào N trong cửa sổ 180 ngày.
+   - Đối chiếu code/test: `apply-sanction.use-case.ts` đếm báo cáo `SUBSTANTIATED` trong 180 ngày (trừ chế tài `LIFTED`); SP-02 pass.
+   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+3. **Chế tài đã `LIFTED` thì không tính vào N — đồng ý?**
+   - Đề xuất hiện tại: Nếu báo cáo có chế tài ở trạng thái `LIFTED`, báo cáo đó không tính vào N.
+   - Đối chiếu code/test: `sanction-rules.policy.ts` / `apply-sanction.use-case.ts` loại trừ `LIFTED`; SP-14 pass.
+   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+4. **Thời hạn khóa: chọn (A) Admin nhập 30–90 hay (B) thêm severity?**
+   - Đề xuất hiện tại: Chọn **(A)** — Admin nhập `durationDays` nguyên trong `[30, 90]`, không thêm trường `severity` vào schema (không tạo migration).
+   - Đối chiếu code/test: `MIN_LOCK_DAYS = 30`, `MAX_LOCK_DAYS = 90` trong `sanction-rules.policy.ts`; SP-06, SP-07, SP-08 pass.
+   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+5. **Có ghi `SanctionEvent(EXPIRED)` bằng job nền / lazy-on-read (UC61/UC68 chưa có chủ) hay chấp nhận chỉ tính khi đọc và ghi event khi lần đầu đọc thấy hết hạn?**
+   - Đề xuất hiện tại: Ghi `SanctionEvent(EXPIRED)` + `AuditLog` idempotent khi hết hạn (`endsAt <= now`).
+   - Đối chiếu code/test: `getApplicationLock` trả `locked=false` khi `endsAt <= now`; SP-19 pass.
+   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+6. **Đổi `UserStatus` hay chỉ chặn ở M04 (đề xuất: chỉ chặn ở M04)?**
+   - Đề xuất hiện tại: Chỉ chặn nộp hồ sơ qua `ISanctionQuery.getApplicationLock` ở M04, không đổi `UserStatus` toàn cục ở M01.
+   - Đối chiếu code/test: `apply-sanction.use-case.ts` không đổi `UserStatus` của M01.
+   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
+7. **Mapping UC56/UC57 cho doanh nghiệp có thuộc phạm vi M05 hay M03 (sheet ghi "cần xác nhận Owner")?**
+   - Đề xuất hiện tại: M05 ra quyết định `COMPANY_SUSPENSION` và gọi contract `ICompanySanctionHandler` sang M03 (M03 sở hữu trạng thái Company/Job).
+   - Đối chiếu code/test: `apply-sanction.use-case.ts` gọi `ICompanySanctionHandler`; SP-21, SP-22 pass.
+   - Trạng thái: **PENDING** (chờ Owner/PM xác nhận).
