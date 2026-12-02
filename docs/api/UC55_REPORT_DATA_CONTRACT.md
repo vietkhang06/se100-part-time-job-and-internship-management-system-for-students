@@ -6,7 +6,8 @@
 - **Người chủ trì hợp đồng:** Minh Phương (M05 Owner)
 - **Người phối hợp xác nhận:** Vạn Khải (`W-M05-07` — Backend/API), Gia Khang (`W-DB-02` — Truy vấn & đối soát DB)
 - **Trạng thái tài liệu:** `DRAFT — PENDING CROSS-MODULE & OWNER/PM APPROVAL`
-- **Ngày cập nhật:** 2026-12-01
+- **Ngày cập nhật:** 2026-12-02
+- **Phạm vi PR #80:** Tài liệu contract và dọn một import trùng (`docs/api/UC55_REPORT_DATA_CONTRACT.md` và loại bỏ import trùng `EmailRetrySchedulerService` trong `apps/api/src/modules/notifications/notifications.module.ts`; không thay đổi runtime business logic, không thêm feature, không migration).
 
 ---
 
@@ -16,11 +17,11 @@ Tài liệu này đặc tả hợp đồng dữ liệu (Data Contract), hợp đ
 
 ### Nguyên tắc bắt buộc
 1. **Không suy diễn nghiệp vụ:** Các công thức, ngưỡng, trường thời gian hoặc định dạng xuất chưa được Owner/PM phê duyệt tại `W-M01-01` hoặc `DECISION_LOG.md` được đánh dấu rõ là `PROPOSED (PENDING APPROVAL)` hoặc `BLOCKED`.
-2. **Phân biệt rõ trạng thái dữ liệu:**
-   - **Có dữ liệu (`AVAILABLE`):** Trả về số liệu thực tế từ nguồn thật.
-   - **Không có bản ghi phù hợp (`AVAILABLE` với giá trị `0` hoặc `[]`):** Nguồn hoạt động bình thường nhưng kỳ lọc không có dữ liệu.
+2. **Phân biệt rõ 4 trạng thái dữ liệu (`PROPOSED — PENDING APPROVAL`):**
+   - **Có dữ liệu (`AVAILABLE`):** Nguồn hoạt động, có bản ghi phù hợp; trả về số liệu thực tế.
+   - **Không có bản ghi phù hợp (`ZERO`):** Nguồn hoạt động bình thường nhưng kỳ lọc không có dữ liệu (`0` / `[]` / `null` theo metric).
    - **Thiếu nguồn dữ liệu (`UNAVAILABLE`):** Nguồn chưa tích hợp hoặc chưa sẵn sàng; trả `status: "UNAVAILABLE"`, `data: null`, **tuyệt đối không giả lập thành `0`**.
-   - **Lỗi truy xuất nguồn (`ERROR`):** Lỗi kỹ thuật khi truy vấn nguồn; trả mã lỗi/trạng thái lỗi nhận diện được, không trả số liệu giả.
+   - **Lỗi truy xuất nguồn (`ERROR`):** Lỗi kỹ thuật khi truy vấn nguồn; trả `status: "ERROR"`, `data: null`, kèm mã lỗi nhận diện được.
 3. **Nhất quán hiển thị & xuất:** Dữ liệu xuất (Export) phải dùng chung logic truy vấn và bộ lọc với API hiển thị tương ứng.
 
 ---
@@ -79,12 +80,30 @@ Bằng chứng kiểm tra từ `apps/api/prisma/schema.prisma` và `apps/api/src
 
 ---
 
-## 6. Filter & Period Contract (`PROPOSED`)
+## 6. Filter & Period Contract (`PROPOSED — PENDING APPROVAL`)
 
-- **Default reporting period:** 30 ngày gần nhất tính đến ngày hiện tại (`toDate = today`, `fromDate = today - 29 days`), trừ `RPT-02` mặc định là snapshot tại `generatedAt`.
-- **Boundary:** Inclusive `[fromDate 00:00:00, toDate 23:59:59.999]`.
-- **Timezone:** `Asia/Ho_Chi_Minh` (`UTC+7`) cho hiển thị/lọc ngày của Admin; lưu trữ DB theo `UTC`.
+- **Default reporting period (`PROPOSED`):** 30 ngày gần nhất tính đến ngày hiện tại (`toDate = today`, `fromDate = today - 29 days`), trừ `RPT-02` mặc định là snapshot tại `generatedAt`.
+- **Timezone (`PROPOSED`):** `Asia/Ho_Chi_Minh` (`UTC+7`) cho ngày `fromDate`/`toDate` từ UI; chuyển sang `UTC` trước khi truy vấn DB.
+- **Period boundary (`PROPOSED`):** Khoảng nửa mở `[startInclusive, endExclusive)`:
+  - `startInclusive` = `00:00:00` ngày `fromDate` theo `Asia/Ho_Chi_Minh`.
+  - `endExclusive` = `00:00:00` ngày sau `toDate` theo `Asia/Ho_Chi_Minh`.
+  - Điều kiện query: `timestamp >= startInclusive AND timestamp < endExclusive` (bao gồm trọn ngày `toDate`, tránh sai lệch precision).
+- **Ví dụ quy đổi boundary:** Với `fromDate = 2026-11-01`, `toDate = 2026-11-30` (`Asia/Ho_Chi_Minh`):
+  - `startInclusive = 2026-10-31T17:00:00.000Z` (included nếu `timestamp == startInclusive`).
+  - `endExclusive = 2026-11-30T17:00:00.000Z` (excluded nếu `timestamp == endExclusive`; mọi timestamp trước mốc này đều included).
 - **Validation:** `fromDate <= toDate`. Nếu sai trả `400 Bad Request`.
+
+### Per-report Timestamp Matrix
+| Report | Metric | Timestamp | Status |
+|---|---|---|---|
+| `RPT-01` | Job count | `JobPosting.createdAt` | `PROPOSED` |
+| `RPT-04` | View count | `JobViewLog.createdAt` / `viewDate` (lưu ý `viewDate` là string UTC) | `PENDING M03` |
+| `RPT-04` | Application count | `Application.createdAt` | `PROPOSED` |
+| `RPT-05` | Accepted count | `ApplicationStatusHistory.createdAt` (`toStatus = 'ACCEPTED'`) | `PROPOSED` |
+| `RPT-06` | View count | `JobViewLog` timestamp | `PENDING M03` |
+| `RPT-06` | Application count | `Application.createdAt` | `PROPOSED` |
+| `RPT-06` | Interviewed count | Cohort (`Application.createdAt`) hoặc `Interview.scheduledAt` | `PENDING` |
+| `RPT-06` | Hired count | `Application.status = 'ACCEPTED'` / `ApplicationStatusHistory.createdAt` | `PENDING` |
 
 ---
 
@@ -109,28 +128,42 @@ Bằng chứng kiểm tra từ `apps/api/prisma/schema.prisma` và `apps/api/src
 
 ---
 
-## 8. Data Availability Semantics
+## 8. Data Availability Semantics (`PROPOSED — PENDING APPROVAL`)
 
-| Trạng thái | HTTP Status | `status` field | `data` field | `unavailableReason` | Ý nghĩa |
-|---|---|---|---|---|---|
-| **Có dữ liệu** | `200 OK` | `"AVAILABLE"` | Object/Array số liệu thật | `null` | Truy vấn thành công, có bản ghi |
-| **Không có bản ghi phù hợp** | `200 OK` | `"AVAILABLE"` | `total: 0, items: []` (hoặc `averageRating: null`) | `null` | Truy vấn thành công, kỳ lọc không có dữ liệu |
-| **Thiếu nguồn dữ liệu** | `200 OK` | `"UNAVAILABLE"` | `null` | Lý do thiếu nguồn | Module nguồn chưa tích hợp hoặc `BLOCKED` |
-| **Lỗi truy xuất nguồn** | `500` hoặc `200` | `"ERROR"` | `null` | `null` | Lỗi DB/timeout; kèm `error: { code, message }` |
+Đề xuất 4 trạng thái tường minh (`type ReportStatus = 'AVAILABLE' | 'ZERO' | 'UNAVAILABLE' | 'ERROR'`):
+
+| Status | Meaning | Data | Proposed HTTP | `unavailableReason` |
+|---|---|---|---|---|
+| `AVAILABLE` | Nguồn hoạt động, có dữ liệu | Actual values | `200` | `null` |
+| `ZERO` | Nguồn hoạt động, không có bản ghi phù hợp | `0` / `[]` / `null` theo metric | `200` | `null` |
+| `UNAVAILABLE` | Chưa tích hợp hoặc thiếu nguồn | `null` | `200` với envelope rõ ràng | Lý do thiếu nguồn |
+| `ERROR` | Truy vấn/xử lý thất bại | `null` | `500` | `null` (kèm `error: { code, message }`) |
+
+> **Lưu ý:** `ADMIN_OVERVIEW_API_CONTRACT.md` (UC54) dùng 3 trạng thái (`AVAILABLE` cho cả số 0). Nếu Owner/PM muốn giữ 3 trạng thái thay vì tách `ZERO` độc lập, cập nhật `DEC-05` theo lựa chọn tương ứng.
 
 ---
 
 ## 9. Export Contract (`PROPOSED — PENDING APPROVAL`)
 
-- **Định dạng ưu tiên đề xuất:** `CSV` (`UTF-8 with BOM \uFEFF` để mở đúng tiếng Việt trên Excel Windows).
-- **Content-Type:** `text/csv; charset=utf-8`
-- **Content-Disposition:** `attachment; filename="campusjob_<reportId>_<fromDate>_<toDate>.csv"`
-- **Quy tắc dữ liệu:**
-  - Ngày giờ: ISO-8601 (`YYYY-MM-DD` hoặc `YYYY-MM-DDTHH:mm:ssZ`).
-  - Null / Empty: Chuỗi rỗng `""`.
-  - Số 0: Xuất `0` khi `status === "AVAILABLE"`.
-  - Chặn export khi `UNAVAILABLE` hoặc `ERROR` (trả `409 Conflict` hoặc `503 Service Unavailable`).
-  - Dùng chung bộ lọc và logic truy vấn với API hiển thị; ẩn PII nhạy cảm (`passwordHash`, `refreshToken`, `email`/`phone` không cần thiết).
+Endpoint: `GET /api/v1/admin/analytics/reports/:reportId/export`
+
+### 9.1. Proposed `/export` Behavior theo 4 trạng thái
+| Source state | Proposed `/export` behavior |
+|---|---|
+| `AVAILABLE` | `200 OK`, CSV attachment có dữ liệu |
+| `ZERO` | `200 OK`, CSV hợp lệ chỉ có header, không có data rows |
+| `UNAVAILABLE` | `503 Service Unavailable`, JSON error, không tạo file |
+| `ERROR` | `500 Internal Server Error`, JSON error, không tạo file |
+
+### 9.2. CSV Format (`PROPOSED — PENDING APPROVAL`)
+- **Encoding:** UTF-8 with BOM (byte sequence `EF BB BF`) để mở đúng tiếng Việt Unicode trên Excel Windows.
+- **Headers:** `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="campusjob_<reportId>_<fromDate>_<toDate>.csv"`.
+- **Quy tắc dữ liệu:** Header cố định theo report; số `0` xuất `0`; `null`/empty xuất `""`; escape dấu phẩy, dấu ngoặc kép và xuống dòng theo chuẩn CSV; ngày giờ ISO-8601; ẩn PII nhạy cảm (`passwordHash`, `refreshToken`, `email`/`phone` không cần thiết).
+
+### 9.3. Same-filter Consistency
+- **Export phải dùng cùng semantic query/filter với API hiển thị** (`fromDate`, `toDate`, `timezone`, `industry`, `jobType`, `companyId`, ...).
+- **Phân trang:** Đề xuất mặc định export **toàn bộ filtered dataset** (không chỉ 1 trang hiện tại) — `PENDING APPROVAL`.
+- **Ví dụ nhất quán (`RPT-01`):** Với `fromDate=2026-11-01`, `toDate=2026-11-30`, `industry=IT`, `jobType=INTERNSHIP`, cả UI API và `/export` dùng cùng timezone `Asia/Ho_Chi_Minh` và cùng query semantics; nếu API trả `ZERO`, `/export` trả header-only CSV; nếu `UNAVAILABLE`/`ERROR`, `/export` không tạo file giả.
 
 ---
 
@@ -158,12 +191,12 @@ Bằng chứng kiểm tra từ `apps/api/prisma/schema.prisma` và `apps/api/src
 }
 ```
 
-### 10.2. `ZERO / EMPTY` (Không có bản ghi phù hợp — `RPT-01`)
+### 10.2. `ZERO` (Không có bản ghi phù hợp — `RPT-01`)
 ```json
 {
   "reportId": "RPT-01",
   "title": "Tin tuyển dụng theo tháng / ngành / loại",
-  "status": "AVAILABLE",
+  "status": "ZERO",
   "generatedAt": "2026-12-01T08:00:00.000Z",
   "filters": { "fromDate": "2026-12-01", "toDate": "2026-12-31", "industry": "Agriculture" },
   "data": { "total": 0, "items": [] },
@@ -181,7 +214,7 @@ Bằng chứng kiểm tra từ `apps/api/prisma/schema.prisma` và `apps/api/src
   "generatedAt": "2026-12-01T08:00:00.000Z",
   "filters": { "fromDate": "2026-11-01", "toDate": "2026-11-30" },
   "data": null,
-  "unavailableReason": "Báo cáo đang chờ chốt tiêu chí sinh viên tích cực (DEC-01) và nguồn từ M02/M04.",
+  "unavailableReason": "SOURCE_NOT_INTEGRATED",
   "error": null
 }
 ```
@@ -196,9 +229,15 @@ Bằng chứng kiểm tra từ `apps/api/prisma/schema.prisma` và `apps/api/src
   "filters": { "fromDate": "2026-11-01", "toDate": "2026-11-30" },
   "data": null,
   "unavailableReason": null,
-  "error": { "code": "SOURCE_QUERY_FAILED", "message": "Không thể truy xuất dữ liệu ứng tuyển từ M04." }
+  "error": { "code": "SOURCE_QUERY_FAILED", "message": "Không thể truy xuất dữ liệu." }
 }
 ```
+
+### 10.5. Worked Example `RPT-06` — 1 Application có 2 Interviews (chống đếm trùng)
+- **Thiết lập:** Kỳ `2026-11-01 → 2026-11-30`. `Application A` (`createdAt = 2026-11-10`), `Interview I1` (`scheduledAt = 2026-11-15`, trong kỳ), `Interview I2` (`scheduledAt = 2026-12-03`, ngoài kỳ).
+- **Option A — Application cohort (`PROPOSED`):** Tập gốc xác định theo `Application.createdAt` trong kỳ; đếm `COUNT(DISTINCT Interview.applicationId)` không giới hạn ngày interview → `applicationCount = 1`, `interviewedApplicationCount = 1` (không đếm thành 2).
+- **Option B — Interview-event filter:** Chỉ xét interview có `scheduledAt` trong kỳ (`I1` đạt, `I2` loại) → `applicationCount = 1`, `interviewedApplicationCount = 1`.
+- **Điểm khác biệt ngữ nghĩa:** Nếu `Application A` chỉ có `I2` (ngoài kỳ), **Option A** cho `interviewedApplicationCount = 1`, còn **Option B** cho `interviewedApplicationCount = 0`.
 
 ---
 
@@ -214,6 +253,8 @@ Bằng chứng kiểm tra từ `apps/api/prisma/schema.prisma` và `apps/api/src
 | **Evidence** | `apps/api/prisma/schema.prisma` (`Application`, `Interview`, `StudentProfile`); Excel sheet `Module 5 - Minh Phương`. |
 | **Options** | **Option A:** `RPT-06` trả số đếm tuyệt đối + tỷ lệ chuyển đổi từng bước liền kề (`App/View`, `Int/App`, `Hire/Int`); `RPT-08` xếp hạng theo `applicationCount DESC, interviewCount DESC`.<br>**Option B:** `RPT-06` chỉ trả 4 số đếm tuyệt đối (`conversionRates: null`); `RPT-08` tạm giữ `BLOCKED` cho đến khi có tiêu chí chính thức. |
 | **Recommended Option** | **Option A** (nếu Owner/PM đồng ý tiêu chí đơn giản dựa trên dữ liệu thật) hoặc **Option B** để không block 7 báo cáo còn lại. |
+| **RPT-08 Field Approval Matrix (M02 Ownership)** | `studentId` (Schema exists — Proposed — `PENDING M02`), `studentCode` (Schema exists — Proposed — `PENDING M02`), `fullName` (From `User` — Proposed — `PENDING M01/M02`), `university` (Schema exists — Proposed — `PENDING M02`), `major` (Schema exists — Proposed — `PENDING M02`), `graduationYear` (Schema exists — Optional — `PENDING M02`), `applicationCount` (Derived M04 — Proposed — `PENDING`), `interviewCount` (Derived M04 — Proposed — `PENDING`). Cấm xuất `passwordHash`, `refreshToken`, `campusEmail`/PII chưa duyệt. |
+| **RPT-08 Ranking & Tie-handling (`PROPOSED`)** | Thứ tự đề xuất: `applicationCount DESC, interviewCount DESC, studentId ASC`. Tie-handling: **Option A (Competition ranking `1, 1, 3`)** vs **Option B (Sequential ranking `1, 2, 3` với stable tie-breaker)** — đề xuất **Option B** (`PENDING APPROVAL`). |
 | **Rationale** | Không tự bịa "điểm chất lượng CV" hay công thức phức tạp chưa có trong SRS; dùng số đếm thật từ `Application` và `Interview`. |
 | **Impact** | Ảnh hưởng trực tiếp `W-DB-02`, `W-M05-07`, `W-M05-05` và `W-M02-03`. |
 | **Risk** | Nếu không chốt, `RPT-08` tiếp tục `BLOCKED` và `RPT-06` không hiển thị được `%` chuyển đổi. |
@@ -264,7 +305,7 @@ Bằng chứng kiểm tra từ `apps/api/prisma/schema.prisma` và `apps/api/src
 | **Context** | `S3-M05-03` ghi rõ: *"không triển khai định dạng xuất trước khi được chốt"*. |
 | **Evidence** | Excel `Module 5 - Minh Phương` (`S3-M05-03`, `W-M05-03`, `R-M05-04`). |
 | **Options** | **Option A (`CSV` UTF-8 BOM):** Nhẹ, không cần thư viện ngoài, mở tốt trên Excel Windows, phù hợp dữ liệu bảng.<br>**Option B (`XLSX`):** Đẹp hơn nhưng cần thêm thư viện (vd: `exceljs`).<br>**Option C (`PDF`):** Phù hợp in ấn nhưng khó xử lý bảng dữ liệu dài và cần headless browser/pdfkit. |
-| **Recommended Option** | **Option A (`CSV` UTF-8 BOM)** cho MVP. |
+| **Recommended Option** | **Option A (`CSV` UTF-8 with BOM)** cho MVP (`Status: PROPOSED — PENDING OWNER/PM APPROVAL`). Encoding UTF-8, BOM byte sequence `EF BB BF`, `text/csv; charset=utf-8`, hỗ trợ Unicode tiếng Việt, CSV escaping, `null`/empty -> `""`, `0` -> `0`, filename `campusjob_<reportId>_<fromDate>_<toDate>.csv`. |
 | **Rationale** | Đáp ứng nhanh nhất mục tiêu xuất dữ liệu phân tích quản trị, không phát sinh dependency nặng, nhất quán 100% với bộ lọc API. |
 | **Impact** | `W-M05-07` (Backend export), `W-M05-05` (nút Export trên UI). |
 | **Risk** | Nếu chọn `XLSX`/`PDF` muộn sẽ tăng thời gian triển khai cho `W-M05-07`. |
