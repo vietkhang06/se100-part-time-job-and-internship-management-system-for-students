@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ReviewVisibility } from '@campusjob/contracts';
 import { ReplyToReviewUseCase } from './reply-to-review.use-case';
 import { ReviewSourcesRegistry } from '../ports/review-sources.port';
@@ -69,5 +69,10 @@ describe('ReplyToReviewUseCase', () => {
     await expect(useCase.execute('emp1', 'r1', 'hi')).rejects.toBeInstanceOf(NotFoundException);
     useCase = new ReplyToReviewUseCase(repo, new ReviewSourcesRegistry());
     await expect(useCase.execute('emp1', 'r1', 'hi')).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('rejects whitespace-only reply content with 400', async () => {
+    await expect(useCase.execute('emp1', 'r1', '   ')).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.createReply).not.toHaveBeenCalled();
   });
 });
