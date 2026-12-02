@@ -75,4 +75,32 @@ describe('ReplyToReviewUseCase', () => {
     await expect(useCase.execute('emp1', 'r1', '   ')).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.createReply).not.toHaveBeenCalled();
   });
+
+  it('allows only one reply when two requests race concurrently via Promise.allSettled', async () => {
+    let storedReply: { employerId: string; content: string; createdAt: Date } | null = null;
+
+    repo.findById.mockImplementation(async () => make({ reply: storedReply }));
+    repo.createReply.mockImplementation(async ({ employerId, content }) => {
+      // Simulate DB unique constraint on reviewId: first writer wins, second gets P2002 -> created: false.
+      if (storedReply !== null) {
+        return { created: false };
+      }
+      storedReply = { employerId, content, createdAt: new Date() };
+      return { created: true };
+    });
+
+    const results = await Promise.allSettled([
+      useCase.execute('emp1', 'r1', 'Response A'),
+      useCase.execute('emp1', 'r1', 'Response B'),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r) => r.status === 'rejected');
+
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
+    expect(storedReply).not.toBeNull();
+    expect(['Response A', 'Response B']).toContain(storedReply!.content);
+  });
 });
