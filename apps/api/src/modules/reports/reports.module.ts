@@ -2,6 +2,7 @@ import { Module, OnModuleInit } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { ModerationTargetType, ViolationTargetType } from '@campusjob/contracts';
 import { DatabaseModule } from '../../shared/database/database.module';
+import { StorageModule } from '../../shared/storage/storage.module';
 import { UsersModule } from '../users/users.module';
 import { ModerationModule } from '../moderation/moderation.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -19,7 +20,7 @@ import { ReportAdminService } from './application/use-cases/report-admin.service
 import { REPORT_ADMIN_TOKEN } from './application/ports/report-admin.port';
 
 @Module({
-  imports: [DatabaseModule, UsersModule, ModerationModule, NotificationsModule],
+  imports: [DatabaseModule, StorageModule, UsersModule, ModerationModule, NotificationsModule],
   controllers: [ReportsController],
   providers: [
     ReportTargetResolverRegistry,

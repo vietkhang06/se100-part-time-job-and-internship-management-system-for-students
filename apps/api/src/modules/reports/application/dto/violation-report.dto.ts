@@ -19,10 +19,16 @@ import { ViolationReason, ViolationTargetType } from '@campusjob/contracts';
 import { MAX_EVIDENCE_PER_REPORT } from '../../domain/policies/report-rules.policy';
 
 export class EvidenceInputDto {
-  @ApiProperty({ example: 'https://example.com/screenshot.png' })
+  @ApiPropertyOptional({ example: 'https://example.com/screenshot.png' })
+  @IsOptional()
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(2000)
-  url!: string;
+  url?: string;
+
+  @ApiPropertyOptional({ description: 'ID của FileAsset nếu tải tệp minh chứng' })
+  @IsOptional()
+  @IsUUID()
+  fileAssetId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

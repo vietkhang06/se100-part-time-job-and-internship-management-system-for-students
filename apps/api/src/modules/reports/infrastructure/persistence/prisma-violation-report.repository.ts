@@ -26,6 +26,8 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
         id: e.id,
         kind: e.kind,
         url: e.url ?? null,
+        storageKey: e.storageKey ?? null,
+        fileName: e.fileName ?? null,
         note: e.note ?? null,
       })),
       moderatedAt: raw.moderatedAt ?? null,
@@ -53,7 +55,13 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
           description: data.description,
           openKey: data.openKey,
           evidence: {
-            create: data.evidence.map((e) => ({ kind: 'URL' as const, url: e.url, note: e.note })),
+            create: data.evidence.map((e) => ({
+              kind: (e.kind ?? (e.storageKey ? 'FILE' : 'URL')) as 'URL' | 'FILE',
+              url: e.url ?? null,
+              storageKey: e.storageKey ?? null,
+              fileName: e.fileName ?? null,
+              note: e.note ?? null,
+            })),
           },
         },
         include: { evidence: true },

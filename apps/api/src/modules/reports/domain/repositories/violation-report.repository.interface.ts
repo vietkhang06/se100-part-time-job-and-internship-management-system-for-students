@@ -7,6 +7,14 @@ import { ViolationReportEntity } from '../entities/violation-report.entity';
 
 export const VIOLATION_REPORT_REPOSITORY_TOKEN = Symbol('VIOLATION_REPORT_REPOSITORY_TOKEN');
 
+export interface CreateReportEvidenceItem {
+  kind?: 'URL' | 'FILE';
+  url?: string | null;
+  storageKey?: string | null;
+  fileName?: string | null;
+  note: string | null;
+}
+
 export interface CreateReportData {
   reporterId: string;
   targetType: ViolationTargetType;
@@ -15,7 +23,7 @@ export interface CreateReportData {
   reason: ViolationReason;
   description: string;
   openKey: string;
-  evidence: { url: string; note: string | null }[];
+  evidence: CreateReportEvidenceItem[];
 }
 
 export interface IViolationReportRepository {
