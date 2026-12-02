@@ -189,15 +189,6 @@ function CandidateNotificationPreferencesContent() {
                             <span className="font-medium text-foreground text-sm sm:text-base">
                               {meta.title}
                             </span>
-                            {isEmailCapable ? (
-                              <Badge variant={isEmailEnabled ? 'success' : 'secondary'}>
-                                {isEmailEnabled ? 'Email: Đang bật' : 'Email: Đã tắt'}
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline">
-                                Chỉ trong ứng dụng (In-app)
-                              </Badge>
-                            )}
                           </div>
                           <p className="text-xs sm:text-sm text-muted-foreground">
                             {meta.description}
@@ -214,17 +205,24 @@ function CandidateNotificationPreferencesContent() {
                         </div>
 
                         <div className="flex items-center gap-3 shrink-0">
-                          {isEmailCapable ? (
+                          {isEmailCapable && (
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
                                 role="switch"
                                 aria-checked={isEmailEnabled}
                                 aria-label={`Bật tắt email cho ${meta.title}`}
+                                title={
+                                  isEmailEnabled
+                                    ? 'Đang bật nhận email cho thông báo này'
+                                    : 'Đang tắt email (chỉ nhận thông báo trong ứng dụng)'
+                                }
                                 disabled={isUpdating}
                                 onClick={() => void handleToggleEmail(meta.eventType, isEmailEnabled)}
-                                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 ${
-                                  isEmailEnabled ? 'bg-primary' : 'bg-input'
+                                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 ${
+                                  isEmailEnabled
+                                    ? 'bg-primary border-transparent'
+                                    : 'bg-slate-200 border-slate-300'
                                 }`}
                               >
                                 <span
@@ -233,14 +231,10 @@ function CandidateNotificationPreferencesContent() {
                                   }`}
                                 />
                               </button>
-                              <span className="text-xs text-muted-foreground min-w-[3.5rem]">
-                                {isUpdating ? 'Đang lưu...' : isEmailEnabled ? 'Nhận mail' : 'Tắt mail'}
-                              </span>
+                              {isUpdating && (
+                                <span className="text-xs text-muted-foreground">Đang lưu...</span>
+                              )}
                             </div>
-                          ) : (
-                            <span className="text-xs text-muted-foreground italic">
-                              Không gửi email
-                            </span>
                           )}
                         </div>
                       </div>

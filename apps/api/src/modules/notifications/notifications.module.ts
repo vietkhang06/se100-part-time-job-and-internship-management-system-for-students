@@ -20,7 +20,6 @@ import { MarkAllNotificationsReadUseCase } from './application/use-cases/mark-al
 import { GetNotificationEmailPreferencesUseCase } from './application/use-cases/get-notification-email-preferences.use-case';
 import { UpdateNotificationEmailPreferenceUseCase } from './application/use-cases/update-notification-email-preference.use-case';
 
-
 @Module({
   imports: [DatabaseModule, UsersModule],
   controllers: [NotificationsController],
