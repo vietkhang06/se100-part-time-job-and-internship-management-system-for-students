@@ -4,7 +4,7 @@ import { twMerge } from 'tailwind-merge';
 import { Spinner } from './spinner';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'soft-destructive';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
 }
@@ -12,14 +12,21 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', isLoading = false, children, disabled, ...props }, ref) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none';
+      'inline-flex items-center justify-center font-medium rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer';
 
     const variants = {
-      primary: 'bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-primary',
-      secondary: 'bg-secondary text-secondary-foreground hover:bg-muted focus-visible:ring-secondary',
-      outline: 'border border-border bg-transparent hover:bg-muted focus-visible:ring-primary',
-      ghost: 'bg-transparent hover:bg-muted focus-visible:ring-primary',
-      destructive: 'bg-destructive text-destructive-foreground hover:opacity-90 focus-visible:ring-destructive',
+      primary:
+        'bg-blue-600 text-white border border-blue-600 shadow-sm hover:bg-blue-700 hover:border-blue-700 focus-visible:ring-primary',
+      secondary:
+        'bg-slate-900 text-white border border-slate-900 shadow-sm hover:bg-slate-800 hover:border-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100 dark:hover:bg-slate-200 focus-visible:ring-slate-500',
+      outline:
+        'border border-slate-300 bg-white text-slate-800 shadow-sm hover:bg-slate-50 hover:border-slate-400 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 focus-visible:ring-primary',
+      ghost:
+        'bg-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 focus-visible:ring-primary',
+      destructive:
+        'bg-red-600 text-white border border-red-600 shadow-sm hover:bg-red-700 hover:border-red-700 focus-visible:ring-destructive',
+      'soft-destructive':
+        'border border-slate-300 bg-white text-red-600 shadow-sm hover:bg-red-50 hover:border-red-300 hover:text-red-700 dark:border-slate-700 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/50 focus-visible:ring-destructive',
     };
 
     const sizes = {

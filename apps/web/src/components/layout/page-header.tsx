@@ -22,7 +22,7 @@ export function PageHeader({ title, description, action, className }: PageHeader
         </h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
-      {action && <div className="flex items-center gap-3 shrink-0">{action}</div>}
+      {action && <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">{action}</div>}
     </div>
   );
 }

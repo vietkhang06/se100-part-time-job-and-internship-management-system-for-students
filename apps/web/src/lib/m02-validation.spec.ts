@@ -1,9 +1,14 @@
 import { CvErrorCode, JobSeekingStatus, StudentProfileErrorCode } from '@campusjob/contracts';
 import { ApiClientError } from './api-client';
 import {
+  formatCvAttachmentDisplay,
   formatFileSize,
   formatM02ErrorMessage,
+  formatMiddleEllipsis,
   getMimeTypeLabel,
+  isCvInUseDeleteError,
+  isOpaqueTechnicalFilename,
+  isTransientRetryableError,
   normalizeSkillList,
   validateCampusEmail,
   validateCampusOtp,
@@ -12,6 +17,7 @@ import {
   validateCvForm,
   validateCvUploadFile,
   validateSkillAddition,
+  validateStudentProfileField,
   validateStudentProfileForm,
 } from './m02-validation';
 
@@ -94,6 +100,28 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
         skills: [],
       });
       expect(badCharsErrors.studentCode).toContain('chữ cái, chữ số');
+      expect(
+        validateStudentProfileField('studentCode', {
+          studentCode: '12',
+          university: '',
+          major: '',
+          graduationYear: '',
+          jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+          bio: '',
+          skills: [],
+        }),
+      ).toBe('Mã số sinh viên cần từ 4 đến 32 ký tự.');
+      expect(
+        validateStudentProfileField('studentCode', {
+          studentCode: '21520001',
+          university: '',
+          major: '',
+          graduationYear: '',
+          jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
+          bio: '',
+          skills: [],
+        }),
+      ).toBeUndefined();
     });
   });
 
@@ -321,7 +349,7 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
     });
   });
 
-  describe('formatFileSize & getMimeTypeLabel', () => {
+  describe('formatFileSize, getMimeTypeLabel & formatCvAttachmentDisplay', () => {
     it('formats byte sizes and human readable MIME labels', () => {
       expect(formatFileSize(500)).toBe('500 B');
       expect(formatFileSize(2048)).toBe('2.0 KB');
@@ -333,6 +361,55 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
         ),
       ).toBe('DOCX');
       expect(getMimeTypeLabel('application/msword')).toBe('DOC');
+    });
+
+    it('hides opaque hash filenames in primary label while preserving raw metadata and clean names', () => {
+      expect(
+        isOpaqueTechnicalFilename('z6864641281451_0c309a56dd8ccbcc2e8b8f9f385661c2.pdf'),
+      ).toBe(true);
+      expect(isOpaqueTechnicalFilename('cv-nguyen-van-a-backend-2026.pdf')).toBe(false);
+      expect(formatMiddleEllipsis('cv-rat-dai-cho-vi-tri-backend-engineer-2026.pdf', 32)).toMatch(
+        /….*\.pdf$/,
+      );
+
+      const techPdf = formatCvAttachmentDisplay({
+        fileAssetId: 'asset-1',
+        fileAsset: {
+          originalName: 'z6864641281451_0c309a56dd8ccbcc2e8b8f9f385661c2.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 6976323,
+        },
+        fileUrl: null,
+      });
+      expect(techPdf.kind).toBe('pdf');
+      expect(techPdf.displayFileName).toBe('Tài liệu PDF đính kèm');
+      expect(techPdf.isTechnicalFileName).toBe(true);
+      expect(techPdf.rawOriginalName).toBe(
+        'z6864641281451_0c309a56dd8ccbcc2e8b8f9f385661c2.pdf',
+      );
+      expect(techPdf.summarySpec).toBe('PDF · 6.65 MB');
+
+      const cleanDocx = formatCvAttachmentDisplay({
+        fileAssetId: 'asset-2',
+        fileAsset: {
+          originalName: 'cv-fullstack-nguyen-van-a.docx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          sizeBytes: 204800,
+        },
+        fileUrl: null,
+      });
+      expect(cleanDocx.kind).toBe('docx');
+      expect(cleanDocx.displayFileName).toBe('cv-fullstack-nguyen-van-a.docx');
+      expect(cleanDocx.isTechnicalFileName).toBe(false);
+      expect(cleanDocx.summarySpec).toBe('DOCX · 200.0 KB');
+
+      const structuredOnly = formatCvAttachmentDisplay({
+        fileAssetId: null,
+        fileAsset: null,
+        fileUrl: null,
+      });
+      expect(structuredOnly.kind).toBe('structured');
+      expect(structuredOnly.summarySpec).toBe('Hồ sơ trực tuyến');
     });
   });
 
@@ -350,15 +427,22 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
         status,
       );
 
-    it('formats 401, 403, 409, 413 and FILE_ASSET errors clearly in Vietnamese', () => {
-      expect(formatM02ErrorMessage(makeError(401, 'Unauthorized'), 'Fallback')).toContain('401');
-      expect(formatM02ErrorMessage(makeError(403, 'Forbidden'), 'Fallback')).toContain('403');
-      expect(
-        formatM02ErrorMessage(
-          makeError(403, 'Forbidden', CvErrorCode.FILE_ASSET_FORBIDDEN),
-          'Fallback',
-        ),
-      ).toContain('403');
+    it('formats auth, permission, FILE_ASSET, and blocked CV delete errors clearly without HTTP codes', () => {
+      const msg401 = formatM02ErrorMessage(makeError(401, 'Unauthorized'), 'Fallback');
+      expect(msg401).toContain('đăng nhập');
+      expect(msg401).not.toMatch(/\b401\b/);
+
+      const msg403 = formatM02ErrorMessage(makeError(403, 'Forbidden'), 'Fallback');
+      expect(msg403).toContain('quyền');
+      expect(msg403).not.toMatch(/\b403\b/);
+
+      const msgAssetForbidden = formatM02ErrorMessage(
+        makeError(403, 'Forbidden', CvErrorCode.FILE_ASSET_FORBIDDEN),
+        'Fallback',
+      );
+      expect(msgAssetForbidden).toContain('quyền');
+      expect(msgAssetForbidden).not.toMatch(/\b403\b/);
+
       expect(
         formatM02ErrorMessage(
           makeError(404, 'Not found', CvErrorCode.FILE_ASSET_NOT_FOUND),
@@ -377,15 +461,17 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
           'Fallback',
         ),
       ).toContain('CV khác');
-      expect(formatM02ErrorMessage(makeError(413, 'Payload Too Large'), 'Fallback')).toContain(
-        '10MB',
+
+      const msg413 = formatM02ErrorMessage(makeError(413, 'Payload Too Large'), 'Fallback');
+      expect(msg413).toContain('10MB');
+      expect(msg413).not.toMatch(/\b413\b/);
+
+      const msgCvInUse = formatM02ErrorMessage(
+        makeError(409, 'Conflict', CvErrorCode.CV_IN_USE_CANNOT_DELETE),
+        'Fallback',
       );
-      expect(
-        formatM02ErrorMessage(
-          makeError(409, 'Conflict', CvErrorCode.CV_IN_USE_CANNOT_DELETE),
-          'Fallback',
-        ),
-      ).toContain('409');
+      expect(msgCvInUse).toBe('CV này đang được dùng trong đơn ứng tuyển nên chưa thể xóa.');
+      expect(msgCvInUse).not.toMatch(/\b409\b|Conflict/i);
       expect(
         formatM02ErrorMessage(
           makeError(400, ['Tiêu đề CV phải từ 2 đến 100 ký tự.'], CvErrorCode.VALIDATION_ERROR),
@@ -404,6 +490,136 @@ describe('M02 Validation & Error Formatting (S7-M02-01)', () => {
           'Fallback',
         ),
       ).toContain('đã được liên kết');
+      expect(
+        formatM02ErrorMessage(
+          makeError(404, '', StudentProfileErrorCode.STUDENT_PROFILE_NOT_FOUND),
+          'Fallback',
+        ),
+      ).toContain('hồ sơ sinh viên');
+      expect(
+        formatM02ErrorMessage(
+          makeError(400, '', StudentProfileErrorCode.CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED),
+          'Fallback',
+        ),
+      ).toContain('.edu.vn');
+      expect(
+        formatM02ErrorMessage(
+          makeError(400, '', StudentProfileErrorCode.CAMPUS_EMAIL_ALREADY_VERIFIED),
+          'Fallback',
+        ),
+      ).toContain('đã được xác thực');
+      expect(
+        formatM02ErrorMessage(
+          makeError(400, '', StudentProfileErrorCode.CAMPUS_OTP_INVALID),
+          'Fallback',
+        ),
+      ).toContain('OTP');
+      expect(
+        formatM02ErrorMessage(
+          makeError(400, 'Thông báo tùy chỉnh từ máy chủ', StudentProfileErrorCode.CAMPUS_OTP_INVALID),
+          'Fallback',
+        ),
+      ).toBe('Thông báo tùy chỉnh từ máy chủ');
+      expect(
+        formatM02ErrorMessage(
+          makeError(400, '', StudentProfileErrorCode.CAMPUS_OTP_EXPIRED),
+          'Fallback',
+        ),
+      ).toContain('hết hạn');
+      expect(formatM02ErrorMessage(makeError(500, 'Internal Server Error'), 'Fallback')).toContain(
+        'tạm thời',
+      );
+      expect(formatM02ErrorMessage(new TypeError('Failed to fetch'), 'Fallback')).not.toBe(
+        'Fallback',
+      );
+      expect(formatM02ErrorMessage(new TypeError('Failed to fetch'), 'Fallback')).toContain(
+        'kết nối',
+      );
+      expect(
+        formatM02ErrorMessage(new TypeError('Failed to fetch'), 'Fallback', 'profile'),
+      ).toBe('Chưa lưu được hồ sơ. Kiểm tra kết nối rồi thử lại.');
+    });
+  });
+
+  describe('isCvInUseDeleteError', () => {
+    const makeError = (status: number, message: string, code?: string) =>
+      new ApiClientError(
+        {
+          statusCode: status,
+          message,
+          error: 'Error',
+          code,
+          timestamp: new Date().toISOString(),
+          path: '/api/v1/students/cvs/cv-1',
+        },
+        status,
+      );
+
+    it('detects active-application CV deletion conflicts and excludes unrelated failures', () => {
+      expect(
+        isCvInUseDeleteError(
+          makeError(409, 'Conflict', CvErrorCode.CV_IN_USE_CANNOT_DELETE),
+        ),
+      ).toBe(true);
+      expect(
+        isCvInUseDeleteError(
+          makeError(400, 'In use', 'CV_LINKED_TO_ACTIVE_APPLICATION'),
+        ),
+      ).toBe(true);
+      expect(isCvInUseDeleteError(makeError(409, 'Conflict'))).toBe(true);
+      expect(isCvInUseDeleteError(makeError(500, 'Internal Server Error'))).toBe(false);
+      expect(isCvInUseDeleteError(makeError(404, 'Not Found', CvErrorCode.CV_NOT_FOUND))).toBe(
+        false,
+      );
+      expect(isCvInUseDeleteError(new TypeError('Failed to fetch'))).toBe(false);
+    });
+  });
+
+  describe('isTransientRetryableError (W-M02-01)', () => {
+    const makeError = (status: number, message: string, code?: string) =>
+      new ApiClientError(
+        {
+          statusCode: status,
+          message,
+          error: 'Error',
+          code,
+          timestamp: new Date().toISOString(),
+          path: '/api/v1/students/profile',
+        },
+        status,
+      );
+
+    it('returns true only for network failures, 5xx responses, and 429 rate limits', () => {
+      expect(isTransientRetryableError(new TypeError('Failed to fetch'))).toBe(true);
+      expect(isTransientRetryableError(new Error('NetworkError when attempting to fetch'))).toBe(
+        true,
+      );
+      expect(isTransientRetryableError(new Error('Load failed'))).toBe(true);
+      expect(isTransientRetryableError(makeError(500, 'Internal Server Error'))).toBe(true);
+      expect(isTransientRetryableError(makeError(503, 'Service Unavailable'))).toBe(true);
+      expect(
+        isTransientRetryableError(
+          makeError(429, 'Too many requests', StudentProfileErrorCode.CAMPUS_OTP_RATE_LIMITED),
+        ),
+      ).toBe(true);
+
+      expect(
+        isTransientRetryableError(
+          makeError(400, 'Validation error', StudentProfileErrorCode.VALIDATION_ERROR),
+        ),
+      ).toBe(false);
+      expect(isTransientRetryableError(makeError(401, 'Unauthorized'))).toBe(false);
+      expect(isTransientRetryableError(makeError(403, 'Forbidden'))).toBe(false);
+      expect(
+        isTransientRetryableError(
+          makeError(404, 'Not found', StudentProfileErrorCode.STUDENT_PROFILE_NOT_FOUND),
+        ),
+      ).toBe(false);
+      expect(
+        isTransientRetryableError(
+          makeError(409, 'Conflict', StudentProfileErrorCode.CAMPUS_EMAIL_ALREADY_IN_USE),
+        ),
+      ).toBe(false);
     });
   });
 

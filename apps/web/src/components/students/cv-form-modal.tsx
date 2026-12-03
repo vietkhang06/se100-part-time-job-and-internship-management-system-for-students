@@ -291,8 +291,14 @@ export function CvFormModal({
 
   const handleNextStep = () => {
     const stepErrors = validateCvFields(form, STEP_FIELDS[builderStep]);
-    if (Object.keys(stepErrors).length > 0) {
-      onSetStepErrors(stepErrors, 'Vui lòng hoàn thiện các thông tin bắt buộc ở bước này trước khi tiếp tục.');
+    const stepErrorCount = Object.keys(stepErrors).length;
+    if (stepErrorCount > 0) {
+      onSetStepErrors(
+        stepErrors,
+        stepErrorCount > 1
+          ? `Cần kiểm tra ${stepErrorCount} mục ở bước này trước khi tiếp tục.`
+          : null,
+      );
       return;
     }
     onSetStepErrors({}, null);
@@ -379,7 +385,13 @@ export function CvFormModal({
             isLoading={submitting}
             disabled={uploadingFile}
           >
-            {mode === 'create' ? 'Tạo CV' : 'Lưu thay đổi'}
+            {submitting
+              ? mode === 'create'
+                ? 'Đang tạo…'
+                : 'Đang lưu…'
+              : mode === 'create'
+                ? 'Tạo CV'
+                : 'Lưu thay đổi'}
           </Button>
         )}
       </div>
@@ -710,7 +722,7 @@ export function CvFormModal({
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="cv-summary-input"
-                        className="text-xs font-semibold text-foreground/80"
+                        className="text-[13px] font-medium leading-snug text-foreground"
                       >
                         Tóm tắt mục tiêu nghề nghiệp (Tùy chọn)
                       </label>

@@ -6,9 +6,11 @@ import type { StudentProfileDto } from '@campusjob/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useToast } from '@/components/ui/toast';
 import { m02Api } from '@/lib/m02-api';
 import {
   formatM02ErrorMessage,
+  isTransientRetryableError,
   validateAvatarUploadFile,
 } from '@/lib/m02-validation';
 
@@ -35,7 +37,9 @@ export function StudentAvatarUpload({
   disabled = false,
   onProfileUpdated,
 }: StudentAvatarUploadProps) {
+  const { showToast, clearToasts } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const uploadButtonRef = React.useRef<HTMLButtonElement | null>(null);
   const [blobUrl, setBlobUrl] = React.useState<string | null>(null);
   const [loadingImage, setLoadingImage] = React.useState(false);
   const [imageLoadError, setImageLoadError] = React.useState<string | null>(null);
@@ -43,9 +47,12 @@ export function StudentAvatarUpload({
 
   const [uploading, setUploading] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
-  const [actionError, setActionError] = React.useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = React.useState<string | null>(null);
+  const [actionError, setActionError] = React.useState<{
+    title: string;
+    message: string;
+  } | null>(null);
   const [pendingRetryFile, setPendingRetryFile] = React.useState<File | null>(null);
+  const [canRetryDelete, setCanRetryDelete] = React.useState(false);
 
   React.useEffect(() => {
     if (!avatarUrl) {
@@ -97,13 +104,17 @@ export function StudentAvatarUpload({
   const initials = getNameInitials(fullName);
 
   const uploadFile = async (file: File) => {
+    clearToasts();
     setActionError(null);
-    setActionSuccess(null);
+    setCanRetryDelete(false);
 
     const validationError = validateAvatarUploadFile(file);
     if (validationError) {
       setPendingRetryFile(null);
-      setActionError(validationError);
+      setActionError({
+        title: 'Chưa thể dùng tệp ảnh này',
+        message: validationError,
+      });
       return;
     }
 
@@ -111,18 +122,22 @@ export function StudentAvatarUpload({
     setUploading(true);
     try {
       const res = await m02Api.uploadProfileAvatar(file);
-      const msg = res.message || 'Cập nhật ảnh đại diện thành công.';
+      const msg = res.message || 'Đã cập nhật ảnh đại diện';
       setPendingRetryFile(null);
-      setActionSuccess(msg);
+      showToast(msg);
       onProfileUpdated(res.profile, msg);
     } catch (err) {
-      setActionError(
-        formatM02ErrorMessage(
+      if (!isTransientRetryableError(err)) {
+        setPendingRetryFile(null);
+      }
+      setActionError({
+        title: 'Chưa tải được ảnh đại diện',
+        message: formatM02ErrorMessage(
           err,
-          'Không thể tải ảnh đại diện lên. Vui lòng thử lại.',
+          'Chưa tải được ảnh đại diện lên. Kiểm tra kết nối rồi thử lại.',
           'avatar',
         ),
-      );
+      });
     } finally {
       setUploading(false);
     }
@@ -137,23 +152,29 @@ export function StudentAvatarUpload({
 
   const handleDeleteAvatar = async () => {
     if (!avatarUrl || busy) return;
+    clearToasts();
     setActionError(null);
-    setActionSuccess(null);
     setPendingRetryFile(null);
+    setCanRetryDelete(false);
     setDeleting(true);
     try {
       const res = await m02Api.deleteProfileAvatar();
-      const msg = res.message || 'Đã xóa ảnh đại diện.';
-      setActionSuccess(msg);
+      const msg = res.message || 'Đã xóa ảnh đại diện';
+      showToast(msg);
       onProfileUpdated(res.profile, msg);
+      window.requestAnimationFrame(() => {
+        uploadButtonRef.current?.focus();
+      });
     } catch (err) {
-      setActionError(
-        formatM02ErrorMessage(
+      setCanRetryDelete(isTransientRetryableError(err));
+      setActionError({
+        title: 'Chưa xóa được ảnh đại diện',
+        message: formatM02ErrorMessage(
           err,
-          'Không thể xóa ảnh đại diện. Vui lòng thử lại.',
+          'Chưa xóa được ảnh đại diện. Kiểm tra kết nối rồi thử lại.',
           'avatar',
         ),
-      );
+      });
     } finally {
       setDeleting(false);
     }
@@ -164,10 +185,10 @@ export function StudentAvatarUpload({
       <div className="flex flex-wrap items-center gap-4">
         <div className="relative h-20 w-20 shrink-0">
           <div
-            className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-primary/20 bg-primary/10 text-lg font-bold text-primary"
+            className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-slate-300 bg-slate-100 text-lg font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             aria-label={avatarUrl ? `Ảnh đại diện của ${fullName}` : 'Chưa có ảnh đại diện'}
           >
-            {loadingImage ? (
+            {loadingImage || uploading || deleting ? (
               <Spinner />
             ) : blobUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -182,11 +203,11 @@ export function StudentAvatarUpload({
           </div>
           <button
             type="button"
+            tabIndex={-1}
+            aria-hidden="true"
             disabled={busy}
-            aria-label={avatarUrl ? 'Thay ảnh đại diện' : 'Tải ảnh đại diện lên'}
-            title={avatarUrl ? 'Thay ảnh đại diện' : 'Tải ảnh đại diện lên'}
             onClick={() => fileInputRef.current?.click()}
-            className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-sm transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+            className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-sm transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Camera className="h-3.5 w-3.5" />
           </button>
@@ -194,11 +215,9 @@ export function StudentAvatarUpload({
 
         <div className="min-w-0 flex-1 space-y-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Ảnh đại diện hồ sơ
-            </p>
+            <p className="text-sm font-medium text-foreground">Ảnh đại diện</p>
             <p className="text-xs text-muted-foreground">
-              PNG, JPEG hoặc WEBP · Tối đa 2MB
+              PNG, JPEG, WEBP · Tối đa 2MB
             </p>
           </div>
 
@@ -215,6 +234,7 @@ export function StudentAvatarUpload({
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
+              ref={uploadButtonRef}
               type="button"
               variant="secondary"
               size="sm"
@@ -222,21 +242,21 @@ export function StudentAvatarUpload({
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload className="mr-1.5 h-3.5 w-3.5" />
-              {avatarUrl ? 'Thay ảnh đại diện' : 'Tải ảnh lên'}
+              {!uploading && <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
+              {uploading ? 'Đang tải…' : avatarUrl ? 'Thay ảnh' : 'Tải ảnh lên'}
             </Button>
 
             {avatarUrl && (
               <Button
                 type="button"
-                variant="outline"
+                variant="soft-destructive"
                 size="sm"
                 isLoading={deleting}
                 disabled={busy}
                 onClick={() => void handleDeleteAvatar()}
               >
-                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                Xóa ảnh
+                {!deleting && <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
+                {deleting ? 'Đang xóa…' : 'Xóa ảnh'}
               </Button>
             )}
           </div>
@@ -251,19 +271,21 @@ export function StudentAvatarUpload({
               type="button"
               variant="outline"
               size="sm"
+              isLoading={loadingImage}
+              disabled={loadingImage}
               onClick={() => setReloadNonce((n) => n + 1)}
             >
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-              Thử tải lại ảnh
+              {!loadingImage && <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
+              {loadingImage ? 'Đang tải…' : 'Thử tải lại ảnh'}
             </Button>
           </div>
         </Alert>
       )}
 
       {actionError && (
-        <Alert variant="destructive" title="Thao tác ảnh đại diện thất bại">
+        <Alert variant="destructive" title={actionError.title}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>{actionError}</span>
+            <span>{actionError.message}</span>
             {pendingRetryFile && (
               <Button
                 type="button"
@@ -275,13 +297,18 @@ export function StudentAvatarUpload({
                 Thử lại
               </Button>
             )}
+            {canRetryDelete && !pendingRetryFile && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => void handleDeleteAvatar()}
+              >
+                Thử lại
+              </Button>
+            )}
           </div>
-        </Alert>
-      )}
-
-      {actionSuccess && !actionError && (
-        <Alert variant="success" title="Ảnh đại diện">
-          {actionSuccess}
         </Alert>
       )}
     </div>

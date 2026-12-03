@@ -179,7 +179,7 @@ export function validateStudentProfileForm(
       studentCode.length < PROFILE_LIMITS.STUDENT_CODE_MIN ||
       studentCode.length > PROFILE_LIMITS.STUDENT_CODE_MAX
     ) {
-      errors.studentCode = `Mã số sinh viên phải từ ${PROFILE_LIMITS.STUDENT_CODE_MIN} đến ${PROFILE_LIMITS.STUDENT_CODE_MAX} ký tự.`;
+      errors.studentCode = `Mã số sinh viên cần từ ${PROFILE_LIMITS.STUDENT_CODE_MIN} đến ${PROFILE_LIMITS.STUDENT_CODE_MAX} ký tự.`;
     } else if (!PROFILE_LIMITS.STUDENT_CODE_REGEX.test(studentCode)) {
       errors.studentCode =
         'Mã số sinh viên chỉ được chứa chữ cái, chữ số và ký tự ., _, -.';
@@ -233,6 +233,13 @@ export function validateStudentProfileForm(
   return errors;
 }
 
+export function validateStudentProfileField(
+  field: keyof StudentProfileFormValues,
+  form: StudentProfileFormValues,
+): string | undefined {
+  return validateStudentProfileForm(form)[field];
+}
+
 export interface FileLike {
   name: string;
   size: number;
@@ -270,7 +277,7 @@ export function validateCvUploadFile(file: FileLike | null | undefined): string 
   }
 
   if (file.size > CV_LIMITS.MAX_FILE_SIZE_BYTES) {
-    return 'Kích thước tệp vượt quá giới hạn 10MB cho phép (HTTP 413). Vui lòng chọn tệp nhỏ hơn 10MB.';
+    return 'Tệp CV vượt quá giới hạn 10MB cho phép. Vui lòng chọn tệp nhỏ hơn 10MB.';
   }
 
   return undefined;
@@ -330,6 +337,140 @@ export function getMimeTypeLabel(mimeType?: string | null): string {
   }
   if (mime === 'application/msword') return 'DOC';
   return 'Tài liệu CV';
+}
+
+export function isOpaqueTechnicalFilename(rawName?: string | null): boolean {
+  const trimmed = rawName?.trim() || '';
+  if (!trimmed) return false;
+  const stem = trimmed.replace(/\.[a-z0-9]{1,8}$/i, '');
+  if (/^z\d{8,}_[a-f0-9]{10,}$/i.test(stem)) return true;
+  if (/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(stem)) {
+    return true;
+  }
+  if (/^\d{11,}(?:[_-][a-z0-9]{4,})?$/i.test(stem)) return true;
+  if (/(?:^|[_-])[a-f0-9]{16,}(?:$|[_-])/i.test(stem)) return true;
+  return /^[a-f0-9]{20,}$/i.test(stem);
+}
+
+export function formatMiddleEllipsis(text: string, maxLength = 42): string {
+  const value = text.trim();
+  if (value.length <= maxLength) return value;
+  const extMatch = /(\.[a-z0-9]{1,8})$/i.exec(value);
+  const ext = extMatch?.[1] || '';
+  const stem = ext ? value.slice(0, -ext.length) : value;
+  const keepBudget = Math.max(8, maxLength - ext.length - 1);
+  const headLen = Math.ceil(keepBudget * 0.65);
+  const tailLen = Math.max(2, keepBudget - headLen);
+  if (stem.length <= headLen + tailLen) return value;
+  return `${stem.slice(0, headLen)}…${stem.slice(-tailLen)}${ext}`;
+}
+
+export interface CvAttachmentDisplayInfo {
+  kind: 'pdf' | 'docx' | 'doc' | 'file' | 'external' | 'structured';
+  formatLabel: string;
+  sizeLabel: string | null;
+  displayFileName: string;
+  rawOriginalName: string | null;
+  isTechnicalFileName: boolean;
+  externalHost: string | null;
+  summarySpec: string;
+}
+
+export function formatCvAttachmentDisplay(cv: {
+  fileAssetId?: string | null;
+  fileAsset?: {
+    originalName?: string | null;
+    mimeType?: string | null;
+    sizeBytes?: number | null;
+  } | null;
+  fileUrl?: string | null;
+}): CvAttachmentDisplayInfo {
+  const mime = (cv.fileAsset?.mimeType || '').toLowerCase();
+  const rawOriginalName = cv.fileAsset?.originalName?.trim() || null;
+  const hasFileAsset = Boolean(cv.fileAssetId || cv.fileAsset);
+
+  if (hasFileAsset) {
+    let kind: CvAttachmentDisplayInfo['kind'] = 'file';
+    let formatLabel = 'Tài liệu CV';
+    let typeFallbackName = 'Tài liệu CV đính kèm';
+
+    if (
+      mime === 'application/pdf' ||
+      rawOriginalName?.toLowerCase().endsWith('.pdf')
+    ) {
+      kind = 'pdf';
+      formatLabel = 'PDF';
+      typeFallbackName = 'Tài liệu PDF đính kèm';
+    } else if (
+      mime ===
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+      rawOriginalName?.toLowerCase().endsWith('.docx')
+    ) {
+      kind = 'docx';
+      formatLabel = 'DOCX';
+      typeFallbackName = 'Tài liệu Word (.docx)';
+    } else if (
+      mime === 'application/msword' ||
+      rawOriginalName?.toLowerCase().endsWith('.doc')
+    ) {
+      kind = 'doc';
+      formatLabel = 'DOC';
+      typeFallbackName = 'Tài liệu Word (.doc)';
+    }
+
+    const sizeLabel =
+      typeof cv.fileAsset?.sizeBytes === 'number' && cv.fileAsset.sizeBytes > 0
+        ? formatFileSize(cv.fileAsset.sizeBytes)
+        : null;
+
+    const isTech = isOpaqueTechnicalFilename(rawOriginalName);
+    const displayFileName =
+      rawOriginalName && !isTech
+        ? formatMiddleEllipsis(rawOriginalName, 44)
+        : typeFallbackName;
+
+    return {
+      kind,
+      formatLabel,
+      sizeLabel,
+      displayFileName,
+      rawOriginalName,
+      isTechnicalFileName: isTech,
+      externalHost: null,
+      summarySpec: sizeLabel ? `${formatLabel} · ${sizeLabel}` : formatLabel,
+    };
+  }
+
+  const trimmedUrl = cv.fileUrl?.trim() || '';
+  if (trimmedUrl && isValidHttpUrl(trimmedUrl)) {
+    let host: string | null = null;
+    try {
+      host = new URL(trimmedUrl).hostname.replace(/^www\./i, '');
+    } catch {
+      host = null;
+    }
+    return {
+      kind: 'external',
+      formatLabel: 'Liên kết ngoài',
+      sizeLabel: null,
+      displayFileName: host ? `Liên kết (${host})` : 'Liên kết CV trực tuyến',
+      rawOriginalName: null,
+      isTechnicalFileName: false,
+      externalHost: host,
+      summarySpec: host ? `Liên kết · ${host}` : 'Liên kết ngoài',
+    };
+  }
+
+  return {
+    kind: 'structured',
+    formatLabel: 'Hồ sơ trực tuyến',
+    sizeLabel: null,
+    displayFileName: 'CV tạo trên CampusJob',
+    rawOriginalName: null,
+    isTechnicalFileName: false,
+    externalHost: null,
+    summarySpec: 'Hồ sơ trực tuyến',
+  };
 }
 
 export interface CvFormValues {
@@ -536,6 +677,28 @@ export function validateCvFields(
   return filtered;
 }
 
+export function isCvInUseDeleteError(error: unknown): boolean {
+  if (!(error instanceof ApiClientError)) return false;
+  const code = error.errorResponse?.code;
+  return (
+    error.status === 409 ||
+    code === CvErrorCode.CV_IN_USE_CANNOT_DELETE ||
+    code === 'CV_LINKED_TO_ACTIVE_APPLICATION'
+  );
+}
+
+export function isTransientRetryableError(error: unknown): boolean {
+  if (error instanceof ApiClientError) {
+    return (
+      error.status >= 500 ||
+      error.status === 408 ||
+      error.status === 429 ||
+      error.status === 503
+    );
+  }
+  return error instanceof Error;
+}
+
 export function formatM02ErrorMessage(
   error: unknown,
   fallback: string,
@@ -543,21 +706,28 @@ export function formatM02ErrorMessage(
 ): string {
   if (error instanceof ApiClientError) {
     const code = error.errorResponse?.code;
-    const rawMsg = error.message || '';
+    const rawCandidate = (error.message || '').trim();
+    const rawMsg =
+      rawCandidate &&
+      !/^(api request failed|not found|bad request|unauthorized|forbidden|conflict|too many requests|payload too large|internal server error|service unavailable|bad gateway|gateway timeout)$/i.test(
+        rawCandidate,
+      )
+        ? rawCandidate
+        : '';
 
     if (error.status === 401 || code === CvErrorCode.UNAUTHORIZED) {
-      return 'Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập (401). Vui lòng đăng nhập lại.';
+      return 'Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập. Vui lòng đăng nhập lại.';
     }
 
     if (error.status === 403 || code === CvErrorCode.FORBIDDEN) {
       if (code === CvErrorCode.FILE_ASSET_FORBIDDEN || code === 'FILE_ASSET_FORBIDDEN') {
-        return 'Bạn không có quyền sử dụng hoặc truy cập tệp tài liệu này (403).';
+        return 'Bạn không có quyền sử dụng hoặc truy cập tệp tài liệu này.';
       }
-      return 'Tài khoản của bạn không có quyền thực hiện thao tác này (403 - Yêu cầu vai trò Sinh viên).';
+      return 'Tài khoản của bạn không có quyền thực hiện thao tác này.';
     }
 
     if (code === StudentProfileErrorCode.AVATAR_FILE_TOO_LARGE) {
-      return rawMsg || 'Kích thước ảnh đại diện vượt quá giới hạn 2MB cho phép.';
+      return rawMsg || 'Ảnh đại diện vượt quá giới hạn 2MB. Vui lòng chọn ảnh nhỏ hơn 2MB.';
     }
 
     if (code === StudentProfileErrorCode.AVATAR_INVALID_FILE) {
@@ -571,22 +741,45 @@ export function formatM02ErrorMessage(
       return rawMsg || 'Hồ sơ hiện chưa có ảnh đại diện.';
     }
 
+    if (code === StudentProfileErrorCode.STUDENT_PROFILE_NOT_FOUND) {
+      return rawMsg || 'Không tìm thấy hồ sơ sinh viên tương ứng.';
+    }
+
+    if (code === StudentProfileErrorCode.CAMPUS_EMAIL_DOMAIN_NOT_ALLOWED) {
+      return (
+        rawMsg ||
+        'Chỉ chấp nhận email sinh viên thuộc tên miền trường đại học (.edu.vn).'
+      );
+    }
+
+    if (code === StudentProfileErrorCode.CAMPUS_EMAIL_ALREADY_VERIFIED) {
+      return rawMsg || 'Email trường này đã được xác thực cho hồ sơ của bạn.';
+    }
+
+    if (code === StudentProfileErrorCode.CAMPUS_OTP_INVALID) {
+      return rawMsg || 'Mã OTP không chính xác hoặc đã được sử dụng.';
+    }
+
+    if (code === StudentProfileErrorCode.CAMPUS_OTP_EXPIRED) {
+      return rawMsg || 'Mã OTP đã hết hạn. Vui lòng yêu cầu gửi mã mới.';
+    }
+
     if (code === CvErrorCode.FILE_ASSET_NOT_FOUND || code === 'FILE_ASSET_NOT_FOUND') {
-      return 'Không tìm thấy tệp CV đã tải lên trên hệ thống (404). Vui lòng tải lên lại.';
+      return 'Tệp CV không còn tồn tại trên hệ thống. Vui lòng tải lên lại.';
     }
 
     if (
       code === CvErrorCode.FILE_ASSET_PENDING_DELETION ||
       code === 'FILE_ASSET_PENDING_DELETION'
     ) {
-      return 'Tệp tài liệu này đang trong trạng thái chờ xóa và không thể liên kết (400).';
+      return 'Tệp tài liệu này đang trong trạng thái chờ xóa nên không thể gắn vào CV.';
     }
 
     if (
       code === CvErrorCode.FILE_ASSET_ALREADY_ATTACHED ||
       code === 'FILE_ASSET_ALREADY_ATTACHED'
     ) {
-      return 'Tệp tài liệu này đã được gắn cho một CV khác. Vui lòng tải tệp mới (400).';
+      return 'Tệp tài liệu này đang được dùng cho một CV khác. Vui lòng chọn tệp mới.';
     }
 
     if (
@@ -594,43 +787,41 @@ export function formatM02ErrorMessage(
       /file too large|exceeds|vượt quá.*(2|10)\s*mb/i.test(rawMsg)
     ) {
       if (context === 'avatar' || /2\s*mb/i.test(rawMsg)) {
-        return 'Kích thước ảnh đại diện vượt quá giới hạn 2MB cho phép (413). Vui lòng chọn ảnh nhỏ hơn 2MB.';
+        return 'Ảnh đại diện vượt quá giới hạn 2MB. Vui lòng chọn ảnh nhỏ hơn 2MB.';
       }
-      return 'Kích thước tệp vượt quá giới hạn 10MB cho phép (413). Vui lòng chọn tệp nhỏ hơn 10MB.';
-    }
-
-    if (error.status === 429 || code === StudentProfileErrorCode.CAMPUS_OTP_RATE_LIMITED || code === StudentProfileErrorCode.CAMPUS_OTP_MAX_ATTEMPTS) {
-      return rawMsg || 'Bạn thao tác quá nhanh hoặc vượt quá số lần thử cho phép (429). Vui lòng đợi trước khi thử lại.';
-    }
-
-    if (error.status === 503 || code === StudentProfileErrorCode.CAMPUS_EMAIL_DELIVERY_FAILED) {
-      return rawMsg || 'Không thể gửi email xác thực lúc này (503). Vui lòng thử lại sau.';
-    }
-
-    if (code === StudentProfileErrorCode.CAMPUS_EMAIL_ALREADY_IN_USE) {
-      return rawMsg || 'Email trường này đã được liên kết với một tài khoản sinh viên khác (409).';
+      return 'Tệp vượt quá giới hạn 10MB cho phép. Vui lòng chọn tệp nhỏ hơn 10MB.';
     }
 
     if (
-      error.status === 409 ||
-      code === CvErrorCode.CV_IN_USE_CANNOT_DELETE ||
-      code === 'CV_LINKED_TO_ACTIVE_APPLICATION'
+      error.status === 429 ||
+      code === StudentProfileErrorCode.CAMPUS_OTP_RATE_LIMITED ||
+      code === StudentProfileErrorCode.CAMPUS_OTP_MAX_ATTEMPTS
     ) {
-      return 'Không thể xóa CV đang được sử dụng trong hồ sơ ứng tuyển đang hoạt động (409).';
+      return rawMsg || 'Bạn thao tác quá nhanh. Vui lòng đợi một chút rồi thử lại.';
+    }
+
+    if (error.status === 503 || code === StudentProfileErrorCode.CAMPUS_EMAIL_DELIVERY_FAILED) {
+      return rawMsg || 'Chưa gửi được email xác thực lúc này. Vui lòng thử lại sau.';
+    }
+
+    if (code === StudentProfileErrorCode.CAMPUS_EMAIL_ALREADY_IN_USE) {
+      return rawMsg || 'Email trường này đã được liên kết với một tài khoản khác.';
+    }
+
+    if (isCvInUseDeleteError(error)) {
+      return 'CV này đang được dùng trong đơn ứng tuyển nên chưa thể xóa.';
     }
 
     if (code === CvErrorCode.CANNOT_UNSET_ONLY_DEFAULT_CV) {
-      return 'Hệ thống yêu cầu luôn có một CV mặc định. Vui lòng đặt một CV khác làm mặc định thay thế.';
+      return 'Hệ thống cần có một CV mặc định. Hãy đặt CV khác làm mặc định trước khi bỏ chọn.';
     }
 
     if (code === CvErrorCode.CV_LIMIT_EXCEEDED) {
-      return 'Mỗi sinh viên chỉ được tạo tối đa 10 CV. Vui lòng xóa bớt CV không sử dụng.';
+      return 'Bạn đã đạt giới hạn tối đa 10 CV. Hãy xóa bớt CV không còn dùng trước khi tạo mới.';
     }
 
     if (error.status === 404 || code === CvErrorCode.CV_NOT_FOUND) {
-      return rawMsg && rawMsg !== 'Not Found'
-        ? rawMsg
-        : 'Không tìm thấy dữ liệu yêu cầu hoặc bạn không có quyền truy cập (404).';
+      return rawMsg || 'Không tìm thấy dữ liệu yêu cầu.';
     }
 
     if (
@@ -641,10 +832,33 @@ export function formatM02ErrorMessage(
       return rawMsg || fallback;
     }
 
+    if (error.status >= 500) {
+      if (!rawMsg) {
+        if (context === 'profile') {
+          return 'Chưa lưu được hồ sơ do hệ thống đang bận tạm thời. Vui lòng thử lại sau.';
+        }
+        return 'Hệ thống đang gặp sự cố tạm thời. Vui lòng thử lại sau.';
+      }
+      return rawMsg;
+    }
+
     return rawMsg || fallback;
   }
 
   if (error instanceof Error && error.message) {
+    if (
+      /failed to fetch|networkerror|load failed|network request failed/i.test(
+        error.message,
+      )
+    ) {
+      if (context === 'profile') {
+        return 'Chưa lưu được hồ sơ. Kiểm tra kết nối rồi thử lại.';
+      }
+      if (context === 'avatar') {
+        return 'Chưa cập nhật được ảnh đại diện. Kiểm tra kết nối rồi thử lại.';
+      }
+      return 'Không thể kết nối tới máy chủ. Kiểm tra kết nối mạng rồi thử lại.';
+    }
     return error.message;
   }
 

@@ -34,10 +34,18 @@ export function SkillEditor({
   const generatedId = React.useId();
   const resolvedInputId = inputId || generatedId;
   const errorId = `${resolvedInputId}-error`;
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
+  const removeButtonRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
   const [draft, setDraft] = React.useState('');
   const [localError, setLocalError] = React.useState<string | null>(null);
+  const isAtLimit = skills.length >= maxSkills;
 
   const handleAdd = () => {
+    if (disabled) return;
+    if (isAtLimit) {
+      setLocalError(`Danh sách kỹ năng tối đa ${maxSkills} mục.`);
+      return;
+    }
     if (!draft.trim()) {
       setLocalError('Vui lòng nhập tên kỹ năng trước khi thêm.');
       return;
@@ -63,12 +71,29 @@ export function SkillEditor({
 
   const handleRemove = (indexToRemove: number) => {
     setLocalError(null);
-    onChange(skills.filter((_, idx) => idx !== indexToRemove));
+    const nextSkills = skills.filter((_, idx) => idx !== indexToRemove);
+    onChange(nextSkills);
+    window.requestAnimationFrame(() => {
+      if (nextSkills.length === 0) {
+        inputRef.current?.focus();
+        return;
+      }
+      const fallbackIndex = Math.min(indexToRemove, nextSkills.length - 1);
+      const nextBtn = removeButtonRefs.current[fallbackIndex];
+      if (nextBtn) {
+        nextBtn.focus();
+      } else {
+        inputRef.current?.focus();
+      }
+    });
   };
 
   const handleClearAll = () => {
     setLocalError(null);
     onChange([]);
+    window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
   };
 
   const displayedError = error || localError || undefined;
@@ -76,7 +101,7 @@ export function SkillEditor({
   return (
     <div className="w-full space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor={resolvedInputId} className="text-xs font-semibold text-foreground/80">
+        <label htmlFor={resolvedInputId} className="text-[13px] font-medium leading-snug text-foreground">
           {label}
         </label>
         <span className="text-xs text-muted-foreground">
@@ -87,17 +112,21 @@ export function SkillEditor({
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="flex-1 min-w-0">
           <Input
+            ref={inputRef}
             id={resolvedInputId}
             value={draft}
-            disabled={disabled || skills.length >= maxSkills}
+            disabled={disabled}
+            readOnly={isAtLimit}
+            className={isAtLimit ? 'bg-muted/50 text-muted-foreground cursor-not-allowed' : undefined}
             aria-invalid={displayedError ? true : undefined}
             aria-describedby={displayedError ? errorId : undefined}
             placeholder={
-              skills.length >= maxSkills
+              isAtLimit
                 ? `Đã đạt giới hạn tối đa ${maxSkills} kỹ năng`
                 : placeholder
             }
             onChange={(e) => {
+              if (isAtLimit) return;
               setDraft(e.target.value);
               if (localError) setLocalError(null);
             }}
@@ -106,8 +135,8 @@ export function SkillEditor({
         </div>
         <Button
           type="button"
-          variant="outline"
-          disabled={disabled || !draft.trim() || skills.length >= maxSkills}
+          variant="secondary"
+          disabled={disabled || !draft.trim() || isAtLimit}
           onClick={handleAdd}
           className="shrink-0"
         >
@@ -120,27 +149,30 @@ export function SkillEditor({
       )}
 
       {displayedError && (
-        <p id={errorId} className="text-xs text-destructive" role="alert">
+        <p id={errorId} className="text-xs sm:text-[13px] font-medium leading-snug text-destructive" role="alert">
           {displayedError}
         </p>
       )}
 
       {skills.length > 0 ? (
-        <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+        <div className="space-y-2 pt-1">
           <div className="flex flex-wrap gap-1.5">
             {skills.map((skill, idx) => (
               <Badge
                 key={`${skill}-${idx}`}
                 variant="secondary"
-                className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium max-w-full"
+                className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium max-w-full"
               >
                 <span className="break-all">{skill}</span>
                 {!disabled && (
                   <button
+                    ref={(el) => {
+                      removeButtonRefs.current[idx] = el;
+                    }}
                     type="button"
                     aria-label={`Xóa kỹ năng ${skill}`}
                     onClick={() => handleRemove(idx)}
-                    className="ml-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/15 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+                    className="ml-0.5 inline-flex h-7 w-7 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/15 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
                   >
                     ×
                   </button>
@@ -154,7 +186,7 @@ export function SkillEditor({
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="text-xs text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive rounded px-1"
+                className="scroll-mb-24 min-h-[32px] rounded px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
               >
                 Xóa tất cả kỹ năng
               </button>

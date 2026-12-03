@@ -4,22 +4,22 @@
 
 @layer base {
   :root {
-    --background: #f8fafc;
+    --background: #f1f5f9;
     --foreground: #0f172a;
     --card: #ffffff;
     --card-foreground: #0f172a;
     --primary: #2563eb;
     --primary-foreground: #ffffff;
     --primary-hover: #1d4ed8;
-    --secondary: #f1f5f9;
-    --secondary-foreground: #1e293b;
-    --muted: #f1f5f9;
-    --muted-foreground: #64748b;
+    --secondary: #e2e8f0;
+    --secondary-foreground: #0f172a;
+    --muted: #e2e8f0;
+    --muted-foreground: #475569;
     --accent: #eff6ff;
     --accent-foreground: #1d4ed8;
-    --border: #e2e8f0;
+    --border: #cbd5e1;
     --ring: #2563eb;
-    --destructive: #ef4444;
+    --destructive: #dc2626;
     --destructive-foreground: #ffffff;
     --radius: 0.5rem;
   }
