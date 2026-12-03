@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import type { CvListItemDto, PublicJobPostingDto } from '@campusjob/contracts';
 import { AppHeader } from '@/components/layout/app-header';
+import { SkillGapNotice } from '@/components/students/cv-snapshot-viewer';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -67,6 +69,11 @@ export default function JobsPage() {
     finally { setSubmitting(false); }
   };
 
+  const selectedCv = useMemo(
+    () => cvs.find((cv) => cv.id === cvId) ?? null,
+    [cvs, cvId],
+  );
+
   return <div className="min-h-screen flex flex-col"><AppHeader /><PageContainer className="flex-1 space-y-6">
     <PageHeader title="Tìm kiếm việc làm & thực tập" description="Chọn CV thật và nộp hồ sơ trực tiếp vào tin đang tuyển." />
     {notice && <Alert variant="success">{notice}</Alert>}
@@ -84,6 +91,19 @@ export default function JobsPage() {
       <form onSubmit={submit} className="space-y-4">
         {cvs.length === 0 ? <ErrorState message="Bạn cần tạo CV trước khi ứng tuyển." /> : <>
           <Select label="CV" required value={cvId} onChange={(e) => setCvId(e.target.value)} options={cvs.map((cv) => ({ value: cv.id, label: `${cv.title}${cv.isDefault ? ' (mặc định)' : ''}` }))} />
+          <div className="space-y-1.5">
+            <SkillGapNotice
+              cvSkills={selectedCv?.skills}
+              requiredSkills={target?.skills}
+              emptyCvLabel="CV đang chọn chưa khai báo kỹ năng — thiếu dữ liệu kỹ năng khi đối chiếu matching score."
+            />
+            <p className="text-xs text-muted-foreground">
+              Cần chỉnh kỹ năng hoặc tệp CV?{' '}
+              <Link href="/candidate/cvs" className="text-primary underline underline-offset-2">
+                Mở trang Quản lý CV
+              </Link>
+            </p>
+          </div>
           <label className="block text-sm font-medium">Thư giới thiệu<Textarea value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} /></label>
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setTarget(null)}>Hủy</Button><Button type="submit" isLoading={submitting}>Nộp hồ sơ</Button></div>
         </>}

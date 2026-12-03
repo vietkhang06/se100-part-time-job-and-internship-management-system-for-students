@@ -162,4 +162,21 @@ export interface CvSnapshotSource {
 | :--- | :--- | :--- |
 | **1. M04 nhận đúng CV của sinh viên & đủ 16 trường C-03** | `GetCvSnapshotUseCase` + `CvSnapshotSourceAdapter` + `CvSnapshotDto` | Unit test & Integration test (`INT-17`): truyền `studentId`, `cvId` hợp lệ $\rightarrow$ trả về snapshot đầy đủ 16 trường (`snapshotId`, `originalCvId`, `studentId`, `fullName`, `email`, `phone`, `title`, `summary`, `educations`, `experiences`, `skills`, `projects`, `certifications`, `fileUrl`, `fileAssetId`, `capturedAt`). |
 | **2. Không truy cập CV người khác & trả lỗi đúng Contract** | Kiểm tra `profileRepo.findByUserId` + `cv.studentProfileId === profile.id` | Unit test & Integration test (`INT-14`, `INT-18`): Sinh viên A truyền `cvId` của sinh viên B $\rightarrow$ `404 CV_NOT_FOUND`; thiếu hồ sơ $\rightarrow$ `404 STUDENT_PROFILE_NOT_FOUND`; dữ liệu rỗng/thiếu tiêu đề $\rightarrow$ `400 VALIDATION_ERROR`. |
-| **3. Không làm thay đổi snapshot khi CV nguồn sửa hoặc xóa** | Deep-clone & `Object.freeze` tại `GetCvSnapshotUseCase` + cột JSON `Application.cvSnapshot` | Unit test & Integration test (`INT-19`, `INT-20`): Sửa toàn bộ CV gốc hoặc xóa chính CV gốc đã nộp (sau khi đơn kết thúc) $\rightarrow$ Snapshot lưu trên `Application` của M04 vẫn giữ nguyên 100% giá trị ban đầu. |
+| **3. Không làm thay đổi snapshot khi CV nguồn sửa hoặc xóa** | Deep-clone & `Object.freeze` tại `GetCvSnapshotUseCase` + cột JSON `Application.cvSnapshot` | Unit test & Integration test (`INT-19`, `INT-20`): Sửa toàn bộ CV gốc hoặc xóa chính CV gốc đã nộp (sau khi đơn kết thúc) $\rightarrow$ Snapshot lưu trên `Application` của M04 vẫn giữ nguyên 100% giá trị ban đầu; tải tệp theo `?applicationId=` (C-04) trả đúng tệp snapshot tại thời điểm nộp. |
+| **4. Bàn giao Skill Input & Biểu diễn kỹ năng thiếu (`W-M02-02`)** | `CvSnapshotDto.skills` (tối đa 30 mục, trim) + `assessMatchingScore()` (`matching-score.ts`) + `CvSnapshotViewer` / `SkillGapNotice` | M02 bàn giao `cvSnapshot.skills: string[]` chuẩn hóa không phân biệt hoa/thường sang M04. Khi công thức Matching Score (`S8-M04-01`) chưa được duyệt (`FORMULA_UNAPPROVED`), không tính điểm giả; nếu CV hoặc Job thiếu kỹ năng trả `UNAVAILABLE / SKILLS_MISSING` và UI đối chiếu (`/(public)/jobs`, `/candidate/applications`, `/employer/applications`) biểu diễn tường minh danh sách kỹ năng còn thiếu. |
+
+---
+
+## 6. Bàn giao Skill Input từ M02 sang M04 & Trạng thái Matching Score (`W-M02-02`)
+
+1. **Nguồn dữ liệu kỹ năng đóng băng (`CvSnapshotDto.skills`):**
+   - Mỗi CV cho phép tối đa `30` kỹ năng, mỗi chuỗi đã trim và giới hạn `1..50` ký tự (`StudentProfileDto.skills` chuẩn hóa thêm qua `Skill.normalizedName = trim(name).toLowerCase()`).
+   - Khi sinh viên nộp hồ sơ, `GetCvSnapshotUseCase` đóng băng bản sao `skills: string[]` vào `Application.cvSnapshot.skills`. Sửa kỹ năng trên CV gốc về sau không làm đổi `cvSnapshot.skills` của đơn đã nộp.
+2. **Đầu vào cho bộ chấm điểm M04 (`assessMatchingScore`):**
+   - `M04Workflow.listCandidates` và `M04Workflow.getCandidateDetail` gọi `assessMatchingScore({ cvSkills: application.cvSnapshot.skills, requiredSkills: job.requiredSkills })`.
+   - Khi `!cvSkills?.length || !requiredSkills?.length`: M04 trả `{ state: 'UNAVAILABLE', reason: 'SKILLS_MISSING' }`.
+   - Khi cả hai đều có dữ liệu nhưng công thức chưa được Owner/PM phê duyệt (`docs/decisions/M04_MATCHING_SCORE_PROPOSAL.md`): M04 trả `{ state: 'UNAVAILABLE', reason: 'FORMULA_UNAPPROVED' }`.
+   - Khi công thức Matching Score chính thức được duyệt, M04 có thể sử dụng trực tiếp mảng `cvSnapshot.skills` (so khớp theo chuẩn `trim().toLowerCase()`) mà không cần thay đổi hợp đồng C-03 16 trường.
+3. **Quy ước hiển thị kỹ năng thiếu trên UI (`analyzeCvSkillGap`):**
+   - Phân biệt rõ 2 lý do `SKILLS_MISSING` và `FORMULA_UNAPPROVED` trên màn Nhà tuyển dụng (`/employer/applications`).
+   - Biểu diễn rõ badge **"CV chưa khai báo kỹ năng"** khi `cvSnapshot.skills.length === 0`, thông báo khi tin tuyển dụng chưa khai báo `requiredSkills`, và liệt kê tường minh các kỹ năng tin yêu cầu còn thiếu trong CV trên các màn: chọn CV ứng tuyển (`/(public)/jobs`), chi tiết đơn sinh viên (`/candidate/applications`) và hồ sơ ứng viên (`/employer/applications`).

@@ -47,6 +47,8 @@ export interface CvFormModalProps {
   onRetryLoad: () => void;
   submitting: boolean;
   form: CvFormValues;
+  lockDefaultChecked?: boolean;
+  lockDefaultReason?: string;
   fieldErrors: Record<string, string>;
   formError: string | null;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -75,6 +77,8 @@ export function CvFormModal({
   onRetryLoad,
   submitting,
   form,
+  lockDefaultChecked = false,
+  lockDefaultReason,
   fieldErrors,
   formError,
   fileInputRef,
@@ -320,22 +324,30 @@ export function CvFormModal({
 
   const pinnedFooter = showFormControls ? (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <label
-        htmlFor="cv-is-default-checkbox"
-        className="inline-flex items-center gap-2 text-xs sm:text-sm text-foreground select-none cursor-pointer"
-      >
-        <input
-          type="checkbox"
-          id="cv-is-default-checkbox"
-          className="rounded border-border text-primary focus:ring-primary h-4 w-4 shrink-0"
-          checked={form.isDefault}
-          disabled={submitting}
-          onChange={(e) =>
-            onChangeForm((prev) => ({ ...prev, isDefault: e.target.checked }))
-          }
-        />
-        <span>Đặt làm CV mặc định khi ứng tuyển</span>
-      </label>
+      <div className="space-y-1">
+        <label
+          htmlFor="cv-is-default-checkbox"
+          className={`inline-flex items-center gap-2 text-xs sm:text-sm text-foreground select-none ${
+            lockDefaultChecked ? 'cursor-not-allowed opacity-85' : 'cursor-pointer'
+          }`}
+        >
+          <input
+            type="checkbox"
+            id="cv-is-default-checkbox"
+            className="rounded border-border text-primary focus:ring-primary h-4 w-4 shrink-0 disabled:cursor-not-allowed"
+            checked={lockDefaultChecked ? true : form.isDefault}
+            disabled={submitting || lockDefaultChecked}
+            onChange={(e) => {
+              if (lockDefaultChecked) return;
+              onChangeForm((prev) => ({ ...prev, isDefault: e.target.checked }));
+            }}
+          />
+          <span>Đặt làm CV mặc định khi ứng tuyển</span>
+        </label>
+        {lockDefaultChecked && lockDefaultReason && (
+          <p className="text-[11px] text-[#626976]">{lockDefaultReason}</p>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
         <Button

@@ -125,14 +125,42 @@ export class InMemoryCvRepository implements ICvRepository {
     return (await this.findByStudentProfileId(studentProfileId)).length;
   }
 
+  private clearDefaultForProfile(studentProfileId: string, exceptCvId?: string): void {
+    for (const [id, cv] of this.store.entries()) {
+      if (cv.studentProfileId === studentProfileId && id !== exceptCvId && cv.isDefault) {
+        this.store.set(
+          id,
+          new CvEntity(
+            cv.id,
+            cv.studentProfileId,
+            cv.userId,
+            cv.title,
+            cv.summary,
+            false,
+            cv.fileUrl,
+            cv.skills,
+            cv.educations,
+            cv.experiences,
+            cv.projects,
+            cv.certifications,
+            cv.createdAt,
+            cv.updatedAt,
+            cv.fileAssetId ?? null,
+          ),
+        );
+      }
+    }
+  }
+
   async create(data: CreateCvData): Promise<CvEntity> {
+    const isDefault = data.isDefault ?? false;
     const cv = new CvEntity(
       `cv-${Date.now()}`,
       data.studentProfileId,
       'user-id',
       data.title,
       data.summary,
-      data.isDefault ?? false,
+      isDefault,
       data.fileUrl,
       data.skills ?? [],
       data.educations ?? [],
@@ -143,6 +171,9 @@ export class InMemoryCvRepository implements ICvRepository {
       new Date(),
       data.fileAssetId ?? null,
     );
+    if (isDefault) {
+      this.clearDefaultForProfile(data.studentProfileId, cv.id);
+    }
     this.store.set(cv.id, cv);
     return cv;
   }
@@ -150,13 +181,17 @@ export class InMemoryCvRepository implements ICvRepository {
   async update(id: string, data: UpdateCvData): Promise<CvEntity> {
     const existing = await this.findById(id);
     if (!existing) throw new Error('CV not found');
+    const nextDefault = data.isDefault ?? existing.isDefault;
+    if (data.isDefault === true) {
+      this.clearDefaultForProfile(existing.studentProfileId, id);
+    }
     const updated = new CvEntity(
       existing.id,
       existing.studentProfileId,
       existing.userId,
       data.title ?? existing.title,
       data.summary ?? existing.summary,
-      data.isDefault ?? existing.isDefault,
+      nextDefault,
       data.fileUrl ?? existing.fileUrl,
       data.skills ?? existing.skills,
       data.educations ?? existing.educations,

@@ -5,6 +5,7 @@ import {
   Patch,
   Delete,
   Param,
+  Query,
   Body,
   UseGuards,
   HttpCode,
@@ -180,9 +181,19 @@ export class CvsController {
     @CurrentUser('id') userId: string,
     @CurrentUser('role') userRole: UserRole,
     @Param('id') cvId: string,
+    @Query('applicationId') applicationId: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const fileResult = await this.downloadCvFileUseCase.execute(userId, cvId, userRole);
+    const normalizedAppId =
+      typeof applicationId === 'string' && applicationId.trim().length > 0
+        ? applicationId.trim()
+        : undefined;
+    const fileResult = await this.downloadCvFileUseCase.execute(
+      userId,
+      cvId,
+      userRole,
+      normalizedAppId,
+    );
 
     res.set({
       'Content-Type': fileResult.mimeType,

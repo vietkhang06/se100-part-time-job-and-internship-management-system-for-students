@@ -216,8 +216,12 @@ export const m02Api = {
   fetchCvFileBlob: async (
     cvId: string,
     fallbackFileName = 'cv-campusjob.pdf',
+    applicationId?: string,
   ): Promise<{ blob: Blob; fileName: string; mimeType: string }> => {
-    const endpoint = `/students/cvs/${cvId}/download`;
+    const query = applicationId?.trim()
+      ? `?applicationId=${encodeURIComponent(applicationId.trim())}`
+      : '';
+    const endpoint = `/students/cvs/${cvId}/download${query}`;
     const response = await fetchWithAuthRetry(endpoint, (token) => {
       const headers: Record<string, string> = {};
       if (token) {
@@ -255,8 +259,13 @@ export const m02Api = {
   downloadCvFile: async (
     cvId: string,
     fallbackFileName = 'cv-campusjob.pdf',
+    applicationId?: string,
   ): Promise<void> => {
-    const { blob, fileName } = await m02Api.fetchCvFileBlob(cvId, fallbackFileName);
+    const { blob, fileName } = await m02Api.fetchCvFileBlob(
+      cvId,
+      fallbackFileName,
+      applicationId,
+    );
     const blobUrl = window.URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = blobUrl;

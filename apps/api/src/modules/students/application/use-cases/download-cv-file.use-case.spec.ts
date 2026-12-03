@@ -320,6 +320,84 @@ describe('DownloadCvFileUseCase (S3-M02-02 & S4-M02-02 CV/FileAsset Lifecycle & 
       expect(result.fileName).toBe('snapshot_resume_v1.pdf');
       expect(getFile).toHaveBeenCalledWith('file-asset-snapshot-uuid');
     });
+
+    it('Không rò rỉ tệp mới tải lên CV gốc nếu cvSnapshot tại thời điểm nộp ghi nhận tường minh fileAssetId: null (W-M02-02)', async () => {
+      mockCvRepo.findById.mockResolvedValue(sampleCvWithFile);
+      findManagedJobs.mockResolvedValue([{ id: 'job-999' } as never]);
+      findApplication.mockResolvedValue({
+        id: 'app-no-file-at-apply',
+        cvId: 'cv-1-id',
+        studentId: 'profile-owner-id',
+        jobId: 'job-999',
+        cvSnapshot: {
+          snapshotId: 'snap-no-file',
+          originalCvId: 'cv-1-id',
+          title: 'CV Lúc Nộp Chỉ Có Text',
+          fileAssetId: null,
+        },
+        coverLetter: null,
+        status: ApplicationStatus.SUBMITTED,
+        rejectionReason: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      await expect(
+        useCase.execute('employer-user-id', 'cv-1-id', UserRole.EMPLOYER, 'app-no-file-at-apply'),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(findApplication).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'app-no-file-at-apply',
+            cvId: 'cv-1-id',
+          }),
+        }),
+      );
+      expect(getFile).not.toHaveBeenCalled();
+    });
+
+    it('Cho phép Sinh viên tải đúng tệp snapshot lịch sử theo ?applicationId= ngay cả khi CV gốc đã đổi sang tệp mới (W-M02-02)', async () => {
+      mockProfileRepo.findByUserId.mockResolvedValue(sampleStudentProfile);
+      mockCvRepo.findById.mockResolvedValue(sampleCvWithFile); // CV hiện tại giữ file-asset-uuid-1 (v2)
+      findApplication.mockResolvedValue({
+        id: 'app-v1-id',
+        cvId: 'cv-1-id',
+        studentId: 'user-owner-id',
+        jobId: 'job-1',
+        cvSnapshot: {
+          snapshotId: 'snap-v1',
+          originalCvId: 'cv-1-id',
+          title: 'CV Bản V1',
+          fileAssetId: 'file-asset-v1-uuid',
+        },
+        coverLetter: null,
+        status: ApplicationStatus.SUBMITTED,
+        rejectionReason: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      getFile.mockResolvedValue({
+        fileAsset: {
+          id: 'file-asset-v1-uuid',
+          ownerUserId: 'user-owner-id',
+          originalName: 'cv_v1_snapshot.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 1024,
+          checksumSha256: 'checksum-v1',
+          storageKey: 'v1.pdf',
+          status: FileAssetStatus.PERMANENT,
+          uploadedAt: new Date(),
+          updatedAt: new Date(),
+        },
+        buffer: Buffer.from('%PDF-1.7 Historical V1'),
+      });
+
+      const result = await useCase.execute('user-owner-id', 'cv-1-id', UserRole.STUDENT, 'app-v1-id');
+
+      expect(result.fileName).toBe('cv_v1_snapshot.pdf');
+      expect(getFile).toHaveBeenCalledWith('file-asset-v1-uuid', 'user-owner-id');
+    });
   });
 
   describe('Luồng Quản trị viên (ADMIN / MODERATOR)', () => {

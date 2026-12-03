@@ -101,21 +101,26 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
   };
 
   const testJobId = 'm02-int-job-id-999';
+  const testJobWithSkillsId = 'm02-int-job-skills-1000';
   let createdApplicationId = '';
 
   const stubJobAccessSource: JobAccessSource = {
     async assertAcceptingApplications(jobId: string): Promise<void> {
-      if (jobId === testJobId) return;
+      if (jobId === testJobId || jobId === testJobWithSkillsId) return;
       throw new M04WorkflowError('NOT_FOUND');
     },
     async assertManagedBy(): Promise<void> {
       return;
     },
     async getApplicationContext(jobId: string) {
-      if (jobId !== testJobId) throw new M04WorkflowError('NOT_FOUND');
+      if (jobId !== testJobId && jobId !== testJobWithSkillsId) throw new M04WorkflowError('NOT_FOUND');
       return {
-        id: jobId, title: 'M02 integration job', companyId: 'm02-int-company',
-        companyName: 'M02 Integration Company', requiredSkills: [], targetCount: 1,
+        id: jobId,
+        title: jobId === testJobWithSkillsId ? 'M02 integration job with skills' : 'M02 integration job',
+        companyId: 'm02-int-company',
+        companyName: 'M02 Integration Company',
+        requiredSkills: jobId === testJobWithSkillsId ? ['TypeScript', 'Docker'] : [],
+        targetCount: 1,
         managerUserIds: [],
       };
     },
@@ -657,6 +662,25 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       const cv2 = listRes.body.data.find((c: { id: string; isDefault: boolean }) => c.id === accounts.studentA.cv2Id);
       expect(cv1.isDefault).toBe(false);
       expect(cv2.isDefault).toBe(true);
+
+      // 4. Khi có >= 2 CV, cố tình gửi isDefault: false lên CV đang mặc định phải bị chặn 400
+      //    và không bao giờ rơi về trạng thái 0 CV mặc định
+      const unsetRes = await request(app.getHttpServer())
+        .patch(`/api/v1/students/cvs/${accounts.studentA.cv2Id}`)
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({ isDefault: false })
+        .expect(400);
+      expect(unsetRes.body.code).toBe(CvErrorCode.CANNOT_UNSET_ONLY_DEFAULT_CV);
+
+      const verifyListRes = await request(app.getHttpServer())
+        .get('/api/v1/students/cvs')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      const defaultCvs = verifyListRes.body.data.filter(
+        (c: { isDefault: boolean }) => c.isDefault,
+      );
+      expect(defaultCvs).toHaveLength(1);
+      expect(defaultCvs[0].id).toBe(accounts.studentA.cv2Id);
     });
 
     it('INT-16: Chặn tạo quá giới hạn tối đa 10 CV trên cùng một sinh viên (400 CV_LIMIT_EXCEEDED)', async () => {
@@ -860,6 +884,50 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       expect(appRecordAfterDelete.cvSnapshot.experiences).toHaveLength(1);
       expect(appRecordAfterDelete.cvSnapshot.projects).toHaveLength(1);
       expect(appRecordAfterDelete.cvSnapshot.certifications).toHaveLength(1);
+    });
+
+    it('INT-21 (W-M02-02): Bàn giao skill input sang M04 phân biệt SKILLS_MISSING khi CV thiếu kỹ năng và FORMULA_UNAPPROVED khi đủ input', async () => {
+      // 1. Tạo CV không khai báo kỹ năng -> nộp vào Job có requiredSkills: ['TypeScript', 'Docker']
+      const noSkillCvRes = await request(app.getHttpServer())
+        .post('/api/v1/students/cvs')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({
+          title: 'CV Không Kỹ Năng - Test Matching Input',
+          skills: [],
+        })
+        .expect(201);
+      const noSkillCvId = noSkillCvRes.body.cv.id as string;
+
+      const noSkillApp = await m04Workflow.submit(
+        accounts.studentA.id,
+        testJobWithSkillsId,
+        noSkillCvId,
+      );
+      expect(noSkillApp.cvSnapshot.skills).toEqual([]);
+
+      // Student B nộp bằng CV có kỹ năng ['React', 'Next.js'] vào cùng Job
+      const withSkillApp = await m04Workflow.submit(
+        accounts.studentB.id,
+        testJobWithSkillsId,
+        accounts.studentB.cvId!,
+      );
+      expect(withSkillApp.cvSnapshot.skills).toEqual(['React', 'Next.js']);
+
+      const candidatePage = await m04Workflow.listCandidates(
+        accounts.employer.id,
+        testJobWithSkillsId,
+      );
+      const emptySkillCandidate = candidatePage.data.find((c) => c.id === noSkillApp.id);
+      const nonEmptySkillCandidate = candidatePage.data.find((c) => c.id === withSkillApp.id);
+
+      expect(emptySkillCandidate?.matchingScore).toEqual({
+        state: 'UNAVAILABLE',
+        reason: 'SKILLS_MISSING',
+      });
+      expect(nonEmptySkillCandidate?.matchingScore).toEqual({
+        state: 'UNAVAILABLE',
+        reason: 'FORMULA_UNAPPROVED',
+      });
     });
   });
 });

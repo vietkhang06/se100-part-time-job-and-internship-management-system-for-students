@@ -535,6 +535,20 @@ async function setupStatefulStudentRoutes(page: Page) {
 
       if (method === 'PATCH') {
         const body = route.request().postDataJSON() as Record<string, unknown>;
+        if (body.isDefault === false && state.cvs[idx].isDefault) {
+          await route.fulfill({
+            status: 400,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              statusCode: 400,
+              message:
+                'Hệ thống yêu cầu phải luôn có một CV mặc định. Vui lòng chọn một CV khác làm mặc định thay thế.',
+              error: 'Bad Request',
+              code: 'CANNOT_UNSET_ONLY_DEFAULT_CV',
+            }),
+          });
+          return;
+        }
         const nextFileAssetId =
           body.fileAssetId === null
             ? null
@@ -1143,5 +1157,149 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await cancelChangeBtn.focus();
     await page.keyboard.press('Enter');
     await expect(changeCampusBtn).toBeFocused();
+  });
+
+  test('W-M02-02: locks default unset, highlights missing skills on apply/applications, and preserves CV snapshot', async ({
+    page,
+  }) => {
+    const state = await setupM02ApiMock(page);
+    state.cvs = [
+      {
+        id: 'cv-default-1',
+        title: 'CV Backend V1',
+        summary: 'Kinh nghiệm TypeScript & NestJS',
+        isDefault: true,
+        fileUrl: null,
+        fileAssetId: null,
+        fileAsset: null,
+        skills: ['TypeScript'],
+        educations: [],
+        experiences: [],
+        projects: [],
+        certifications: [],
+        createdAt: '2026-10-12T08:00:00.000Z',
+        updatedAt: '2026-10-12T08:00:00.000Z',
+      },
+      {
+        id: 'cv-empty-2',
+        title: 'CV Trống Kỹ Năng',
+        summary: 'Chưa khai báo kỹ năng',
+        isDefault: false,
+        fileUrl: null,
+        fileAssetId: null,
+        fileAsset: null,
+        skills: [],
+        educations: [],
+        experiences: [],
+        projects: [],
+        certifications: [],
+        createdAt: '2026-10-13T08:00:00.000Z',
+        updatedAt: '2026-10-13T08:00:00.000Z',
+      },
+    ];
+
+    const frozenSnapshotV1 = {
+      snapshotId: 'snap-v1-uuid',
+      originalCvId: 'cv-default-1',
+      studentId: STUDENT_USER.id,
+      fullName: STUDENT_USER.fullName,
+      email: STUDENT_USER.email,
+      phone: null,
+      title: 'CV Backend V1',
+      summary: 'Kinh nghiệm TypeScript & NestJS',
+      educations: [],
+      experiences: [],
+      skills: ['TypeScript'],
+      projects: [],
+      certifications: [],
+      fileUrl: null,
+      fileAssetId: null,
+      capturedAt: '2026-10-14T08:00:00.000Z',
+    };
+
+    await page.route('**/api/v1/jobs?*', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          jobs: [
+            {
+              id: 'job-1',
+              title: 'Backend Node.js Intern',
+              companyName: 'CampusJob Tech',
+              branchCity: 'TP.HCM',
+              industry: 'Software',
+              skills: ['TypeScript', 'PostgreSQL'],
+              deadline: '2035-12-31T00:00:00.000Z',
+            },
+          ],
+        }),
+      });
+    });
+
+    await page.route('**/api/v1/applications/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            id: 'app-1',
+            studentId: STUDENT_USER.id,
+            jobId: 'job-1',
+            cvId: 'cv-default-1',
+            cvSnapshot: frozenSnapshotV1,
+            coverLetter: null,
+            status: 'SUBMITTED',
+            rejectionReason: null,
+            createdAt: '2026-10-14T08:00:00.000Z',
+          },
+        ]),
+      });
+    });
+
+    await page.route('**/api/v1/applications/me/app-1', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'app-1',
+          studentId: STUDENT_USER.id,
+          jobId: 'job-1',
+          cvId: 'cv-default-1',
+          cvSnapshot: frozenSnapshotV1,
+          coverLetter: null,
+          status: 'SUBMITTED',
+          rejectionReason: null,
+          createdAt: '2026-10-14T08:00:00.000Z',
+          history: [],
+        }),
+      });
+    });
+
+    // 1. Default checkbox locked even when 2 CVs exist
+    await page.goto('/candidate/cvs');
+    await page.getByRole('button', { name: 'Chỉnh sửa CV CV Backend V1' }).click();
+    const defaultCheckbox = page.locator('#cv-is-default-checkbox');
+    await expect(defaultCheckbox).toBeChecked();
+    await expect(defaultCheckbox).toBeDisabled();
+    await page.getByRole('button', { name: 'Hủy' }).click();
+
+    // 2. Jobs apply modal clearly highlights missing skills on selected CV
+    await page.goto('/jobs');
+    await page.getByRole('button', { name: 'Ứng tuyển' }).click();
+    await expect(page.getByText('Thiếu: PostgreSQL')).toBeVisible();
+    await page.getByLabel('CV').selectOption('cv-empty-2');
+    await expect(page.getByText('CV chưa có danh sách kỹ năng')).toBeVisible();
+    await expect(page.getByText('Thiếu: TypeScript')).toBeVisible();
+
+    // 3. Edit live CV v1 -> candidate/applications still shows frozen v1 snapshot
+    state.cvs[0].title = 'CV Đã Đổi Sau Khi Nộp';
+    state.cvs[0].skills = ['Go', 'Kubernetes'];
+    await page.goto('/candidate/applications');
+    await expect(page.getByText('CV Backend V1')).toBeVisible();
+    await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
+    await page.getByRole('button', { name: 'Xem chi tiết' }).click();
+    await expect(page.getByText('Snapshot C-03 bất biến')).toBeVisible();
+    await expect(page.getByText('Kinh nghiệm TypeScript & NestJS')).toBeVisible();
   });
 });
