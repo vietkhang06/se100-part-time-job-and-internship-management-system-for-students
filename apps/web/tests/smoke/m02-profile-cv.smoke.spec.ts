@@ -792,12 +792,14 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
 
     await assertNoHorizontalOverflow(page);
 
-    // Update profile fields, jobSeekingStatus and skills
+    // Update profile fields, jobSeekingStatus and skills (triggers unsaved bar & live preview)
+    await expect(page.getByText('Nhà tuyển dụng sẽ thấy')).toBeVisible();
     await page.getByLabel('Chuyên ngành đào tạo').fill('Kỹ thuật Phần mềm');
     await page.getByLabel('Trạng thái tìm việc').selectOption('OPEN_FOR_OPPORTUNITIES');
     await page.locator('#profile-skill-input').fill('Docker, GraphQL');
     await page.locator('#profile-skill-input').press('Enter');
-    await expect(page.getByText('Docker')).toBeVisible();
+    await expect(page.getByText('Docker').first()).toBeVisible();
+    await expect(page.getByText('Bản xem trước thay đổi chưa lưu')).toBeVisible();
     await page.getByRole('button', { name: 'Xóa kỹ năng NestJS' }).click();
 
     // Clear university, graduationYear and bio to verify null-clearing persists across reload
@@ -807,6 +809,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
 
     await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
     await expect(page.getByRole('status').getByText('Đã lưu hồ sơ')).toBeVisible();
+    await expect(page.getByText('Nhà tuyển dụng sẽ thấy')).toBeVisible();
 
     await page.reload();
     await expect(page.getByLabel('Trường đại học')).toHaveValue('');
@@ -816,7 +819,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(page.getByLabel('Năm tốt nghiệp dự kiến')).toHaveValue('');
     await expect(page.getByLabel('Trạng thái tìm việc')).toHaveValue('OPEN_FOR_OPPORTUNITIES');
     await expect(page.getByLabel('Giới thiệu bản thân')).toHaveValue('');
-    await expect(page.getByText('GraphQL')).toBeVisible();
+    await expect(page.getByText('GraphQL').first()).toBeVisible();
     await expect(page.getByText('NestJS')).not.toBeVisible();
   });
 
@@ -1052,14 +1055,14 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await retryDeleteAvatarBtn.focus();
     await page.keyboard.press('Enter');
     await expect(avatarImg).not.toBeVisible();
-    await expect(page.getByRole('button', { name: 'Tải ảnh lên' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Đổi ảnh' })).toBeFocused();
 
     // Skill keyboard add & delete without focus drop
     const skillInput = page.locator('#profile-skill-input');
     await skillInput.focus();
     await skillInput.fill('React');
     await page.keyboard.press('Enter');
-    await expect(page.getByText('React')).toBeVisible();
+    await expect(page.getByText('React').first()).toBeVisible();
     await expect(skillInput).toBeFocused();
     const removeReactBtn = page.getByRole('button', { name: 'Xóa kỹ năng React' });
     await removeReactBtn.focus();
@@ -1124,15 +1127,15 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await retryCampusConfirmBtn.focus();
     await page.keyboard.press('Enter');
 
-    await expect(page.getByText('Đã xác thực', { exact: true })).toHaveCount(1);
+    await expect(page.getByText('Email trường đã xác thực', { exact: true })).toHaveCount(1);
     await expect(page.getByText('21520001@gm.uit.edu.vn').first()).toBeVisible();
 
     await page.reload();
-    await expect(page.getByText('Đã xác thực', { exact: true })).toHaveCount(1);
+    await expect(page.getByText('Email trường đã xác thực', { exact: true })).toHaveCount(1);
     await assertNoHorizontalOverflow(page);
 
     // Keyboard focus cycle on Change campus email -> Cancel
-    const changeCampusBtn = page.getByRole('button', { name: 'Đổi email trường khác' });
+    const changeCampusBtn = page.getByRole('button', { name: 'Đổi email trường' });
     await changeCampusBtn.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#campus-email-input')).toBeFocused();

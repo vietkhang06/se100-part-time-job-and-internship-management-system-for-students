@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { Camera, RefreshCw, Trash2, Upload } from 'lucide-react';
 import type { StudentProfileDto } from '@campusjob/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -18,6 +17,9 @@ export interface StudentAvatarUploadProps {
   fullName: string;
   avatarUrl?: string | null;
   disabled?: boolean;
+  variant?: 'default' | 'hero';
+  headerContent?: React.ReactNode;
+  asideContent?: React.ReactNode;
   onProfileUpdated: (profile: StudentProfileDto, feedbackMessage: string) => void;
 }
 
@@ -35,6 +37,9 @@ export function StudentAvatarUpload({
   fullName,
   avatarUrl,
   disabled = false,
+  variant = 'default',
+  headerContent,
+  asideContent,
   onProfileUpdated,
 }: StudentAvatarUploadProps) {
   const { showToast, clearToasts } = useToast();
@@ -180,89 +185,41 @@ export function StudentAvatarUpload({
     }
   };
 
-  return (
-    <div className="space-y-3 border-b border-border pb-4">
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="relative h-20 w-20 shrink-0">
-          <div
-            className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-slate-300 bg-slate-100 text-lg font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            aria-label={avatarUrl ? `Ảnh đại diện của ${fullName}` : 'Chưa có ảnh đại diện'}
-          >
-            {loadingImage || uploading || deleting ? (
-              <Spinner />
-            ) : blobUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={blobUrl}
-                alt={`Ảnh đại diện của ${fullName}`}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span>{initials}</span>
-            )}
-          </div>
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden="true"
-            disabled={busy}
-            onClick={() => fileInputRef.current?.click()}
-            className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-sm transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Camera className="h-3.5 w-3.5" />
-          </button>
-        </div>
+  const avatarCircle = (
+    <div
+      className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center overflow-hidden rounded-full border-2 border-slate-200 bg-blue-50 text-lg sm:text-xl font-bold text-primary shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-blue-300"
+      aria-label={avatarUrl ? `Ảnh đại diện của ${fullName}` : 'Chưa có ảnh đại diện'}
+    >
+      {loadingImage || uploading || deleting ? (
+        <Spinner />
+      ) : blobUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={blobUrl}
+          alt={`Ảnh đại diện của ${fullName}`}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span>{initials}</span>
+      )}
+    </div>
+  );
 
-        <div className="min-w-0 flex-1 space-y-2">
-          <div>
-            <p className="text-sm font-medium text-foreground">Ảnh đại diện</p>
-            <p className="text-xs text-muted-foreground">
-              PNG, JPEG, WEBP · Tối đa 2MB
-            </p>
-          </div>
+  const fileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      name="avatar"
+      aria-label="Chọn tệp ảnh đại diện"
+      accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+      className="hidden"
+      disabled={busy}
+      onChange={handleFileChange}
+    />
+  );
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            name="avatar"
-            aria-label="Chọn tệp ảnh đại diện"
-            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-            className="hidden"
-            disabled={busy}
-            onChange={handleFileChange}
-          />
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              ref={uploadButtonRef}
-              type="button"
-              variant="secondary"
-              size="sm"
-              isLoading={uploading}
-              disabled={busy}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {!uploading && <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
-              {uploading ? 'Đang tải…' : avatarUrl ? 'Thay ảnh' : 'Tải ảnh lên'}
-            </Button>
-
-            {avatarUrl && (
-              <Button
-                type="button"
-                variant="soft-destructive"
-                size="sm"
-                isLoading={deleting}
-                disabled={busy}
-                onClick={() => void handleDeleteAvatar()}
-              >
-                {!deleting && <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
-                {deleting ? 'Đang xóa…' : 'Xóa ảnh'}
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
-
+  const errorAlerts = (
+    <>
       {imageLoadError && avatarUrl && (
         <Alert variant="warning" title="Chưa hiển thị được ảnh đại diện">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -275,7 +232,6 @@ export function StudentAvatarUpload({
               disabled={loadingImage}
               onClick={() => setReloadNonce((n) => n + 1)}
             >
-              {!loadingImage && <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
               {loadingImage ? 'Đang tải…' : 'Thử tải lại ảnh'}
             </Button>
           </div>
@@ -311,7 +267,96 @@ export function StudentAvatarUpload({
           </div>
         </Alert>
       )}
+    </>
+  );
+
+  if (variant === 'hero') {
+    return (
+      <div className="space-y-4">
+        {fileInput}
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            <div className="flex flex-col items-center gap-1.5 shrink-0">
+              {avatarCircle}
+              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
+                <button
+                  ref={uploadButtonRef}
+                  type="button"
+                  disabled={busy}
+                  title="Chọn ảnh PNG, JPEG hoặc WEBP tối đa 2MB"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                >
+                  {uploading ? 'Đang tải…' : 'Đổi ảnh'}
+                </button>
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleDeleteAvatar()}
+                    className="whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                  >
+                    {deleting ? 'Đang xóa…' : 'Xóa ảnh'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {headerContent && <div className="min-w-0 flex-1">{headerContent}</div>}
+          </div>
+
+          {asideContent && <div className="shrink-0">{asideContent}</div>}
+        </div>
+
+        {(imageLoadError || actionError) && <div className="space-y-2">{errorAlerts}</div>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3 border-b border-border pb-4">
+      {fileInput}
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="shrink-0">{avatarCircle}</div>
+
+        <div className="min-w-0 flex-1 space-y-2">
+          <div>
+            <p className="text-sm font-medium text-foreground">Ảnh đại diện</p>
+            <p className="text-xs text-muted-foreground">
+              PNG, JPEG, WEBP · Tối đa 2MB
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              ref={uploadButtonRef}
+              type="button"
+              variant="secondary"
+              size="sm"
+              isLoading={uploading}
+              disabled={busy}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploading ? 'Đang tải…' : 'Đổi ảnh'}
+            </Button>
+
+            {avatarUrl && (
+              <Button
+                type="button"
+                variant="soft-destructive"
+                size="sm"
+                isLoading={deleting}
+                disabled={busy}
+                onClick={() => void handleDeleteAvatar()}
+              >
+                {deleting ? 'Đang xóa…' : 'Xóa ảnh'}
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {errorAlerts}
     </div>
   );
 }
-

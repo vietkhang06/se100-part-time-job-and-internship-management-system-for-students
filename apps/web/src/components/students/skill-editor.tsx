@@ -17,6 +17,7 @@ export interface SkillEditorProps {
   disabled?: boolean;
   helperText?: string;
   inputId?: string;
+  addButtonLabel?: string;
 }
 
 export function SkillEditor({
@@ -30,6 +31,7 @@ export function SkillEditor({
   disabled = false,
   helperText,
   inputId,
+  addButtonLabel = '+ Thêm kỹ năng',
 }: SkillEditorProps) {
   const generatedId = React.useId();
   const resolvedInputId = inputId || generatedId;
@@ -140,7 +142,7 @@ export function SkillEditor({
           onClick={handleAdd}
           className="shrink-0"
         >
-          + Thêm kỹ năng
+          {addButtonLabel}
         </Button>
       </div>
 
