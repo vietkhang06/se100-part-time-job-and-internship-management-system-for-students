@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -25,6 +26,14 @@ export class ReplyToReviewUseCase {
 
   /** UC47 — doanh nghiệp phản hồi đúng MỘT lần cho mỗi đánh giá. */
   async execute(employerUserId: string, reviewId: string, content: string): Promise<ReviewDto> {
+    const trimmedContent = content.trim();
+    if (!trimmedContent) {
+      throw new BadRequestException({
+        message: 'Nội dung phản hồi không được để trống.',
+        code: 'REVIEW_REPLY_EMPTY',
+      });
+    }
+
     const companies = this.sources.getCompanyDirectory();
     if (!companies) {
       throw new ServiceUnavailableException({
@@ -55,7 +64,7 @@ export class ReplyToReviewUseCase {
     const { created } = await this.repository.createReply({
       reviewId,
       employerId: employerUserId,
-      content: content.trim(),
+      content: trimmedContent,
     });
     if (!created) {
       throw new ConflictException({
