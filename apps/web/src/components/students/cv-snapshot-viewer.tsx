@@ -109,6 +109,7 @@ export function CvSnapshotViewer({
   const [downloadError, setDownloadError] = React.useState<string | null>(null);
 
   const hasFileAsset = Boolean(snapshot.fileAssetId);
+  const isLegacyFileReference = !Object.prototype.hasOwnProperty.call(snapshot, 'fileAssetId');
   const hasExternalUrl = Boolean(snapshot.fileUrl && isValidHttpUrl(snapshot.fileUrl));
   const educations = Array.isArray(snapshot.educations) ? snapshot.educations : [];
   const experiences = Array.isArray(snapshot.experiences) ? snapshot.experiences : [];
@@ -195,7 +196,9 @@ export function CvSnapshotViewer({
         {!hasFileAsset && !hasExternalUrl && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground pt-0.5">
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Bản nộp dùng nội dung CV trực tuyến (không đính kèm tệp tại thời điểm nộp).</span>
+            <span>{isLegacyFileReference
+              ? 'Snapshot cũ không ghi nhận tệp đính kèm; không thể xác minh tệp đã nộp để tải xuống.'
+              : 'Bản nộp dùng nội dung CV trực tuyến (không đính kèm tệp tại thời điểm nộp).'}</span>
           </p>
         )}
 

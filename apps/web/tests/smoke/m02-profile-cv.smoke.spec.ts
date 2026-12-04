@@ -813,7 +813,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await page.locator('#profile-skill-input').fill('Docker, GraphQL');
     await page.locator('#profile-skill-input').press('Enter');
     await expect(page.getByText('Docker').first()).toBeVisible();
-    await expect(page.getByText('Bản xem trước thay đổi chưa lưu')).toBeVisible();
+    await expect(page.getByText('Bản xem trước thay đổi chưa lưu', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Xóa kỹ năng NestJS' }).click();
 
     // Clear university, graduationYear and bio to verify null-clearing persists across reload
@@ -946,7 +946,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     // Advance Step 2 -> Step 3 and submit
     await dialog.getByRole('button', { name: /Tiếp tục/ }).click();
     await dialog.getByRole('button', { name: 'Tạo CV' }).click();
-    await expect(page.getByText('CV Thực tập Backend #1')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'CV Thực tập Backend #1' })).toBeVisible();
     await expect(page.getByText('CV mặc định', { exact: true })).toBeVisible();
 
     // Create CV #2 using Quick Upload (default) with upload validation, failed upload retry & download
@@ -975,7 +975,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(dialog2.getByText('cv-backend-real.pdf')).toBeVisible();
 
     await dialog2.getByRole('button', { name: 'Tạo CV' }).click();
-    await expect(page.getByText('CV Fullstack PDF #2')).toBeVisible();
+    await expect(page.getByText('CV Fullstack PDF #2', { exact: true }).first()).toBeVisible();
 
     // Toggle Library List / Gallery views
     await page.getByRole('button', { name: 'Hiển thị dạng danh sách' }).click();
@@ -1019,8 +1019,8 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     ).toBeVisible();
     expect(await deleteDialog.innerText()).not.toMatch(/\b409\b|Conflict/i);
     await expect(deleteDialog.getByRole('button', { name: 'Xóa CV' })).toHaveCount(0);
-    await deleteDialog.getByRole('button', { name: 'Đóng' }).click();
-    await expect(page.getByText('CV Fullstack PDF #2')).toBeVisible();
+    await deleteDialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await expect(page.getByText('CV Fullstack PDF #2', { exact: true }).first()).toBeVisible();
   });
 
   test('W-M02-01: supports 360px keyboard-only flow, transient failure retry, and campus email OTP verification', async ({
@@ -1162,7 +1162,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
   test('W-M02-02: locks default unset, highlights missing skills on apply/applications, and preserves CV snapshot', async ({
     page,
   }) => {
-    const state = await setupM02ApiMock(page);
+    const state = await setupStatefulStudentRoutes(page);
     state.cvs = [
       {
         id: 'cv-default-1',
@@ -1301,5 +1301,53 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await page.getByRole('button', { name: 'Xem chi tiết' }).click();
     await expect(page.getByText('Snapshot C-03 bất biến')).toBeVisible();
     await expect(page.getByText('Kinh nghiệm TypeScript & NestJS')).toBeVisible();
+    for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await assertNoHorizontalOverflow(page);
+    }
+  });
+
+  test('W-M02-02: employer sees legacy snapshot without an unverified download', async ({ page }) => {
+    const snapshot = {
+      snapshotId: 'snap-legacy-1', originalCvId: 'cv-legacy-1', studentId: STUDENT_USER.id,
+      fullName: STUDENT_USER.fullName, email: STUDENT_USER.email, phone: null,
+      title: 'CV Backend Đã Nộp', summary: 'Snapshot tại thời điểm ứng tuyển',
+      educations: [], experiences: [], skills: ['TypeScript'], projects: [], certifications: [],
+      fileUrl: null, capturedAt: '2026-10-14T08:00:00.000Z',
+    };
+    const application = {
+      id: 'app-legacy-1', studentId: STUDENT_USER.id, jobId: 'job-1', cvId: 'cv-legacy-1',
+      cvSnapshot: snapshot, coverLetter: null, status: 'REVIEWING', rejectionReason: null,
+      createdAt: '2026-10-14T08:00:00.000Z',
+      matchingScore: { state: 'UNAVAILABLE', reason: 'FORMULA_UNAPPROVED' },
+      history: [],
+    };
+    await page.route('**/api/v1/auth/refresh', (route) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ accessToken: 'mock-employer-jwt', user: EMPLOYER_USER }),
+    }));
+    await page.route(/\/api\/v1\/employer\/jobs\?/, (route) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ jobs: [{ id: 'job-1', title: 'Backend Intern', skills: ['TypeScript', 'PostgreSQL'] }] }),
+    }));
+    await page.route(/\/api\/v1\/employer\/jobs\/job-1\/applications\?/, (route) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ data: [application], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
+    }));
+    await page.route('**/api/v1/employer/applications/app-legacy-1', (route) => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify(application),
+    }));
+
+    await page.goto('/employer/applications');
+    await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
+    await expect(page.getByText('Chưa khả dụng — công thức chưa được duyệt')).toBeVisible();
+    await page.getByRole('button', { name: 'Xem CV' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Snapshot cũ không ghi nhận tệp đính kèm; không thể xác minh tệp đã nộp để tải xuống.')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Tải tệp CV snapshot' })).toHaveCount(0);
+    for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await assertNoHorizontalOverflow(page);
+    }
   });
 });

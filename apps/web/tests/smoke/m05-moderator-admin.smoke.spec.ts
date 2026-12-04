@@ -234,7 +234,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
       // Verify Dialog opens
       await expect(page.getByRole('heading', { name: 'Chi tiết kiểm duyệt' })).toBeVisible();
       await expect(page.getByText('Công ty TNHH ABC')).toBeVisible();
-      await expect(page.getByText('Thông tin sai sự thật')).toBeVisible();
+      await expect(page.getByText('Thông tin sai sự thật', { exact: true })).toBeVisible();
 
       // Verify safe evidence URL is rendered
       const evidenceLink = page.getByRole('link', { name: 'https://storage.campusjob.local/evidence/receipt.pdf' });

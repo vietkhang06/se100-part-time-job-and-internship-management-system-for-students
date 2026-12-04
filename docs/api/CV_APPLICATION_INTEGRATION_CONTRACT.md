@@ -76,7 +76,7 @@ export interface CvSnapshotDto {
   /** Đường dẫn tệp CV đính kèm (nếu có) */
   fileUrl?: string | null;
 
-  /** Mã định danh FileAsset đính kèm tại thời điểm nộp (nếu có) */
+  /** Mã định danh FileAsset tại thời điểm nộp; snapshot mới luôn ghi trường này, null nếu không có tệp. Snapshot legacy có thể thiếu trường. */
   fileAssetId?: string | null;
 
   /** Thời điểm chụp bản snapshot (ISO 8601 UTC) */

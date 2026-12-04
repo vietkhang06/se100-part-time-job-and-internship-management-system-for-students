@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { CvErrorCode } from '@campusjob/contracts';
 import {
   CreateCvData,
   ICvRepository,
@@ -153,7 +154,16 @@ export class InMemoryCvRepository implements ICvRepository {
   }
 
   async create(data: CreateCvData): Promise<CvEntity> {
-    const isDefault = data.isDefault ?? false;
+    const count = await this.countByStudentProfileId(data.studentProfileId);
+    if (count >= 10) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Mỗi sinh viên chỉ được tạo tối đa 10 CV. Vui lòng xóa bớt CV không sử dụng.',
+        error: 'Bad Request',
+        code: CvErrorCode.CV_LIMIT_EXCEEDED,
+      });
+    }
+    const isDefault = count === 0 || data.isDefault === true;
     const cv = new CvEntity(
       `cv-${Date.now()}`,
       data.studentProfileId,
@@ -180,7 +190,15 @@ export class InMemoryCvRepository implements ICvRepository {
 
   async update(id: string, data: UpdateCvData): Promise<CvEntity> {
     const existing = await this.findById(id);
-    if (!existing) throw new Error('CV not found');
+    if (!existing) throw new NotFoundException('CV not found');
+    if (data.isDefault === false && existing.isDefault) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Hệ thống yêu cầu phải luôn có một CV mặc định. Vui lòng chọn một CV khác làm mặc định thay thế.',
+        error: 'Bad Request',
+        code: CvErrorCode.CANNOT_UNSET_ONLY_DEFAULT_CV,
+      });
+    }
     const nextDefault = data.isDefault ?? existing.isDefault;
     if (data.isDefault === true) {
       this.clearDefaultForProfile(existing.studentProfileId, id);
@@ -207,6 +225,8 @@ export class InMemoryCvRepository implements ICvRepository {
   }
 
   async setDefault(studentProfileId: string, cvId: string): Promise<void> {
+    const target = this.store.get(cvId);
+    if (!target || target.studentProfileId !== studentProfileId) throw new NotFoundException('CV not found');
     for (const [id, cv] of this.store.entries()) {
       if (cv.studentProfileId === studentProfileId) {
         this.store.set(
@@ -234,7 +254,13 @@ export class InMemoryCvRepository implements ICvRepository {
   }
 
   async delete(id: string): Promise<void> {
+    const existing = this.store.get(id);
+    if (!existing) throw new NotFoundException('CV not found');
     this.store.delete(id);
+    if (existing.isDefault) {
+      const fallback = await this.findLatestByStudentProfileId(existing.studentProfileId);
+      if (fallback) await this.setDefault(existing.studentProfileId, fallback.id);
+    }
   }
 
   async findDefaultByStudentProfileId(studentProfileId: string): Promise<CvEntity | null> {

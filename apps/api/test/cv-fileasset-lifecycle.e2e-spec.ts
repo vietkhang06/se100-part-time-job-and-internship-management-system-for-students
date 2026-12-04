@@ -728,6 +728,31 @@ describe('S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification
           'Snapshot File V1 Submitted To Employer',
         );
 
+        // Snapshot legacy không ghi fileAssetId: tuyệt đối không trả live_v2.pdf.
+        await prisma.application.update({
+          where: { id: application.id },
+          data: { cvSnapshot: { snapshotId: 'snap-legacy', originalCvId: cvId, studentId: users.studentA.id, title: 'CV Ứng Tuyển S4-M02-02' } },
+        });
+        try {
+          for (const token of [users.employer.token, users.studentA.token]) {
+            const legacyDownload = await request(app.getHttpServer())
+              .get(`/api/v1/students/cvs/${cvId}/download?applicationId=${application.id}`)
+              .set('Authorization', `Bearer ${token}`)
+              .expect(404);
+            expect(legacyDownload.body.code).toBe('CV_NOT_FOUND');
+          }
+          const liveDownload = await request(app.getHttpServer())
+            .get(`/api/v1/students/cvs/${cvId}/download`)
+            .set('Authorization', `Bearer ${users.studentA.token}`)
+            .expect(200);
+          expect(liveDownload.body.toString()).toContain('Updated Live CV File V2');
+        } finally {
+          await prisma.application.update({
+            where: { id: application.id },
+            data: { cvSnapshot: { snapshotId: 'snap-s4-m02-02', originalCvId: cvId, studentId: users.studentA.id, title: 'CV Ứng Tuyển S4-M02-02', fileAssetId: assetV1.id } },
+          });
+        }
+
         // 6b. Employer B (thuộc công ty khác, không quản lý Job của đơn ứng tuyển này) cố tải CV -> bị chặn 403 Forbidden!
         await request(app.getHttpServer())
           .get(`/api/v1/students/cvs/${cvId}/download`)
