@@ -85,7 +85,7 @@ export class PrismaCompanyVerificationRepository
   ): Promise<VerificationRecord | null> {
     const row = await this.prisma.companyVerification.findFirst({
       where: { companyId },
-      orderBy: { submittedAt: 'desc' },
+      orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
       include: {
         documents: {
           include: {
@@ -101,7 +101,7 @@ export class PrismaCompanyVerificationRepository
   async findAllByCompanyId(companyId: string): Promise<VerificationRecord[]> {
     const rows = await this.prisma.companyVerification.findMany({
       where: { companyId },
-      orderBy: { submittedAt: 'desc' },
+      orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
       include: {
         documents: {
           include: {

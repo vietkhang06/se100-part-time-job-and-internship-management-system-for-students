@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import {
   CompanyVerificationStatus,
+  CompanyMemberStatus,
   JobStatus,
   JobType,
 } from '@campusjob/contracts';
@@ -251,6 +252,63 @@ describe('Public Jobs Use Cases (UC22–UC23 / S5-M03-03)', () => {
   });
 
   describe('GetPublicJobDetailUseCase (UC23 Detail & 404 Gates)', () => {
+    it.each([
+      ['owner', true, 'user:owner-1'],
+      ['visitor', false, 'user:visitor-1'],
+      ['visitor without a view key', false, undefined],
+    ])('rechecks visibility after membership lookup for %s', async (_name, owner, viewerKey) => {
+      const job = await jobRepo.create({
+        companyId: verifiedCompanyId, branchId: 'branch-1',
+        title: 'Transition race', description: 'Desc', industry: 'IT',
+        type: JobType.PART_TIME, skills: [], quantity: 1,
+        deadline: futureDeadline, status: JobStatus.OPEN,
+      });
+      jest.spyOn(memberRepo, 'findByCompanyAndUser').mockImplementation(async () => {
+        await jobRepo.update(job.id, { hiddenByModeration: true });
+        return owner ? { status: CompanyMemberStatus.ACTIVE } as any : null;
+      });
+      const findPublic = jest.spyOn(jobRepo, 'findPublicById');
+      await expect(getDetailUseCase.execute(job.id, {
+        userId: 'viewer-1', viewerKey,
+      })).rejects.toThrow(NotFoundException);
+      expect(findPublic).toHaveBeenCalledTimes(2);
+      expect(findPublic).toHaveBeenLastCalledWith(job.id, owner ? undefined : viewerKey);
+      expect((await jobRepo.findById(job.id))?.viewCount).toBe(0);
+    });
+
+    it.each([true, false])('rechecks a transition between reads even with explicit isOwner=%s', async (isOwner) => {
+      const job = await jobRepo.create({
+        companyId: verifiedCompanyId, branchId: 'branch-1',
+        title: 'Transition race', description: 'Desc', industry: 'IT',
+        type: JobType.PART_TIME, skills: [], quantity: 1,
+        deadline: futureDeadline, status: JobStatus.OPEN,
+      });
+      const original = jobRepo.findPublicById.bind(jobRepo);
+      jest.spyOn(jobRepo, 'findPublicById').mockImplementationOnce(async (id) => {
+        const initial = await original(id);
+        await jobRepo.update(id, { status: JobStatus.PAUSED });
+        return initial;
+      });
+      await expect(getDetailUseCase.execute(job.id, { isOwner })).rejects.toThrow(NotFoundException);
+      expect((await jobRepo.findById(job.id))?.viewCount).toBe(0);
+    });
+
+    it('excludes active company members from view counting', async () => {
+      const job = await jobRepo.create({
+        companyId: verifiedCompanyId, branchId: 'branch-1',
+        title: 'Owner detail', description: 'Desc', industry: 'IT',
+        type: JobType.PART_TIME, skills: [], quantity: 1,
+        deadline: futureDeadline, status: JobStatus.OPEN,
+      });
+      jest.spyOn(memberRepo, 'findByCompanyAndUser').mockResolvedValue({
+        status: CompanyMemberStatus.ACTIVE,
+      } as any);
+      await getDetailUseCase.execute(job.id, { userId: 'owner-1', viewerKey: 'user:owner-1' });
+      expect((await jobRepo.findById(job.id))?.viewCount).toBe(0);
+      await getDetailUseCase.execute(job.id, { viewerKey: 'anon:visitor-1' });
+      expect((await jobRepo.findById(job.id))?.viewCount).toBe(1);
+    });
+
     it('trả về chi tiết tin tuyển dụng công khai khi thỏa mãn mọi điều kiện', async () => {
       const job = await jobRepo.create({
         companyId: verifiedCompanyId,

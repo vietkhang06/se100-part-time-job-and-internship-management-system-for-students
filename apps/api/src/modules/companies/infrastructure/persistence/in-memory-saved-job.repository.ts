@@ -16,7 +16,12 @@ export class InMemorySavedJobRepository implements ISavedJobRepository {
     this.jobRepo = jobRepo;
   }
 
-  async save(studentId: string, jobId: string): Promise<SavedJobEntity> {
+  async save(studentId: string, jobId: string): Promise<SavedJobEntity | null> {
+    if (!this.jobRepo) return null;
+    return this.jobRepo.withPublicJob(jobId, () => this.saveEligible(studentId, jobId));
+  }
+
+  private saveEligible(studentId: string, jobId: string): SavedJobEntity {
     const key = `${studentId}:${jobId}`;
     const existing = this.savedJobs.get(key);
     if (existing) {

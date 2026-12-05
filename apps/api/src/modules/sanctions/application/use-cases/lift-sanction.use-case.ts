@@ -53,7 +53,7 @@ export class LiftSanctionUseCase {
         });
       }
       try {
-        await handler.unsuspend(sanction.targetId, sanction.id);
+        await handler.unsuspend(sanction.targetId, sanction.id, admin.id);
       } catch (err: unknown) {
         this.logger.error(`Unsuspend company ${sanction.targetId} failed: ${err instanceof Error ? err.message : String(err)}`);
         throw new BadGatewayException({

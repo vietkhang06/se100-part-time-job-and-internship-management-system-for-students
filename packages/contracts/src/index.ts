@@ -1297,8 +1297,10 @@ export enum OverviewGroupKey {
 
 export enum OverviewGroupStatus {
   AVAILABLE = 'AVAILABLE',
-  /** Chưa có nguồn dữ liệu (module nguồn chưa sẵn sàng) hoặc truy vấn lỗi: không hiển thị số giả. */
+  /** Chưa đăng ký nguồn dữ liệu (module nguồn chưa sẵn sàng). */
   UNAVAILABLE = 'UNAVAILABLE',
+  /** Nguồn đã đăng ký nhưng truy vấn lỗi; không hiển thị số giả. */
+  ERROR = 'ERROR',
 }
 
 export interface OverviewBreakdownItemDto {
@@ -1311,7 +1313,7 @@ export interface OverviewGroupDto {
   key: OverviewGroupKey;
   label: string;
   status: OverviewGroupStatus;
-  /** null khi UNAVAILABLE. */
+  /** null khi UNAVAILABLE hoặc ERROR. */
   total: number | null;
   breakdownLabel: string | null;
   breakdown: OverviewBreakdownItemDto[];

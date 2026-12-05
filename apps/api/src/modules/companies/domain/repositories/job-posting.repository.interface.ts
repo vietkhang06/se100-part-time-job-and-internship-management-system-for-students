@@ -78,7 +78,8 @@ export interface IJobPostingRepository {
   searchPublic(
     options: SearchPublicJobsOptions,
   ): Promise<{ jobs: PublicJobWithDetails[]; total: number }>;
-  findPublicById(id: string): Promise<PublicJobWithDetails | null>;
+  /** Final visibility check and optional deduplicated view share one transaction. */
+  findPublicById(id: string, viewerKey?: string): Promise<PublicJobWithDetails | null>;
   recordPublicView(jobId: string, viewerKey: string): Promise<boolean>;
   closeExpiredJobs(now?: Date): Promise<number>;
   findExpiringJobs(now: Date, withinDays: number): Promise<JobPostingEntity[]>;

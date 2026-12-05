@@ -99,10 +99,16 @@ export class VerifyCompanyUseCase {
         rejectionReason: dto.rejectionReason,
       });
     } else {
-      // If no verification record existed, create one with the decision
-      await this.verificationRepo.createVerification({
+      // A first decision still needs the same reason, reviewer, and timestamp.
+      const verification = await this.verificationRepo.createVerification({
         companyId: company.id,
         status: dto.status,
+      });
+      await this.verificationRepo.recordDecision({
+        verificationId: verification.id,
+        reviewerId: adminUserId,
+        status: dto.status,
+        rejectionReason: dto.rejectionReason,
       });
     }
 

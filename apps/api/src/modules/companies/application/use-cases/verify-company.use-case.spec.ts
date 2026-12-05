@@ -149,6 +149,26 @@ describe('S4-M03-02: Company Verification Workflow', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('preserves the rejection reason, actor, and timestamp for a company without prior history', async () => {
+      const company = (await companyRepo.findById(companyId))!;
+      company.setVerificationStatus(CompanyVerificationStatus.UNVERIFIED);
+      await companyRepo.save(company);
+
+      await verifyCompanyUseCase.execute(adminUserId, companyId, {
+        status: CompanyVerificationStatus.REJECTED,
+        rejectionReason: 'No readable license has been submitted.',
+      });
+
+      const history = await verificationRepo.findAllByCompanyId(companyId);
+      expect(history).toHaveLength(1);
+      expect(history[0]).toMatchObject({
+        status: CompanyVerificationStatus.REJECTED,
+        rejectionReason: 'No readable license has been submitted.',
+        reviewerId: adminUserId,
+        reviewedAt: expect.any(Date),
+      });
+    });
+
     it('should successfully record rejection reason, actor, and timestamp when rejecting', async () => {
       await verificationRepo.createVerification({
         companyId,

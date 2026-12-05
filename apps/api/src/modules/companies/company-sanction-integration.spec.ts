@@ -24,6 +24,7 @@ import { INotificationPublisher } from '../notifications/application/ports/notif
 import { CompanyEntity } from './domain/entities/company.entity';
 import { CompanyBranchEntity } from './domain/entities/company-branch.entity';
 import { CompanySanctionAdapter } from './infrastructure/adapters/company-sanction.adapter';
+import { createCompanySanctionPrismaMock } from './infrastructure/adapters/testing/company-sanction-prisma.mock';
 import { JobAccessSourceAdapter } from './infrastructure/adapters/job-access-source.adapter';
 import { InMemoryCompanyRepository } from './infrastructure/persistence/in-memory-company.repository';
 import { InMemoryCompanyVerificationRepository } from './infrastructure/persistence/in-memory-company-verification.repository';
@@ -68,11 +69,11 @@ describe('S5-M05-02 — Company Approval Decision & Suspension Integration (Cros
 
     handlerRegistry = new CompanySanctionHandlerRegistry();
 
+    const database = createCompanySanctionPrismaMock(companyRepo, verificationRepo, jobRepo);
     companyAdapter = new CompanySanctionAdapter(
       companyRepo,
-      verificationRepo,
-      jobRepo,
       memberRepo,
+      database.prisma,
       handlerRegistry,
     );
     companyAdapter.onModuleInit();

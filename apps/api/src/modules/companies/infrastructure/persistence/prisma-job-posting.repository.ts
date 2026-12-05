@@ -11,6 +11,7 @@ import {
   UpdateJobPostingData,
 } from '../../domain/repositories/job-posting.repository.interface';
 import { IJobBranchUsageChecker } from '../../domain/ports/job-branch-usage-checker.port';
+import { findLockedPublicJob } from './lock-public-job';
 
 @Injectable()
 export class PrismaJobPostingRepository
@@ -262,49 +263,42 @@ export class PrismaJobPostingRepository
   /**
    * S5-M03-03: Chi tiết tin tuyển dụng công khai (404 nếu không đủ điều kiện công khai)
    */
-  async findPublicById(id: string): Promise<PublicJobWithDetails | null> {
-    const row = await this.prisma.jobPosting.findUnique({
-      where: { id },
-      include: {
-        company: true,
-        branch: true,
-      },
-    });
+  async findPublicById(id: string, viewerKey?: string): Promise<PublicJobWithDetails | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const row = await findLockedPublicJob(tx, id);
+      if (!row) return null;
 
-    if (!row) return null;
-
-    const now = new Date();
-    if (row.deadline.getTime() <= now.getTime()) {
-      if (row.status !== JobStatus.CLOSED) {
-        await this.prisma.jobPosting.update({
-          where: { id },
-          data: { status: JobStatus.CLOSED as any },
+      if (viewerKey) {
+        // ON CONFLICT avoids aborting the detail transaction on a duplicate view.
+        const inserted = await tx.jobViewLog.createMany({
+          data: { jobId: id, viewerKey, viewDate: new Date().toISOString().slice(0, 10) },
+          skipDuplicates: true,
         });
+        if (inserted.count > 0) {
+          await tx.jobPosting.update({
+            where: { id },
+            data: { viewCount: { increment: 1 } },
+          });
+          row.viewCount += 1;
+        }
       }
-      return null;
-    }
 
-    if (
-      row.status !== JobStatus.OPEN ||
-      row.hiddenByModeration ||
-      row.company?.verificationStatus !== CompanyVerificationStatus.VERIFIED
-    ) {
-      return null;
-    }
-
-    return {
-      job: this.toDomain(row),
-      companyName: row.company?.name ?? 'Unknown Company',
-      companyLogoUrl: row.company?.logoUrl ?? null,
-      branchCity: row.branch?.city ?? '',
-      branchName: row.branch?.branchName ?? '',
-    };
+      return {
+        job: this.toDomain(row),
+        companyName: row.company.name,
+        companyLogoUrl: row.company.logoUrl,
+        branchCity: row.branch.city,
+        branchName: row.branch.branchName,
+      };
+    });
   }
 
   async recordPublicView(jobId: string, viewerKey: string): Promise<boolean> {
-    const viewDate = new Date().toISOString().slice(0, 10);
     try {
       await this.prisma.$transaction(async (tx) => {
+        const job = await findLockedPublicJob(tx, jobId);
+        if (!job) throw new Error('Job posting is not publicly available');
+        const viewDate = new Date().toISOString().slice(0, 10);
         await tx.jobViewLog.create({
           data: {
             jobId,
@@ -324,7 +318,7 @@ export class PrismaJobPostingRepository
       if (err?.code === 'P2002') {
         return false;
       }
-      return false;
+      throw err;
     }
   }
 

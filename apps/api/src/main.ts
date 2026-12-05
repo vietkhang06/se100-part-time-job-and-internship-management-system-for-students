@@ -11,7 +11,7 @@ async function bootstrap() {
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('API_PORT', 8080);
-  configureApplication(app);
+  const allowedOrigins = configureApplication(app);
 
   // Swagger Documentation
   const swaggerConfig = new DocumentBuilder()
@@ -27,6 +27,6 @@ async function bootstrap() {
   await app.listen(port);
   logger.log(`CampusJob API running on http://localhost:${port}/api/v1`);
   logger.log(`Swagger documentation available at http://localhost:${port}/docs`);
+  logger.log(`CORS enabled for origins: ${allowedOrigins.join(', ')}`);
 }
-
 bootstrap();
