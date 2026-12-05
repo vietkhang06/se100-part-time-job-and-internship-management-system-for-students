@@ -101,7 +101,11 @@ export class RecruitmentReportQueryService {
     }, (data) => data.total === 0);
   }
 
-  async getTopCompanies(period: RecruitmentReportPeriod): Promise<RecruitmentReportResult<{ items: RecruitmentTopCompany[] }>> {
+  async getTopCompanies(
+    period: RecruitmentReportPeriod,
+    applications: RecruitmentApplicationCountsSource | undefined = this.applications,
+    filters: RecruitmentJobFilters = {},
+  ): Promise<RecruitmentReportResult<{ items: RecruitmentTopCompany[] }>> {
     const metadata = this.viewMetadata(period);
     metadata.timestampBasis = 'JobViewLog.createdAt; Application.createdAt (M04 source)';
     metadata.countingRule = 'COUNT(JobViewLog.id); COUNT(DISTINCT Application.id) supplied by M04';
@@ -110,18 +114,18 @@ export class RecruitmentReportQueryService {
       'Only companies with a view or application in this period are candidates; no zero-activity padding. Candidate policy is pending Owner/PM approval.',
       'No M04 source means UNAVAILABLE, never a fabricated applicationCount=0.',
     ];
-    if (!this.applications) return { status: 'UNAVAILABLE', data: null, unavailableReason: 'M04_APPLICATION_COUNTS_SOURCE_NOT_INTEGRATED', error: null, metadata };
+    if (!applications) return { status: 'UNAVAILABLE', data: null, unavailableReason: 'M04_APPLICATION_COUNTS_SOURCE_NOT_INTEGRATED', error: null, metadata };
 
     try {
-      const [views, applications] = await Promise.all([
+      const [views, applicationCounts] = await Promise.all([
         this.repository.countViewsByCompany(period),
-        this.applications!.countByCompany(period),
+        applications.countByCompany(period),
       ]);
-      if (applications.status === 'UNAVAILABLE') {
+      if (applicationCounts.status === 'UNAVAILABLE') {
         return { status: 'UNAVAILABLE', data: null, unavailableReason: 'M04_APPLICATION_COUNTS_SOURCE_UNAVAILABLE', error: null, metadata };
       }
-      if (applications.status === 'ERROR') throw new Error('M04_APPLICATION_COUNTS_QUERY_FAILED');
-      const sourcePeriod = applications.metadata.period;
+      if (applicationCounts.status === 'ERROR') throw new Error('M04_APPLICATION_COUNTS_QUERY_FAILED');
+      const sourcePeriod = applicationCounts.metadata.period;
       if (!sourcePeriod || sourcePeriod.startInclusive !== metadata.period!.startInclusive
         || sourcePeriod.endExclusive !== metadata.period!.endExclusive || sourcePeriod.timeZone !== period.timeZone) {
         throw new Error('M04_APPLICATION_COUNTS_PERIOD_MISMATCH');
@@ -129,7 +133,7 @@ export class RecruitmentReportQueryService {
       const counts = new Map<string, { viewCount: number; applicationCount: number }>();
       for (const item of views) counts.set(item.companyId, { viewCount: item.viewCount, applicationCount: 0 });
       const applicationCompanies = new Set<string>();
-      for (const item of applications.data) {
+      for (const item of applicationCounts.data) {
         if (applicationCompanies.has(item.companyId) || !Number.isSafeInteger(item.applicationCount) || item.applicationCount < 0) {
           throw new Error('M04_APPLICATION_COUNTS_INVALID');
         }
@@ -140,11 +144,12 @@ export class RecruitmentReportQueryService {
       const active = [...counts].filter(([, count]) => count.viewCount > 0 || count.applicationCount > 0);
       const companies = await this.repository.findCompaniesByIds(active.map(([id]) => id));
       const directory = new Map(companies.map((company) => [company.id, company]));
-      const ranked = active.map(([companyId, count]) => {
+      const candidates = active.map(([companyId, count]) => {
         const company = directory.get(companyId);
         if (!company) throw new Error('COMPANY_DIRECTORY_INCOMPLETE');
         return { companyId, companyName: company.name, industry: { code: null, label: company.industry }, ...count };
-      }).sort((a, b) => b.applicationCount - a.applicationCount || b.viewCount - a.viewCount
+      }).filter((item) => !filters.industry || item.industry.label === filters.industry);
+      const ranked = candidates.sort((a, b) => b.applicationCount - a.applicationCount || b.viewCount - a.viewCount
         || compareText(a.companyName, b.companyName) || compareText(a.companyId, b.companyId));
       const items = ranked.slice(0, 10).map((item, index) => ({ ...item, rank: index + 1 }));
       return { status: items.length === 0 ? 'ZERO' : 'AVAILABLE', data: { items }, unavailableReason: null, error: null, metadata };

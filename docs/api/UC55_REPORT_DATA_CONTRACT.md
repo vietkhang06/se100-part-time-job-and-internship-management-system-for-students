@@ -414,4 +414,44 @@ $env:DATABASE_URL = 'postgresql://fixture:fixture@127.0.0.1:1/disabled?schema=pu
 pnpm --filter @campusjob/api exec jest --config jest.config.js --runInBand src/modules/admin-overview/ src/modules/companies/
 ```
 
-New reconciliation suites cover actual query arguments plus fixed datasets: period start/end inclusion, timezone month boundaries, industry/type labels and filters, pending status counts, sparse job/company view reconciliation, Top 10 application/view/name/ID ties and truncation, and real zero vs missing/error states. Three existing company PostgreSQL integration suites are now explicitly skipped by default. They require **both** `RUN_M03_POSTGRES_TESTS=1` and an explicit disposable `SCRATCH_DATABASE_URL` to run; they no longer fall back to the developer's persistent `DATABASE_URL` or port 5435. Do not enable them against the persistent local container. No DB E2E, migration, reset or seed is part of this unit verification.
+New reconciliation suites cover actual query arguments plus fixed datasets: period start/end inclusion, timezone month boundaries, industry/type labels and filters, pending status counts, sparse job/company view reconciliation, Top 10 application/view/name/ID ties and truncation, and real zero vs missing/error states. Three existing company PostgreSQL integration suites are explicitly skipped by default. They require **both** `RUN_M03_POSTGRES_TESTS=1` and an explicit disposable `SCRATCH_DATABASE_URL` to run; they no longer fall back to the developer's persistent `DATABASE_URL` or port 5435. Do not enable them against the persistent local container. No DB E2E, migration, reset or seed is part of unit verification.
+
+## 17. W-M05-07 — Admin Reports API & Export Implementation Status
+
+**Implementation record, 2026-12-06; not an Owner/PM approval.** UC55 routes are Admin-only and are exposed at `/api/v1/admin/analytics/reports`. The implementation continues to honor the unapproved-decision rule above: missing upstream sources or pending contract decisions return `status: "UNAVAILABLE"`, `data: null`, a non-empty `unavailableReason` / `blockedReason`, and `pendingDecisions` where applicable. Query/runtime failures return `status: "ERROR"`, `data: null`, and a safe error code/message. No blocked source is converted to a numeric zero.
+
+### Routes and common filter behavior
+
+- `GET /api/v1/admin/analytics/reports` — summary/index for all eight report IDs and their source/decision status.
+- `GET /api/v1/admin/analytics/reports/:reportId` — report envelope.
+- `GET /api/v1/admin/analytics/reports/:reportId/export?format=csv|json` — same report service and normalized filters; CSV is the default format when omitted.
+- Every route requires a valid authenticated `ADMIN`; unauthenticated callers receive `401`, other roles receive `403`.
+- Period reports accept `from`/`to` (and contract aliases `fromDate`/`toDate`) as valid `YYYY-MM-DD` calendar dates plus required `timezone=UTC|Asia/Ho_Chi_Minh`. The resulting boundaries are `[startInclusive,endExclusive)`, with the end exclusive at midnight after `to`. Invalid dates, reversed dates, unsupported timezone/granularity, and unsupported report filters receive `400`.
+- `RPT-01` has monthly granularity. `RPT-02` remains a current-status snapshot and rejects historical period filters; it does not fabricate historical submission dates.
+- Report envelopes include `reportId`, `title`, `status`, `generatedAt`, normalized `filters`, `data`, `unavailableReason`, `blockedReason`, `pendingDecisions`, `error`, and `metadata`.
+
+### RPT-01..RPT-08 implementation matrix
+
+| Report | Implementation/source wiring | Current status with canonical approval records | `data` shape when available | Production blocker / pending decision |
+|---|---|---|---|---|
+| `RPT-01` | Wired to M03 `getJobsByMonth` with industry/job-type filters and caller timezone | `BLOCKED` (`UNAVAILABLE`) | `{ total, items: [{ month, industry, jobType, jobCount }] }` | `CONTRACT_DECISIONS_PENDING`; `data: null`; pending `DEC-02`, `DEC-03` (createdAt and period/timezone policy remain proposed). |
+| `RPT-02` | Wired to M03 `getPendingApprovals` current snapshot | `BLOCKED` (`UNAVAILABLE`) | `{ pendingCompanyCount, pendingJobCount }` | `CONTRACT_DECISIONS_PENDING`; `data: null`; pending `DEC-02` (snapshot/status proxy remains proposed). |
+| `RPT-03` | DI seams exist for M05 active sanctions and M01 account history; neither report source is registered | `BLOCKED` (`UNAVAILABLE`) | `{ activeSanctionCount, historyCount, items }` | `M01_ACCOUNT_HISTORY_SOURCE_NOT_INTEGRATED` and `M05_SANCTION_REPORT_SOURCE_NOT_INTEGRATED`; `data: null`; pending `DEC-05` and sanction-policy owner decision. |
+| `RPT-04` | Wired to M03 company-view slice and deterministic `getTopCompanies` composer; M04 application-count port is optional and receives no provider | `BLOCKED` (`UNAVAILABLE`) | `{ items: [{ rank, companyId, companyName, industry, viewCount, applicationCount }] }` | `M04_APPLICATION_COUNTS_SOURCE_NOT_INTEGRATED`; `data: null`; pending `DEC-02`, `DEC-03`. The M03 view slice is never relabeled as a complete Top-10 report. |
+| `RPT-05` | DI seam for M04 accepted-application counts by industry; no provider registered | `BLOCKED` (`UNAVAILABLE`) | `{ total, items: [{ industry, acceptedCount }] }` | `M04_ACCEPTED_APPLICATIONS_SOURCE_NOT_INTEGRATED`; `data: null`; pending `DEC-02`. |
+| `RPT-06` | Wired to M03 `getJobViewCounts`; M04 application/interview/hire counts are an optional DI source | `BLOCKED` (`UNAVAILABLE`) | `{ viewCount, applicationCount, interviewedApplicationCount, hiredCount, conversionRates: null }` | `M04_FUNNEL_SOURCE_NOT_INTEGRATED`; `data: null`; pending `DEC-01`, `DEC-02`. No conversion formula is enabled. |
+| `RPT-07` | DI seam for M05 visible-review trend; no report adapter registered | `BLOCKED` (`UNAVAILABLE`) | `{ items: [{ month, averageRating, reviewCount }] }` | `M05_REVIEW_TREND_SOURCE_NOT_INTEGRATED`; `data: null`; pending `DEC-05` / M05 review query handoff. |
+| `RPT-08` | DI seam for active-student results; no criteria/source registered | `BLOCKED` (`UNAVAILABLE`) | `{ items: [{ studentId, studentCode, fullName, university, major, applicationCount, interviewCount }] }` | `ACTIVE_STUDENT_CRITERIA_SOURCE_NOT_INTEGRATED`; `data: null`; pending `DEC-01`, M02/M04 criteria and source handoff. |
+
+The report index reports these statuses without querying or inventing metric values. `BLOCKED` is the index’s operational label; report response status remains the contract’s `UNAVAILABLE` state, with an explicit blocker and null data. An empty successful fixture/source remains `ZERO`; an exception remains `ERROR`.
+
+### Export implementation details
+
+- Both CSV and JSON export call the same report query/period-normalization path as the display endpoint. Successful JSON attachments contain the full report envelope and metadata. Successful CSV is UTF-8 with BOM and has a `META` record carrying `reportId`, `status`, `blockedReason`, and `pendingDecisions`, followed by any `DATA` records. This keeps `ZERO` distinguishable even when no metric rows exist.
+- CSV text cells beginning with `=`, `+`, `-`, or `@` (including after leading control/space characters) are apostrophe-prefixed before standard CSV quoting. Null values serialize as empty cells; numeric values remain numeric.
+- If a source is `UNAVAILABLE`/`BLOCKED`, export returns `503` with its explicit JSON envelope and no attachment. If a source query fails, it returns `500` with an `ERROR` envelope and no attachment. Format decision `DEC-04` is still unapproved, so exports include `DEC-04` in `pendingDecisions` and remain blocked until approval; fixture tests can exercise the successful serialization path by injecting an approved decision state.
+- Sensitive account/student ports must omit unapproved PII; no `email`, `phone`, `passwordHash`, or `refreshToken` fields are part of report exports.
+
+### DI handoff for downstream owners
+
+`AdminAnalyticsModule` imports the M03 `CompaniesModule` and consumes its exported `RecruitmentReportQueryService`. Optional source tokens are declared for M01 account history, M05 sanctions, M04 application/interview/hire slices, M05 review trend, active-student criteria/results, and approved contract decision IDs. The deployed approval provider currently has no approved IDs because the canonical records are pending. A downstream provider must be registered in the module scope that consumes its token; absent providers remain unavailable rather than returning empty data.
