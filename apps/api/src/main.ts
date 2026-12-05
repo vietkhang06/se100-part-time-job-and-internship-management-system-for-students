@@ -1,11 +1,9 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import helmet from 'helmet';
-import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
-import { GlobalExceptionFilter } from './shared/filters/http-exception.filter';
+import { configureApplication } from './configure-app';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -13,44 +11,7 @@ async function bootstrap() {
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('API_PORT', 8080);
-  const webUrl = configService.get<string>('WEB_URL', 'http://localhost:3000');
-  const allowedOrigins = webUrl
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
-  // In development, also permit port 3001 if port 3000 was occupied
-  if (configService.get<string>('NODE_ENV', 'development') === 'development') {
-    if (!allowedOrigins.includes('http://localhost:3000')) allowedOrigins.push('http://localhost:3000');
-    if (!allowedOrigins.includes('http://localhost:3001')) allowedOrigins.push('http://localhost:3001');
-  }
-
-  // Security Middleware
-  app.use(helmet());
-  app.use(cookieParser());
-
-  // CORS
-  app.enableCors({
-    origin: allowedOrigins,
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-correlation-id'],
-  });
-
-  // Global Prefix
-  app.setGlobalPrefix('api/v1');
-
-  // Global Validation
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
-
-  // Global Exception Filter
-  app.useGlobalFilters(new GlobalExceptionFilter());
+  const allowedOrigins = configureApplication(app);
 
   // Swagger Documentation
   const swaggerConfig = new DocumentBuilder()

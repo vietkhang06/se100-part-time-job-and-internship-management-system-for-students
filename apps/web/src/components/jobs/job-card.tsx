@@ -13,6 +13,8 @@ export interface JobCardProps {
   onToggleSave?: (jobId: string) => void;
   isSaving?: boolean;
   isStudent?: boolean;
+  onApply?: (job: PublicJobPostingDto) => void;
+  isApplying?: boolean;
 }
 
 export function JobCard({
@@ -21,6 +23,8 @@ export function JobCard({
   onToggleSave,
   isSaving = false,
   isStudent = false,
+  onApply,
+  isApplying = false,
 }: JobCardProps) {
   const salaryText = formatSalary(
     job.salaryMin,
@@ -155,6 +159,11 @@ export function JobCard({
             Xem chi tiết &rarr;
           </Link>
         </div>
+        {onApply && (
+          <Button type="button" onClick={() => onApply(job)} isLoading={isApplying}>
+            Ứng tuyển
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
