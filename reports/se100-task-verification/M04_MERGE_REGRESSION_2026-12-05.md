@@ -96,3 +96,11 @@ Ghép `main` tại `bb9badf` vào đầu nhánh `572f746`. Hai conflict thuộc 
 - Playwright đạt 66/66 trên Chromium ở ba viewport desktop/tablet/mobile, gồm 45 ca M04 và 21 ca có sẵn của owner PR #83. Bổ sung hai kịch bản danh sách A trả muộn thành công/lỗi sau B, kiểm tra cả ứng viên, phân trang và kỹ năng thiếu của B. Runner local chỉ đổi browser của project tablet sang Chromium, giữ nguyên bộ test của owner. Web dùng Next dev và mock API có điều khiển độ trễ; chưa xác nhận WebKit/Firefox.
 
 Orca khởi động lại đã ngắt test và Docker. Sau khi bật lại Docker với container/volume cũ, E2E được chạy lại đầy đủ trên DB test riêng. Một lượt Matching vướng hồ sơ test từ phiên bị ngắt lúc 00:18; worker đã xử lý hàng đợi đó và lượt cuối đạt đủ 15 ca. Các lượt bị ngắt hoặc lỗi hạ tầng không được tính là đạt. Không reset/drop DB hay áp migration lên DB chính. Log, runner và browser artifacts nằm ngoài repo với tiền tố `merge-main-`; PR chỉ bổ sung test hồi quy và cập nhật báo cáo này.
+
+## Hồi quy Employer Interviews ngày 06/12/2026
+
+Trang Lịch phỏng vấn kiểm tra phiên chọn tin và thứ tự request trước khi cập nhật dữ liệu/lỗi/loading. Callback duyệt/từ chối đổi lịch và ghi kết quả chỉ reload hoặc đóng dialog khi còn đúng phiên. Đổi tin xóa dialog, dữ liệu và trạng thái thao tác cũ; A → B → A vẫn vô hiệu hóa callback A ban đầu. Giữ form, validation và các quy tắc nghiệp vụ hiện có.
+
+Hai test danh sách/duyệt đổi lịch trả chậm đã thất bại trên bản `8451350` trước sửa. Sau sửa, typecheck, lint và 78 web unit đạt; Playwright đạt **99/99** trên Chromium desktop/tablet/mobile, gồm 33 ca Interviews mới, 45 ca Applications/Matching và 21 ca owner PR #83. Test mới kiểm tra thành công/lỗi của danh sách và ba thao tác, A → B → A giữ nội dung dialog mới, cùng kết quả thành công/lỗi của thao tác hiện tại. Chạy riêng bằng `pnpm exec playwright test m04-interviews.smoke.spec.ts`; bộ browser vẫn nằm ngoài CI. Log và ảnh ở thư mục local với tiền tố `interview-fix-`.
+
+Lượt sửa này chỉ đổi trang Interviews, thêm test trên và cập nhật báo cáo. Backend, contracts, migration, cấu hình và các file riêng của owner giữ nguyên so với `8451350`. Kết quả Matching native 15/15 thuộc bản ghép đó; mã Matching không thay đổi trong lượt sửa frontend này. CI của SHA mới được liên kết trong PR.

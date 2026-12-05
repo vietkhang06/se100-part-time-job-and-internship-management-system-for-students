@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JobPostingDto } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -26,6 +26,10 @@ export default function EmployerInterviewsPage() {
   const [resultTarget, setResultTarget] = useState<InterviewView | null>(null);
   const [result, setResult] = useState<'ACCEPTED' | 'REJECTED'>('ACCEPTED');
   const [reason, setReason] = useState('');
+  const requestVersion = useRef(0);
+  const selectionVersion = useRef(0);
+  const activeJobId = useRef(jobId);
+  activeJobId.current = jobId;
 
   useEffect(() => {
     void m04Api.employerJobs().then(({ jobs: data }) => { setJobs(data); setJobId(data[0]?.id || ''); })
@@ -33,30 +37,51 @@ export default function EmployerInterviewsPage() {
       .finally(() => setLoading(false));
   }, []);
   const load = useCallback(async () => {
-    if (!jobId) { setItems([]); return; }
+    if (jobId !== activeJobId.current) return;
+    const selection = selectionVersion.current;
+    const version = ++requestVersion.current;
+    const isCurrent = () => selection === selectionVersion.current && version === requestVersion.current && jobId === activeJobId.current;
+    if (!jobId) { setItems([]); setLoading(false); return; }
     setLoading(true); setError(null);
-    try { setItems(await m04Api.employerInterviews(jobId)); }
-    catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể tải lịch phỏng vấn.'); }
-    finally { setLoading(false); }
+    try {
+      const loaded = await m04Api.employerInterviews(jobId);
+      if (isCurrent()) setItems(loaded);
+    }
+    catch (e) { if (isCurrent()) setError(e instanceof ApiClientError ? e.message : 'Không thể tải lịch phỏng vấn.'); }
+    finally { if (isCurrent()) setLoading(false); }
   }, [jobId]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => () => { selectionVersion.current++; requestVersion.current++; }, []);
 
-  const run = async (id: string, action: () => Promise<unknown>) => {
-    setBusyId(id); setError(null);
-    try { await action(); await load(); return true; }
-    catch (e) { setError(e instanceof ApiClientError ? e.message : 'Thao tác không thành công.'); return false; }
-    finally { setBusyId(null); }
+  const run = async (item: InterviewView, action: () => Promise<unknown>) => {
+    const selection = selectionVersion.current;
+    const isCurrent = () => selection === selectionVersion.current && item.application.jobId === activeJobId.current;
+    if (!isCurrent()) return false;
+    setBusyId(item.interview.id); setError(null);
+    try {
+      await action();
+      if (!isCurrent()) return false;
+      await load();
+      return isCurrent();
+    }
+    catch (e) { if (isCurrent()) setError(e instanceof ApiClientError ? e.message : 'Thao tác không thành công.'); return false; }
+    finally { if (isCurrent()) setBusyId(null); }
   };
 
   const submitResult = async (event: React.FormEvent) => {
     event.preventDefault(); if (!resultTarget) return;
-    const succeeded = await run(resultTarget.interview.id, () => m04Api.result(resultTarget.interview.id, result, reason || undefined));
+    const succeeded = await run(resultTarget, () => m04Api.result(resultTarget.interview.id, result, reason || undefined));
     if (succeeded) { setResultTarget(null); setReason(''); setResult('ACCEPTED'); }
   };
 
   return <div className="space-y-6">
     <PageHeader title="Lịch phỏng vấn ứng viên" description="Quản lý đổi lịch và kết quả qua dữ liệu API thật." />
-    <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => setJobId(e.target.value)} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
+    <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => {
+      selectionVersion.current++; requestVersion.current++;
+      activeJobId.current = e.target.value;
+      setItems([]); setError(null); setBusyId(null); setLoading(true);
+      setResultTarget(null); setReason(''); setResult('ACCEPTED'); setJobId(e.target.value);
+    }} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
     {error && <ErrorState message={error} onRetry={load} />}
     {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && items.length === 0 ?
       <EmptyState title="Chưa có lịch phỏng vấn" description="Mời ứng viên từ trang hồ sơ ứng tuyển trước." /> :
@@ -72,8 +97,8 @@ export default function EmployerInterviewsPage() {
           <p>{interview.confirmedAt ? `Ứng viên xác nhận ${formatDateTime(interview.confirmedAt)}` : 'Ứng viên chưa xác nhận'}</p>
           {item.changeRequest && <Alert variant={item.changeRequest.decision === 'PENDING' ? 'warning' : 'info'}>Yêu cầu đổi sang {formatDateTime(item.changeRequest.proposedAt)} · {changeRequestLabels[item.changeRequest.decision]}</Alert>}
           <div className="flex flex-wrap gap-2">
-            {actions.approveChange && <Button size="sm" isLoading={busyId === interview.id} onClick={() => run(interview.id, () => m04Api.decideReschedule(interview.id, 'APPROVED'))}>Duyệt đổi lịch</Button>}
-            {actions.rejectChange && <Button variant="outline" size="sm" disabled={busyId === interview.id} onClick={() => run(interview.id, () => m04Api.decideReschedule(interview.id, 'REJECTED'))}>Từ chối đổi lịch</Button>}
+            {actions.approveChange && <Button size="sm" isLoading={busyId === interview.id} onClick={() => run(item, () => m04Api.decideReschedule(interview.id, 'APPROVED'))}>Duyệt đổi lịch</Button>}
+            {actions.rejectChange && <Button variant="outline" size="sm" disabled={busyId === interview.id} onClick={() => run(item, () => m04Api.decideReschedule(interview.id, 'REJECTED'))}>Từ chối đổi lịch</Button>}
             {actions.recordResult && <Button size="sm" disabled={busyId === interview.id} onClick={() => setResultTarget(item)}>Ghi kết quả</Button>}
           </div>
         </CardContent></Card>;
