@@ -2,6 +2,8 @@
 
 > Cập nhật 05/12/2026: chỉ dùng Docker project campusjob-official. DB campusjob phục vụ FE/BE; DB campusjob_m04_test cùng container dành riêng cho test. Xem [hướng dẫn demo hiện hành](HUONG_DAN_DEMO_DATABASE_M04.md).
 
+Phạm vi đầy đủ là **tám task** W-M03-05, W-M04-01..04, W-DB-01, W-DB-02, W-QA-04. Tiêu chí nghiệm thu hiện hành: [SE100_8_TASKS_ACCEPTANCE_PROMPT.md](SE100_8_TASKS_ACCEPTANCE_PROMPT.md). Matching Core và UC55 RPT-01..07 đã được người dùng chốt; các đoạn mô tả PENDING/không mở API bên dưới là lịch sử trước quyết định, xem [quy tắc UC55 có hiệu lực](../api/UC55_APPROVED_IMPLEMENTATION.md).
+
 ## Chạy lại trên máy khác
 
 Cần Node >=20, pnpm theo `packageManager`, Docker Desktop đang chạy và dependencies đã cài bằng `pnpm install --frozen-lockfile`.
@@ -19,6 +21,19 @@ pnpm build
 ```
 
 `prepare` bật project Docker `campusjob-official`, tạo DB test `campusjob_m04_test` trong PostgreSQL pgvector ở localhost5435 và dùng Mailpit official8026 (SMTP1026). Chỉ seed/migrate DB test; không ghi fixture vào DB chính `campusjob`. Không reset, drop DB hoặc xóa volume.
+
+### Kiểm tra lại từ DB trống mà không ảnh hưởng FE đang chạy
+
+Sau khi dependencies và Prisma Client đã được chuẩn bị (generate client trước khi bật API), chạy từ root:
+
+```powershell
+node --test apps/api/test/local-test-database.spec.cjs apps/api/test/m04-test-database.spec.cjs
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/campusjob-local.spec.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/database-acceptance.ps1 -Action verify-clean
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/matching-acceptance.ps1 -Action test
+```
+
+`verify-clean` tạo DB mới tên `campusjob_m04_clean_<thời điểm UTC>_test` **trong chính container official**, xác nhận 0 bảng public, deploy migration, nạp fixture hai lần rồi chạy toàn bộ `verify`. Không generate lại DLL, không reset DB đang có, không dừng API và không tạo container khác. DB test mới được giữ để xem kết quả; không tự drop. Guard chỉ chấp nhận loopback, public schema, tên DB test cho phép và không có connection options. Matching native chạy riêng trên DB test mặc định, cần Ollama/bge-m3 thật; không dùng DB FE cho fault injection/lease.
 
 Script tạo cấu hình bí mật local tại `%LOCALAPPDATA%/CampusJob/acceptance-local.json`, không đưa vào source hoặc in ra terminal. Giữ file này trong thời gian giữ volume; không tạo lại mật khẩu khác cho cùng volume. Đây là cấu hình DB nghiệm thu, không dùng cho production.
 

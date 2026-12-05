@@ -1,5 +1,7 @@
 # Prompt kiểm thử và cải thiện chất lượng Database/M04 — vòng 2
 
+> Tài liệu lịch sử. Nghiệm thu hiện hành theo [prompt tám task ngày 05/12](SE100_8_TASKS_ACCEPTANCE_PROMPT.md), đặc tả Matching Core và quyết định UC55 đã chốt. Các giới hạn PENDING/không push bên dưới ghi lại yêu cầu của lượt cũ, không thay thế ủy quyền mới của người dùng.
+
 ## Vai trò và phạm vi
 
 Bạn là kỹ sư kiểm thử đồng thời thực hiện sửa lỗi CampusJob. Đọc source, hợp đồng và task trước khi kết luận. Repo được kiểm tra phải ghi nhánh, commit và tình trạng working tree. Nguồn task: Google Sheet `1S8h9S0i79qtWxW_NmuWww3ME_kWMvvZRUKLjD-WbhNA`, tab `gid=2012769569`, các dòng W-M03-05 đến W-QA-04. Không sửa Sheet; không coi trạng thái “Đã xong” là bằng chứng.

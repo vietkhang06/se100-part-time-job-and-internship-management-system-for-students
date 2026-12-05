@@ -453,4 +453,6 @@ Nghiệm thu trên DB local riêng: `scripts/matching-acceptance.ps1 -Action pre
 
 ### Tích hợp dashboard và bàn giao nguồn báo cáo
 
+Bàn giao đầy đủ **8 task W-M03-05, W-M04-01..04, W-DB-01, W-DB-02, W-QA-04**: [ma trận và kết quả nghiệm thu](reports/se100-task-verification/SE100_8_TASKS_FINAL_ACCEPTANCE_2026-12-05.md). Chạy lại từ DB test trống trong container official bằng `scripts/database-acceptance.ps1 -Action verify-clean`; xem điều kiện client và môi trường trong [hướng dẫn nghiệm thu](docs/testing/DATABASE_M04_ACCEPTANCE.md).
+
 UC54 hiện có đủ năm nguồn, gồm Companies/Jobs từ M03 và Applications từ M04. UC55 đã có7 báo cáo thật, API/FE/CSV theo [quyết định ngày04/12](docs/api/UC55_APPROVED_IMPLEMENTATION.md); báo cáo08 giữ UNAVAILABLE đến khi chốt tiêu chí. Chạy `scripts/database-acceptance.ps1 -Action verify` để đối soát127 ca trên DB local riêng. Xem [hướng dẫn demo](docs/testing/HUONG_DAN_DEMO_DATABASE_M04.md) và [báo cáo kiểm thử UC55](reports/se100-task-verification/UC55_IMPLEMENTATION_2026-12-04.md). [Handoff cũ](docs/api/M04_UC55_SOURCE_HANDOFF.md) được giữ làm lịch sử đối chiếu.

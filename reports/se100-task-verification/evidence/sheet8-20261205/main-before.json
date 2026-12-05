@@ -1,0 +1,61 @@
+{
+  "at": "2026-12-05T08:18:41.057Z",
+  "models": {
+    "user": {
+      "count": 11,
+      "sha256": "560ed6bf610b3e332f95b0899b4722b5baad9b20c2cfcdfce7548cfed1776f91"
+    },
+    "company": {
+      "count": 3,
+      "sha256": "127cecaf56aa35e5258c9832edb708219cacda709db9da53b97281023bfb1a7d"
+    },
+    "companyBranch": {
+      "count": 3,
+      "sha256": "3816befd47fe56500aca699e6934a67232c5f62b0e1374c2be0e76be3fbede20"
+    },
+    "studentProfile": {
+      "count": 4,
+      "sha256": "97ccd36ed7a1902b8023f094c4376ad6550566fe8952dcef5665791e23d356fa"
+    },
+    "cv": {
+      "count": 3,
+      "sha256": "287cee30abc02843201b6cf52b3b6793f3561fb2fb0fda16abb64b2196bf65f6"
+    },
+    "jobPosting": {
+      "count": 18,
+      "sha256": "4ee9e4cc7fa0919662324e9fb34ca9b6689797c770b041a53b6b5b8c3caef8e7"
+    },
+    "application": {
+      "count": 16,
+      "sha256": "057a95cd20b8d48ca0a457b6d2826560cb8f0a973b441997509a6d172c1d1747"
+    },
+    "applicationStatusHistory": {
+      "count": 43,
+      "sha256": "66f9560029c3ae372ad3923977b0ec57e808a7ab05076822e42ad514939537e0"
+    },
+    "interview": {
+      "count": 7,
+      "sha256": "8c1346df8372d929c508fa173fa89dd67394075ca21d69bf3321480f7d571d27"
+    },
+    "applicationMatch": {
+      "count": 10,
+      "sha256": "39882ab5645790a596dcce4a5e8e7d8d468d1356e271285a206d63adc4a4b5a3"
+    },
+    "violationReport": {
+      "count": 1,
+      "sha256": "10d6e27834eb1cffcaf5a401d5109ad8129243e7a019e6441d2d1529f68d4ac7"
+    },
+    "violationEvidence": {
+      "count": 1,
+      "sha256": "220c9819359a6a2f8a01b776028e3289253dac0d0f54c74738db7f1adb8837c1"
+    },
+    "sanction": {
+      "count": 1,
+      "sha256": "7c5eb3890fc4f257299dfc1fe9ba86690c4e39bf1a8b93a0957a1e5607744162"
+    },
+    "auditLog": {
+      "count": 13,
+      "sha256": "c15b73d7b81f4c6a5c03a686e4fbdfcaa469728e2c5d496b1c9945b4fc366337"
+    }
+  }
+}

@@ -1,0 +1,4257 @@
+{
+  "at": "2026-12-05T08:24:35.761Z",
+  "database": "campusjob_m04_clean_20261205082036264_test",
+  "initialPublicTables": 0,
+  "migrations": [
+    {
+      "name": "20260930174054_init_auth_baseline",
+      "checksum": "7f2336377068d21cdadf49023a9ed7b0e9d649b7e9f1f26bf417fa5f60401832",
+      "finished": true
+    },
+    {
+      "name": "20261012170000_m05_add_notification",
+      "checksum": "24199f5bd1ad3ddfc24f5131f2622db6eb421189503cedee9c491b3df3c765b2",
+      "finished": true
+    },
+    {
+      "name": "20261012172613_add_student_profile",
+      "checksum": "89cd24ae7abd34a6a091ef990cc7715459d7de9863859df7a689d6e4bff5f90c",
+      "finished": true
+    },
+    {
+      "name": "20261014025500_add_cv_management",
+      "checksum": "43c5cb2f627f2c349436ec88dd90bdf762450afac23bcfb89f59775e6e375c71",
+      "finished": true
+    },
+    {
+      "name": "20261014090000_m05_add_moderation",
+      "checksum": "d930ce332bed605a7395627fcf64169ecbbcc4d6c6b7afbb164d267ad80a364f",
+      "finished": true
+    },
+    {
+      "name": "20261014095000_add_m04_application_contract",
+      "checksum": "1df73d8ac6d5e18611fd6ee9e84a2422fa1ff6bbcebf440e8e101064627a3fc6",
+      "finished": true
+    },
+    {
+      "name": "20261014100000_add_m04_interview",
+      "checksum": "5c53830b66921ba13c27850c4b383a6d53615a4c72a6d8d507b901e61d3b12e4",
+      "finished": true
+    },
+    {
+      "name": "20261015100000_m05_add_violation_report",
+      "checksum": "14c7f69b55157ef3b169d8d8282f38136bc082104fff989d5228493fe693304d",
+      "finished": true
+    },
+    {
+      "name": "20261015110000_m05_add_review",
+      "checksum": "5477e14d7c679f80e5388c06ef1a1879553f5fae65b0d153acb242dfec69ddba",
+      "finished": true
+    },
+    {
+      "name": "20261015120000_m05_add_sanction",
+      "checksum": "bd5c23b01fabcb5d4b94e96d97669fa71abbc70ca81483c894e368bfdd18f364",
+      "finished": true
+    },
+    {
+      "name": "20261016100000_add_file_asset_and_cv_integrity",
+      "checksum": "56af81f772f75b6b4433c04392e9e4dc48cc24099daacd78f1521f707916f662",
+      "finished": true
+    },
+    {
+      "name": "20261016110000_normalize_student_skills",
+      "checksum": "0cf6b10589696d4c2c87a0ca96101d3b8471179399d8bfadd622f9cbf738d5b2",
+      "finished": true
+    },
+    {
+      "name": "20261016120000_add_company_and_verification",
+      "checksum": "8062e3ebcf1c71a60700a31ecddb8e6e1dc9a001018cc692e6d737ae2d1ea949",
+      "finished": true
+    },
+    {
+      "name": "20261025171500_add_job_posting_and_branch_coordinates",
+      "checksum": "6a84a0cfd14c46bb80f5615564102092e1da7166276fed39b6088c97e3ab1c49",
+      "finished": true
+    },
+    {
+      "name": "20261025210000_add_job_rejection_and_moderation_hide",
+      "checksum": "21e37b829d8a25bad6d6c6f8e7e66dfc88c5e4f4c3fa326eb55c20ba0ae2a334",
+      "finished": true
+    },
+    {
+      "name": "20261031120000_add_job_view_and_expiry_reminder_logs",
+      "checksum": "32045b1fe7161ae87ef64e72bf5f07e65c194cc1aacb991866a9d2036426f924",
+      "finished": true
+    },
+    {
+      "name": "20261102090000_m04_production_events_and_close_suggestion",
+      "checksum": "ebd235f05f0e1a13a5d740009574754496d6e377c493c043e13a043a09e6b7fa",
+      "finished": true
+    },
+    {
+      "name": "20261115130000_add_moderator_previous_role",
+      "checksum": "e9e06f336ad7983dc9ffedc9586dcfc7e22e6bc4da176e4bbda1519f0a8d0292",
+      "finished": true
+    },
+    {
+      "name": "20261120000000_add_notification_email_preference",
+      "checksum": "ef4844b5b7f1f3e88129c853f33845424e1dc0e550efa209ce2fe4dffc4ea28f",
+      "finished": true
+    },
+    {
+      "name": "20261125160500_add_student_campus_verification",
+      "checksum": "065cd2f5b8e567660ebfd330a24c74ba4bda77f1471e0d3eeb57149d103c9ddb",
+      "finished": true
+    },
+    {
+      "name": "20261129020000_add_student_code_and_avatar",
+      "checksum": "b27e9e3acc1f62cb34476bd483d4385a7a6746a0ec59070468061bd1e5862f4f",
+      "finished": true
+    },
+    {
+      "name": "20261203140000_application_matching",
+      "checksum": "4d7be69c730194f047a2355c2749a05b7bd6585ff1a1ff323c3da8d62a6fc0b0",
+      "finished": true
+    }
+  ],
+  "applicationTables": 37,
+  "pgvector": "0.8.6",
+  "constraints": [
+    {
+      "table_name": "Application",
+      "name": "Application_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "name": "ApplicationMatch_applicationId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"applicationId\") REFERENCES \"Application\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "name": "ApplicationMatch_attempts_check",
+      "type": "c",
+      "definition": "CHECK ((attempts >= 0))"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "name": "ApplicationMatch_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (\"applicationId\")"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "name": "ApplicationMatch_state_check",
+      "type": "c",
+      "definition": "CHECK ((state = ANY (ARRAY['PENDING_VECTOR'::text, 'FALLBACK_USED'::text, 'PGVECTOR_READY'::text, 'INSUFFICIENT_DATA'::text, 'INVALID_POLICY'::text])))"
+    },
+    {
+      "table_name": "ApplicationStatusHistory",
+      "name": "ApplicationStatusHistory_applicationId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"applicationId\") REFERENCES \"Application\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "ApplicationStatusHistory",
+      "name": "ApplicationStatusHistory_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "AuditLog",
+      "name": "AuditLog_actorId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"actorId\") REFERENCES \"User\"(id) ON UPDATE CASCADE ON DELETE SET NULL"
+    },
+    {
+      "table_name": "AuditLog",
+      "name": "AuditLog_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "AuthSession",
+      "name": "AuthSession_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "AuthSession",
+      "name": "AuthSession_userId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"User\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "name": "CampusEmailVerificationToken_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "name": "CampusEmailVerificationToken_studentProfileId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"studentProfileId\") REFERENCES \"StudentProfile\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "Company",
+      "name": "Company_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "CompanyBranch",
+      "name": "CompanyBranch_companyId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"companyId\") REFERENCES \"Company\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "CompanyBranch",
+      "name": "CompanyBranch_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "CompanyMember",
+      "name": "CompanyMember_companyId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"companyId\") REFERENCES \"Company\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "CompanyMember",
+      "name": "CompanyMember_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "CompanyMember",
+      "name": "CompanyMember_userId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"User\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "CompanyVerification",
+      "name": "CompanyVerification_companyId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"companyId\") REFERENCES \"Company\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "CompanyVerification",
+      "name": "CompanyVerification_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "CompanyVerification",
+      "name": "CompanyVerification_reviewerId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"reviewerId\") REFERENCES \"User\"(id) ON UPDATE CASCADE ON DELETE SET NULL"
+    },
+    {
+      "table_name": "CompanyVerificationDocument",
+      "name": "CompanyVerificationDocument_fileAssetId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"fileAssetId\") REFERENCES \"FileAsset\"(id) ON UPDATE CASCADE ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "CompanyVerificationDocument",
+      "name": "CompanyVerificationDocument_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "CompanyVerificationDocument",
+      "name": "CompanyVerificationDocument_verificationId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"verificationId\") REFERENCES \"CompanyVerification\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "Cv",
+      "name": "Cv_fileAssetId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"fileAssetId\") REFERENCES \"FileAsset\"(id) ON UPDATE CASCADE ON DELETE SET NULL"
+    },
+    {
+      "table_name": "Cv",
+      "name": "Cv_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "Cv",
+      "name": "Cv_studentProfileId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"studentProfileId\") REFERENCES \"StudentProfile\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "EmailVerificationToken",
+      "name": "EmailVerificationToken_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "EmailVerificationToken",
+      "name": "EmailVerificationToken_userId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"User\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "FileAsset",
+      "name": "FileAsset_ownerUserId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"ownerUserId\") REFERENCES \"User\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "FileAsset",
+      "name": "FileAsset_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "Interview",
+      "name": "Interview_applicationId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"applicationId\") REFERENCES \"Application\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "Interview",
+      "name": "Interview_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "name": "InterviewChangeRequest_interviewId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"interviewId\") REFERENCES \"Interview\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "name": "InterviewChangeRequest_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "JobCloseSuggestion",
+      "name": "JobCloseSuggestion_jobId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"jobId\") REFERENCES \"JobPosting\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "JobCloseSuggestion",
+      "name": "JobCloseSuggestion_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "JobExpiryReminderLog",
+      "name": "JobExpiryReminderLog_jobId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"jobId\") REFERENCES \"JobPosting\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "JobExpiryReminderLog",
+      "name": "JobExpiryReminderLog_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "JobPosting",
+      "name": "JobPosting_branchId_companyId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"branchId\", \"companyId\") REFERENCES \"CompanyBranch\"(id, \"companyId\") ON UPDATE CASCADE ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "JobPosting",
+      "name": "JobPosting_companyId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"companyId\") REFERENCES \"Company\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "JobPosting",
+      "name": "JobPosting_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "JobViewLog",
+      "name": "JobViewLog_jobId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"jobId\") REFERENCES \"JobPosting\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "JobViewLog",
+      "name": "JobViewLog_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "name": "M04EventOutbox_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ModerationDecision",
+      "name": "ModerationDecision_itemId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"itemId\") REFERENCES \"ModerationItem\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "ModerationDecision",
+      "name": "ModerationDecision_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ModerationItem",
+      "name": "ModerationItem_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "Notification",
+      "name": "Notification_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "NotificationEmailPreference",
+      "name": "NotificationEmailPreference_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "NotificationEmailPreference",
+      "name": "NotificationEmailPreference_userId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"User\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "PasswordResetToken",
+      "name": "PasswordResetToken_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "PasswordResetToken",
+      "name": "PasswordResetToken_userId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"User\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "Review",
+      "name": "Review_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ReviewReply",
+      "name": "ReviewReply_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ReviewReply",
+      "name": "ReviewReply_reviewId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"reviewId\") REFERENCES \"Review\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "Sanction",
+      "name": "Sanction_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "SanctionEvent",
+      "name": "SanctionEvent_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "SanctionEvent",
+      "name": "SanctionEvent_sanctionId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"sanctionId\") REFERENCES \"Sanction\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "SavedJob",
+      "name": "SavedJob_jobId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"jobId\") REFERENCES \"JobPosting\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "SavedJob",
+      "name": "SavedJob_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "Skill",
+      "name": "Skill_normalizedName_check",
+      "type": "c",
+      "definition": "CHECK (((\"normalizedName\" = lower(TRIM(BOTH FROM \"normalizedName\"))) AND (\"normalizedName\" <> ''::text)))"
+    },
+    {
+      "table_name": "Skill",
+      "name": "Skill_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "StudentProfile",
+      "name": "StudentProfile_avatarFileAssetId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"avatarFileAssetId\") REFERENCES \"FileAsset\"(id) ON UPDATE CASCADE ON DELETE SET NULL"
+    },
+    {
+      "table_name": "StudentProfile",
+      "name": "StudentProfile_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "StudentProfile",
+      "name": "StudentProfile_userId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"User\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "StudentSkill",
+      "name": "StudentSkill_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "StudentSkill",
+      "name": "StudentSkill_skillId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"skillId\") REFERENCES \"Skill\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "StudentSkill",
+      "name": "StudentSkill_studentProfileId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"studentProfileId\") REFERENCES \"StudentProfile\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "User",
+      "name": "User_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "name": "ViolationEvidence_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "name": "ViolationEvidence_reportId_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (\"reportId\") REFERENCES \"ViolationReport\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    {
+      "table_name": "ViolationReport",
+      "name": "ViolationReport_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "_prisma_migrations",
+      "name": "_prisma_migrations_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    }
+  ],
+  "indexes": [
+    {
+      "tablename": "Application",
+      "indexname": "Application_jobId_status_idx",
+      "indexdef": "CREATE INDEX \"Application_jobId_status_idx\" ON public.\"Application\" USING btree (\"jobId\", status)"
+    },
+    {
+      "tablename": "Application",
+      "indexname": "Application_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Application_pkey\" ON public.\"Application\" USING btree (id)"
+    },
+    {
+      "tablename": "Application",
+      "indexname": "Application_studentId_jobId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Application_studentId_jobId_key\" ON public.\"Application\" USING btree (\"studentId\", \"jobId\")"
+    },
+    {
+      "tablename": "Application",
+      "indexname": "Application_studentId_status_idx",
+      "indexdef": "CREATE INDEX \"Application_studentId_status_idx\" ON public.\"Application\" USING btree (\"studentId\", status)"
+    },
+    {
+      "tablename": "ApplicationMatch",
+      "indexname": "ApplicationMatch_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ApplicationMatch_pkey\" ON public.\"ApplicationMatch\" USING btree (\"applicationId\")"
+    },
+    {
+      "tablename": "ApplicationMatch",
+      "indexname": "ApplicationMatch_state_nextAttemptAt_idx",
+      "indexdef": "CREATE INDEX \"ApplicationMatch_state_nextAttemptAt_idx\" ON public.\"ApplicationMatch\" USING btree (state, \"nextAttemptAt\")"
+    },
+    {
+      "tablename": "ApplicationStatusHistory",
+      "indexname": "ApplicationStatusHistory_applicationId_createdAt_idx",
+      "indexdef": "CREATE INDEX \"ApplicationStatusHistory_applicationId_createdAt_idx\" ON public.\"ApplicationStatusHistory\" USING btree (\"applicationId\", \"createdAt\")"
+    },
+    {
+      "tablename": "ApplicationStatusHistory",
+      "indexname": "ApplicationStatusHistory_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ApplicationStatusHistory_pkey\" ON public.\"ApplicationStatusHistory\" USING btree (id)"
+    },
+    {
+      "tablename": "AuditLog",
+      "indexname": "AuditLog_actorId_idx",
+      "indexdef": "CREATE INDEX \"AuditLog_actorId_idx\" ON public.\"AuditLog\" USING btree (\"actorId\")"
+    },
+    {
+      "tablename": "AuditLog",
+      "indexname": "AuditLog_createdAt_idx",
+      "indexdef": "CREATE INDEX \"AuditLog_createdAt_idx\" ON public.\"AuditLog\" USING btree (\"createdAt\")"
+    },
+    {
+      "tablename": "AuditLog",
+      "indexname": "AuditLog_entityType_entityId_idx",
+      "indexdef": "CREATE INDEX \"AuditLog_entityType_entityId_idx\" ON public.\"AuditLog\" USING btree (\"entityType\", \"entityId\")"
+    },
+    {
+      "tablename": "AuditLog",
+      "indexname": "AuditLog_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"AuditLog_pkey\" ON public.\"AuditLog\" USING btree (id)"
+    },
+    {
+      "tablename": "AuthSession",
+      "indexname": "AuthSession_expiresAt_idx",
+      "indexdef": "CREATE INDEX \"AuthSession_expiresAt_idx\" ON public.\"AuthSession\" USING btree (\"expiresAt\")"
+    },
+    {
+      "tablename": "AuthSession",
+      "indexname": "AuthSession_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"AuthSession_pkey\" ON public.\"AuthSession\" USING btree (id)"
+    },
+    {
+      "tablename": "AuthSession",
+      "indexname": "AuthSession_tokenFamily_idx",
+      "indexdef": "CREATE INDEX \"AuthSession_tokenFamily_idx\" ON public.\"AuthSession\" USING btree (\"tokenFamily\")"
+    },
+    {
+      "tablename": "AuthSession",
+      "indexname": "AuthSession_tokenHash_idx",
+      "indexdef": "CREATE INDEX \"AuthSession_tokenHash_idx\" ON public.\"AuthSession\" USING btree (\"tokenHash\")"
+    },
+    {
+      "tablename": "AuthSession",
+      "indexname": "AuthSession_userId_idx",
+      "indexdef": "CREATE INDEX \"AuthSession_userId_idx\" ON public.\"AuthSession\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "CampusEmailVerificationToken",
+      "indexname": "CampusEmailVerificationToken_expiresAt_idx",
+      "indexdef": "CREATE INDEX \"CampusEmailVerificationToken_expiresAt_idx\" ON public.\"CampusEmailVerificationToken\" USING btree (\"expiresAt\")"
+    },
+    {
+      "tablename": "CampusEmailVerificationToken",
+      "indexname": "CampusEmailVerificationToken_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CampusEmailVerificationToken_pkey\" ON public.\"CampusEmailVerificationToken\" USING btree (id)"
+    },
+    {
+      "tablename": "CampusEmailVerificationToken",
+      "indexname": "CampusEmailVerificationToken_studentProfileId_campusEmail_u_idx",
+      "indexdef": "CREATE INDEX \"CampusEmailVerificationToken_studentProfileId_campusEmail_u_idx\" ON public.\"CampusEmailVerificationToken\" USING btree (\"studentProfileId\", \"campusEmail\", \"usedAt\")"
+    },
+    {
+      "tablename": "CampusEmailVerificationToken",
+      "indexname": "CampusEmailVerificationToken_studentProfileId_createdAt_idx",
+      "indexdef": "CREATE INDEX \"CampusEmailVerificationToken_studentProfileId_createdAt_idx\" ON public.\"CampusEmailVerificationToken\" USING btree (\"studentProfileId\", \"createdAt\")"
+    },
+    {
+      "tablename": "Company",
+      "indexname": "Company_name_idx",
+      "indexdef": "CREATE INDEX \"Company_name_idx\" ON public.\"Company\" USING btree (name)"
+    },
+    {
+      "tablename": "Company",
+      "indexname": "Company_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Company_pkey\" ON public.\"Company\" USING btree (id)"
+    },
+    {
+      "tablename": "Company",
+      "indexname": "Company_taxId_idx",
+      "indexdef": "CREATE INDEX \"Company_taxId_idx\" ON public.\"Company\" USING btree (\"taxId\")"
+    },
+    {
+      "tablename": "Company",
+      "indexname": "Company_taxId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Company_taxId_key\" ON public.\"Company\" USING btree (\"taxId\")"
+    },
+    {
+      "tablename": "Company",
+      "indexname": "Company_verificationStatus_idx",
+      "indexdef": "CREATE INDEX \"Company_verificationStatus_idx\" ON public.\"Company\" USING btree (\"verificationStatus\")"
+    },
+    {
+      "tablename": "CompanyBranch",
+      "indexname": "CompanyBranch_city_idx",
+      "indexdef": "CREATE INDEX \"CompanyBranch_city_idx\" ON public.\"CompanyBranch\" USING btree (city)"
+    },
+    {
+      "tablename": "CompanyBranch",
+      "indexname": "CompanyBranch_companyId_idx",
+      "indexdef": "CREATE INDEX \"CompanyBranch_companyId_idx\" ON public.\"CompanyBranch\" USING btree (\"companyId\")"
+    },
+    {
+      "tablename": "CompanyBranch",
+      "indexname": "CompanyBranch_id_companyId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"CompanyBranch_id_companyId_key\" ON public.\"CompanyBranch\" USING btree (id, \"companyId\")"
+    },
+    {
+      "tablename": "CompanyBranch",
+      "indexname": "CompanyBranch_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CompanyBranch_pkey\" ON public.\"CompanyBranch\" USING btree (id)"
+    },
+    {
+      "tablename": "CompanyMember",
+      "indexname": "CompanyMember_companyId_idx",
+      "indexdef": "CREATE INDEX \"CompanyMember_companyId_idx\" ON public.\"CompanyMember\" USING btree (\"companyId\")"
+    },
+    {
+      "tablename": "CompanyMember",
+      "indexname": "CompanyMember_companyId_userId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"CompanyMember_companyId_userId_key\" ON public.\"CompanyMember\" USING btree (\"companyId\", \"userId\")"
+    },
+    {
+      "tablename": "CompanyMember",
+      "indexname": "CompanyMember_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CompanyMember_pkey\" ON public.\"CompanyMember\" USING btree (id)"
+    },
+    {
+      "tablename": "CompanyMember",
+      "indexname": "CompanyMember_role_idx",
+      "indexdef": "CREATE INDEX \"CompanyMember_role_idx\" ON public.\"CompanyMember\" USING btree (role)"
+    },
+    {
+      "tablename": "CompanyMember",
+      "indexname": "CompanyMember_userId_idx",
+      "indexdef": "CREATE INDEX \"CompanyMember_userId_idx\" ON public.\"CompanyMember\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "CompanyVerification",
+      "indexname": "CompanyVerification_companyId_idx",
+      "indexdef": "CREATE INDEX \"CompanyVerification_companyId_idx\" ON public.\"CompanyVerification\" USING btree (\"companyId\")"
+    },
+    {
+      "tablename": "CompanyVerification",
+      "indexname": "CompanyVerification_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CompanyVerification_pkey\" ON public.\"CompanyVerification\" USING btree (id)"
+    },
+    {
+      "tablename": "CompanyVerification",
+      "indexname": "CompanyVerification_reviewerId_idx",
+      "indexdef": "CREATE INDEX \"CompanyVerification_reviewerId_idx\" ON public.\"CompanyVerification\" USING btree (\"reviewerId\")"
+    },
+    {
+      "tablename": "CompanyVerification",
+      "indexname": "CompanyVerification_status_idx",
+      "indexdef": "CREATE INDEX \"CompanyVerification_status_idx\" ON public.\"CompanyVerification\" USING btree (status)"
+    },
+    {
+      "tablename": "CompanyVerificationDocument",
+      "indexname": "CompanyVerificationDocument_fileAssetId_idx",
+      "indexdef": "CREATE INDEX \"CompanyVerificationDocument_fileAssetId_idx\" ON public.\"CompanyVerificationDocument\" USING btree (\"fileAssetId\")"
+    },
+    {
+      "tablename": "CompanyVerificationDocument",
+      "indexname": "CompanyVerificationDocument_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CompanyVerificationDocument_pkey\" ON public.\"CompanyVerificationDocument\" USING btree (id)"
+    },
+    {
+      "tablename": "CompanyVerificationDocument",
+      "indexname": "CompanyVerificationDocument_verificationId_fileAssetId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"CompanyVerificationDocument_verificationId_fileAssetId_key\" ON public.\"CompanyVerificationDocument\" USING btree (\"verificationId\", \"fileAssetId\")"
+    },
+    {
+      "tablename": "CompanyVerificationDocument",
+      "indexname": "CompanyVerificationDocument_verificationId_idx",
+      "indexdef": "CREATE INDEX \"CompanyVerificationDocument_verificationId_idx\" ON public.\"CompanyVerificationDocument\" USING btree (\"verificationId\")"
+    },
+    {
+      "tablename": "Cv",
+      "indexname": "Cv_fileAssetId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Cv_fileAssetId_key\" ON public.\"Cv\" USING btree (\"fileAssetId\")"
+    },
+    {
+      "tablename": "Cv",
+      "indexname": "Cv_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Cv_pkey\" ON public.\"Cv\" USING btree (id)"
+    },
+    {
+      "tablename": "Cv",
+      "indexname": "Cv_studentProfileId_idx",
+      "indexdef": "CREATE INDEX \"Cv_studentProfileId_idx\" ON public.\"Cv\" USING btree (\"studentProfileId\")"
+    },
+    {
+      "tablename": "Cv",
+      "indexname": "Cv_studentProfileId_isDefault_idx",
+      "indexdef": "CREATE INDEX \"Cv_studentProfileId_isDefault_idx\" ON public.\"Cv\" USING btree (\"studentProfileId\", \"isDefault\")"
+    },
+    {
+      "tablename": "Cv",
+      "indexname": "Cv_studentProfileId_isDefault_unique_idx",
+      "indexdef": "CREATE UNIQUE INDEX \"Cv_studentProfileId_isDefault_unique_idx\" ON public.\"Cv\" USING btree (\"studentProfileId\") WHERE (\"isDefault\" = true)"
+    },
+    {
+      "tablename": "EmailVerificationToken",
+      "indexname": "EmailVerificationToken_expiresAt_idx",
+      "indexdef": "CREATE INDEX \"EmailVerificationToken_expiresAt_idx\" ON public.\"EmailVerificationToken\" USING btree (\"expiresAt\")"
+    },
+    {
+      "tablename": "EmailVerificationToken",
+      "indexname": "EmailVerificationToken_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"EmailVerificationToken_pkey\" ON public.\"EmailVerificationToken\" USING btree (id)"
+    },
+    {
+      "tablename": "EmailVerificationToken",
+      "indexname": "EmailVerificationToken_tokenHash_key",
+      "indexdef": "CREATE UNIQUE INDEX \"EmailVerificationToken_tokenHash_key\" ON public.\"EmailVerificationToken\" USING btree (\"tokenHash\")"
+    },
+    {
+      "tablename": "EmailVerificationToken",
+      "indexname": "EmailVerificationToken_userId_idx",
+      "indexdef": "CREATE INDEX \"EmailVerificationToken_userId_idx\" ON public.\"EmailVerificationToken\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "FileAsset",
+      "indexname": "FileAsset_ownerUserId_idx",
+      "indexdef": "CREATE INDEX \"FileAsset_ownerUserId_idx\" ON public.\"FileAsset\" USING btree (\"ownerUserId\")"
+    },
+    {
+      "tablename": "FileAsset",
+      "indexname": "FileAsset_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"FileAsset_pkey\" ON public.\"FileAsset\" USING btree (id)"
+    },
+    {
+      "tablename": "FileAsset",
+      "indexname": "FileAsset_status_idx",
+      "indexdef": "CREATE INDEX \"FileAsset_status_idx\" ON public.\"FileAsset\" USING btree (status)"
+    },
+    {
+      "tablename": "FileAsset",
+      "indexname": "FileAsset_storageKey_idx",
+      "indexdef": "CREATE INDEX \"FileAsset_storageKey_idx\" ON public.\"FileAsset\" USING btree (\"storageKey\")"
+    },
+    {
+      "tablename": "FileAsset",
+      "indexname": "FileAsset_storageKey_key",
+      "indexdef": "CREATE UNIQUE INDEX \"FileAsset_storageKey_key\" ON public.\"FileAsset\" USING btree (\"storageKey\")"
+    },
+    {
+      "tablename": "Interview",
+      "indexname": "Interview_applicationId_scheduledAt_idx",
+      "indexdef": "CREATE INDEX \"Interview_applicationId_scheduledAt_idx\" ON public.\"Interview\" USING btree (\"applicationId\", \"scheduledAt\")"
+    },
+    {
+      "tablename": "Interview",
+      "indexname": "Interview_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Interview_pkey\" ON public.\"Interview\" USING btree (id)"
+    },
+    {
+      "tablename": "InterviewChangeRequest",
+      "indexname": "InterviewChangeRequest_interviewId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"InterviewChangeRequest_interviewId_key\" ON public.\"InterviewChangeRequest\" USING btree (\"interviewId\")"
+    },
+    {
+      "tablename": "InterviewChangeRequest",
+      "indexname": "InterviewChangeRequest_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"InterviewChangeRequest_pkey\" ON public.\"InterviewChangeRequest\" USING btree (id)"
+    },
+    {
+      "tablename": "JobCloseSuggestion",
+      "indexname": "JobCloseSuggestion_createdAt_idx",
+      "indexdef": "CREATE INDEX \"JobCloseSuggestion_createdAt_idx\" ON public.\"JobCloseSuggestion\" USING btree (\"createdAt\")"
+    },
+    {
+      "tablename": "JobCloseSuggestion",
+      "indexname": "JobCloseSuggestion_jobId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"JobCloseSuggestion_jobId_key\" ON public.\"JobCloseSuggestion\" USING btree (\"jobId\")"
+    },
+    {
+      "tablename": "JobCloseSuggestion",
+      "indexname": "JobCloseSuggestion_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"JobCloseSuggestion_pkey\" ON public.\"JobCloseSuggestion\" USING btree (id)"
+    },
+    {
+      "tablename": "JobExpiryReminderLog",
+      "indexname": "JobExpiryReminderLog_jobId_idx",
+      "indexdef": "CREATE INDEX \"JobExpiryReminderLog_jobId_idx\" ON public.\"JobExpiryReminderLog\" USING btree (\"jobId\")"
+    },
+    {
+      "tablename": "JobExpiryReminderLog",
+      "indexname": "JobExpiryReminderLog_jobId_recipientId_deadlineDate_key",
+      "indexdef": "CREATE UNIQUE INDEX \"JobExpiryReminderLog_jobId_recipientId_deadlineDate_key\" ON public.\"JobExpiryReminderLog\" USING btree (\"jobId\", \"recipientId\", \"deadlineDate\")"
+    },
+    {
+      "tablename": "JobExpiryReminderLog",
+      "indexname": "JobExpiryReminderLog_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"JobExpiryReminderLog_pkey\" ON public.\"JobExpiryReminderLog\" USING btree (id)"
+    },
+    {
+      "tablename": "JobPosting",
+      "indexname": "JobPosting_branchId_idx",
+      "indexdef": "CREATE INDEX \"JobPosting_branchId_idx\" ON public.\"JobPosting\" USING btree (\"branchId\")"
+    },
+    {
+      "tablename": "JobPosting",
+      "indexname": "JobPosting_companyId_idx",
+      "indexdef": "CREATE INDEX \"JobPosting_companyId_idx\" ON public.\"JobPosting\" USING btree (\"companyId\")"
+    },
+    {
+      "tablename": "JobPosting",
+      "indexname": "JobPosting_deadline_idx",
+      "indexdef": "CREATE INDEX \"JobPosting_deadline_idx\" ON public.\"JobPosting\" USING btree (deadline)"
+    },
+    {
+      "tablename": "JobPosting",
+      "indexname": "JobPosting_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"JobPosting_pkey\" ON public.\"JobPosting\" USING btree (id)"
+    },
+    {
+      "tablename": "JobPosting",
+      "indexname": "JobPosting_status_idx",
+      "indexdef": "CREATE INDEX \"JobPosting_status_idx\" ON public.\"JobPosting\" USING btree (status)"
+    },
+    {
+      "tablename": "JobViewLog",
+      "indexname": "JobViewLog_jobId_idx",
+      "indexdef": "CREATE INDEX \"JobViewLog_jobId_idx\" ON public.\"JobViewLog\" USING btree (\"jobId\")"
+    },
+    {
+      "tablename": "JobViewLog",
+      "indexname": "JobViewLog_jobId_viewerKey_viewDate_key",
+      "indexdef": "CREATE UNIQUE INDEX \"JobViewLog_jobId_viewerKey_viewDate_key\" ON public.\"JobViewLog\" USING btree (\"jobId\", \"viewerKey\", \"viewDate\")"
+    },
+    {
+      "tablename": "JobViewLog",
+      "indexname": "JobViewLog_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"JobViewLog_pkey\" ON public.\"JobViewLog\" USING btree (id)"
+    },
+    {
+      "tablename": "JobViewLog",
+      "indexname": "JobViewLog_viewDate_idx",
+      "indexdef": "CREATE INDEX \"JobViewLog_viewDate_idx\" ON public.\"JobViewLog\" USING btree (\"viewDate\")"
+    },
+    {
+      "tablename": "M04EventOutbox",
+      "indexname": "M04EventOutbox_dedupeKey_key",
+      "indexdef": "CREATE UNIQUE INDEX \"M04EventOutbox_dedupeKey_key\" ON public.\"M04EventOutbox\" USING btree (\"dedupeKey\")"
+    },
+    {
+      "tablename": "M04EventOutbox",
+      "indexname": "M04EventOutbox_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"M04EventOutbox_pkey\" ON public.\"M04EventOutbox\" USING btree (id)"
+    },
+    {
+      "tablename": "M04EventOutbox",
+      "indexname": "M04EventOutbox_publishedAt_availableAt_createdAt_idx",
+      "indexdef": "CREATE INDEX \"M04EventOutbox_publishedAt_availableAt_createdAt_idx\" ON public.\"M04EventOutbox\" USING btree (\"publishedAt\", \"availableAt\", \"createdAt\")"
+    },
+    {
+      "tablename": "ModerationDecision",
+      "indexname": "ModerationDecision_itemId_idx",
+      "indexdef": "CREATE INDEX \"ModerationDecision_itemId_idx\" ON public.\"ModerationDecision\" USING btree (\"itemId\")"
+    },
+    {
+      "tablename": "ModerationDecision",
+      "indexname": "ModerationDecision_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ModerationDecision_pkey\" ON public.\"ModerationDecision\" USING btree (id)"
+    },
+    {
+      "tablename": "ModerationDecision",
+      "indexname": "ModerationDecision_targetSyncedAt_idx",
+      "indexdef": "CREATE INDEX \"ModerationDecision_targetSyncedAt_idx\" ON public.\"ModerationDecision\" USING btree (\"targetSyncedAt\")"
+    },
+    {
+      "tablename": "ModerationItem",
+      "indexname": "ModerationItem_assigneeId_idx",
+      "indexdef": "CREATE INDEX \"ModerationItem_assigneeId_idx\" ON public.\"ModerationItem\" USING btree (\"assigneeId\")"
+    },
+    {
+      "tablename": "ModerationItem",
+      "indexname": "ModerationItem_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ModerationItem_pkey\" ON public.\"ModerationItem\" USING btree (id)"
+    },
+    {
+      "tablename": "ModerationItem",
+      "indexname": "ModerationItem_status_targetType_enqueuedAt_idx",
+      "indexdef": "CREATE INDEX \"ModerationItem_status_targetType_enqueuedAt_idx\" ON public.\"ModerationItem\" USING btree (status, \"targetType\", \"enqueuedAt\")"
+    },
+    {
+      "tablename": "ModerationItem",
+      "indexname": "ModerationItem_targetType_targetId_round_key",
+      "indexdef": "CREATE UNIQUE INDEX \"ModerationItem_targetType_targetId_round_key\" ON public.\"ModerationItem\" USING btree (\"targetType\", \"targetId\", round)"
+    },
+    {
+      "tablename": "Notification",
+      "indexname": "Notification_dedupeKey_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Notification_dedupeKey_key\" ON public.\"Notification\" USING btree (\"dedupeKey\")"
+    },
+    {
+      "tablename": "Notification",
+      "indexname": "Notification_emailStatus_emailNextRetryAt_idx",
+      "indexdef": "CREATE INDEX \"Notification_emailStatus_emailNextRetryAt_idx\" ON public.\"Notification\" USING btree (\"emailStatus\", \"emailNextRetryAt\")"
+    },
+    {
+      "tablename": "Notification",
+      "indexname": "Notification_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Notification_pkey\" ON public.\"Notification\" USING btree (id)"
+    },
+    {
+      "tablename": "Notification",
+      "indexname": "Notification_recipientId_readAt_createdAt_idx",
+      "indexdef": "CREATE INDEX \"Notification_recipientId_readAt_createdAt_idx\" ON public.\"Notification\" USING btree (\"recipientId\", \"readAt\", \"createdAt\")"
+    },
+    {
+      "tablename": "NotificationEmailPreference",
+      "indexname": "NotificationEmailPreference_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"NotificationEmailPreference_pkey\" ON public.\"NotificationEmailPreference\" USING btree (id)"
+    },
+    {
+      "tablename": "NotificationEmailPreference",
+      "indexname": "NotificationEmailPreference_userId_eventType_key",
+      "indexdef": "CREATE UNIQUE INDEX \"NotificationEmailPreference_userId_eventType_key\" ON public.\"NotificationEmailPreference\" USING btree (\"userId\", \"eventType\")"
+    },
+    {
+      "tablename": "NotificationEmailPreference",
+      "indexname": "NotificationEmailPreference_userId_idx",
+      "indexdef": "CREATE INDEX \"NotificationEmailPreference_userId_idx\" ON public.\"NotificationEmailPreference\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "PasswordResetToken",
+      "indexname": "PasswordResetToken_expiresAt_idx",
+      "indexdef": "CREATE INDEX \"PasswordResetToken_expiresAt_idx\" ON public.\"PasswordResetToken\" USING btree (\"expiresAt\")"
+    },
+    {
+      "tablename": "PasswordResetToken",
+      "indexname": "PasswordResetToken_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"PasswordResetToken_pkey\" ON public.\"PasswordResetToken\" USING btree (id)"
+    },
+    {
+      "tablename": "PasswordResetToken",
+      "indexname": "PasswordResetToken_tokenHash_key",
+      "indexdef": "CREATE UNIQUE INDEX \"PasswordResetToken_tokenHash_key\" ON public.\"PasswordResetToken\" USING btree (\"tokenHash\")"
+    },
+    {
+      "tablename": "PasswordResetToken",
+      "indexname": "PasswordResetToken_userId_idx",
+      "indexdef": "CREATE INDEX \"PasswordResetToken_userId_idx\" ON public.\"PasswordResetToken\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "Review",
+      "indexname": "Review_applicationId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Review_applicationId_key\" ON public.\"Review\" USING btree (\"applicationId\")"
+    },
+    {
+      "tablename": "Review",
+      "indexname": "Review_companyId_visibility_createdAt_idx",
+      "indexdef": "CREATE INDEX \"Review_companyId_visibility_createdAt_idx\" ON public.\"Review\" USING btree (\"companyId\", visibility, \"createdAt\")"
+    },
+    {
+      "tablename": "Review",
+      "indexname": "Review_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Review_pkey\" ON public.\"Review\" USING btree (id)"
+    },
+    {
+      "tablename": "Review",
+      "indexname": "Review_studentId_createdAt_idx",
+      "indexdef": "CREATE INDEX \"Review_studentId_createdAt_idx\" ON public.\"Review\" USING btree (\"studentId\", \"createdAt\")"
+    },
+    {
+      "tablename": "ReviewReply",
+      "indexname": "ReviewReply_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ReviewReply_pkey\" ON public.\"ReviewReply\" USING btree (id)"
+    },
+    {
+      "tablename": "ReviewReply",
+      "indexname": "ReviewReply_reviewId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"ReviewReply_reviewId_key\" ON public.\"ReviewReply\" USING btree (\"reviewId\")"
+    },
+    {
+      "tablename": "Sanction",
+      "indexname": "Sanction_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Sanction_pkey\" ON public.\"Sanction\" USING btree (id)"
+    },
+    {
+      "tablename": "Sanction",
+      "indexname": "Sanction_reportId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Sanction_reportId_key\" ON public.\"Sanction\" USING btree (\"reportId\")"
+    },
+    {
+      "tablename": "Sanction",
+      "indexname": "Sanction_status_createdAt_idx",
+      "indexdef": "CREATE INDEX \"Sanction_status_createdAt_idx\" ON public.\"Sanction\" USING btree (status, \"createdAt\")"
+    },
+    {
+      "tablename": "Sanction",
+      "indexname": "Sanction_targetType_targetId_status_idx",
+      "indexdef": "CREATE INDEX \"Sanction_targetType_targetId_status_idx\" ON public.\"Sanction\" USING btree (\"targetType\", \"targetId\", status)"
+    },
+    {
+      "tablename": "SanctionEvent",
+      "indexname": "SanctionEvent_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"SanctionEvent_pkey\" ON public.\"SanctionEvent\" USING btree (id)"
+    },
+    {
+      "tablename": "SanctionEvent",
+      "indexname": "SanctionEvent_sanctionId_idx",
+      "indexdef": "CREATE INDEX \"SanctionEvent_sanctionId_idx\" ON public.\"SanctionEvent\" USING btree (\"sanctionId\")"
+    },
+    {
+      "tablename": "SavedJob",
+      "indexname": "SavedJob_jobId_idx",
+      "indexdef": "CREATE INDEX \"SavedJob_jobId_idx\" ON public.\"SavedJob\" USING btree (\"jobId\")"
+    },
+    {
+      "tablename": "SavedJob",
+      "indexname": "SavedJob_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"SavedJob_pkey\" ON public.\"SavedJob\" USING btree (id)"
+    },
+    {
+      "tablename": "SavedJob",
+      "indexname": "SavedJob_studentId_idx",
+      "indexdef": "CREATE INDEX \"SavedJob_studentId_idx\" ON public.\"SavedJob\" USING btree (\"studentId\")"
+    },
+    {
+      "tablename": "SavedJob",
+      "indexname": "SavedJob_studentId_jobId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"SavedJob_studentId_jobId_key\" ON public.\"SavedJob\" USING btree (\"studentId\", \"jobId\")"
+    },
+    {
+      "tablename": "Skill",
+      "indexname": "Skill_normalizedName_idx",
+      "indexdef": "CREATE INDEX \"Skill_normalizedName_idx\" ON public.\"Skill\" USING btree (\"normalizedName\")"
+    },
+    {
+      "tablename": "Skill",
+      "indexname": "Skill_normalizedName_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Skill_normalizedName_key\" ON public.\"Skill\" USING btree (\"normalizedName\")"
+    },
+    {
+      "tablename": "Skill",
+      "indexname": "Skill_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Skill_pkey\" ON public.\"Skill\" USING btree (id)"
+    },
+    {
+      "tablename": "StudentProfile",
+      "indexname": "StudentProfile_avatarFileAssetId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"StudentProfile_avatarFileAssetId_key\" ON public.\"StudentProfile\" USING btree (\"avatarFileAssetId\")"
+    },
+    {
+      "tablename": "StudentProfile",
+      "indexname": "StudentProfile_campusEmail_key",
+      "indexdef": "CREATE UNIQUE INDEX \"StudentProfile_campusEmail_key\" ON public.\"StudentProfile\" USING btree (\"campusEmail\")"
+    },
+    {
+      "tablename": "StudentProfile",
+      "indexname": "StudentProfile_jobSeekingStatus_idx",
+      "indexdef": "CREATE INDEX \"StudentProfile_jobSeekingStatus_idx\" ON public.\"StudentProfile\" USING btree (\"jobSeekingStatus\")"
+    },
+    {
+      "tablename": "StudentProfile",
+      "indexname": "StudentProfile_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"StudentProfile_pkey\" ON public.\"StudentProfile\" USING btree (id)"
+    },
+    {
+      "tablename": "StudentProfile",
+      "indexname": "StudentProfile_studentCode_idx",
+      "indexdef": "CREATE INDEX \"StudentProfile_studentCode_idx\" ON public.\"StudentProfile\" USING btree (\"studentCode\")"
+    },
+    {
+      "tablename": "StudentProfile",
+      "indexname": "StudentProfile_userId_idx",
+      "indexdef": "CREATE INDEX \"StudentProfile_userId_idx\" ON public.\"StudentProfile\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "StudentProfile",
+      "indexname": "StudentProfile_userId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"StudentProfile_userId_key\" ON public.\"StudentProfile\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "StudentSkill",
+      "indexname": "StudentSkill_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"StudentSkill_pkey\" ON public.\"StudentSkill\" USING btree (id)"
+    },
+    {
+      "tablename": "StudentSkill",
+      "indexname": "StudentSkill_skillId_idx",
+      "indexdef": "CREATE INDEX \"StudentSkill_skillId_idx\" ON public.\"StudentSkill\" USING btree (\"skillId\")"
+    },
+    {
+      "tablename": "StudentSkill",
+      "indexname": "StudentSkill_studentProfileId_idx",
+      "indexdef": "CREATE INDEX \"StudentSkill_studentProfileId_idx\" ON public.\"StudentSkill\" USING btree (\"studentProfileId\")"
+    },
+    {
+      "tablename": "StudentSkill",
+      "indexname": "StudentSkill_studentProfileId_skillId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"StudentSkill_studentProfileId_skillId_key\" ON public.\"StudentSkill\" USING btree (\"studentProfileId\", \"skillId\")"
+    },
+    {
+      "tablename": "User",
+      "indexname": "User_email_idx",
+      "indexdef": "CREATE INDEX \"User_email_idx\" ON public.\"User\" USING btree (email)"
+    },
+    {
+      "tablename": "User",
+      "indexname": "User_email_key",
+      "indexdef": "CREATE UNIQUE INDEX \"User_email_key\" ON public.\"User\" USING btree (email)"
+    },
+    {
+      "tablename": "User",
+      "indexname": "User_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"User_pkey\" ON public.\"User\" USING btree (id)"
+    },
+    {
+      "tablename": "User",
+      "indexname": "User_role_idx",
+      "indexdef": "CREATE INDEX \"User_role_idx\" ON public.\"User\" USING btree (role)"
+    },
+    {
+      "tablename": "User",
+      "indexname": "User_status_idx",
+      "indexdef": "CREATE INDEX \"User_status_idx\" ON public.\"User\" USING btree (status)"
+    },
+    {
+      "tablename": "ViolationEvidence",
+      "indexname": "ViolationEvidence_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ViolationEvidence_pkey\" ON public.\"ViolationEvidence\" USING btree (id)"
+    },
+    {
+      "tablename": "ViolationEvidence",
+      "indexname": "ViolationEvidence_reportId_idx",
+      "indexdef": "CREATE INDEX \"ViolationEvidence_reportId_idx\" ON public.\"ViolationEvidence\" USING btree (\"reportId\")"
+    },
+    {
+      "tablename": "ViolationReport",
+      "indexname": "ViolationReport_openKey_key",
+      "indexdef": "CREATE UNIQUE INDEX \"ViolationReport_openKey_key\" ON public.\"ViolationReport\" USING btree (\"openKey\")"
+    },
+    {
+      "tablename": "ViolationReport",
+      "indexname": "ViolationReport_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ViolationReport_pkey\" ON public.\"ViolationReport\" USING btree (id)"
+    },
+    {
+      "tablename": "ViolationReport",
+      "indexname": "ViolationReport_reporterId_createdAt_idx",
+      "indexdef": "CREATE INDEX \"ViolationReport_reporterId_createdAt_idx\" ON public.\"ViolationReport\" USING btree (\"reporterId\", \"createdAt\")"
+    },
+    {
+      "tablename": "ViolationReport",
+      "indexname": "ViolationReport_status_idx",
+      "indexdef": "CREATE INDEX \"ViolationReport_status_idx\" ON public.\"ViolationReport\" USING btree (status)"
+    },
+    {
+      "tablename": "ViolationReport",
+      "indexname": "ViolationReport_targetType_targetId_idx",
+      "indexdef": "CREATE INDEX \"ViolationReport_targetType_targetId_idx\" ON public.\"ViolationReport\" USING btree (\"targetType\", \"targetId\")"
+    },
+    {
+      "tablename": "_prisma_migrations",
+      "indexname": "_prisma_migrations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX _prisma_migrations_pkey ON public._prisma_migrations USING btree (id)"
+    }
+  ],
+  "columns": [
+    {
+      "table_name": "Application",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Application",
+      "column_name": "studentId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Application",
+      "column_name": "jobId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Application",
+      "column_name": "cvId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Application",
+      "column_name": "cvSnapshot",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Application",
+      "column_name": "coverLetter",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Application",
+      "column_name": "status",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'SUBMITTED'::\"ApplicationStatus\""
+    },
+    {
+      "table_name": "Application",
+      "column_name": "rejectionReason",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Application",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Application",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "applicationId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "input",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "result",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "state",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'PENDING_VECTOR'::text"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "attempts",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "nextAttemptAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "leaseUntil",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "leaseOwner",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "lastErrorCode",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "cvEmbedding",
+      "data_type": "ARRAY",
+      "is_nullable": "NO",
+      "column_default": "ARRAY[]::double precision[]"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "jdEmbedding",
+      "data_type": "ARRAY",
+      "is_nullable": "NO",
+      "column_default": "ARRAY[]::double precision[]"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "embeddingModel",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "modelDigest",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "ApplicationMatch",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationStatusHistory",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationStatusHistory",
+      "column_name": "applicationId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationStatusHistory",
+      "column_name": "actorId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationStatusHistory",
+      "column_name": "fromStatus",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationStatusHistory",
+      "column_name": "toStatus",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationStatusHistory",
+      "column_name": "reason",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ApplicationStatusHistory",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "actorId",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "action",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "entityType",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "entityId",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "metadata",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "ipAddress",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "AuthSession",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "AuthSession",
+      "column_name": "userId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "AuthSession",
+      "column_name": "tokenHash",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "AuthSession",
+      "column_name": "tokenFamily",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "AuthSession",
+      "column_name": "userAgent",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "AuthSession",
+      "column_name": "ipAddress",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "AuthSession",
+      "column_name": "expiresAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "AuthSession",
+      "column_name": "revokedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "AuthSession",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "column_name": "studentProfileId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "column_name": "campusEmail",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "column_name": "otpHash",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "column_name": "attempts",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "column_name": "maxAttempts",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "5"
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "column_name": "expiresAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "column_name": "usedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CampusEmailVerificationToken",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Company",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "name",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "legalName",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "taxId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "website",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "industry",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "companySize",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "description",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "logoUrl",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "email",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "phone",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "address",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "verificationStatus",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'UNVERIFIED'::\"CompanyVerificationStatus\""
+    },
+    {
+      "table_name": "Company",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Company",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Company",
+      "column_name": "representativeName",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "companyId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "branchName",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "addressLine",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "ward",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "district",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "city",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "country",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'Vietnam'::text"
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "phone",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "email",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "isHeadquarter",
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": "false"
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "latitude",
+      "data_type": "double precision",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyBranch",
+      "column_name": "longitude",
+      "data_type": "double precision",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyMember",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyMember",
+      "column_name": "companyId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyMember",
+      "column_name": "userId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyMember",
+      "column_name": "role",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'MEMBER'::\"CompanyMemberRole\""
+    },
+    {
+      "table_name": "CompanyMember",
+      "column_name": "status",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'ACTIVE'::\"CompanyMemberStatus\""
+    },
+    {
+      "table_name": "CompanyMember",
+      "column_name": "joinedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "CompanyMember",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "CompanyMember",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerification",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerification",
+      "column_name": "companyId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerification",
+      "column_name": "reviewerId",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerification",
+      "column_name": "status",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'PENDING_REVIEW'::\"CompanyVerificationStatus\""
+    },
+    {
+      "table_name": "CompanyVerification",
+      "column_name": "rejectionReason",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerification",
+      "column_name": "submittedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "CompanyVerification",
+      "column_name": "reviewedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerification",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "CompanyVerification",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerificationDocument",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerificationDocument",
+      "column_name": "verificationId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerificationDocument",
+      "column_name": "fileAssetId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "CompanyVerificationDocument",
+      "column_name": "documentType",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'BUSINESS_LICENSE'::\"DocumentType\""
+    },
+    {
+      "table_name": "CompanyVerificationDocument",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "studentProfileId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "title",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "summary",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "isDefault",
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": "false"
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "fileUrl",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "skills",
+      "data_type": "ARRAY",
+      "is_nullable": "YES",
+      "column_default": "ARRAY[]::text[]"
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "educations",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": "'[]'::jsonb"
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "experiences",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": "'[]'::jsonb"
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "projects",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": "'[]'::jsonb"
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "certifications",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": "'[]'::jsonb"
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "fileAssetId",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Cv",
+      "column_name": "languages",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": "'[]'::jsonb"
+    },
+    {
+      "table_name": "EmailVerificationToken",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "EmailVerificationToken",
+      "column_name": "userId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "EmailVerificationToken",
+      "column_name": "tokenHash",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "EmailVerificationToken",
+      "column_name": "expiresAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "EmailVerificationToken",
+      "column_name": "usedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "EmailVerificationToken",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "ownerUserId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "originalName",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "mimeType",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "sizeBytes",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "checksumSha256",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "storageKey",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "status",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'PERMANENT'::\"FileAssetStatus\""
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "uploadedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "FileAsset",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "applicationId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "scheduledAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "mode",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "locationOrLink",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "message",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "confirmedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "result",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "resultAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Interview",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "column_name": "interviewId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "column_name": "proposedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "column_name": "message",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "column_name": "decision",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'PENDING'::\"InterviewChangeDecision\""
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "column_name": "decidedBy",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "column_name": "decidedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "InterviewChangeRequest",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "JobCloseSuggestion",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobCloseSuggestion",
+      "column_name": "jobId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobCloseSuggestion",
+      "column_name": "applicationId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobCloseSuggestion",
+      "column_name": "acceptedCount",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobCloseSuggestion",
+      "column_name": "targetCount",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobCloseSuggestion",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "JobExpiryReminderLog",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobExpiryReminderLog",
+      "column_name": "jobId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobExpiryReminderLog",
+      "column_name": "recipientId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobExpiryReminderLog",
+      "column_name": "deadlineDate",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobExpiryReminderLog",
+      "column_name": "sentAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "companyId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "branchId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "title",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "description",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "industry",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "type",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "skills",
+      "data_type": "ARRAY",
+      "is_nullable": "YES",
+      "column_default": "ARRAY[]::text[]"
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "quantity",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "salary",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "salaryMin",
+      "data_type": "numeric",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "salaryMax",
+      "data_type": "numeric",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "isSalaryNegotiable",
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": "false"
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "schedule",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "benefits",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "deadline",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "status",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'PENDING_APPROVAL'::\"JobStatus\""
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "viewCount",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "rejectionReason",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "rejectedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "hiddenByModeration",
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": "false"
+    },
+    {
+      "table_name": "JobPosting",
+      "column_name": "preferredSkills",
+      "data_type": "ARRAY",
+      "is_nullable": "NO",
+      "column_default": "ARRAY[]::text[]"
+    },
+    {
+      "table_name": "JobViewLog",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobViewLog",
+      "column_name": "jobId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobViewLog",
+      "column_name": "viewerKey",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobViewLog",
+      "column_name": "viewDate",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "JobViewLog",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "eventType",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "entityType",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "entityId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "actorId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "recipientId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "payload",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "dedupeKey",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "attemptCount",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "availableAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "publishedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "lastError",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "M04EventOutbox",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationDecision",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationDecision",
+      "column_name": "itemId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationDecision",
+      "column_name": "decision",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationDecision",
+      "column_name": "reason",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationDecision",
+      "column_name": "proposedAction",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationDecision",
+      "column_name": "reviewerId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationDecision",
+      "column_name": "targetSyncedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationDecision",
+      "column_name": "targetSyncError",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationDecision",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "targetType",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "targetId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "round",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "1"
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "status",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'PENDING'::\"ModerationStatus\""
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "summary",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "submitterId",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "assigneeId",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "assignedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "enqueuedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "decidedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "ModerationItem",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "recipientId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "eventType",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "title",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "body",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "payload",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "dedupeKey",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "readAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "emailStatus",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'NOT_REQUIRED'::\"NotificationEmailStatus\""
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "emailAttempts",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "emailLastError",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "emailSentAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "emailNextRetryAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Notification",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "NotificationEmailPreference",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "NotificationEmailPreference",
+      "column_name": "userId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "NotificationEmailPreference",
+      "column_name": "eventType",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "NotificationEmailPreference",
+      "column_name": "emailEnabled",
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "NotificationEmailPreference",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "NotificationEmailPreference",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "PasswordResetToken",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "PasswordResetToken",
+      "column_name": "userId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "PasswordResetToken",
+      "column_name": "tokenHash",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "PasswordResetToken",
+      "column_name": "expiresAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "PasswordResetToken",
+      "column_name": "usedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "PasswordResetToken",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Review",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Review",
+      "column_name": "applicationId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Review",
+      "column_name": "studentId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Review",
+      "column_name": "companyId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Review",
+      "column_name": "rating",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Review",
+      "column_name": "comment",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Review",
+      "column_name": "visibility",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'VISIBLE'::\"ReviewVisibility\""
+    },
+    {
+      "table_name": "Review",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Review",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ReviewReply",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ReviewReply",
+      "column_name": "reviewId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ReviewReply",
+      "column_name": "employerId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ReviewReply",
+      "column_name": "content",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ReviewReply",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "reportId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "targetType",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "targetId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "type",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "status",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'ACTIVE'::\"SanctionStatus\""
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "reason",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "startsAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "endsAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "imposedBy",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "liftedBy",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "liftedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "liftReason",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Sanction",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "SanctionEvent",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "SanctionEvent",
+      "column_name": "sanctionId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "SanctionEvent",
+      "column_name": "action",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "SanctionEvent",
+      "column_name": "actorId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "SanctionEvent",
+      "column_name": "note",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "SanctionEvent",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "SavedJob",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "SavedJob",
+      "column_name": "studentId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "SavedJob",
+      "column_name": "jobId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "SavedJob",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Skill",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Skill",
+      "column_name": "name",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Skill",
+      "column_name": "normalizedName",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "Skill",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "Skill",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "userId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "university",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "major",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "graduationYear",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "jobSeekingStatus",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'ACTIVELY_LOOKING'::\"JobSeekingStatus\""
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "bio",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "campusEmail",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "campusVerifiedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "isCampusVerified",
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": "false"
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "avatarFileAssetId",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentProfile",
+      "column_name": "studentCode",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentSkill",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentSkill",
+      "column_name": "studentProfileId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentSkill",
+      "column_name": "skillId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "StudentSkill",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "User",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "User",
+      "column_name": "email",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "User",
+      "column_name": "passwordHash",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "User",
+      "column_name": "fullName",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "User",
+      "column_name": "phone",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "User",
+      "column_name": "role",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "User",
+      "column_name": "status",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'PENDING_VERIFICATION'::\"UserStatus\""
+    },
+    {
+      "table_name": "User",
+      "column_name": "emailVerifiedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "User",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "User",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "User",
+      "column_name": "roleBeforeModeration",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "User",
+      "column_name": "accessTokenVersion",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "column_name": "reportId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "column_name": "kind",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "column_name": "url",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "column_name": "storageKey",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "column_name": "fileName",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "column_name": "note",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationEvidence",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "reporterId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "targetType",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "targetId",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "targetLabel",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "reason",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "description",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "status",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO",
+      "column_default": "'SUBMITTED'::\"ViolationReportStatus\""
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "openKey",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "moderatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "resolvedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "createdAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table_name": "ViolationReport",
+      "column_name": "updatedAt",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "_prisma_migrations",
+      "column_name": "id",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "_prisma_migrations",
+      "column_name": "checksum",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "_prisma_migrations",
+      "column_name": "finished_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "_prisma_migrations",
+      "column_name": "migration_name",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "_prisma_migrations",
+      "column_name": "logs",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "_prisma_migrations",
+      "column_name": "rolled_back_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "_prisma_migrations",
+      "column_name": "started_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "_prisma_migrations",
+      "column_name": "applied_steps_count",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    }
+  ],
+  "roles": [
+    {
+      "_count": 1,
+      "role": "STUDENT"
+    },
+    {
+      "_count": 1,
+      "role": "EMPLOYER"
+    },
+    {
+      "_count": 1,
+      "role": "MODERATOR"
+    },
+    {
+      "_count": 1,
+      "role": "ADMIN"
+    }
+  ],
+  "fixtureStates": [
+    {
+      "_count": 1,
+      "status": "SUBMITTED"
+    },
+    {
+      "_count": 1,
+      "status": "INTERVIEW_SCHEDULED"
+    },
+    {
+      "_count": 1,
+      "status": "ACCEPTED"
+    },
+    {
+      "_count": 1,
+      "status": "REVIEWING"
+    },
+    {
+      "_count": 1,
+      "status": "WITHDRAWN"
+    },
+    {
+      "_count": 1,
+      "status": "REJECTED"
+    }
+  ],
+  "reports": {
+    "01": {
+      "state": "AVAILABLE",
+      "rows": [
+        {
+          "month": "2026-11",
+          "industry": "Software",
+          "type": "INTERNSHIP",
+          "count": 7
+        }
+      ]
+    },
+    "02": {
+      "state": "AVAILABLE",
+      "rows": [
+        {
+          "source": "COMPANY",
+          "count": 0
+        },
+        {
+          "source": "JOB",
+          "count": 0
+        }
+      ]
+    },
+    "03": {
+      "state": "AVAILABLE",
+      "rows": [
+        {
+          "sanctionId": "40000000-0000-4000-8000-000000000530",
+          "targetType": "STUDENT",
+          "targetId": "40000000-0000-4000-8000-000000000001",
+          "type": "WARNING",
+          "status": "ACTIVE",
+          "startsAt": "2026-11-20T03:00:00.000Z",
+          "endsAt": null,
+          "liftedAt": null,
+          "periodEventCount": 1
+        }
+      ]
+    },
+    "04": {
+      "state": "AVAILABLE",
+      "rows": [
+        {
+          "companyId": "40000000-0000-4000-8000-000000000020",
+          "metric": "APPLICATIONS",
+          "count": 6,
+          "rank": 1
+        },
+        {
+          "companyId": "40000000-0000-4000-8000-000000000020",
+          "metric": "VIEWS",
+          "count": 1,
+          "rank": 1
+        }
+      ]
+    },
+    "05": {
+      "state": "AVAILABLE",
+      "rows": [
+        {
+          "industry": "Software",
+          "count": 1
+        }
+      ]
+    },
+    "06": {
+      "state": "AVAILABLE",
+      "rows": [
+        {
+          "views": 1,
+          "applications": 6,
+          "interviews": 3,
+          "hires": 1
+        }
+      ]
+    },
+    "07": {
+      "state": "AVAILABLE",
+      "rows": [
+        {
+          "companyId": "40000000-0000-4000-8000-000000000020",
+          "month": "2026-11",
+          "count": 1,
+          "averageRating": 4
+        }
+      ]
+    },
+    "08": {
+      "state": "UNAVAILABLE",
+      "reason": "METRIC_UNAPPROVED",
+      "rows": null
+    }
+  },
+  "applicationsByCompany": {
+    "state": "AVAILABLE",
+    "rows": [
+      {
+        "companyId": "40000000-0000-4000-8000-000000000020",
+        "status": "ACCEPTED",
+        "count": 1
+      },
+      {
+        "companyId": "40000000-0000-4000-8000-000000000020",
+        "status": "INTERVIEW_SCHEDULED",
+        "count": 1
+      },
+      {
+        "companyId": "40000000-0000-4000-8000-000000000020",
+        "status": "REJECTED",
+        "count": 1
+      },
+      {
+        "companyId": "40000000-0000-4000-8000-000000000020",
+        "status": "REVIEWING",
+        "count": 1
+      },
+      {
+        "companyId": "40000000-0000-4000-8000-000000000020",
+        "status": "SUBMITTED",
+        "count": 1
+      },
+      {
+        "companyId": "40000000-0000-4000-8000-000000000020",
+        "status": "WITHDRAWN",
+        "count": 1
+      }
+    ]
+  },
+  "studentActivity": {
+    "state": "AVAILABLE",
+    "rows": [
+      {
+        "studentId": "40000000-0000-4000-8000-000000000001",
+        "applications": 6,
+        "interviews": 3,
+        "hires": 1
+      }
+    ]
+  },
+  "audit": {
+    "total": 1,
+    "data": [
+      {
+        "id": "40000000-0000-4000-8000-000000000560",
+        "actorId": "40000000-0000-4000-8000-000000000004",
+        "action": "UAT_FIXTURE_READY",
+        "entityType": "SYSTEM",
+        "entityId": "campusjob-acceptance-v1",
+        "createdAt": "2026-11-20T03:00:00.000Z"
+      }
+    ]
+  },
+  "queryLayer": "SystemReportQueries raw handoff, UTC period",
+  "approvedApiReports": {
+    "RPT-01": {
+      "reportId": "RPT-01",
+      "title": "Tin tuyển dụng theo tháng, ngành và loại",
+      "generatedAt": "2026-12-05T08:24:35.842Z",
+      "filters": {
+        "fromDate": "2026-11-01",
+        "toDate": "2026-11-30",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "month": "2026-11",
+            "industry": "Software",
+            "jobType": "INTERNSHIP",
+            "jobCount": 7
+          }
+        ],
+        "total": 1,
+        "summary": {}
+      },
+      "unavailableReason": null,
+      "error": null
+    },
+    "RPT-02": {
+      "reportId": "RPT-02",
+      "title": "Doanh nghiệp và tin đang chờ duyệt",
+      "generatedAt": "2026-12-05T08:24:35.864Z",
+      "filters": {
+        "fromDate": "2026-11-01",
+        "toDate": "2026-11-30",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "page": 1,
+        "limit": 20
+      },
+      "status": "ZERO",
+      "data": {
+        "items": [],
+        "total": 0,
+        "summary": {
+          "pendingCompanyCount": 0,
+          "pendingJobCount": 0
+        }
+      },
+      "unavailableReason": null,
+      "error": null
+    },
+    "RPT-03": {
+      "reportId": "RPT-03",
+      "title": "Chế tài và lịch sử trạng thái tài khoản",
+      "generatedAt": "2026-12-05T08:24:35.906Z",
+      "filters": {
+        "fromDate": "2026-11-01",
+        "toDate": "2026-11-30",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "page": 1,
+        "limit": 20
+      },
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "source": "SANCTION",
+            "eventId": "40000000-0000-4000-8000-000000000531",
+            "sanctionId": "40000000-0000-4000-8000-000000000530",
+            "targetType": "STUDENT",
+            "targetId": "40000000-0000-4000-8000-000000000001",
+            "userId": "40000000-0000-4000-8000-000000000001",
+            "role": "STUDENT",
+            "sanctionType": "WARNING",
+            "status": "ACTIVE",
+            "action": "IMPOSED",
+            "actorId": "40000000-0000-4000-8000-000000000004",
+            "fromStatus": null,
+            "toStatus": null,
+            "reason": "Cảnh báo UAT, không khóa ứng tuyển.",
+            "occurredAt": "2026-11-20T03:00:00.000Z",
+            "startsAt": "2026-11-20T03:00:00.000Z",
+            "endsAt": null
+          }
+        ],
+        "total": 1,
+        "summary": {
+          "activeSanctionCount": 1,
+          "historyCount": 1
+        }
+      },
+      "unavailableReason": null,
+      "error": null
+    },
+    "RPT-04": {
+      "reportId": "RPT-04",
+      "title": "Top 10 doanh nghiệp theo ứng tuyển và lượt xem",
+      "generatedAt": "2026-12-05T08:24:35.950Z",
+      "filters": {
+        "fromDate": "2026-11-01",
+        "toDate": "2026-11-30",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "rank": 1,
+            "companyId": "40000000-0000-4000-8000-000000000020",
+            "companyName": "CampusJob UAT",
+            "industry": null,
+            "applicationCount": 6,
+            "viewCount": 1
+          }
+        ],
+        "total": 1,
+        "summary": {}
+      },
+      "unavailableReason": null,
+      "error": null
+    },
+    "RPT-05": {
+      "reportId": "RPT-05",
+      "title": "Trúng tuyển theo ngành",
+      "generatedAt": "2026-12-05T08:24:35.990Z",
+      "filters": {
+        "fromDate": "2026-11-01",
+        "toDate": "2026-11-30",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "industry": "Software",
+            "acceptedCount": 1
+          }
+        ],
+        "total": 1,
+        "summary": {}
+      },
+      "unavailableReason": null,
+      "error": null
+    },
+    "RPT-06": {
+      "reportId": "RPT-06",
+      "title": "Funnel tuyển dụng",
+      "generatedAt": "2026-12-05T08:24:36.017Z",
+      "filters": {
+        "fromDate": "2026-11-01",
+        "toDate": "2026-11-30",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "viewCount": 1,
+            "applicationCount": 6,
+            "interviewedApplicationCount": 3,
+            "hiredCount": 1
+          }
+        ],
+        "total": 1,
+        "summary": {
+          "viewCount": 1,
+          "applicationCount": 6,
+          "interviewedApplicationCount": 3,
+          "hiredCount": 1,
+          "conversionRates": null
+        }
+      },
+      "unavailableReason": null,
+      "error": null
+    },
+    "RPT-07": {
+      "reportId": "RPT-07",
+      "title": "Xu hướng đánh giá doanh nghiệp",
+      "generatedAt": "2026-12-05T08:24:36.060Z",
+      "filters": {
+        "fromDate": "2026-11-01",
+        "toDate": "2026-11-30",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "month": "2026-11",
+            "companyId": "40000000-0000-4000-8000-000000000020",
+            "companyName": "CampusJob UAT",
+            "reviewCount": 1,
+            "averageRating": 4
+          }
+        ],
+        "total": 1,
+        "summary": {}
+      },
+      "unavailableReason": null,
+      "error": null
+    },
+    "RPT-08": {
+      "reportId": "RPT-08",
+      "title": "Sinh viên tích cực",
+      "generatedAt": "2026-12-05T08:24:36.105Z",
+      "filters": {
+        "fromDate": "2026-11-01",
+        "toDate": "2026-11-30",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      "status": "UNAVAILABLE",
+      "data": null,
+      "unavailableReason": "METRIC_UNAPPROVED",
+      "error": null
+    }
+  }
+}

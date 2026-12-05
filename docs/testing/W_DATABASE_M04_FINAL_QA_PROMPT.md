@@ -1,5 +1,7 @@
 # Prompt kiểm thử cuối — Database, M04 và Matching Core
 
+> Lịch sử lượt kiểm thử trước. Dùng [prompt tám task ngày 05/12](SE100_8_TASKS_ACCEPTANCE_PROMPT.md) cho bàn giao đầy đủ lên nhánh SE100; người dùng đã cho phép push/PR. Không suy giới hạn của lượt cũ thành lệnh cấm hiện hành.
+
 Đối chiếu tám task W-M03-05, W-M04-01/02/03/04, W-DB-01/02, W-QA-04 ở tab Module 4, dòng 46–53. Đọc source working tree, ghi nhánh/commit và không dùng báo cáo cũ thay bằng chứng chạy hiện tại.
 
 Quyết định mới: người dùng yêu cầu áp dụng handoff MidCV và chốt **Core đầy đủ; GitHub chưa xác minh không tính**. Dùng `docs/matching/MATCHING_SCORE_SPEC.md` và handoff đi kèm, thay yêu cầu PENDING của prompt cũ trong phạm vi Matching. Không đổi công thức âm thầm hoặc mở rộng OAuth.

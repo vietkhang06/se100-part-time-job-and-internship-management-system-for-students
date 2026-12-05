@@ -1,0 +1,218 @@
+[
+  {
+    "query": "SELECT migration_name,checksum,finished_at,rolled_back_at FROM \"_prisma_migrations\" ORDER BY migration_name",
+    "durationMs": 11
+  },
+  {
+    "query": "SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name",
+    "durationMs": 24
+  },
+  {
+    "query": "SELECT c.relname AS table_name, con.conname AS name, con.contype AS type, pg_get_constraintdef(con.oid) AS definition FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' ORDER BY c.relname,con.conname",
+    "durationMs": 24
+  },
+  {
+    "query": "SELECT tablename,indexname,indexdef FROM pg_indexes WHERE schemaname='public' ORDER BY tablename,indexname",
+    "durationMs": 80
+  },
+  {
+    "query": "SELECT table_name,column_name,data_type,is_nullable,column_default FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position",
+    "durationMs": 68
+  },
+  {
+    "query": "SELECT extversion AS version FROM pg_extension WHERE extname='vector'",
+    "durationMs": 11
+  },
+  {
+    "query": "\n        SELECT to_char(\"createdAt\", 'YYYY-MM') AS month,\n          industry, type::text AS type, count(*)::int AS count\n        FROM \"JobPosting\" WHERE \"createdAt\" >= $1 AND \"createdAt\" < $2\n        GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
+    "durationMs": 14
+  },
+  {
+    "query": "\n        SELECT s.id AS \"sanctionId\", s.\"targetType\"::text AS \"targetType\", s.\"targetId\", s.type::text AS type,\n          s.status::text AS status, s.\"startsAt\", s.\"endsAt\", s.\"liftedAt\",\n          (SELECT count(*)::int FROM \"SanctionEvent\" e WHERE e.\"sanctionId\" = s.id\n            AND e.\"createdAt\" >= $1 AND e.\"createdAt\" < $2) AS \"periodEventCount\"\n        FROM \"Sanction\" s WHERE s.\"startsAt\" >= $3 AND s.\"startsAt\" < $4\n        ORDER BY s.\"startsAt\", s.id",
+    "durationMs": 32
+  },
+  {
+    "query": "\n        WITH views AS (\n          SELECT j.\"companyId\", count(*)::int AS count FROM \"JobViewLog\" v\n          JOIN \"JobPosting\" j ON j.id = v.\"jobId\" WHERE v.\"createdAt\" >= $1 AND v.\"createdAt\" < $2\n          GROUP BY j.\"companyId\"\n        ), applications AS (\n          SELECT j.\"companyId\", count(*)::int AS count FROM \"Application\" a\n          JOIN \"JobPosting\" j ON j.id = a.\"jobId\" WHERE a.\"createdAt\" >= $3 AND a.\"createdAt\" < $4\n          GROUP BY j.\"companyId\"\n        ), metrics AS (\n          SELECT c.id AS \"companyId\", 'VIEWS' AS metric, v.count FROM views v JOIN \"Company\" c ON c.id = v.\"companyId\"\n          UNION ALL\n          SELECT c.id, 'APPLICATIONS', a.count FROM applications a JOIN \"Company\" c ON c.id = a.\"companyId\"\n        ), ranked AS (\n          SELECT *, row_number() OVER (PARTITION BY metric ORDER BY count DESC, \"companyId\") AS rank FROM metrics\n        ) SELECT \"companyId\", metric, count, rank::int FROM ranked WHERE rank <= 10 ORDER BY metric, rank",
+    "durationMs": 37
+  },
+  {
+    "query": "\n        SELECT (SELECT count(*)::int FROM \"JobViewLog\" WHERE \"createdAt\" >= $1 AND \"createdAt\" < $2) AS views,\n          count(*)::int AS applications,\n          count(*) FILTER (WHERE EXISTS (\n            SELECT 1 FROM \"Interview\" i WHERE i.\"applicationId\" = a.id AND i.\"createdAt\" < $3\n          ))::int AS interviews,\n          count(*) FILTER (WHERE EXISTS (\n            SELECT 1 FROM \"ApplicationStatusHistory\" h WHERE h.\"applicationId\" = a.id\n              AND h.\"toStatus\" = 'ACCEPTED' AND h.\"createdAt\" < $4\n          ))::int AS hires\n        FROM \"Application\" a WHERE a.\"createdAt\" >= $5 AND a.\"createdAt\" < $6",
+    "durationMs": 12
+  },
+  {
+    "query": "\n        SELECT \"companyId\", to_char(\"createdAt\", 'YYYY-MM') AS month,\n          count(*)::int AS count, avg(rating)::float8 AS \"averageRating\"\n        FROM \"Review\" WHERE visibility = 'VISIBLE' AND \"createdAt\" >= $1 AND \"createdAt\" < $2\n        GROUP BY 1, 2 ORDER BY 1, 2",
+    "durationMs": 14
+  },
+  {
+    "query": "\n        SELECT 'COMPANY' AS source, count(*)::int AS count FROM \"Company\" WHERE \"verificationStatus\" = 'PENDING_REVIEW'\n        UNION ALL\n        SELECT 'JOB', count(*)::int FROM \"JobPosting\" WHERE status = 'PENDING_APPROVAL'",
+    "durationMs": 14
+  },
+  {
+    "query": "\n        SELECT j.industry, count(*)::int AS count FROM \"Application\" a\n        JOIN \"JobPosting\" j ON j.id = a.\"jobId\"\n        WHERE a.status = 'ACCEPTED' AND (\n          SELECT min(h.\"createdAt\") FROM \"ApplicationStatusHistory\" h\n          WHERE h.\"applicationId\" = a.id AND h.\"toStatus\" = 'ACCEPTED'\n        ) >= $1 AND (\n          SELECT min(h.\"createdAt\") FROM \"ApplicationStatusHistory\" h\n          WHERE h.\"applicationId\" = a.id AND h.\"toStatus\" = 'ACCEPTED'\n        ) < $2\n        GROUP BY j.industry ORDER BY j.industry",
+    "durationMs": 19
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\", \"public\".\"User\".\"role\"::text FROM \"public\".\"User\" WHERE 1=1 GROUP BY \"public\".\"User\".\"role\" OFFSET $1",
+    "durationMs": 10
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\", \"public\".\"Application\".\"status\"::text FROM \"public\".\"Application\" WHERE \"public\".\"Application\".\"id\"::text LIKE $1 GROUP BY \"public\".\"Application\".\"status\" OFFSET $2",
+    "durationMs": 6
+  },
+  {
+    "query": "\n      SELECT j.\"companyId\", a.status::text AS status, count(*)::int AS count\n      FROM \"Application\" a JOIN \"JobPosting\" j ON j.id = a.\"jobId\"\n      WHERE a.\"createdAt\" >= $1 AND a.\"createdAt\" < $2\n      GROUP BY 1, 2 ORDER BY 1, 2",
+    "durationMs": 7
+  },
+  {
+    "query": "\n      SELECT a.\"studentId\", count(*)::int AS applications,\n        count(*) FILTER (WHERE EXISTS (\n          SELECT 1 FROM \"Interview\" i WHERE i.\"applicationId\" = a.id AND i.\"createdAt\" < $1\n        ))::int AS interviews,\n        count(*) FILTER (WHERE EXISTS (\n          SELECT 1 FROM \"ApplicationStatusHistory\" h WHERE h.\"applicationId\" = a.id\n            AND h.\"toStatus\" = 'ACCEPTED' AND h.\"createdAt\" < $2\n        ))::int AS hires\n      FROM \"Application\" a WHERE a.\"createdAt\" >= $3 AND a.\"createdAt\" < $4\n      GROUP BY a.\"studentId\" ORDER BY a.\"studentId\"",
+    "durationMs": 6
+  },
+  {
+    "query": "BEGIN",
+    "durationMs": 1
+  },
+  {
+    "query": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "durationMs": 2
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"AuditLog\".\"id\" FROM \"public\".\"AuditLog\" WHERE (\"public\".\"AuditLog\".\"createdAt\" >= $1 AND \"public\".\"AuditLog\".\"createdAt\" < $2 AND \"public\".\"AuditLog\".\"action\" = $3) OFFSET $4) AS \"sub\"",
+    "durationMs": 6
+  },
+  {
+    "query": "SELECT \"public\".\"AuditLog\".\"id\", \"public\".\"AuditLog\".\"actorId\", \"public\".\"AuditLog\".\"action\", \"public\".\"AuditLog\".\"entityType\", \"public\".\"AuditLog\".\"entityId\", \"public\".\"AuditLog\".\"createdAt\" FROM \"public\".\"AuditLog\" WHERE (\"public\".\"AuditLog\".\"createdAt\" >= $1 AND \"public\".\"AuditLog\".\"createdAt\" < $2 AND \"public\".\"AuditLog\".\"action\" = $3) ORDER BY \"public\".\"AuditLog\".\"createdAt\" DESC, \"public\".\"AuditLog\".\"id\" ASC LIMIT $4 OFFSET $5",
+    "durationMs": 5
+  },
+  {
+    "query": "COMMIT",
+    "durationMs": 2
+  },
+  {
+    "query": "BEGIN",
+    "durationMs": 2
+  },
+  {
+    "query": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "durationMs": 1
+  },
+  {
+    "query": "SELECT to_char(j.\"createdAt\" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM') AS month,\n          j.industry, j.type::text AS \"jobType\", count(*)::int AS \"jobCount\" FROM \"JobPosting\" j\n          WHERE j.\"createdAt\" >= $1 AND j.\"createdAt\" < $2  \n          GROUP BY 1,2,3 ORDER BY 1,2,3",
+    "durationMs": 6
+  },
+  {
+    "query": "COMMIT",
+    "durationMs": 2
+  },
+  {
+    "query": "BEGIN",
+    "durationMs": 2
+  },
+  {
+    "query": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "durationMs": 4
+  },
+  {
+    "query": "SELECT count(*)::int AS total FROM (SELECT 'COMPANY' AS \"entityType\", c.id AS \"entityId\", c.name AS \"nameOrTitle\",\n          c.\"verificationStatus\"::text AS status,\n          (SELECT max(v.\"submittedAt\") FROM \"CompanyVerification\" v WHERE v.\"companyId\"=c.id AND v.status='PENDING_REVIEW') AS \"submittedAt\"\n          FROM \"Company\" c WHERE c.\"verificationStatus\"='PENDING_REVIEW'\n          UNION ALL SELECT 'JOB', j.id, j.title, j.status::text,\n          (SELECT max(m.\"enqueuedAt\") FROM \"ModerationItem\" m WHERE m.\"targetId\"=j.id AND m.\"targetType\"='JOB' AND m.status='PENDING')\n          FROM \"JobPosting\" j WHERE j.status='PENDING_APPROVAL') dataset",
+    "durationMs": 9
+  },
+  {
+    "query": "SELECT * FROM (SELECT 'COMPANY' AS \"entityType\", c.id AS \"entityId\", c.name AS \"nameOrTitle\",\n          c.\"verificationStatus\"::text AS status,\n          (SELECT max(v.\"submittedAt\") FROM \"CompanyVerification\" v WHERE v.\"companyId\"=c.id AND v.status='PENDING_REVIEW') AS \"submittedAt\"\n          FROM \"Company\" c WHERE c.\"verificationStatus\"='PENDING_REVIEW'\n          UNION ALL SELECT 'JOB', j.id, j.title, j.status::text,\n          (SELECT max(m.\"enqueuedAt\") FROM \"ModerationItem\" m WHERE m.\"targetId\"=j.id AND m.\"targetType\"='JOB' AND m.status='PENDING')\n          FROM \"JobPosting\" j WHERE j.status='PENDING_APPROVAL') dataset ORDER BY \"submittedAt\" DESC NULLS LAST,\"entityType\",\"entityId\" LIMIT $1 OFFSET $2",
+    "durationMs": 8
+  },
+  {
+    "query": "SELECT (SELECT count(*)::int FROM \"Company\" WHERE \"verificationStatus\"='PENDING_REVIEW') AS \"pendingCompanyCount\",\n          (SELECT count(*)::int FROM \"JobPosting\" WHERE status='PENDING_APPROVAL') AS \"pendingJobCount\"",
+    "durationMs": 5
+  },
+  {
+    "query": "COMMIT",
+    "durationMs": 2
+  },
+  {
+    "query": "BEGIN",
+    "durationMs": 2
+  },
+  {
+    "query": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "durationMs": 2
+  },
+  {
+    "query": "SELECT count(*)::int AS total FROM (SELECT 'SANCTION' AS source, coalesce(e.id,s.id) AS \"eventId\", s.id AS \"sanctionId\",\n          s.\"targetType\"::text AS \"targetType\", s.\"targetId\", u.id AS \"userId\", u.role::text AS role,\n          s.type::text AS \"sanctionType\", s.status::text AS status, coalesce(e.action,'RECORDED') AS action,\n          coalesce(e.\"actorId\",s.\"imposedBy\") AS \"actorId\", NULL::text AS \"fromStatus\", NULL::text AS \"toStatus\",\n          s.reason, coalesce(e.\"createdAt\",s.\"startsAt\") AS \"occurredAt\", s.\"startsAt\", s.\"endsAt\"\n          FROM \"Sanction\" s LEFT JOIN \"SanctionEvent\" e ON e.\"sanctionId\"=s.id\n          LEFT JOIN \"User\" u ON s.\"targetType\"='STUDENT' AND u.id=s.\"targetId\"\n          WHERE coalesce(e.\"createdAt\",s.\"startsAt\") >= $1 AND coalesce(e.\"createdAt\",s.\"startsAt\") < $2\n          UNION ALL SELECT 'ACCOUNT', a.id, NULL, 'USER', a.\"entityId\", u.id, u.role::text, NULL,\n          u.status::text, a.action, a.\"actorId\", a.metadata->>'fromStatus', a.metadata->>'toStatus', NULL, a.\"createdAt\", NULL, NULL\n          FROM \"AuditLog\" a LEFT JOIN \"User\" u ON u.id=a.\"entityId\"\n          WHERE a.\"entityType\"='USER' AND a.action='USER_STATUS_CHANGED' AND a.\"createdAt\">=$3 AND a.\"createdAt\"<$4) dataset",
+    "durationMs": 9
+  },
+  {
+    "query": "SELECT * FROM (SELECT 'SANCTION' AS source, coalesce(e.id,s.id) AS \"eventId\", s.id AS \"sanctionId\",\n          s.\"targetType\"::text AS \"targetType\", s.\"targetId\", u.id AS \"userId\", u.role::text AS role,\n          s.type::text AS \"sanctionType\", s.status::text AS status, coalesce(e.action,'RECORDED') AS action,\n          coalesce(e.\"actorId\",s.\"imposedBy\") AS \"actorId\", NULL::text AS \"fromStatus\", NULL::text AS \"toStatus\",\n          s.reason, coalesce(e.\"createdAt\",s.\"startsAt\") AS \"occurredAt\", s.\"startsAt\", s.\"endsAt\"\n          FROM \"Sanction\" s LEFT JOIN \"SanctionEvent\" e ON e.\"sanctionId\"=s.id\n          LEFT JOIN \"User\" u ON s.\"targetType\"='STUDENT' AND u.id=s.\"targetId\"\n          WHERE coalesce(e.\"createdAt\",s.\"startsAt\") >= $1 AND coalesce(e.\"createdAt\",s.\"startsAt\") < $2\n          UNION ALL SELECT 'ACCOUNT', a.id, NULL, 'USER', a.\"entityId\", u.id, u.role::text, NULL,\n          u.status::text, a.action, a.\"actorId\", a.metadata->>'fromStatus', a.metadata->>'toStatus', NULL, a.\"createdAt\", NULL, NULL\n          FROM \"AuditLog\" a LEFT JOIN \"User\" u ON u.id=a.\"entityId\"\n          WHERE a.\"entityType\"='USER' AND a.action='USER_STATUS_CHANGED' AND a.\"createdAt\">=$3 AND a.\"createdAt\"<$4) dataset ORDER BY \"occurredAt\" DESC,source,\"eventId\" LIMIT $5 OFFSET $6",
+    "durationMs": 8
+  },
+  {
+    "query": "SELECT count(*)::int AS \"activeSanctionCount\" FROM \"Sanction\"\n          WHERE status='ACTIVE' AND \"startsAt\" <= $1\n          AND (\"endsAt\" IS NULL OR \"endsAt\">$2) AND \"liftedAt\" IS NULL",
+    "durationMs": 7
+  },
+  {
+    "query": "COMMIT",
+    "durationMs": 3
+  },
+  {
+    "query": "BEGIN",
+    "durationMs": 4
+  },
+  {
+    "query": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "durationMs": 7
+  },
+  {
+    "query": "WITH views AS (\n          SELECT j.\"companyId\", count(*)::int AS n FROM \"JobViewLog\" v JOIN \"JobPosting\" j ON j.id=v.\"jobId\"\n          WHERE v.\"createdAt\">=$1 AND v.\"createdAt\"<$2  GROUP BY 1\n        ), applications AS (\n          SELECT j.\"companyId\", count(*)::int AS n FROM \"Application\" a JOIN \"JobPosting\" j ON j.id=a.\"jobId\"\n          WHERE a.\"createdAt\">=$3 AND a.\"createdAt\"<$4  GROUP BY 1\n        ) SELECT row_number() OVER (ORDER BY coalesce(a.n,0) DESC, coalesce(v.n,0) DESC, c.name COLLATE \"C\", c.id)::int AS rank,\n          c.id AS \"companyId\", c.name AS \"companyName\", c.industry,\n          coalesce(a.n,0)::int AS \"applicationCount\", coalesce(v.n,0)::int AS \"viewCount\"\n          FROM \"Company\" c LEFT JOIN applications a ON a.\"companyId\"=c.id LEFT JOIN views v ON v.\"companyId\"=c.id\n          WHERE a.n IS NOT NULL OR v.n IS NOT NULL ORDER BY rank LIMIT 10",
+    "durationMs": 15
+  },
+  {
+    "query": "COMMIT",
+    "durationMs": 4
+  },
+  {
+    "query": "BEGIN",
+    "durationMs": 1
+  },
+  {
+    "query": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "durationMs": 2
+  },
+  {
+    "query": "SELECT j.industry, count(*)::int AS \"acceptedCount\" FROM \"Application\" a JOIN \"JobPosting\" j ON j.id=a.\"jobId\"\n          WHERE (SELECT min(h.\"createdAt\") FROM \"ApplicationStatusHistory\" h WHERE h.\"applicationId\"=a.id AND h.\"toStatus\"='ACCEPTED') >= $1\n          AND (SELECT min(h.\"createdAt\") FROM \"ApplicationStatusHistory\" h WHERE h.\"applicationId\"=a.id AND h.\"toStatus\"='ACCEPTED') < $2\n           GROUP BY 1 ORDER BY 1",
+    "durationMs": 11
+  },
+  {
+    "query": "COMMIT",
+    "durationMs": 2
+  },
+  {
+    "query": "BEGIN",
+    "durationMs": 6
+  },
+  {
+    "query": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "durationMs": 5
+  },
+  {
+    "query": "SELECT (SELECT count(*)::int FROM \"JobViewLog\" WHERE \"createdAt\">=$1 AND \"createdAt\"<$2) AS \"viewCount\",\n          count(*)::int AS \"applicationCount\", count(*) FILTER (WHERE EXISTS (\n            SELECT 1 FROM \"Interview\" i WHERE i.\"applicationId\"=a.id AND i.\"createdAt\"<$3\n          ))::int AS \"interviewedApplicationCount\", count(*) FILTER (WHERE EXISTS (\n            SELECT 1 FROM \"ApplicationStatusHistory\" h WHERE h.\"applicationId\"=a.id AND h.\"toStatus\"='ACCEPTED' AND h.\"createdAt\"<$4\n          ))::int AS \"hiredCount\" FROM \"Application\" a WHERE a.\"createdAt\">=$5 AND a.\"createdAt\"<$6",
+    "durationMs": 21
+  },
+  {
+    "query": "COMMIT",
+    "durationMs": 3
+  },
+  {
+    "query": "BEGIN",
+    "durationMs": 2
+  },
+  {
+    "query": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "durationMs": 9
+  },
+  {
+    "query": "SELECT to_char(r.\"createdAt\" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh','YYYY-MM') AS month,\n          r.\"companyId\", c.name AS \"companyName\", count(*)::int AS \"reviewCount\", round(avg(r.rating),2)::float8 AS \"averageRating\"\n          FROM \"Review\" r LEFT JOIN \"Company\" c ON c.id=r.\"companyId\"\n          WHERE r.visibility='VISIBLE' AND r.\"createdAt\">=$1 AND r.\"createdAt\"<$2\n          \n          GROUP BY 1,2,3 ORDER BY 1,2",
+    "durationMs": 24
+  },
+  {
+    "query": "COMMIT",
+    "durationMs": 2
+  }
+]

@@ -81,6 +81,9 @@ jobs:
       - name: Build Contracts
         run: pnpm --filter @campusjob/contracts build
 
+      - name: Validate isolated test database guards
+        run: node --test apps/api/test/local-test-database.spec.cjs apps/api/test/m04-test-database.spec.cjs
+
       - name: Run Linters
         run: pnpm lint
 

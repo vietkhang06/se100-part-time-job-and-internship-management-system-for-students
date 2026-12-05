@@ -1,0 +1,161 @@
+{
+  "source": "User-provided Sheet image, rows 46-53",
+  "tasks": [
+    "W-M03-05",
+    "W-M04-01",
+    "W-M04-02",
+    "W-M04-03",
+    "W-M04-04",
+    "W-DB-01",
+    "W-DB-02",
+    "W-QA-04"
+  ],
+  "database": "campusjob_m04_clean_20261205082036264_test",
+  "initialTables": 0,
+  "migrations": 22,
+  "tables": 37,
+  "cleanSuites": {
+    "persistence": 21,
+    "productionM04": 11,
+    "databaseDashboardAnalytics": 53,
+    "realM03": 42
+  },
+  "cleanPassed": 127,
+  "cleanExit": 0,
+  "nativeMatchingPassed": 14,
+  "nativeExit": 0,
+  "guardPassed": 18,
+  "shellSelfChecks": 4,
+  "mainDataUnchanged": true,
+  "issueLookup": "No matching task IDs found in GitHub issues returned by gh issue list --state all --limit 300",
+  "apiReports": {
+    "RPT-01": {
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "month": "2026-11",
+            "industry": "Software",
+            "jobType": "INTERNSHIP",
+            "jobCount": 7
+          }
+        ],
+        "total": 1,
+        "summary": {}
+      }
+    },
+    "RPT-02": {
+      "status": "ZERO",
+      "data": {
+        "items": [],
+        "total": 0,
+        "summary": {
+          "pendingCompanyCount": 0,
+          "pendingJobCount": 0
+        }
+      }
+    },
+    "RPT-03": {
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "source": "SANCTION",
+            "eventId": "40000000-0000-4000-8000-000000000531",
+            "sanctionId": "40000000-0000-4000-8000-000000000530",
+            "targetType": "STUDENT",
+            "targetId": "40000000-0000-4000-8000-000000000001",
+            "userId": "40000000-0000-4000-8000-000000000001",
+            "role": "STUDENT",
+            "sanctionType": "WARNING",
+            "status": "ACTIVE",
+            "action": "IMPOSED",
+            "actorId": "40000000-0000-4000-8000-000000000004",
+            "fromStatus": null,
+            "toStatus": null,
+            "reason": "Cảnh báo UAT, không khóa ứng tuyển.",
+            "occurredAt": "2026-11-20T03:00:00.000Z",
+            "startsAt": "2026-11-20T03:00:00.000Z",
+            "endsAt": null
+          }
+        ],
+        "total": 1,
+        "summary": {
+          "activeSanctionCount": 1,
+          "historyCount": 1
+        }
+      }
+    },
+    "RPT-04": {
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "rank": 1,
+            "companyId": "40000000-0000-4000-8000-000000000020",
+            "companyName": "CampusJob UAT",
+            "industry": null,
+            "applicationCount": 6,
+            "viewCount": 1
+          }
+        ],
+        "total": 1,
+        "summary": {}
+      }
+    },
+    "RPT-05": {
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "industry": "Software",
+            "acceptedCount": 1
+          }
+        ],
+        "total": 1,
+        "summary": {}
+      }
+    },
+    "RPT-06": {
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "viewCount": 1,
+            "applicationCount": 6,
+            "interviewedApplicationCount": 3,
+            "hiredCount": 1
+          }
+        ],
+        "total": 1,
+        "summary": {
+          "viewCount": 1,
+          "applicationCount": 6,
+          "interviewedApplicationCount": 3,
+          "hiredCount": 1,
+          "conversionRates": null
+        }
+      }
+    },
+    "RPT-07": {
+      "status": "AVAILABLE",
+      "data": {
+        "items": [
+          {
+            "month": "2026-11",
+            "companyId": "40000000-0000-4000-8000-000000000020",
+            "companyName": "CampusJob UAT",
+            "reviewCount": 1,
+            "averageRating": 4
+          }
+        ],
+        "total": 1,
+        "summary": {}
+      }
+    },
+    "RPT-08": {
+      "status": "UNAVAILABLE",
+      "data": null
+    }
+  }
+}

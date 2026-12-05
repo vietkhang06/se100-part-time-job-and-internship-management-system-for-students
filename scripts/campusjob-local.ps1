@@ -2,8 +2,15 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
 function Invoke-CampusJob([string]$Program, [string[]]$Arguments) {
-    & $Program @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "$Program failed (exit $LASTEXITCODE)." }
+    $command = Get-Command $Program -ErrorAction Stop
+    $previousPreference = $ErrorActionPreference
+    try {
+        # Native progress on stderr is not a failure when collecting verification logs.
+        $ErrorActionPreference = 'Continue'
+        & $command @Arguments
+        $commandExit = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previousPreference }
+    if ($commandExit -ne 0) { throw "$Program failed (exit $commandExit)." }
 }
 
 function Set-CampusJobEnvironment {
@@ -20,6 +27,7 @@ function Set-CampusJobEnvironment {
 }
 
 function Set-CampusJobTestEnvironment {
+    param([ValidatePattern('^campusjob_m04(?:_[a-z0-9]+)*_test$')][string]$DatabaseName = 'campusjob_m04_test')
     Set-CampusJobEnvironment
     $configPath = Join-Path $env:LOCALAPPDATA 'CampusJob/acceptance-local.json'
     if (!(Test-Path -LiteralPath $configPath)) {
@@ -31,7 +39,7 @@ function Set-CampusJobTestEnvironment {
     $target = [UriBuilder]$env:DATABASE_URL
     $target.UserName = 'campusjob_test'
     $target.Password = [Uri]::EscapeDataString($script:CampusJobTestConfig.dbPassword)
-    $target.Path = '/campusjob_m04_test'
+    $target.Path = '/' + $DatabaseName
     $target.Query = 'schema=public'
     $env:M04_TEST_DATABASE_URL = $target.Uri.AbsoluteUri
     $env:DATABASE_URL = $env:M04_TEST_DATABASE_URL
@@ -45,7 +53,13 @@ function Set-CampusJobTestEnvironment {
 }
 
 function Initialize-CampusJobTestDatabase {
-    if (Get-NetTCPConnection -LocalPort ([int]$env:API_PORT) -State Listen -ErrorAction SilentlyContinue) {
+    param([switch]$AllowRunningApi)
+    $testTarget = [Uri]$env:M04_TEST_DATABASE_URL
+    $databaseName = $testTarget.AbsolutePath.TrimStart('/')
+    if ($testTarget.Host -notin @('localhost', '127.0.0.1') -or $databaseName -notmatch '^campusjob_m04(?:_[a-z0-9]+)*_test$') {
+        throw 'Initialization requires an explicit isolated local M04 test database.'
+    }
+    if (!$AllowRunningApi -and (Get-NetTCPConnection -LocalPort ([int]$env:API_PORT) -State Listen -ErrorAction SilentlyContinue)) {
         throw 'Stop CampusJob dev before prepare; Prisma generation cannot replace the engine used by the running API on Windows.'
     }
     Invoke-CampusJob pnpm @('infra:up')
@@ -56,10 +70,10 @@ DO `$`$ BEGIN
     CREATE ROLE campusjob_test LOGIN PASSWORD '$password';
   END IF;
 END `$`$;
-SELECT 'CREATE DATABASE campusjob_m04_test OWNER campusjob_test'
-WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'campusjob_m04_test') \gexec
+SELECT 'CREATE DATABASE "$databaseName" OWNER campusjob_test'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$databaseName') \gexec
 "@
     $sql | docker exec -i campusjob-official-postgres-1 psql -X -U $env:POSTGRES_USER -d postgres -v ON_ERROR_STOP=1
     if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the official test database.' }
-    Invoke-CampusJob docker @('exec', 'campusjob-official-postgres-1', 'psql', '-X', '-U', $env:POSTGRES_USER, '-d', 'campusjob_m04_test', '-v', 'ON_ERROR_STOP=1', '-c', 'CREATE EXTENSION IF NOT EXISTS vector;')
+    Invoke-CampusJob docker @('exec', 'campusjob-official-postgres-1', 'psql', '-X', '-U', $env:POSTGRES_USER, '-d', $databaseName, '-v', 'ON_ERROR_STOP=1', '-c', 'CREATE EXTENSION IF NOT EXISTS vector;')
 }

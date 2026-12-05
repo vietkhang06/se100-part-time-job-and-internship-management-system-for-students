@@ -28,7 +28,8 @@ describe('S3-M04-01 PostgreSQL persistence regression (not full integration)', (
     prisma = new PrismaService();
     await prisma.$connect();
     const [target] = await prisma.$queryRaw<Array<{ name: string }>>`SELECT current_database() AS name`;
-    if (target.name !== 'campusjob_m04_test') throw new Error('Unexpected M04 test database');
+    const expectedDatabase = new URL(process.env.M04_TEST_DATABASE_URL!).pathname.slice(1);
+    if (target.name !== expectedDatabase) throw new Error('Unexpected M04 test database');
     await prisma.user.create({ data: { id: actorId, email: `${actorId}@example.test`, fullName: 'M04 regression admin',
       passwordHash: 'unused-test-fixture', role: 'ADMIN' } });
     repository = new PrismaM04Repository(prisma);
