@@ -19,6 +19,10 @@ import { PrismaM04Repository } from '../src/modules/applications/infrastructure/
 import { JobAccessSource, M04WorkflowError } from '../src/modules/applications/application/m04-ports';
 import { CV_SNAPSHOT_SOURCE_TOKEN } from '../src/modules/students/infrastructure/adapters/cv-snapshot-source.adapter';
 import { GetCvSnapshotUseCase } from '../src/modules/students/application/use-cases/get-cv-snapshot.use-case';
+import {
+  ADMIN_REPORT_STUDENT_PROFILE_SOURCE,
+  AdminReportStudentProfileSource,
+} from '../src/modules/students/application/ports/admin-report-student-profile.source';
 
 const request = supertest;
 
@@ -271,6 +275,34 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
     await app.close();
+  });
+
+  it('W-M02-03: provides only approved Admin report 08 fields keyed by M04 studentId', async () => {
+    const source = app.get<AdminReportStudentProfileSource>(ADMIN_REPORT_STUDENT_PROFILE_SOURCE);
+    const profiles = await source.findByUserIds([
+      accounts.studentB.id,
+      accounts.employer.id,
+      '00000000-0000-0000-0000-000000000000',
+      accounts.studentA.id,
+    ]);
+
+    expect(profiles).toEqual([
+      {
+        userId: accounts.studentB.id,
+        fullName: 'User studentB',
+        university: 'Đại học Bách Khoa TP.HCM',
+        major: 'Khoa học Máy tính',
+      },
+      {
+        userId: accounts.studentA.id,
+        fullName: 'User studentA',
+        university: 'Đại học Bách Khoa TP.HCM',
+        major: 'Khoa học Máy tính',
+      },
+    ]);
+    for (const profile of profiles) {
+      expect(Object.keys(profile)).toEqual(['userId', 'fullName', 'university', 'major']);
+    }
   });
 
   // ==========================================================================
