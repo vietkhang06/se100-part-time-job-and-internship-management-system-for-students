@@ -1,0 +1,12 @@
+﻿{
+    "temporaryQaData":  "CLEANED",
+    "lintChangedFiles":  "PASS",
+    "browserBuilderRoundTrip":  "PASS non-default CV selected",
+    "webBuild":  "PASS 37 routes",
+    "webTestsPassed":  64,
+    "autoSubmittedApplications":  0,
+    "typecheck":  "PASS",
+    "newMigration":  false,
+    "navigationTestsPassed":  8,
+    "browserUploadRoundTrip":  "PASS PDF 616 bytes"
+}

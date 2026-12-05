@@ -1,0 +1,90 @@
+﻿[baseline]
+21 migrations found in prisma/migrations
+Database schema is up to date!
+No difference detected.
+Test Suites: 1 passed, 1 total
+Tests:       15 passed, 15 total
+Time:        14.62 s
+Test Suites: 1 passed, 1 total
+Tests:       11 passed, 11 total
+Time:        22.225 s
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Time:        39.22 s
+Test Suites: 3 passed, 3 total
+Tests:       42 passed, 42 total
+Time:        38.641 s
+Exit: 0
+[red]
+Test Suites: 1 failed, 1 total
+Tests:       6 failed, 15 passed, 21 total
+Time:        21.759 s
+Exit: 1 (expected reproduction)
+[green]
+Test Suites: 1 passed, 1 total
+Tests:       21 passed, 21 total
+Time:        19.006 s, estimated 22 s
+Exit: 0
+[final-verify]
+21 migrations found in prisma/migrations
+Database schema is up to date!
+No difference detected.
+Test Suites: 1 passed, 1 total
+Tests:       21 passed, 21 total
+Time:        28.774 s
+Test Suites: 1 passed, 1 total
+Tests:       11 passed, 11 total
+Time:        42.299 s
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Time:        43.493 s
+Test Suites: 3 passed, 3 total
+Tests:       42 passed, 42 total
+Time:        35.965 s, estimated 48 s
+Exit: 0
+[unit]
+Test Suites: 104 passed, 104 total
+Tests:       835 passed, 835 total
+Time:        225.809 s
+Exit: 0
+[web]
+Test Suites: 7 passed, 7 total
+Tests:       47 passed, 47 total
+Time:        3.397 s, estimated 14 s
+Exit: 0
+[contracts]
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Time:        3.966 s
+Exit: 0
+[typecheck-final]
+packages/contracts typecheck: Done
+apps/web typecheck: Done
+apps/api typecheck: Done
+Exit: 0
+[api-typecheck-final]
+Exit: 0
+[lint]
+packages/contracts lint: Done
+apps/web lint: ✖ 2 problems (0 errors, 2 warnings)
+apps/web lint: Done
+apps/api lint: ✖ 111 problems (0 errors, 111 warnings)
+apps/api lint: Done
+Exit: 0
+[build]
+packages/contracts build: Done
+apps/api build: Done
+apps/web build: Done
+Exit: 0
+[guard]
+PASS: missing
+PASS: remote
+PASS: wrong database
+PASS: wrong schema
+PASS: connection options
+PASS: dedicated loopback
+6/6 guard checks; no database connection attempted.
+Exit: 0
+Final repository lock order: explicit parent row lock, then interview row lock; final verify exit 0, 88 tests.
+API rebuilt after final lock-order check and started successfully; UAT calendar rechecked.
+Production frontend start: automatic approval rejected (blocked by policy); browser production not verified. Existing dev restored through acceptance script.

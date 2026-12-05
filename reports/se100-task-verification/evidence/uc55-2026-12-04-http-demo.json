@@ -1,0 +1,224 @@
+﻿[
+    {
+        "reportId":  "RPT-01",
+        "title":  "Tin tuyển dụng theo tháng, ngành và loại",
+        "generatedAt":  "2026-12-04T03:17:27.467Z",
+        "filters":  {
+                        "fromDate":  "2026-11-01",
+                        "toDate":  "2026-11-30",
+                        "timezone":  "Asia/Ho_Chi_Minh"
+                    },
+        "status":  "AVAILABLE",
+        "data":  {
+                     "items":  [
+                                   {
+                                       "month":  "2026-11",
+                                       "industry":  "Software",
+                                       "jobType":  "INTERNSHIP",
+                                       "jobCount":  7
+                                   }
+                               ],
+                     "total":  1,
+                     "summary":  {
+
+                                 }
+                 },
+        "unavailableReason":  null,
+        "error":  null
+    },
+    {
+        "reportId":  "RPT-02",
+        "title":  "Doanh nghiệp và tin đang chờ duyệt",
+        "generatedAt":  "2026-12-04T03:17:27.503Z",
+        "filters":  {
+                        "fromDate":  "2026-11-01",
+                        "toDate":  "2026-11-30",
+                        "timezone":  "Asia/Ho_Chi_Minh",
+                        "page":  1,
+                        "limit":  20
+                    },
+        "status":  "ZERO",
+        "data":  {
+                     "items":  [
+
+                               ],
+                     "total":  0,
+                     "summary":  {
+                                     "pendingCompanyCount":  0,
+                                     "pendingJobCount":  0
+                                 }
+                 },
+        "unavailableReason":  null,
+        "error":  null
+    },
+    {
+        "reportId":  "RPT-03",
+        "title":  "Chế tài và lịch sử trạng thái tài khoản",
+        "generatedAt":  "2026-12-04T03:17:27.564Z",
+        "filters":  {
+                        "fromDate":  "2026-11-01",
+                        "toDate":  "2026-11-30",
+                        "timezone":  "Asia/Ho_Chi_Minh",
+                        "page":  1,
+                        "limit":  20
+                    },
+        "status":  "AVAILABLE",
+        "data":  {
+                     "items":  [
+                                   {
+                                       "source":  "SANCTION",
+                                       "eventId":  "40000000-0000-4000-8000-000000000531",
+                                       "sanctionId":  "40000000-0000-4000-8000-000000000530",
+                                       "targetType":  "STUDENT",
+                                       "targetId":  "40000000-0000-4000-8000-000000000001",
+                                       "userId":  "40000000-0000-4000-8000-000000000001",
+                                       "role":  "STUDENT",
+                                       "sanctionType":  "WARNING",
+                                       "status":  "ACTIVE",
+                                       "action":  "IMPOSED",
+                                       "actorId":  "40000000-0000-4000-8000-000000000004",
+                                       "fromStatus":  null,
+                                       "toStatus":  null,
+                                       "reason":  "Cảnh báo UAT, không khóa ứng tuyển.",
+                                       "occurredAt":  "2026-11-20T03:00:00.000Z",
+                                       "startsAt":  "2026-11-20T03:00:00.000Z",
+                                       "endsAt":  null
+                                   }
+                               ],
+                     "total":  1,
+                     "summary":  {
+                                     "activeSanctionCount":  1,
+                                     "historyCount":  1
+                                 }
+                 },
+        "unavailableReason":  null,
+        "error":  null
+    },
+    {
+        "reportId":  "RPT-04",
+        "title":  "Top 10 doanh nghiệp theo ứng tuyển và lượt xem",
+        "generatedAt":  "2026-12-04T03:17:27.707Z",
+        "filters":  {
+                        "fromDate":  "2026-11-01",
+                        "toDate":  "2026-11-30",
+                        "timezone":  "Asia/Ho_Chi_Minh"
+                    },
+        "status":  "AVAILABLE",
+        "data":  {
+                     "items":  [
+                                   {
+                                       "rank":  1,
+                                       "companyId":  "40000000-0000-4000-8000-000000000020",
+                                       "companyName":  "CampusJob UAT",
+                                       "industry":  null,
+                                       "applicationCount":  6,
+                                       "viewCount":  1
+                                   }
+                               ],
+                     "total":  1,
+                     "summary":  {
+
+                                 }
+                 },
+        "unavailableReason":  null,
+        "error":  null
+    },
+    {
+        "reportId":  "RPT-05",
+        "title":  "Trúng tuyển theo ngành",
+        "generatedAt":  "2026-12-04T03:17:27.756Z",
+        "filters":  {
+                        "fromDate":  "2026-11-01",
+                        "toDate":  "2026-11-30",
+                        "timezone":  "Asia/Ho_Chi_Minh"
+                    },
+        "status":  "AVAILABLE",
+        "data":  {
+                     "items":  [
+                                   {
+                                       "industry":  "Software",
+                                       "acceptedCount":  1
+                                   }
+                               ],
+                     "total":  1,
+                     "summary":  {
+
+                                 }
+                 },
+        "unavailableReason":  null,
+        "error":  null
+    },
+    {
+        "reportId":  "RPT-06",
+        "title":  "Funnel tuyển dụng",
+        "generatedAt":  "2026-12-04T03:17:27.788Z",
+        "filters":  {
+                        "fromDate":  "2026-11-01",
+                        "toDate":  "2026-11-30",
+                        "timezone":  "Asia/Ho_Chi_Minh"
+                    },
+        "status":  "AVAILABLE",
+        "data":  {
+                     "items":  [
+                                   {
+                                       "viewCount":  1,
+                                       "applicationCount":  6,
+                                       "interviewedApplicationCount":  3,
+                                       "hiredCount":  1
+                                   }
+                               ],
+                     "total":  1,
+                     "summary":  {
+                                     "viewCount":  1,
+                                     "applicationCount":  6,
+                                     "interviewedApplicationCount":  3,
+                                     "hiredCount":  1,
+                                     "conversionRates":  null
+                                 }
+                 },
+        "unavailableReason":  null,
+        "error":  null
+    },
+    {
+        "reportId":  "RPT-07",
+        "title":  "Xu hướng đánh giá doanh nghiệp",
+        "generatedAt":  "2026-12-04T03:17:27.815Z",
+        "filters":  {
+                        "fromDate":  "2026-11-01",
+                        "toDate":  "2026-11-30",
+                        "timezone":  "Asia/Ho_Chi_Minh"
+                    },
+        "status":  "AVAILABLE",
+        "data":  {
+                     "items":  [
+                                   {
+                                       "month":  "2026-11",
+                                       "companyId":  "40000000-0000-4000-8000-000000000020",
+                                       "companyName":  "CampusJob UAT",
+                                       "reviewCount":  1,
+                                       "averageRating":  4
+                                   }
+                               ],
+                     "total":  1,
+                     "summary":  {
+
+                                 }
+                 },
+        "unavailableReason":  null,
+        "error":  null
+    },
+    {
+        "reportId":  "RPT-08",
+        "title":  "Sinh viên tích cực",
+        "generatedAt":  "2026-12-04T03:17:27.842Z",
+        "filters":  {
+                        "fromDate":  "2026-11-01",
+                        "toDate":  "2026-11-30",
+                        "timezone":  "Asia/Ho_Chi_Minh"
+                    },
+        "status":  "UNAVAILABLE",
+        "data":  null,
+        "unavailableReason":  "METRIC_UNAPPROVED",
+        "error":  null
+    }
+]

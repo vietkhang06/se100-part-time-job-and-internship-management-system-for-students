@@ -1,0 +1,173 @@
+{
+  "id": "853b9d32-0c46-4022-9e8d-86bae5cfc0d7",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/notifications",
+    "refs": {
+      "e711": {
+        "name": "Thông báo",
+        "role": "heading"
+      },
+      "e712": {
+        "name": "Cài đặt thông báo",
+        "role": "link"
+      },
+      "e713": {
+        "name": "Đánh dấu tất cả đã đọc",
+        "role": "button"
+      },
+      "e714": {
+        "name": "CJ CampusJob",
+        "role": "link"
+      },
+      "e715": {
+        "name": "Điều hướng chính",
+        "role": "navigation"
+      },
+      "e716": {
+        "name": "Xin chào, QA M04 Candidate 134433 Sinh viên",
+        "role": "link"
+      },
+      "e717": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e718": {
+        "name": "Cài đặt thông báo",
+        "role": "button"
+      },
+      "e719": {
+        "name": "Hồ sơ ứng tuyển có cập nhật",
+        "role": "heading"
+      },
+      "e720": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e721": {
+        "name": "Kết quả tuyển dụng đã được cập nhật",
+        "role": "heading"
+      },
+      "e722": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e723": {
+        "name": "Hồ sơ ứng tuyển có cập nhật",
+        "role": "heading"
+      },
+      "e724": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e725": {
+        "name": "Kết quả tuyển dụng đã được cập nhật",
+        "role": "heading"
+      },
+      "e726": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e727": {
+        "name": "Đề nghị đổi lịch phỏng vấn đã được phản hồi",
+        "role": "heading"
+      },
+      "e728": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e729": {
+        "name": "Đề nghị đổi lịch phỏng vấn đã được phản hồi",
+        "role": "heading"
+      },
+      "e730": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e731": {
+        "name": "Hồ sơ ứng tuyển có cập nhật",
+        "role": "heading"
+      },
+      "e732": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e733": {
+        "name": "Hồ sơ ứng tuyển có cập nhật",
+        "role": "heading"
+      },
+      "e734": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e735": {
+        "name": "Bạn có lời mời phỏng vấn",
+        "role": "heading"
+      },
+      "e736": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e737": {
+        "name": "Hồ sơ ứng tuyển có cập nhật",
+        "role": "heading"
+      },
+      "e738": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e739": {
+        "name": "Bạn có lời mời phỏng vấn",
+        "role": "heading"
+      },
+      "e740": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e741": {
+        "name": "Hồ sơ ứng tuyển có cập nhật",
+        "role": "heading"
+      },
+      "e742": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e743": {
+        "name": "Bạn có lời mời phỏng vấn",
+        "role": "heading"
+      },
+      "e744": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e745": {
+        "name": "Hồ sơ ứng tuyển có cập nhật",
+        "role": "heading"
+      },
+      "e746": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e747": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e748": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e749": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- banner\n  - link \"CJ CampusJob\" [ref=e714]\n    - StaticText \"CJ\"\n    - StaticText \"CampusJob\"\n  - navigation \"Điều hướng chính\" [ref=e715]\n    - link \"Tìm việc làm\" [ref=e747]\n    - link \"Doanh nghiệp\" [ref=e748]\n  - link \"Xin chào, QA M04 Candidate 134433 Sinh viên\" [ref=e716]\n    - StaticText \"Xin chào,\"\n    - StaticText \"QA M04 Candidate 134433\"\n    - StaticText \"Sinh viên\"\n  - button \"Đăng xuất\" [ref=e717]\n- heading \"Thông báo\" [level=1, ref=e711]\n- link \"Cài đặt thông báo\" [ref=e712]\n  - button \"Cài đặt thông báo\" [ref=e718]\n- button \"Đánh dấu tất cả đã đọc\" [ref=e713]\n- status\n- article\n  - heading \"Hồ sơ ứng tuyển có cập nhật\" [level=2, ref=e719]\n  - paragraph\n    - StaticText \"Hồ sơ ứng tuyển \\\"QA-M04-134433-05 Change Reject\\\" chuyển sang trạng thái: REJECTED.\"\n  - paragraph\n    - StaticText \"14:05:51 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e720] hint=\"in:Hồ sơ ứng tuyển có cập nhật Hồ sơ ứng tuyển \\\"\"\n- article\n  - heading \"Kết quả tuyển dụng đã được cập nhật\" [level=2, ref=e721]\n  - paragraph\n    - StaticText \"Kết quả cho hồ sơ ứng tuyển \\\"QA-M04-134433-05 Change Reject\\\": REJECTED. Lý do: QA-M04: Chưa đạt bài phỏng vấn JavaScript, cần bổ sung kiến thức.\"\n  - paragraph\n    - StaticText \"14:05:51 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e722] hint=\"in:Kết quả tuyển dụng đã được cập nhật Kết quả c\"\n- article\n  - heading \"Hồ sơ ứng tuyển có cập nhật\" [level=2, ref=e723]\n  - paragraph\n    - StaticText \"Hồ sơ ứng tuyển \\\"QA-M04-134433-01 Offer\\\" chuyển sang trạng thái: ACCEPTED.\"\n  - paragraph\n    - StaticText \"14:04:06 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e724] hint=\"in:Hồ sơ ứng tuyển có cập nhật Hồ sơ ứng tuyển \\\"\"\n- article\n  - heading \"Kết quả tuyển dụng đã được cập nhật\" [level=2, ref=e725]\n  - paragraph\n    - StaticText \"Kết quả cho hồ sơ ứng tuyển \\\"QA-M04-134433-01 Offer\\\": ACCEPTED.\"\n  - paragraph\n    - StaticText \"14:04:06 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e726] hint=\"in:Kết quả tuyển dụng đã được cập nhật Kết quả c\"\n- article\n  - heading \"Đề nghị đổi lịch phỏng vấn đã được phản hồi\" [level=2, ref=e727]\n  - paragraph\n    - StaticText \"Doanh nghiệp đã phản hồi đề nghị đổi lịch phỏng vấn cho \\\"QA-M04-134433-04 Change Approve\\\": APPROVED.\"\n  - paragraph\n    - StaticText \"14:03:07 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e728] hint=\"in:Đề nghị đổi lịch phỏng vấn đã được phản hồi D\"\n- article\n  - heading \"Đề nghị đổi lịch phỏng vấn đã được phản hồi\" [level=2, ref=e729]\n  - paragraph\n    - StaticText \"Doanh nghiệp đã phản hồi đề nghị đổi lịch phỏng vấn cho \\\"QA-M04-134433-05 Change Reject\\\": REJECTED.\"\n  - paragraph\n    - StaticText \"14:03:01 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e730] hint=\"in:Đề nghị đổi lịch phỏng vấn đã được phản hồi D\"\n- article\n  - heading \"Hồ sơ ứng tuyển có cập nhật\" [level=2, ref=e731]\n  - paragraph\n    - StaticText \"Hồ sơ ứng tuyển \\\"QA-M04-134433-02 HR Reject\\\" chuyển sang trạng thái: REJECTED.\"\n  - paragraph\n    - StaticText \"14:01:45 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e732] hint=\"in:Hồ sơ ứng tuyển có cập nhật Hồ sơ ứng tuyển \\\"\"\n- article\n  - heading \"Hồ sơ ứng tuyển có cập nhật\" [level=2, ref=e733]\n  - paragraph\n    - StaticText \"Hồ sơ ứng tuyển \\\"QA-M04-134433-02 HR Reject\\\" chuyển sang trạng thái: REVIEWING.\"\n  - paragraph\n    - StaticText \"14:01:34 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e734] hint=\"in:Hồ sơ ứng tuyển có cập nhật Hồ sơ ứng tuyển \\\"\"\n- article\n  - heading \"Bạn có lời mời phỏng vấn\" [level=2, ref=e735]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab mời bạn phỏng vấn cho \\\"QA-M04-134433-05 Change Reject\\\" vào 2026-12-05T07:05:00.000Z.\"\n  - paragraph\n    - StaticText \"14:01:03 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e736] hint=\"in:Bạn có lời mời phỏng vấn QA-M04-134433 Softwa\"\n- article\n  - heading \"Hồ sơ ứng tuyển có cập nhật\" [level=2, ref=e737]\n  - paragraph\n    - StaticText \"Hồ sơ ứng tuyển \\\"QA-M04-134433-05 Change Reject\\\" chuyển sang trạng thái: REVIEWING.\"\n  - paragraph\n    - StaticText \"14:00:54 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e738] hint=\"in:Hồ sơ ứng tuyển có cập nhật Hồ sơ ứng tuyển \\\"\"\n- article\n  - heading \"Bạn có lời mời phỏng vấn\" [level=2, ref=e739]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab mời bạn phỏng vấn cho \\\"QA-M04-134433-04 Change Approve\\\" vào 2026-12-05T07:25:00.000Z.\"\n  - paragraph\n    - StaticText \"14:00:51 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e740] hint=\"in:Bạn có lời mời phỏng vấn QA-M04-134433 Softwa\"\n- article\n  - heading \"Hồ sơ ứng tuyển có cập nhật\" [level=2, ref=e741]\n  - paragraph\n    - StaticText \"Hồ sơ ứng tuyển \\\"QA-M04-134433-04 Change Approve\\\" chuyển sang trạng thái: REVIEWING.\"\n  - paragraph\n    - StaticText \"14:00:15 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e742] hint=\"in:Hồ sơ ứng tuyển có cập nhật Hồ sơ ứng tuyển \\\"\"\n- article\n  - heading \"Bạn có lời mời phỏng vấn\" [level=2, ref=e743]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab mời bạn phỏng vấn cho \\\"QA-M04-134433-01 Offer\\\" vào 2026-12-05T07:03:00.000Z.\"\n  - paragraph\n    - StaticText \"13:59:38 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e744] hint=\"in:Bạn có lời mời phỏng vấn QA-M04-134433 Softwa\"\n- article\n  - heading \"Hồ sơ ứng tuyển có cập nhật\" [level=2, ref=e745]\n  - paragraph\n    - StaticText \"Hồ sơ ứng tuyển \\\"QA-M04-134433-01 Offer\\\" chuyển sang trạng thái: REVIEWING.\"\n  - paragraph\n    - StaticText \"13:58:03 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e746] hint=\"in:Hồ sơ ứng tuyển có cập nhật Hồ sơ ứng tuyển \\\"\"\n- button \"Open Next.js Dev Tools\" [expanded=false, ref=e749]\n  - image\n- alert",
+    "browserPageId": "0e54371c-1c54-4ba0-9337-7d3e6c7c42ed",
+    "url": "http://localhost:13000/notifications",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

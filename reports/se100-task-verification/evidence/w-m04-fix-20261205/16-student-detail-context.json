@@ -1,0 +1,161 @@
+{
+  "id": "b13ba70a-3c12-431c-bb37-a96a86c4f708",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/candidate/applications",
+    "refs": {
+      "e348": {
+        "name": "CJ",
+        "role": "link"
+      },
+      "e349": {
+        "name": "QA M04 Candidate 134433",
+        "role": "link"
+      },
+      "e350": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e351": {
+        "name": "Điều hướng chính trên di động",
+        "role": "navigation"
+      },
+      "e352": {
+        "name": "Danh mục",
+        "role": "button"
+      },
+      "e353": {
+        "name": "Lịch sử ứng tuyển",
+        "role": "heading"
+      },
+      "e354": {
+        "name": "QA-M04-FIX-Interview",
+        "role": "heading"
+      },
+      "e355": {
+        "name": "Xem chi tiết",
+        "role": "button"
+      },
+      "e356": {
+        "name": "QA-M04-FIX-Withdraw",
+        "role": "heading"
+      },
+      "e357": {
+        "name": "Xem chi tiết",
+        "role": "button"
+      },
+      "e358": {
+        "name": "QA-M04-134433-06 Quota Retry",
+        "role": "heading"
+      },
+      "e359": {
+        "name": "Xem chi tiết",
+        "role": "button"
+      },
+      "e360": {
+        "name": "QA-M04-134433-05 Change Reject",
+        "role": "heading"
+      },
+      "e361": {
+        "name": "Xem chi tiết",
+        "role": "button"
+      },
+      "e362": {
+        "name": "QA-M04-134433-04 Change Approve",
+        "role": "heading"
+      },
+      "e363": {
+        "name": "Xem chi tiết",
+        "role": "button"
+      },
+      "e364": {
+        "name": "QA-M04-134433-03 Withdraw",
+        "role": "heading"
+      },
+      "e365": {
+        "name": "Xem chi tiết",
+        "role": "button"
+      },
+      "e366": {
+        "name": "QA-M04-134433-02 HR Reject",
+        "role": "heading"
+      },
+      "e367": {
+        "name": "Xem chi tiết",
+        "role": "button"
+      },
+      "e368": {
+        "name": "QA-M04-134433-01 Offer",
+        "role": "heading"
+      },
+      "e369": {
+        "name": "Xem chi tiết",
+        "role": "button"
+      },
+      "e370": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e371": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e372": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e373": {
+        "name": "Chi tiết hồ sơ ứng tuyển",
+        "role": "heading"
+      },
+      "e374": {
+        "name": "Đóng hộp thoại",
+        "role": "button"
+      },
+      "e375": {
+        "name": "QA-M04 Structured CV 134433",
+        "role": "heading"
+      },
+      "e376": {
+        "name": "Kỹ năng",
+        "role": "heading"
+      },
+      "e377": {
+        "name": "Học vấn",
+        "role": "heading"
+      },
+      "e378": {
+        "name": "Kinh nghiệm",
+        "role": "heading"
+      },
+      "e379": {
+        "name": "Dự án",
+        "role": "heading"
+      },
+      "e380": {
+        "name": "Ngoại ngữ",
+        "role": "heading"
+      },
+      "e381": {
+        "name": "Tải tệp CV tại thời điểm nộp",
+        "role": "button"
+      },
+      "e382": {
+        "name": "Thư giới thiệu",
+        "role": "heading"
+      },
+      "e383": {
+        "name": "Lịch sử trạng thái",
+        "role": "heading"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic\n  - banner\n    - link \"CJ\" [ref=e348]\n      - StaticText \"CJ\"\n    - link \"QA M04 Candidate 134433\" [ref=e349]\n      - StaticText \"QA M04 Candidate 134433\"\n    - button \"Đăng xuất\" [ref=e350]\n    - navigation \"Điều hướng chính trên di động\" [ref=e351]\n      - link \"Tìm việc làm\" [ref=e370]\n      - link \"Doanh nghiệp\" [ref=e371]\n  - complementary\n    - paragraph\n      - StaticText \"KHÔNG GIAN ỨNG VIÊN\"\n    - paragraph\n      - StaticText \"Lịch sử ứng tuyển\"\n    - button \"Danh mục\" [expanded=false, ref=e352]\n      - StaticText \"Danh mục\"\n  - main\n    - heading \"Lịch sử ứng tuyển\" [level=1, ref=e353]\n    - paragraph\n      - StaticText \"Theo dõi trạng thái, CV snapshot và lịch sử xử lý hồ sơ.\"\n    - heading \"QA-M04-FIX-Interview\" [level=3, ref=e354]\n    - paragraph\n      - StaticText \"QA-M04-134433 Software Lab\"\n    - paragraph\n      - StaticText \"Nộp 14:42 5 thg 12, 2026\"\n    - StaticText \"Trúng tuyển\"\n    - paragraph\n      - StaticText \"CV đã nộp: QA-M04 Structured CV 134433\"\n    - button \"Xem chi tiết\" [ref=e355]\n    - heading \"QA-M04-FIX-Withdraw\" [level=3, ref=e356]\n    - paragraph\n      - StaticText \"QA-M04-134433 Software Lab\"\n    - paragraph\n      - StaticText \"Nộp 14:41 5 thg 12, 2026\"\n    - StaticText \"Đã rút\"\n    - paragraph\n      - StaticText \"CV đã nộp: QA-M04 Structured CV 134433\"\n    - button \"Xem chi tiết\" [ref=e357]\n    - heading \"QA-M04-134433-06 Quota Retry\" [level=3, ref=e358]\n    - paragraph\n      - StaticText \"QA-M04-134433 Software Lab\"\n    - paragraph\n      - StaticText \"Nộp 14:01 5 thg 12, 2026\"\n    - StaticText \"Đã rút\"\n    - paragraph\n      - StaticText \"CV đã nộp: QA-M04 Structured CV 134433\"\n    - button \"Xem chi tiết\" [ref=e359]\n    - heading \"QA-M04-134433-05 Change Reject\" [level=3, ref=e360]\n    - paragraph\n      - StaticText \"QA-M04-134433 Software Lab\"\n    - paragraph\n      - StaticText \"Nộp 13:57 5 thg 12, 2026\"\n    - StaticText \"Không trúng tuyển\"\n    - paragraph\n      - StaticText \"CV đã nộp: QA-M04 Structured CV 134433\"\n    - paragraph\n      - StaticText \"Lý do: QA-M04: Chưa đạt bài phỏng vấn JavaScript, cần bổ sung kiến thức.\"\n    - button \"Xem chi tiết\" [ref=e361]\n    - heading \"QA-M04-134433-04 Change Approve\" [level=3, ref=e362]\n    - paragraph\n      - StaticText \"QA-M04-134433 Software Lab\"\n    - paragraph\n      - StaticText \"Nộp 13:57 5 thg 12, 2026\"\n    - StaticText \"Đã hẹn phỏng vấn\"\n    - paragraph\n      - StaticText \"CV đã nộp: QA-M04 Structured CV 134433\"\n    - button \"Xem chi tiết\" [ref=e363]\n    - heading \"QA-M04-134433-03 Withdraw\" [level=3, ref=e364]\n    - paragraph\n      - StaticText \"QA-M04-134433 Software Lab\"\n    - paragraph\n      - StaticText \"Nộp 13:56 5 thg 12, 2026\"\n    - StaticText \"Đã rút\"\n    - paragraph\n      - StaticText \"CV đã nộp: QA-M04 Structured CV 134433\"\n    - button \"Xem chi tiết\" [ref=e365]\n    - heading \"QA-M04-134433-02 HR Reject\" [level=3, ref=e366]\n    - paragraph\n      - StaticText \"QA-M04-134433 Software Lab\"\n    - paragraph\n      - StaticText \"Nộp 13:56 5 thg 12, 2026\"\n    - StaticText \"Không trúng tuyển\"\n    - paragraph\n      - StaticText \"CV đã nộp: QA-M04 Structured CV 134433\"\n    - paragraph\n      - StaticText \"Lý do: QA-M04: Chưa đáp ứng kinh nghiệm JavaScript bắt buộc.\"\n    - button \"Xem chi tiết\" [ref=e367]\n    - heading \"QA-M04-134433-01 Offer\" [level=3, ref=e368]\n    - paragraph\n      - StaticText \"QA-M04-134433 Software Lab\"\n    - paragraph\n      - StaticText \"Nộp 13:55 5 thg 12, 2026\"\n    - StaticText \"Trúng tuyển\"\n    - paragraph\n      - StaticText \"CV đã nộp: QA-M04 Structured CV 134433\"\n    - button \"Xem chi tiết\" [ref=e369]\n  - button \"Open Next.js Dev Tools\" [expanded=false, ref=e372]\n    - image\n  - alert\n  - dialog \"Chi tiết hồ sơ ứng tuyển\"\n    - heading \"Chi tiết hồ sơ ứng tuyển\" [level=2, ref=e373]\n    - paragraph\n      - StaticText \"QA-M04-FIX-Interview · QA-M04-134433 Software Lab\"\n    - button \"Đóng hộp thoại\" [ref=e374]\n    - generic\n      - group\n        - DisclosureTriangle \"Xem điểm phù hợp: 88.5/100\" [expanded=false]\n          - StaticText \"Xem điểm phù hợp: 88.5/100\"\n      - generic\n        - heading \"QA-M04 Structured CV 134433\" [level=3, ref=e375]\n        - paragraph\n          - StaticText \"Bản chụp lúc 14:42 5 thg 12, 2026; nội dung không thay đổi theo CV gốc.\"\n        - paragraph\n          - StaticText \"QA M04 Candidate 134433 · qa-m04-student-134433@example.test\"\n        - paragraph\n          - StaticText \"QA revision: Python data analysis, pandas and statistics. Updated after applications were submitted; old snapshots must retain the original Java CV.\"\n        - heading \"Kỹ năng\" [level=4, ref=e376]\n        - StaticText \"Python\"\n        - StaticText \"pandas\"\n        - heading \"Học vấn\" [level=4, ref=e377]\n        - paragraph\n          - StaticText \"QA Test University · Software Engineering\"\n        - paragraph\n          - StaticText \"Bachelor of Software Engineering · 2022-09 – 2026-06\"\n        - heading \"Kinh nghiệm\" [level=4, ref=e378]\n        - paragraph\n          - StaticText \"Java Backend Developer · QA Software Lab\"\n        - paragraph\n          - StaticText \"2024-01 – 2026-01\"\n        - paragraph\n          - StaticText \"Java REST API development, Docker, PostgreSQL and integration testing.\"\n        - heading \"Dự án\" [level=4, ref=e379]\n        - paragraph\n          - StaticText \"QA Campus API · Backend Developer\"\n        - paragraph\n          - StaticText \"Java backend API with PostgreSQL transactions, Docker deployment and integration tests.\"\n        - heading \"Ngoại ngữ\" [level=4, ref=e380]\n        - paragraph\n          - StaticText \"English · B2\"\n        - button \"Tải tệp CV tại thời điểm nộp\" [ref=e381]\n      - generic\n        - heading \"Thư giới thiệu\" [level=3, ref=e382]\n        - paragraph\n          - StaticText \"Kiểm thử sửa lỗi M04: QA-M04-FIX-Interview\"\n      - generic\n        - heading \"Lịch sử trạng thái\" [level=3, ref=e383]\n        - list\n          - listitem [level=1]\n            - StaticText \"Đã nộp\"\n            - StaticText \"14:42 5 thg 12, 2026\"\n          - listitem [level=1]\n            - StaticText \"Đang xem xét\"\n            - StaticText \"14:43 5 thg 12, 2026\"\n          - listitem [level=1]\n            - StaticText \"Đã hẹn phỏng vấn\"\n            - StaticText \"14:43 5 thg 12, 2026\"\n          - listitem [level=1]\n            - StaticText \"Trúng tuyển\"\n            - StaticText \"14:47 5 thg 12, 2026\"",
+    "browserPageId": "0e54371c-1c54-4ba0-9337-7d3e6c7c42ed",
+    "url": "http://localhost:13000/candidate/applications",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

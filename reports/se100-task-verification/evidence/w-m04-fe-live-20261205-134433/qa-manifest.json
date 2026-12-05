@@ -1,0 +1,53 @@
+{
+  "prefix": "QA-M04-134433",
+  "studentId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+  "hrId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+  "companyId": "f0414d38-bf24-462f-b6d2-17cb766969d9",
+  "branchId": "7b56b01f-34e2-41fa-b912-91e4c5225860",
+  "jobs": [
+    {
+      "id": "36246949-1ce8-4dfd-9eac-8fae9902758b",
+      "title": "QA-M04-134433-01 Offer",
+      "label": "01 Offer",
+      "status": "OPEN"
+    },
+    {
+      "id": "d13aea49-1a6a-4a4a-a5a4-d2a8119b0832",
+      "title": "QA-M04-134433-02 HR Reject",
+      "label": "02 HR Reject",
+      "status": "OPEN"
+    },
+    {
+      "id": "1c48cdb4-182a-42c2-84c5-3167aa09959f",
+      "title": "QA-M04-134433-03 Withdraw",
+      "label": "03 Withdraw",
+      "status": "OPEN"
+    },
+    {
+      "id": "c6205a81-1466-4315-867f-c34b2caaee33",
+      "title": "QA-M04-134433-04 Change Approve",
+      "label": "04 Change Approve",
+      "status": "OPEN"
+    },
+    {
+      "id": "9cc1759d-8a13-4b67-9f7a-2ce891b8fd3c",
+      "title": "QA-M04-134433-05 Change Reject",
+      "label": "05 Change Reject",
+      "status": "OPEN"
+    },
+    {
+      "id": "fe9c8b68-458c-41a0-9a45-3884aa6811f8",
+      "title": "QA-M04-134433-06 Quota Retry",
+      "label": "06 Quota Retry",
+      "status": "OPEN"
+    },
+    {
+      "id": "630d2f80-61f1-416a-a8cf-82961805d72e",
+      "title": "QA-M04-134433-07 Closed",
+      "label": "07 Closed",
+      "status": "CLOSED"
+    }
+  ],
+  "studentEmail": "qa-m04-student-134433@example.test",
+  "hrEmail": "qa-m04-hr-134433@example.test"
+}

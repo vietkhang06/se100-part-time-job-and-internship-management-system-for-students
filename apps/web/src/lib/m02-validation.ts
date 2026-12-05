@@ -343,6 +343,7 @@ export interface CvFormValues {
   experiences: ExperienceItemDto[];
   projects: ProjectItemDto[];
   certifications: CertificationItemDto[];
+  languages?: { language: string; proficiency?: string | null }[];
 }
 
 export function validateCvForm(form: CvFormValues): Record<string, string> {
@@ -372,6 +373,10 @@ export function validateCvForm(form: CvFormValues): Record<string, string> {
     errors.skills = `Mỗi kỹ năng không được vượt quá ${CV_LIMITS.SKILL_MAX_LENGTH} ký tự.`;
   }
 
+  if ((form.languages?.length ?? 0) > 10 || form.languages?.some(x => !x.language.trim() || x.language.length > 80 || (x.proficiency?.length ?? 0) > 100)) {
+    errors.languages = 'Tối đa 10 ngoại ngữ; tên 1–80 ký tự, trình độ tối đa 100 ký tự.';
+  }
+  if (form.educations.some(x => (x.degree?.length ?? 0) > 100)) errors.educations = 'Cấp bằng tối đa 100 ký tự.';
   if (form.educations.length > CV_LIMITS.MAX_SUB_ITEMS) {
     errors.educations = 'Danh sách học vấn tối đa 10 mục.';
   } else {

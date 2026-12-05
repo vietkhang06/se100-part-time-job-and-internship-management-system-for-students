@@ -1,0 +1,85 @@
+{
+  "id": "b0c5d9c8-130b-44c8-b6b3-aa677e3ac704",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/admin/analytics",
+    "refs": {
+      "e130": {
+        "name": "CJ CampusJob",
+        "role": "link"
+      },
+      "e131": {
+        "name": "Điều hướng chính",
+        "role": "navigation"
+      },
+      "e132": {
+        "name": "Xin chào, QA M04 HR 134433 Nhà tuyển dụng",
+        "role": "link"
+      },
+      "e133": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e134": {
+        "name": "KHÔNG GIAN QUẢN TRỊ",
+        "role": "heading"
+      },
+      "e135": {
+        "name": "Không gian Quản trị",
+        "role": "navigation"
+      },
+      "e136": {
+        "name": "Thống kê & Phân tích hệ thống",
+        "role": "heading"
+      },
+      "e137": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e138": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e139": {
+        "name": "Tổng quan hệ thống",
+        "role": "link"
+      },
+      "e140": {
+        "name": "Quản lý người dùng",
+        "role": "link"
+      },
+      "e141": {
+        "name": "Quản lý doanh nghiệp",
+        "role": "link"
+      },
+      "e142": {
+        "name": "Báo cáo & Audit",
+        "role": "link"
+      },
+      "e143": {
+        "name": "Thống kê & Phân tích",
+        "role": "link"
+      },
+      "e144": {
+        "name": "Xử lý vi phạm",
+        "role": "link"
+      },
+      "e145": {
+        "name": "Không có quyền truy cập",
+        "role": "heading"
+      },
+      "e146": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- banner\n  - link \"CJ CampusJob\" [ref=e130]\n    - StaticText \"CJ\"\n    - StaticText \"CampusJob\"\n  - navigation \"Điều hướng chính\" [ref=e131]\n    - link \"Tìm việc làm\" [ref=e137]\n    - link \"Doanh nghiệp\" [ref=e138]\n  - link \"Xin chào, QA M04 HR 134433 Nhà tuyển dụng\" [ref=e132]\n    - StaticText \"Xin chào,\"\n    - StaticText \"QA M04 HR 134433\"\n    - StaticText \"Nhà tuyển dụng\"\n  - button \"Đăng xuất\" [ref=e133]\n- complementary\n  - heading \"KHÔNG GIAN QUẢN TRỊ\" [level=2, ref=e134]\n  - navigation \"Không gian Quản trị\" [ref=e135]\n    - link \"Tổng quan hệ thống\" [ref=e139]\n    - link \"Quản lý người dùng\" [ref=e140]\n    - link \"Quản lý doanh nghiệp\" [ref=e141]\n    - link \"Báo cáo & Audit\" [ref=e142]\n    - link \"Thống kê & Phân tích\" [ref=e143]\n    - link \"Xử lý vi phạm\" [ref=e144]\n  - StaticText \"CampusJob v1.0.0 © 2026\"\n- main\n  - heading \"Thống kê & Phân tích hệ thống\" [level=1, ref=e136]\n  - paragraph\n    - StaticText \"Báo cáo tuyển dụng và quản trị theo ngày Việt Nam (UTC+7).\"\n  - alert\n    - heading \"Không có quyền truy cập\" [level=5, ref=e145]\n    - StaticText \"Tài khoản của bạn không có quyền xem trang này.\"\n- button \"Open Next.js Dev Tools\" [expanded=false, ref=e146]\n  - image\n- alert",
+    "browserPageId": "ce28b739-f071-4e14-b6db-9011209de153",
+    "url": "http://localhost:13000/admin/analytics",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

@@ -1,3 +1,5 @@
+import type { CapturedMatchingInput } from '../domain/cv-jd-matching';
+import type { MatchingResultDto } from '@campusjob/contracts';
 import type { Prisma } from '@prisma/client';
 import {
   ApplicationJobContextDto, CvSnapshotDto, JobAccessSource as ContractJobAccessSource,
@@ -14,8 +16,11 @@ export type ApplicationRecord = Readonly<{
   id: string;
   studentId: string;
   jobId: string;
+  jobTitle?: string | null;
+  companyName?: string | null;
   cvId: string;
   cvSnapshot: CvSnapshotDto;
+  matchingScore?: MatchingResultDto;
   coverLetter: string | null;
   status: ApplicationStatus;
   rejectionReason: string | null;
@@ -43,7 +48,7 @@ export type ChangeRequestRecord = Readonly<{
 
 export type InterviewViewRecord = Readonly<{
   interview: InterviewRecord;
-  application: Pick<ApplicationRecord, 'id' | 'studentId' | 'jobId' | 'status' | 'cvSnapshot'>;
+  application: Pick<ApplicationRecord, 'id' | 'studentId' | 'jobId' | 'jobTitle' | 'companyName' | 'status' | 'cvSnapshot'>;
   changeRequest: ChangeRequestRecord | null;
 }>;
 
@@ -89,7 +94,9 @@ export interface M04Repository {
     jobId: string;
     cvId: string;
     cvSnapshot: CvSnapshotDto;
+  matchingScore?: MatchingResultDto;
     coverLetter: string | null;
+    matchingInput?: CapturedMatchingInput;
   }, events?: readonly M04EventDraft[], assertAllowed?: (transaction: Prisma.TransactionClient) => Promise<void>): Promise<ApplicationRecord>;
   getApplication(id: string): Promise<ApplicationRecord | null>;
   getApplicationHistory(id: string): Promise<ApplicationHistoryRecord[]>;
@@ -146,6 +153,7 @@ export class M04WorkflowError extends Error {
       | 'DUPLICATE_APPLICATION'
       | 'QUOTA_EXCEEDED'
       | 'CONCURRENT_CHANGE'
+      | 'JOB_NOT_ACCEPTING_APPLICATIONS'
       | 'APPLICATION_LOCKED',
     readonly lockedUntil?: Date,
   ) {

@@ -9,7 +9,8 @@
  *  - Xử lý đầy đủ pending/loading/empty/error/retry, responsive 360px/768px/1440px và A11y.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -24,6 +25,7 @@ import type { AttachedFileMeta } from '@/components/students/cv-file-dropzone';
 import { CvPreviewModal } from '@/components/students/cv-preview-modal';
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
+import { applicationCvContext, resumeApplicationHref } from '@/lib/application-cv-navigation';
 import {
   CvFormValues,
   formatM02ErrorMessage,
@@ -55,6 +57,7 @@ const EMPTY_CV_FORM: CvFormValues = {
   experiences: [],
   projects: [],
   certifications: [],
+  languages: [],
 };
 
 function buildDownloadFallbackName(
@@ -80,6 +83,9 @@ function buildDownloadFallbackName(
 }
 
 function CandidateCvsContent() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { jobId: applicationJobId } = applicationCvContext(params);
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [cvs, setCvs] = useState<CvListItemDto[]>([]);
@@ -94,6 +100,7 @@ function CandidateCvsContent() {
   // Modal Create / Edit CV
   const [editorMode, setEditorMode] = useState<'create' | 'edit' | null>(null);
   const [editingCvId, setEditingCvId] = useState<string | null>(null);
+  const [editingCvWasDefault, setEditingCvWasDefault] = useState(false);
   const [editorLoading, setEditorLoading] = useState(false);
   const [editorLoadError, setEditorLoadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -181,6 +188,7 @@ function CandidateCvsContent() {
     setActionError(null);
     setSuccessMessage(null);
     setEditorMode('create');
+    setEditingCvWasDefault(false);
     setEditingCvId(null);
     setEditorLoadError(null);
     setForm({
@@ -200,6 +208,7 @@ function CandidateCvsContent() {
     setActionError(null);
     setSuccessMessage(null);
     setEditorMode('edit');
+    setEditingCvWasDefault(false);
     setEditingCvId(cvId);
     setEditorLoading(true);
     setEditorLoadError(null);
@@ -216,12 +225,14 @@ function CandidateCvsContent() {
       const res = await m02Api.getCvDetail(cvId);
       const cv = res.cv;
       setExistingFileAsset(cv.fileAsset ?? null);
+      setEditingCvWasDefault(cv.isDefault);
       setForm({
         title: cv.title || '',
         summary: cv.summary || '',
         isDefault: cv.isDefault ?? false,
         fileUrl: cv.fileUrl || '',
         fileAssetId: cv.fileAssetId ?? null,
+        languages: (cv.languages ?? []).map(x => ({ ...x })),
         skills: Array.isArray(cv.skills) ? [...cv.skills] : [],
         educations: Array.isArray(cv.educations)
           ? cv.educations.map((e) => ({ ...e }))
@@ -346,6 +357,7 @@ function CandidateCvsContent() {
     const cleanedEducations: EducationItemDto[] = form.educations.map((edu) => ({
       ...(edu.id ? { id: edu.id } : {}),
       school: edu.school.trim(),
+      degree: edu.degree?.trim() || undefined,
       major: edu.major.trim(),
       startDate: edu.startDate.trim(),
       endDate: edu.isCurrent ? null : edu.endDate?.trim() || null,
@@ -395,8 +407,14 @@ function CandidateCvsContent() {
           experiences: cleanedExperiences,
           projects: cleanedProjects,
           certifications: cleanedCertifications,
+          languages: (form.languages ?? []).map(x => ({ language: x.language.trim(), proficiency: x.proficiency?.trim() || undefined })),
         };
-        await m02Api.createCv(createPayload);
+        const saved = await m02Api.createCv(createPayload);
+        if (applicationJobId) {
+          setEditorMode(null);
+          router.push(resumeApplicationHref(applicationJobId, saved.cv.id));
+          return;
+        }
         setSuccessMessage('Tạo CV mới thành công.');
       } else if (editorMode === 'edit' && editingCvId) {
         const updatePayload: UpdateCvRequestDto = {
@@ -410,8 +428,14 @@ function CandidateCvsContent() {
           experiences: cleanedExperiences,
           projects: cleanedProjects,
           certifications: cleanedCertifications,
+          languages: (form.languages ?? []).map(x => ({ language: x.language.trim(), proficiency: x.proficiency?.trim() || undefined })),
         };
         await m02Api.updateCv(editingCvId, updatePayload);
+        if (applicationJobId) {
+          setEditorMode(null);
+          router.push(resumeApplicationHref(applicationJobId, editingCvId));
+          return;
+        }
         setSuccessMessage('Cập nhật thông tin CV thành công.');
       }
 
@@ -558,6 +582,15 @@ function CandidateCvsContent() {
           }
         />
 
+        {applicationJobId && (
+          <Alert title="Chuẩn bị CV để ứng tuyển">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>Tải tệp CV có sẵn hoặc tạo CV mới. Sau khi lưu, bạn sẽ quay lại tin đang ứng tuyển.</p>
+              <Button type="button" variant="outline" onClick={() => router.push(resumeApplicationHref(applicationJobId))}>Quay lại ứng tuyển</Button>
+            </div>
+          </Alert>
+        )}
+
         {actionError && (
           <Alert variant="destructive" title="Không thể thực hiện thao tác">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -643,6 +676,8 @@ function CandidateCvsContent() {
 
       {/* MODAL TẠO / SỬA CV */}
       <CvFormModal
+        lockDefaultChecked={editorMode === 'create' ? cvs.length === 0 : editingCvWasDefault}
+        lockDefaultReason={editorMode === 'create' ? 'CV đầu tiên luôn là mặc định.' : 'Hãy đặt CV khác làm mặc định từ danh sách để thay thế.'}
         mode={editorMode}
         loading={editorLoading}
         loadError={editorLoadError}
@@ -767,16 +802,18 @@ function CandidateCvsContent() {
 
 export default function CandidateCvsPage() {
   return (
-    <RoleGate
-      roles={[UserRole.STUDENT]}
-      header={
-        <PageHeader
-          title="Quản lý CV"
-          description="Tạo, tải lên tệp PDF/DOCX và quản lý các phiên bản CV để sẵn sàng nộp hồ sơ ứng tuyển."
-        />
-      }
-    >
-      <CandidateCvsContent />
-    </RoleGate>
+    <Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}>
+      <RoleGate
+        roles={[UserRole.STUDENT]}
+        header={
+          <PageHeader
+            title="Quản lý CV"
+            description="Tạo, tải lên tệp PDF/DOCX và quản lý các phiên bản CV để sẵn sàng nộp hồ sơ ứng tuyển."
+          />
+        }
+      >
+        <CandidateCvsContent />
+      </RoleGate>
+    </Suspense>
   );
 }

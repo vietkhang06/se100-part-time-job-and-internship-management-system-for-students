@@ -1,0 +1,96 @@
+﻿[
+    {
+        "data":  {
+                     "exportDisabled":  false,
+                     "rows":  [
+
+                              ],
+                     "text":  "RPT-02 — Doanh nghiệp và tin đang chờ duyệt\n\n2026-11-01 → 2026-11-30 · Giờ Việt Nam · Cập nhật 10:17:06 4/12/2026\n\nTồn đọng đang chờ duyệt tại thời điểm tải, không lọc theo ngày. Thời điểm gửi duyệt để trống nếu nguồn chưa ghi nhận.\n\nDoanh nghiệp đang chờ duyệt: 0\n\nTin đang chờ duyệt: 0\n\nKhông có dữ liệu phù hợp\nNguồn hoạt động bình thường. CSV xuất ra chỉ có tiêu đề cột."
+                 },
+        "reportId":  "RPT-02"
+    },
+    {
+        "data":  {
+                     "exportDisabled":  false,
+                     "rows":  [
+                                  [
+                                      "Chế tài",
+                                      "40000000-0000-4000-8000-000000000531",
+                                      "40000000-0000-4000-8000-000000000530",
+                                      "Sinh viên",
+                                      "40000000-0000-4000-8000-000000000001",
+                                      "40000000-0000-4000-8000-000000000001",
+                                      "Sinh viên",
+                                      "Cảnh báo",
+                                      "Đang hoạt động",
+                                      "Áp dụng",
+                                      "40000000-0000-4000-8000-000000000004",
+                                      "—",
+                                      "—",
+                                      "Cảnh báo UAT, không khóa ứng tuyển.",
+                                      "10:00:00 20/11/2026",
+                                      "10:00:00 20/11/2026",
+                                      "—"
+                                  ]
+                              ],
+                     "text":  "RPT-03 — Chế tài và lịch sử trạng thái tài khoản\n\n2026-11-01 → 2026-11-30 · Giờ Việt Nam · Cập nhật 10:17:10 4/12/2026\n\nLịch sử sự kiện trong kỳ; trạng thái và vai trò là hiện tại. Số chế tài còn hiệu lực tính tại thời điểm tải, không phải tại cuối kỳ. Không bao gồm mọi sự kiện đăng nhập.\n\nChế tài còn hiệu lực hiện tại: 1\n\nSự kiện trong kỳ: 1\n\nChế tài và lịch sử trạng thái tài khoản\nNguồn\tMã sự kiện\tMã chế tài\tLoại đối tượng\tMã đối tượng\tMã tài khoản\tVai trò hiện tại\tLoại chế tài\tTrạng thái hiện tại\tHành động\tNgười thực hiện\tTrạng thái trước\tTrạng thái sau\tLý do chế tài\tThời điểm sự kiện\tBắt đầu\tKết thúc\nChế tài\t40000000-0000-4000-8000-000000000531\t40000000-0000-4000-8000-000000000530\tSinh viên\t40000000-0000-4000-8000-000000000001\t40000000-0000-4000-8000-000000000001\tSinh viên\tCảnh báo\tĐang hoạt động\tÁp dụng\t40000000-0000-4000-8000-000000000004\t—\t—\tCảnh báo UAT, không khóa ứng tuyển.\t10:00:00 20/11/2026\t10:00:00 20/11/2026\t—\nTrang 1/1 · 1 mục\nTrước\nSau"
+                 },
+        "reportId":  "RPT-03"
+    },
+    {
+        "data":  {
+                     "exportDisabled":  false,
+                     "rows":  [
+                                  [
+                                      "1",
+                                      "40000000-0000-4000-8000-000000000020",
+                                      "CampusJob UAT",
+                                      "—",
+                                      "6",
+                                      "1"
+                                  ]
+                              ],
+                     "text":  "RPT-04 — Top 10 doanh nghiệp theo ứng tuyển và lượt xem\n\n2026-11-01 → 2026-11-30 · Giờ Việt Nam · Cập nhật 10:17:13 4/12/2026\n\nTop 10 doanh nghiệp theo ứng tuyển và lượt xem\nHạng\tMã doanh nghiệp\tDoanh nghiệp\tLĩnh vực doanh nghiệp\tLượt ứng tuyển\tLượt xem\n1\t40000000-0000-4000-8000-000000000020\tCampusJob UAT\t—\t6\t1"
+                 },
+        "reportId":  "RPT-04"
+    },
+    {
+        "data":  {
+                     "exportDisabled":  false,
+                     "rows":  [
+                                  [
+                                      "Software",
+                                      "1"
+                                  ]
+                              ],
+                     "text":  "RPT-05 — Trúng tuyển theo ngành\n\n2026-11-01 → 2026-11-30 · Giờ Việt Nam · Cập nhật 10:17:16 4/12/2026\n\nTrúng tuyển theo ngành\nNgành\tLượt trúng tuyển\nSoftware\t1"
+                 },
+        "reportId":  "RPT-05"
+    },
+    {
+        "data":  {
+                     "exportDisabled":  false,
+                     "rows":  [
+                                  [
+                                      "2026-11",
+                                      "40000000-0000-4000-8000-000000000020",
+                                      "CampusJob UAT",
+                                      "1",
+                                      "4"
+                                  ]
+                              ],
+                     "text":  "RPT-07 — Xu hướng đánh giá doanh nghiệp\n\n2026-11-01 → 2026-11-30 · Giờ Việt Nam · Cập nhật 10:17:22 4/12/2026\n\nXu hướng đánh giá doanh nghiệp\nTháng\tMã doanh nghiệp\tDoanh nghiệp\tSố đánh giá\tĐiểm trung bình\n2026-11\t40000000-0000-4000-8000-000000000020\tCampusJob UAT\t1\t4"
+                 },
+        "reportId":  "RPT-07"
+    },
+    {
+        "data":  {
+                     "exportDisabled":  true,
+                     "rows":  [
+
+                              ],
+                     "text":  "RPT-08 — Sinh viên tích cực\n\n2026-11-01 → 2026-11-30 · Giờ Việt Nam · Cập nhật 10:17:26 4/12/2026\n\nChưa có tiêu chí được duyệt\nBáo cáo sinh viên tích cực chưa khả dụng. Chưa thể xuất CSV."
+                 },
+        "reportId":  "RPT-08"
+    }
+]

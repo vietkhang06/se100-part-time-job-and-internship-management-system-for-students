@@ -299,6 +299,81 @@ describe('S3-M04-01 PostgreSQL persistence regression (not full integration)', (
     }
   });
 
+  it('DB12 rejects a stale change request after a final result without persisting a request or event', async () => {
+    const { interview } = await invited();
+    await repository.recordInterviewResult({ interviewId: interview.id, result: 'ACCEPTED', actorId, at: afterInterview });
+    await expect(repository.createChangeRequest({ interviewId: interview.id, proposedAt: later, message: null }, [{
+      eventType: NotificationEventType.INTERVIEW_RESCHEDULE_REQUESTED, entityType: 'INTERVIEW_CHANGE_REQUEST',
+      actorId: studentId, recipientId: studentId, payload: { proposedAt: later.toISOString() },
+    }])).rejects.toMatchObject({ code: 'CONCURRENT_CHANGE' });
+    expect(await repository.getChangeRequest(interview.id)).toBeNull();
+    expect(await prisma.m04EventOutbox.count({ where: { actorId: studentId } })).toBe(0);
+  });
+
+  it('DB13 rejects a stale reschedule decision after a final result and preserves PENDING', async () => {
+    const { interview } = await invited();
+    await repository.createChangeRequest({ interviewId: interview.id, proposedAt: later, message: null });
+    await repository.recordInterviewResult({ interviewId: interview.id, result: 'ACCEPTED', actorId, at: afterInterview });
+    await expect(repository.decideChangeRequest({
+      interviewId: interview.id, decision: 'APPROVED', decidedBy: actorId, at: now,
+    })).rejects.toMatchObject({ code: 'CONCURRENT_CHANGE' });
+    expect((await repository.getChangeRequest(interview.id))?.decision).toBe('PENDING');
+    expect((await repository.getInterview(interview.id))?.scheduledAt).toEqual(scheduledAt);
+  });
+
+  it.each(['APPROVED', 'REJECTED'] as const)('DB14 rejects %s when the original schedule expired before persistence', async decision => {
+    const { interview } = await invited();
+    await repository.createChangeRequest({ interviewId: interview.id, proposedAt: later, message: null });
+    await expect(repository.decideChangeRequest({
+      interviewId: interview.id, decision, decidedBy: actorId, at: scheduledAt,
+    })).rejects.toMatchObject({ code: 'CONCURRENT_CHANGE' });
+    expect((await repository.getChangeRequest(interview.id))?.decision).toBe('PENDING');
+  });
+
+  it('DB15 rechecks the original schedule when persisting a change request', async () => {
+    const { interview } = await invited();
+    await prisma.interview.update({ where: { id: interview.id }, data: { scheduledAt: new Date(Date.now() - 60_000) } });
+    await expect(repository.createChangeRequest({ interviewId: interview.id, proposedAt: later, message: null }))
+      .rejects.toMatchObject({ code: 'CONCURRENT_CHANGE' });
+    expect(await repository.getChangeRequest(interview.id)).toBeNull();
+  });
+
+  it('DB16 rechecks a rescheduled interview after waiting for a concurrent transaction', async () => {
+    const { application, interview } = await invited();
+    const future = new Date('2035-01-05T00:00:00Z');
+    let release!: () => void;
+    let acquired!: (pid: number) => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const ready = new Promise<number>(resolve => { acquired = resolve; });
+    const reschedule = prisma.$transaction(async tx => {
+      await tx.application.update({ where: { id: application.id }, data: { status: 'INTERVIEW_SCHEDULED' } });
+      await tx.interview.update({ where: { id: interview.id }, data: { scheduledAt: future } });
+      const [connection] = await tx.$queryRaw<Array<{ pid: number }>>`SELECT pg_backend_pid() AS pid`;
+      acquired(connection.pid);
+      await gate;
+    }, { timeout: 10000 });
+    const blockerPid = await ready;
+    const result = repository.recordInterviewResult({ interviewId: interview.id, result: 'ACCEPTED', actorId, at: afterInterview });
+    const assertion = expect(result).rejects.toMatchObject({ code: 'CONCURRENT_CHANGE' });
+    try {
+      const deadline = Date.now() + 3000;
+      let blocked = false;
+      while (Date.now() < deadline) {
+        const [row] = await prisma.$queryRaw<Array<{ blocked: boolean }>>`
+          SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE ${blockerPid} = ANY(pg_blocking_pids(pid))) AS blocked`;
+        if (row.blocked) { blocked = true; break; }
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      expect(blocked).toBe(true);
+    } finally { release(); }
+    await reschedule;
+    await assertion;
+    expect((await repository.getApplication(application.id))?.status).toBe(S.INTERVIEW_SCHEDULED);
+    expect((await repository.getInterview(interview.id))?.result).toBeNull();
+    expect((await repository.getInterview(interview.id))?.scheduledAt).toEqual(future);
+    expect(await prisma.applicationStatusHistory.count({ where: { applicationId: application.id } })).toBe(3);
+  });
+
   it('DB11 stores mixed result-event entity IDs with the same business transaction', async () => {
     const { application, interview } = await invited();
     await repository.recordInterviewResult(

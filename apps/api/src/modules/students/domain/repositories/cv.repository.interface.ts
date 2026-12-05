@@ -1,6 +1,7 @@
 import { CvEntity } from '../entities/cv.entity';
 import {
   CertificationItemDto,
+  LanguageItemDto,
   EducationItemDto,
   ExperienceItemDto,
   ProjectItemDto,
@@ -20,6 +21,7 @@ export interface CreateCvData {
   experiences?: ExperienceItemDto[];
   projects?: ProjectItemDto[];
   certifications?: CertificationItemDto[];
+  languages?: LanguageItemDto[];
 }
 
 export interface UpdateCvData {
@@ -33,6 +35,7 @@ export interface UpdateCvData {
   experiences?: ExperienceItemDto[];
   projects?: ProjectItemDto[];
   certifications?: CertificationItemDto[];
+  languages?: LanguageItemDto[];
 }
 
 export interface ICvRepository {

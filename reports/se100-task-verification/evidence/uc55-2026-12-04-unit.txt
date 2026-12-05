@@ -1,0 +1,21 @@
+FAIL src/modules/admin-overview/application/analytics.service.spec.ts
+  ● Test suite failed to run
+
+    [96msrc/modules/admin-overview/application/analytics.service.spec.ts[0m:[93m20[0m:[93m20[0m - [91merror[0m[90m TS2352: [0mConversion of type '{ reportId: "RPT-04"; status: "AVAILABLE"; data: { items: { rank: number; companyId: string; companyName: string; industry: string; applicationCount: number; viewCount: number; }[]; }; }' to type 'AnalyticsReport' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+      Type '{ reportId: "RPT-04"; status: "AVAILABLE"; data: { items: { rank: number; companyId: string; companyName: string; industry: string; applicationCount: number; viewCount: number; }[]; }; }' is missing the following properties from type 'AnalyticsReport': title, generatedAt, filters, unavailableReason, error
+
+    [7m20[0m     const report = { reportId: 'RPT-04', status: 'AVAILABLE', data: { items: [
+    [7m  [0m [91m                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+    [7m21[0m       { rank: 1, companyId: 'id', companyName: '=HYPERLINK("x")\nTiếng Việt', industry: 'IT, "API"', applicationCount: 0, viewCount: 2 },
+    [7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+    [7m22[0m     ] } } as AnalyticsReport;
+    [7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        19.83 s
+Ran all test suites matching /analytics.service.spec.ts/i.
+undefined
+D:\UIT-2026_2027_HK1\PPPTHDT\DoAn\30.11.2026\se100-part-time-job-and-internship-management-system-for-students\apps\api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: jest --config jest.config.js --runInBand --testPathPattern analytics.service.spec.ts

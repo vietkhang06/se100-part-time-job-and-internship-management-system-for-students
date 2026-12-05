@@ -1,0 +1,25 @@
+PASS test/database-acceptance.e2e-spec.ts (23.608 s)
+PASS test/admin-overview.e2e-spec.ts (8.931 s)
+FAIL test/analytics.e2e-spec.ts (12.629 s)
+  ● UC55 production HTTP and real guarded PostgreSQL › requires Admin on both JSON and CSV (all other roles denied)
+
+    connect ECONNREFUSED 127.0.0.1:51886
+
+
+
+Test Suites: 1 failed, 2 passed, 3 total
+Tests:       1 failed, 52 passed, 53 total
+Snapshots:   0 total
+Time:        46.011 s
+Ran all test suites.
+undefined
+D:\UIT-2026_2027_HK1\PPPTHDT\DoAn\30.11.2026\se100-part-time-job-and-internship-management-system-for-students\apps\api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: jest --config test/jest-database-acceptance.json --runInBand
+pnpm failed (exit 1).
+At D:\UIT-2026_2027_HK1\PPPTHDT\DoAn\30.11.2026\se100-part-time-job-and-internship-management-system-for-students\scrip
+ts\database-acceptance.ps1:8 char:32
++ ... LASTEXITCODE -ne 0) { throw "$Program failed (exit $LASTEXITCODE)." }
++                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (pnpm failed (exit 1).:String) [], RuntimeException
+    + FullyQualifiedErrorId : pnpm failed (exit 1).
+ 

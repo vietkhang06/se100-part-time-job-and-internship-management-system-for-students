@@ -1,0 +1,93 @@
+﻿page: 733bf4ce-601b-4a86-935f-1c7ba43190d5
+CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên — http://localhost:13000/candidate/applications
+- dialog "Chi tiết hồ sơ ứng tuyển"
+  - heading "Chi tiết hồ sơ ứng tuyển" [level=2, ref=e195]
+  - button "Đóng hộp thoại" [ref=e196]
+  - generic
+    - region "Chi tiết điểm phù hợp" [ref=e197]
+      - heading "Điểm phù hợp: 80.6/100" [level=3, ref=e198]
+        - StaticText "Điểm phù hợp: 80.6/100"
+      - paragraph
+        - StaticText "Phù hợp"
+      - paragraph
+        - StaticText "Điểm tham khảo CV–tin tuyển dụng, không phải xác suất được tuyển. Quyết định thuộc nhà tuyển dụng. GitHub chưa có bằng chứng xác minh nên không tính."
+      - paragraph
+        - StaticText "Hoàn tất lúc: 11:52:31 4/12/2026"
+      - paragraph
+        - StaticText "Kỹ năng bắt buộc khớp: 2/2. Còn thiếu: Không có."
+      - table "Sáu tiêu chí và đóng góp vào điểm tổng"
+        - caption
+          - StaticText "Sáu tiêu chí và đóng góp vào điểm tổng"
+        - rowgroup
+          - row
+            - columnheader "Tiêu chí" [ref=e227]
+            - columnheader "Điểm" [ref=e228]
+            - columnheader "Trọng số" [ref=e229]
+            - columnheader "Đóng góp" [ref=e230]
+        - row
+          - rowheader "Kỹ năng bắt buộc" [ref=e203]
+          - cell "100.00" [ref=e204]
+          - cell "47.76%" [ref=e205]
+            - StaticText "47.76%"
+          - cell "47.76" [ref=e206]
+        - row
+          - rowheader "Kỹ năng ưu tiên (không áp dụng)" [ref=e207]
+            - StaticText "Kỹ năng ưu tiên (không áp dụng)"
+          - cell "0.00" [ref=e208]
+          - cell "0.00%" [ref=e209]
+            - StaticText "0.00%"
+          - cell "0.00" [ref=e210]
+        - row
+          - rowheader "Kinh nghiệm (không áp dụng)" [ref=e211]
+            - StaticText "Kinh nghiệm (không áp dụng)"
+          - cell "0.00" [ref=e212]
+          - cell "0.00%" [ref=e213]
+            - StaticText "0.00%"
+          - cell "0.00" [ref=e214]
+        - row
+          - rowheader "Học vấn (từ khóa)" [ref=e215]
+          - cell "80.00" [ref=e216]
+          - cell "14.93%" [ref=e217]
+            - StaticText "14.93%"
+          - cell "11.94" [ref=e218]
+        - row
+          - rowheader "Độ phủ từ khóa CV" [ref=e219]
+          - cell "41.18" [ref=e220]
+          - cell "14.93%" [ref=e221]
+            - StaticText "14.93%"
+          - cell "6.15" [ref=e222]
+        - row
+          - rowheader "Tương đồng nội dung" [ref=e223]
+          - cell "65.77" [ref=e224]
+          - cell "22.38%" [ref=e225]
+            - StaticText "22.38%"
+          - cell "14.72" [ref=e226]
+      - paragraph
+        - StaticText "Học vấn chỉ xét từ khóa; chưa xác minh cấp bằng. Độ phủ từ khóa dùng toàn CV, chưa đánh giá riêng chất lượng dự án."
+      - group
+        - DisclosureTriangle "Minh chứng và phiên bản" [expanded=false]
+          - StaticText "Minh chứng và phiên bản"
+    - generic
+      - heading "CV kiểm duyệt W-M04-01" [level=3, ref=e199]
+      - paragraph
+        - StaticText "Bản chụp lúc 11:52 4 thg 12, 2026; nội dung không thay đổi theo CV gốc."
+      - paragraph
+        - StaticText "Ứng viên kiểm duyệt W-M04-01 · qa-m04-candidate-39c2b7e5@example.test"
+      - paragraph
+        - StaticText "Sinh viên UIT mong muốn thực tập Java Backend, phát triển REST API và kiểm thử TypeScript."
+      - heading "Kỹ năng" [level=4, ref=e200]
+      - StaticText "Java"
+      - StaticText "TypeScript"
+      - StaticText "React"
+      - paragraph
+        - StaticText "Bản chụp không ghi nhận tệp đính kèm."
+    - generic
+      - heading "Thư giới thiệu" [level=3, ref=e201]
+      - paragraph
+        - StaticText "Tôi mong muốn thực tập Java Backend tại doanh nghiệp. Đây là thư giới thiệu kiểm duyệt W-M04-01."
+    - generic
+      - heading "Lịch sử trạng thái" [level=3, ref=e202]
+      - list
+        - listitem [level=1]
+          - StaticText "Đã nộp"
+          - StaticText "11:52 4 thg 12, 2026"

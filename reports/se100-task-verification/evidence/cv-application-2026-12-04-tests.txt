@@ -1,0 +1,17 @@
+$ pnpm --filter @campusjob/api exec jest --config test/jest-web.json --runInBand
+PASS ../web/src/lib/application-cv-navigation.spec.ts
+PASS ../web/src/lib/analytics-api.spec.ts
+PASS ../web/src/lib/m05-moderation-ui.spec.ts
+PASS ../web/src/lib/notifications-api.spec.ts
+PASS ../web/src/lib/m02-validation.spec.ts
+PASS ../web/src/lib/m04-api.spec.ts
+PASS ../web/src/lib/m02-snapshot-download.spec.ts
+PASS ../web/src/lib/api-client.spec.ts
+PASS ../web/src/lib/m02-api.spec.ts
+PASS ../web/src/lib/validation.spec.ts
+
+Test Suites: 10 passed, 10 total
+Tests:       64 passed, 64 total
+Snapshots:   0 total
+Time:        5.676 s
+Ran all test suites.

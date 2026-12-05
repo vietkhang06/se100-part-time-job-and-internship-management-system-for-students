@@ -1,8 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JobPostingDto } from '@campusjob/contracts';
+import { MatchingScoreDetails, matchingLabel } from '@/components/m04/matching-score';
+import { CvSnapshotViewer } from '@/components/students/cv-snapshot-viewer';
 import { PageHeader } from '@/components/layout/page-header';
+import { Pager } from '@/components/m05/pager';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,7 +18,7 @@ import { Select } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiClientError } from '@/lib/api-client';
-import { ApplicationItem, applicationStatusLabels, formatDateTime, m04Api } from '@/lib/m04-api';
+import { ApplicationItem, CandidatePage, applicationJobTitle, applicationStatusLabels, formatDateTime, m04Api, vietnamInputToIso } from '@/lib/m04-api';
 
 type Action = { kind: 'reject' | 'invite'; item: ApplicationItem } | null;
 
@@ -23,6 +26,10 @@ export default function EmployerApplicationsPage() {
   const [jobs, setJobs] = useState<JobPostingDto[]>([]);
   const [jobId, setJobId] = useState('');
   const [items, setItems] = useState<ApplicationItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState<'submittedAt' | 'matchingScore'>('submittedAt');
+  const [meta, setMeta] = useState<CandidatePage['meta'] | null>(null);
+  const requestVersion = useRef(0);
   const [detail, setDetail] = useState<ApplicationItem | null>(null);
   const [action, setAction] = useState<Action>(null);
   const [loading, setLoading] = useState(true);
@@ -42,12 +49,16 @@ export default function EmployerApplicationsPage() {
   }, []);
 
   const load = useCallback(async () => {
-    if (!jobId) { setItems([]); return; }
+    const version = ++requestVersion.current;
+    if (!jobId) { setItems([]); setMeta(null); return; }
     setLoading(true); setError(null);
-    try { setItems((await m04Api.candidates(jobId)).data); }
-    catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể tải ứng viên.'); }
-    finally { setLoading(false); }
-  }, [jobId]);
+    try {
+      const result = await m04Api.candidates(jobId, page, 'desc', sortBy);
+      if (version === requestVersion.current) { setItems(result.data); setMeta(result.meta); }
+    }
+    catch (e) { if (version === requestVersion.current) setError(e instanceof ApiClientError ? e.message : 'Không thể tải ứng viên.'); }
+    finally { if (version === requestVersion.current) setLoading(false); }
+  }, [jobId, page, sortBy]);
   useEffect(() => { void load(); }, [load]);
 
   const openDetail = async (item: ApplicationItem) => {
@@ -67,7 +78,7 @@ export default function EmployerApplicationsPage() {
     try {
       if (action.kind === 'reject') await m04Api.reject(action.item.id, reason);
       else await m04Api.invite(action.item.id, {
-        scheduledAt: new Date(scheduledAt).toISOString(), mode, locationOrLink: location, message: message || undefined,
+        scheduledAt: vietnamInputToIso(scheduledAt), mode, locationOrLink: location, message: message || undefined,
       });
       setAction(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage(''); await load();
     } catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể hoàn tất thao tác.'); }
@@ -76,7 +87,8 @@ export default function EmployerApplicationsPage() {
 
   return <div className="space-y-6">
     <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp." />
-    <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => setJobId(e.target.value)} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
+    <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => { setJobId(e.target.value); setPage(1); }} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
+    <Select label="Sắp xếp hồ sơ" value={sortBy} onChange={e => { setSortBy(e.target.value as typeof sortBy); setPage(1); }} options={[{ value: 'submittedAt', label: 'Mới nộp trước' }, { value: 'matchingScore', label: 'Điểm phù hợp (hoàn tất trước)' }]} />
     {error && <ErrorState message={error} onRetry={load} />}
     {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && !jobId ?
       <EmptyState title="Chưa có tin tuyển dụng" description="Tạo tin trước khi quản lý hồ sơ." /> :
@@ -86,17 +98,26 @@ export default function EmployerApplicationsPage() {
         <CardContent className="space-y-3 text-sm">
           <p>{item.cvSnapshot.title} · {formatDateTime(item.createdAt)}</p>
           <div className="flex flex-wrap gap-1">{item.cvSnapshot.skills.slice(0, 6).map((skill) => <Badge key={skill} variant="outline">{skill}</Badge>)}</div>
-          <p className="text-muted-foreground">Điểm phù hợp: {item.matchingScore?.state === 'AVAILABLE' ? `${item.matchingScore.value}` : 'Chưa khả dụng — công thức chưa được duyệt'}</p>
+          <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.matchingScore)}</p>
           <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
-            {item.status === 'REVIEWING' && <><Button size="sm" onClick={() => setAction({ kind: 'invite', item })}>Mời phỏng vấn</Button><Button size="sm" variant="ghost" onClick={() => setAction({ kind: 'reject', item })}>Từ chối</Button></>}
+            {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && <Button size="sm" variant="outline" disabled={busy} onClick={async () => {
+              setBusy(true); setError(null);
+              try { await m04Api.retryMatching(item.id, true); await load(); }
+              catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể yêu cầu tính lại.'); }
+              finally { setBusy(false); }
+            }}>Thử xử lý điểm lại</Button>}
+            {item.status === 'REVIEWING'  && <><Button size="sm" onClick={() => setAction({ kind: 'invite', item })}>Mời phỏng vấn</Button><Button size="sm" variant="ghost" onClick={() => setAction({ kind: 'reject', item })}>Từ chối</Button></>}
           </div>
         </CardContent>
       </Card>)}</div>}
-    <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="CV snapshot ứng viên" className="max-w-3xl">
-      {detail && <div className="max-h-[70vh] space-y-4 overflow-y-auto"><h3 className="font-semibold">{detail.cvSnapshot.fullName}</h3><p className="text-sm">{detail.cvSnapshot.email} · {detail.cvSnapshot.phone || 'Không có số điện thoại'}</p><p className="whitespace-pre-wrap text-sm">{detail.cvSnapshot.summary || 'Không có phần giới thiệu.'}</p>{detail.coverLetter && <Alert title="Thư giới thiệu">{detail.coverLetter}</Alert>}</div>}
+    {!loading && !error && meta && <Pager meta={{ ...meta, totalItems: meta.total,
+      hasPrevPage: meta.page > 1, hasNextPage: meta.page < meta.totalPages }} isLoading={busy} onPage={setPage} />}
+    <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="CV snapshot ứng viên" description={detail ? `${detail.cvSnapshot.fullName} · ${applicationJobTitle(detail)}` : undefined} className="max-w-3xl">
+      {detail && <div className="max-h-[70vh] space-y-4 overflow-y-auto"><details><summary className="cursor-pointer font-semibold">Xem điểm phù hợp: {matchingLabel(detail.matchingScore)}</summary><div className="mt-3"><MatchingScoreDetails score={detail.matchingScore} /></div></details><CvSnapshotViewer key={detail.id} snapshot={detail.cvSnapshot} applicationId={detail.id} cvId={detail.cvId} />{detail.coverLetter && <Alert title="Thư giới thiệu">{detail.coverLetter}</Alert>}</div>}
     </Dialog>
-    <Dialog isOpen={action !== null} onClose={() => setAction(null)} title={action?.kind === 'reject' ? 'Từ chối hồ sơ' : 'Mời phỏng vấn'}>
+    <Dialog isOpen={action !== null} onClose={() => setAction(null)} title={action?.kind === 'reject' ? 'Từ chối hồ sơ' : 'Mời phỏng vấn'} description={action ? `${action.item.cvSnapshot.fullName} · ${applicationJobTitle(action.item)}` : undefined}>
       <form onSubmit={submitAction} className="space-y-4">
+        {error && <Alert variant="destructive">{error}</Alert>}
         {action?.kind === 'reject' ? <label className="block text-sm font-medium">Lý do<Textarea required value={reason} onChange={(e) => setReason(e.target.value)} /></label> : <>
           <label className="block text-sm font-medium">Thời gian (UTC+7)<Input required type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></label>
           <Select label="Hình thức" value={mode} onChange={(e) => setMode(e.target.value as 'ONLINE' | 'ONSITE')} options={[{ value: 'ONLINE', label: 'Trực tuyến' }, { value: 'ONSITE', label: 'Trực tiếp' }]} />

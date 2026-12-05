@@ -1,0 +1,193 @@
+{
+  "id": "a78a7448-abe3-45b1-bdb5-7b2535774305",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/employer/applications",
+    "refs": {
+      "e114": {
+        "name": "Mời phỏng vấn",
+        "role": "heading"
+      },
+      "e115": {
+        "name": "Đóng hộp thoại",
+        "role": "button"
+      },
+      "e116": {
+        "name": "Hình thức",
+        "role": "combobox"
+      },
+      "e117": {
+        "name": "Hủy",
+        "role": "button"
+      },
+      "e118": {
+        "name": "Xác nhận",
+        "role": "button"
+      },
+      "e119": {
+        "name": "Liên kết",
+        "role": "textbox"
+      },
+      "e120": {
+        "name": "Lời nhắn",
+        "role": "textbox"
+      },
+      "e121": {
+        "name": "Show local date and time picker Show local date and time picker",
+        "role": "button"
+      },
+      "e122": {
+        "name": "Trực tuyến",
+        "role": "option"
+      },
+      "e123": {
+        "name": "Trực tiếp",
+        "role": "option"
+      },
+      "e124": {
+        "name": "Month Month",
+        "role": "spinbutton"
+      },
+      "e125": {
+        "name": "Day Day",
+        "role": "spinbutton"
+      },
+      "e126": {
+        "name": "Year Year",
+        "role": "spinbutton"
+      },
+      "e127": {
+        "name": "Hours Hours",
+        "role": "spinbutton"
+      },
+      "e128": {
+        "name": "Minutes Minutes",
+        "role": "spinbutton"
+      },
+      "e129": {
+        "name": "AM/PM AM/PM",
+        "role": "spinbutton"
+      },
+      "e67": {
+        "name": "CJ",
+        "role": "link"
+      },
+      "e68": {
+        "name": "QA M04 HR 134433",
+        "role": "link"
+      },
+      "e69": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e70": {
+        "name": "Điều hướng chính trên di động",
+        "role": "navigation"
+      },
+      "e71": {
+        "name": "Danh mục",
+        "role": "button"
+      },
+      "e72": {
+        "name": "Danh sách hồ sơ ứng tuyển",
+        "role": "heading"
+      },
+      "e73": {
+        "name": "Tin tuyển dụng",
+        "role": "combobox"
+      },
+      "e74": {
+        "name": "Sắp xếp hồ sơ",
+        "role": "combobox"
+      },
+      "e79": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e80": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e81": {
+        "name": "QA-M04-FIX-Interview",
+        "role": "option"
+      },
+      "e82": {
+        "name": "QA-M04-FIX-Withdraw",
+        "role": "option"
+      },
+      "e83": {
+        "name": "QA-M04-134433-07 Closed",
+        "role": "option"
+      },
+      "e84": {
+        "name": "QA-M04-134433-06 Quota Retry",
+        "role": "option"
+      },
+      "e85": {
+        "name": "QA-M04-134433-05 Change Reject",
+        "role": "option"
+      },
+      "e86": {
+        "name": "QA-M04-134433-04 Change Approve",
+        "role": "option"
+      },
+      "e87": {
+        "name": "QA-M04-134433-03 Withdraw",
+        "role": "option"
+      },
+      "e88": {
+        "name": "QA-M04-134433-02 HR Reject",
+        "role": "option"
+      },
+      "e89": {
+        "name": "QA-M04-134433-01 Offer",
+        "role": "option"
+      },
+      "e90": {
+        "name": "Mới nộp trước",
+        "role": "option"
+      },
+      "e91": {
+        "name": "Điểm phù hợp (hoàn tất trước)",
+        "role": "option"
+      },
+      "e92": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e93": {
+        "name": "QA M04 Candidate 134433",
+        "role": "heading"
+      },
+      "e94": {
+        "name": "Xem CV",
+        "role": "button"
+      },
+      "e95": {
+        "name": "Mời phỏng vấn",
+        "role": "button"
+      },
+      "e96": {
+        "name": "Từ chối",
+        "role": "button"
+      },
+      "e97": {
+        "name": "Trước",
+        "role": "button"
+      },
+      "e98": {
+        "name": "Sau",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic\n  - banner\n    - link \"CJ\" [ref=e67]\n      - StaticText \"CJ\"\n    - link \"QA M04 HR 134433\" [ref=e68]\n      - StaticText \"QA M04 HR 134433\"\n    - button \"Đăng xuất\" [ref=e69]\n    - navigation \"Điều hướng chính trên di động\" [ref=e70]\n      - link \"Tìm việc làm\" [ref=e79]\n      - link \"Doanh nghiệp\" [ref=e80]\n  - complementary\n    - paragraph\n      - StaticText \"KHÔNG GIAN TUYỂN DỤNG\"\n    - paragraph\n      - StaticText \"Hồ sơ ứng tuyển\"\n    - button \"Danh mục\" [expanded=false, ref=e71]\n      - StaticText \"Danh mục\"\n  - main\n    - heading \"Danh sách hồ sơ ứng tuyển\" [level=1, ref=e72]\n    - paragraph\n      - StaticText \"Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp.\"\n    - LabelText\n      - StaticText \"Tin tuyển dụng\"\n    - combobox \"Tin tuyển dụng\" [expanded=false, ref=e73]: QA-M04-FIX-Interview\n      - MenuListPopup\n        - option \"QA-M04-FIX-Interview\" [selected, ref=e81]\n        - option \"QA-M04-FIX-Withdraw\" [ref=e82]\n        - option \"QA-M04-134433-07 Closed\" [ref=e83]\n        - option \"QA-M04-134433-06 Quota Retry\" [ref=e84]\n        - option \"QA-M04-134433-05 Change Reject\" [ref=e85]\n        - option \"QA-M04-134433-04 Change Approve\" [ref=e86]\n        - option \"QA-M04-134433-03 Withdraw\" [ref=e87]\n        - option \"QA-M04-134433-02 HR Reject\" [ref=e88]\n        - option \"QA-M04-134433-01 Offer\" [ref=e89]\n    - LabelText\n      - StaticText \"Sắp xếp hồ sơ\"\n    - combobox \"Sắp xếp hồ sơ\" [expanded=false, ref=e74]: Mới nộp trước\n      - MenuListPopup\n        - option \"Mới nộp trước\" [selected, ref=e90]\n        - option \"Điểm phù hợp (hoàn tất trước)\" [ref=e91]\n    - heading \"QA M04 Candidate 134433\" [level=3, ref=e93]\n    - StaticText \"Đang xem xét\"\n    - paragraph\n      - StaticText \"QA-M04 Structured CV 134433 · 14:42 5 thg 12, 2026\"\n    - StaticText \"Python\"\n    - StaticText \"pandas\"\n    - paragraph\n      - StaticText \"Điểm phù hợp: 88.5/100\"\n    - button \"Xem CV\" [ref=e94]\n    - button \"Mời phỏng vấn\" [ref=e95]\n    - button \"Từ chối\" [ref=e96]\n    - StaticText \"Trang \"\n    - StaticText \"1\"\n    - StaticText \"/\"\n    - StaticText \"1\"\n    - StaticText \" · \"\n    - StaticText \"1\"\n    - StaticText \" mục\"\n    - button \"Trước\" [disabled, ref=e97]\n    - button \"Sau\" [disabled, ref=e98]\n  - button \"Open Next.js Dev Tools\" [expanded=false, ref=e92]\n    - image\n  - alert\n  - dialog \"Mời phỏng vấn\"\n    - heading \"Mời phỏng vấn\" [level=2, ref=e114]\n    - paragraph\n      - StaticText \"QA M04 Candidate 134433 · QA-M04-FIX-Interview\"\n    - button \"Đóng hộp thoại\" [ref=e115]\n    - form\n      - LabelText\n        - StaticText \"Thời gian (UTC+7)\"\n        - DateTime \"Thời gian (UTC+7)\": 2026-12-05T14:45\n          - generic\n            - spinbutton \"Month Month\" [ref=e124]: 12\n              - StaticText \"12\"\n            - StaticText \"/\"\n            - spinbutton \"Day Day\" [ref=e125]: 5\n              - StaticText \"05\"\n            - StaticText \"/\"\n            - spinbutton \"Year Year\" [ref=e126]: 2026\n              - StaticText \"2026\"\n            - spinbutton \"Hours Hours\" [ref=e127]: 2\n              - StaticText \"02\"\n            - StaticText \":\"\n            - spinbutton \"Minutes Minutes\" [ref=e128]: 45\n              - StaticText \"45\"\n            - spinbutton \"AM/PM AM/PM\" [ref=e129]: 2\n              - StaticText \"PM\"\n          - button \"Show local date and time picker Show local date and time picker\" [ref=e121]\n      - LabelText\n        - StaticText \"Hình thức\"\n      - combobox \"Hình thức\" [expanded=false, ref=e116]: Trực tuyến\n        - MenuListPopup\n          - option \"Trực tuyến\" [selected, ref=e122]\n          - option \"Trực tiếp\" [ref=e123]\n      - LabelText\n        - StaticText \"Liên kết\"\n        - textbox \"Liên kết\" [required, ref=e119]: https://example.test/qa-m04-fix-interview\n          - StaticText \"https://example.test/qa-m04-fix-interview\"\n      - LabelText\n        - StaticText \"Lời nhắn\"\n        - textbox \"Lời nhắn\" [ref=e120]: Kiểm thử hồi quy M04, giờ Việt Nam.\n          - StaticText \"Kiểm thử hồi quy M04, giờ Việt Nam.\"\n      - button \"Hủy\" [ref=e117]\n      - button \"Xác nhận\" [ref=e118]",
+    "browserPageId": "ce28b739-f071-4e14-b6db-9011209de153",
+    "url": "http://localhost:13000/employer/applications",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

@@ -1,0 +1,83 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": PostgreSQL database "campusjob_m04_test", schema "public" at "127.0.0.1:15437"
+
+22 migrations found in prisma/migrations
+
+Database schema is up to date!
+No difference detected.
+┌─────────────────────────────────────────────────────────┐
+│  Update available 6.19.3 -> 8.0.0-rc.39                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+
+PASS test/m04-persistence.integration-spec.ts (19.211 s)
+  S3-M04-01 PostgreSQL persistence regression (not full integration)
+    √ blocks an application waiting behind an uncommitted sanction, without history or outbox (211 ms)
+    √ serializes the real sanction writer behind an application that already owns the lock (250 ms)
+    √ rechecks sanctions using a one-connection pool without nested connection acquisition (161 ms)
+    √ DB01 stores the submitted snapshot and initial history atomically (85 ms)
+    √ DB02 concurrent duplicate submissions create one application and one initial history (401 ms)
+    √ DB02b concurrent submissions at the quota boundary persist exactly five active applications (264 ms)
+    √ DB03 stale status writes roll back without adding history (114 ms)
+    √ DB04 concurrent invitations create one interview and one transition (150 ms)
+    √ DB05 concurrent confirmations persist one response (205 ms)
+    √ DB06 concurrent change requests persist only one request (154 ms)
+    √ DB07 approval updates the schedule once; a repeated decision cannot overwrite it (200 ms)
+    √ DB08 rejection keeps the original schedule and prevents a later approval (175 ms)
+    √ DB09 rejects premature results without changing application or history (108 ms)
+    √ DB10 competing final results persist one consistent result and history (129 ms)
+    √ DB12 rejects a stale change request after a final result without persisting a request or event (117 ms)
+    √ DB13 rejects a stale reschedule decision after a final result and preserves PENDING (131 ms)
+    √ DB14 rejects APPROVED when the original schedule expired before persistence (106 ms)
+    √ DB14 rejects REJECTED when the original schedule expired before persistence (96 ms)
+    √ DB15 rechecks the original schedule when persisting a change request (82 ms)
+    √ DB16 rechecks a rescheduled interview after waiting for a concurrent transaction (131 ms)
+    √ DB11 stores mixed result-event entity IDs with the same business transaction (183 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       21 passed, 21 total
+Snapshots:   0 total
+Time:        20.797 s, estimated 56 s
+Ran all test suites.
+PASS test/m04-production.e2e-spec.ts (20.231 s)
+  S6-M04-01 production AppModule E2E
+    √ enforces review ownership, eligibility and uniqueness for SUBMITTED through production AppModule (338 ms)
+    √ enforces review ownership, eligibility and uniqueness for REVIEWING through production AppModule (196 ms)
+    √ enforces review ownership, eligibility and uniqueness for INTERVIEW_SCHEDULED through production AppModule (188 ms)
+    √ enforces review ownership, eligibility and uniqueness for WITHDRAWN through production AppModule (193 ms)
+    √ enforces review ownership, eligibility and uniqueness for ACCEPTED through production AppModule (407 ms)
+    √ enforces review ownership, eligibility and uniqueness for REJECTED through production AppModule (251 ms)
+    √ runs submit → review → interview → reschedule → result through real adapters and M05 (1763 ms)
+    √ rejects every ineligible production job/company without persistence side effects (231 ms)
+    √ holds the five-active-application quota under concurrent HTTP requests (580 ms)
+    √ blocks SUSPENDED accounts on the production M03, M04 and M05 routes (121 ms)
+    √ blocks LOCKED accounts on the production M03, M04 and M05 routes (125 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        20.915 s, estimated 76 s
+Ran all test suites.
+PASS test/database-acceptance.e2e-spec.ts (18.898 s)
+PASS test/admin-overview.e2e-spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       24 passed, 24 total
+Snapshots:   0 total
+Time:        22.756 s, estimated 85 s
+Ran all test suites.
+PASS src/modules/companies/infrastructure/persistence/prisma-public-read.integration.spec.ts (16.059 s)
+PASS src/modules/companies/infrastructure/persistence/prisma-saved-jobs-and-scheduler.integration.spec.ts (5.877 s)
+PASS src/modules/companies/infrastructure/persistence/prisma-repositories.integration.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       42 passed, 42 total
+Snapshots:   0 total
+Time:        24.799 s, estimated 30 s
+Ran all test suites matching /prisma-(public-read|repositories|saved-jobs-and-scheduler)\.integration\.spec\.ts$/i.

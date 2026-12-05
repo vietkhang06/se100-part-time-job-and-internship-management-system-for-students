@@ -1,0 +1,170 @@
+﻿{
+    "generatedAt":  "2026-12-03T15:36:13.644Z",
+    "groups":  [
+                   {
+                       "key":  "USERS",
+                       "label":  "Người dùng",
+                       "status":  "AVAILABLE",
+                       "total":  5,
+                       "breakdownLabel":  "Theo vai trò",
+                       "breakdown":  [
+                                         {
+                                             "key":  "STUDENT",
+                                             "label":  "Sinh viên",
+                                             "count":  2
+                                         },
+                                         {
+                                             "key":  "EMPLOYER",
+                                             "label":  "Nhà tuyển dụng",
+                                             "count":  1
+                                         },
+                                         {
+                                             "key":  "MODERATOR",
+                                             "label":  "Kiểm duyệt viên",
+                                             "count":  1
+                                         },
+                                         {
+                                             "key":  "ADMIN",
+                                             "label":  "Quản trị viên",
+                                             "count":  1
+                                         }
+                                     ],
+                       "unavailableReason":  null
+                   },
+                   {
+                       "key":  "COMPANIES",
+                       "label":  "Doanh nghiệp",
+                       "status":  "AVAILABLE",
+                       "total":  1,
+                       "breakdownLabel":  "Theo trạng thái xác thực",
+                       "breakdown":  [
+                                         {
+                                             "key":  "UNVERIFIED",
+                                             "label":  "Chưa xác thực",
+                                             "count":  0
+                                         },
+                                         {
+                                             "key":  "PENDING_REVIEW",
+                                             "label":  "Đang chờ duyệt",
+                                             "count":  0
+                                         },
+                                         {
+                                             "key":  "VERIFIED",
+                                             "label":  "Đã xác thực",
+                                             "count":  1
+                                         },
+                                         {
+                                             "key":  "REJECTED",
+                                             "label":  "Bị từ chối",
+                                             "count":  0
+                                         }
+                                     ],
+                       "unavailableReason":  null
+                   },
+                   {
+                       "key":  "JOBS",
+                       "label":  "Tin tuyển dụng",
+                       "status":  "AVAILABLE",
+                       "total":  8,
+                       "breakdownLabel":  "Theo trạng thái tin",
+                       "breakdown":  [
+                                         {
+                                             "key":  "PENDING_APPROVAL",
+                                             "label":  "Chờ duyệt",
+                                             "count":  0
+                                         },
+                                         {
+                                             "key":  "OPEN",
+                                             "label":  "Đang tuyển",
+                                             "count":  8
+                                         },
+                                         {
+                                             "key":  "PAUSED",
+                                             "label":  "Tạm dừng",
+                                             "count":  0
+                                         },
+                                         {
+                                             "key":  "CLOSED",
+                                             "label":  "Đã đóng",
+                                             "count":  0
+                                         }
+                                     ],
+                       "unavailableReason":  null
+                   },
+                   {
+                       "key":  "APPLICATIONS",
+                       "label":  "Hồ sơ ứng tuyển",
+                       "status":  "AVAILABLE",
+                       "total":  7,
+                       "breakdownLabel":  "Theo trạng thái",
+                       "breakdown":  [
+                                         {
+                                             "key":  "SUBMITTED",
+                                             "label":  "Đã nộp",
+                                             "count":  1
+                                         },
+                                         {
+                                             "key":  "REVIEWING",
+                                             "label":  "Đã xem",
+                                             "count":  2
+                                         },
+                                         {
+                                             "key":  "INTERVIEW_SCHEDULED",
+                                             "label":  "Hẹn phỏng vấn",
+                                             "count":  1
+                                         },
+                                         {
+                                             "key":  "ACCEPTED",
+                                             "label":  "Trúng tuyển",
+                                             "count":  1
+                                         },
+                                         {
+                                             "key":  "REJECTED",
+                                             "label":  "Không trúng tuyển",
+                                             "count":  1
+                                         },
+                                         {
+                                             "key":  "WITHDRAWN",
+                                             "label":  "Đã rút hồ sơ",
+                                             "count":  1
+                                         }
+                                     ],
+                       "unavailableReason":  null
+                   },
+                   {
+                       "key":  "REPORTS",
+                       "label":  "Báo cáo vi phạm",
+                       "status":  "AVAILABLE",
+                       "total":  1,
+                       "breakdownLabel":  "Theo trạng thái",
+                       "breakdown":  [
+                                         {
+                                             "key":  "SUBMITTED",
+                                             "label":  "Đã gửi",
+                                             "count":  0
+                                         },
+                                         {
+                                             "key":  "UNDER_REVIEW",
+                                             "label":  "Đang thẩm tra",
+                                             "count":  0
+                                         },
+                                         {
+                                             "key":  "SUBSTANTIATED",
+                                             "label":  "Có căn cứ, chờ phán quyết",
+                                             "count":  1
+                                         },
+                                         {
+                                             "key":  "DISMISSED",
+                                             "label":  "Đã bác bỏ",
+                                             "count":  0
+                                         },
+                                         {
+                                             "key":  "RESOLVED",
+                                             "label":  "Đã xử lý",
+                                             "count":  0
+                                         }
+                                     ],
+                       "unavailableReason":  null
+                   }
+               ]
+}

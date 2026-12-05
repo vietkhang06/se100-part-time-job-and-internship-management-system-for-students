@@ -55,18 +55,15 @@ export class UpdateCvUseCase {
       });
     }
 
-    // Default Invariant: Nếu là CV mặc định duy nhất, cấm hủy cờ isDefault: false
+    // Switch the default via another CV; clearing this flag directly can leave a profile without a default.
     if (dto.isDefault === false && existingCv.isDefault) {
-      const totalCount = await this.cvRepo.countByStudentProfileId(profile.id);
-      if (totalCount === 1) {
-        throw new BadRequestException({
-          statusCode: 400,
-          message:
-            'Hệ thống yêu cầu phải luôn có một CV mặc định. Vui lòng chọn một CV khác làm mặc định thay thế.',
-          error: 'Bad Request',
-          code: CvErrorCode.CANNOT_UNSET_ONLY_DEFAULT_CV,
-        });
-      }
+      throw new BadRequestException({
+        statusCode: 400,
+        message:
+          'Hệ thống yêu cầu phải luôn có một CV mặc định. Vui lòng chọn một CV khác làm mặc định thay thế.',
+        error: 'Bad Request',
+        code: CvErrorCode.CANNOT_UNSET_ONLY_DEFAULT_CV,
+      });
     }
 
     // Xác thực quyền sở hữu và loại tệp CV nếu client gửi fileAssetId mới
@@ -94,6 +91,7 @@ export class UpdateCvUseCase {
       experiences: dto.experiences,
       projects: dto.projects,
       certifications: dto.certifications,
+      languages: dto.languages,
     });
 
     // Nếu thay đổi fileAssetId và fileAsset cũ không còn dùng, dọn dẹp file cũ

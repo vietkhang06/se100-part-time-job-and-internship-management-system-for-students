@@ -1,0 +1,15 @@
+$ pnpm --filter @campusjob/contracts build
+$ tsc -b
+$ pnpm -r typecheck
+Scope: 3 of 4 workspace projects
+packages/contracts typecheck$ tsc --noEmit
+packages/contracts typecheck: Done
+apps/api typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/web typecheck: src/lib/analytics-api.spec.ts(30,98): error TS2353: Object literal may only specify known properties, and 'expiresIn' does not exist in type 'RefreshResponseDto | Promise<RefreshResponseDto>'.
+apps/web typecheck: Failed
+D:\UIT-2026_2027_HK1\PPPTHDT\DoAn\30.11.2026\se100-part-time-job-and-internship-management-system-for-students\apps\web:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @campusjob/web@1.0.0 typecheck: `tsc --noEmit`
+Exit status 2
+apps/api typecheck: Failed
+[ELIFECYCLE] Command failed with exit code 2.

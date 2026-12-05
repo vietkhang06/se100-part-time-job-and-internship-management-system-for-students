@@ -1,0 +1,48 @@
+{
+  "id": "a5c4733b-bda0-44b5-a6b1-481af5cde8da",
+  "ok": true,
+  "result": {
+    "entries": [
+      {
+        "level": "info",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "level": "log",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "level": "log",
+        "text": "[Fast Refresh] done in 2139ms"
+      },
+      {
+        "level": "log",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "level": "log",
+        "text": "[Fast Refresh] done in 1202ms"
+      },
+      {
+        "level": "info",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "level": "info",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "level": "info",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "level": "info",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      }
+    ],
+    "truncated": false
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

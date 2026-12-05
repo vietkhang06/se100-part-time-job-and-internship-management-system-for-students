@@ -1,0 +1,12 @@
+﻿[
+    {
+        "container":  "campusjob-acceptance-postgres-1",
+        "appliedMigrations":  22,
+        "namesAndChecksumsMatch":  true
+    },
+    {
+        "container":  "campusjob-matching-postgres-1",
+        "appliedMigrations":  22,
+        "namesAndChecksumsMatch":  true
+    }
+]

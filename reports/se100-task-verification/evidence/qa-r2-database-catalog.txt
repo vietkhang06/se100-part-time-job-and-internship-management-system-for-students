@@ -1,0 +1,160 @@
+﻿BEGIN
+      database      |                                     postgres_version                                     
+--------------------+------------------------------------------------------------------------------------------
+ campusjob_m04_test | PostgreSQL 16.15 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+(1 row)
+
+ application_tables 
+--------------------
+                 36
+(1 row)
+
+                      migration_name                       | finished | not_rolled_back 
+-----------------------------------------------------------+----------+-----------------
+ 20260930174054_init_auth_baseline                         | t        | t
+ 20261012170000_m05_add_notification                       | t        | t
+ 20261012172613_add_student_profile                        | t        | t
+ 20261014025500_add_cv_management                          | t        | t
+ 20261014090000_m05_add_moderation                         | t        | t
+ 20261014095000_add_m04_application_contract               | t        | t
+ 20261014100000_add_m04_interview                          | t        | t
+ 20261015100000_m05_add_violation_report                   | t        | t
+ 20261015110000_m05_add_review                             | t        | t
+ 20261015120000_m05_add_sanction                           | t        | t
+ 20261016100000_add_file_asset_and_cv_integrity            | t        | t
+ 20261016110000_normalize_student_skills                   | t        | t
+ 20261016120000_add_company_and_verification               | t        | t
+ 20261025171500_add_job_posting_and_branch_coordinates     | t        | t
+ 20261025210000_add_job_rejection_and_moderation_hide      | t        | t
+ 20261031120000_add_job_view_and_expiry_reminder_logs      | t        | t
+ 20261102090000_m04_production_events_and_close_suggestion | t        | t
+ 20261115130000_add_moderator_previous_role                | t        | t
+ 20261120000000_add_notification_email_preference          | t        | t
+ 20261125160500_add_student_campus_verification            | t        | t
+ 20261129020000_add_student_code_and_avatar                | t        | t
+(21 rows)
+
+        table_name        |   column_name   |          data_type          | is_nullable |            column_default            
+--------------------------+-----------------+-----------------------------+-------------+--------------------------------------
+ Application              | id              | text                        | NO          | 
+ Application              | studentId       | text                        | NO          | 
+ Application              | jobId           | text                        | NO          | 
+ Application              | cvId            | text                        | NO          | 
+ Application              | cvSnapshot      | jsonb                       | NO          | 
+ Application              | coverLetter     | text                        | YES         | 
+ Application              | status          | USER-DEFINED                | NO          | 'SUBMITTED'::"ApplicationStatus"
+ Application              | rejectionReason | text                        | YES         | 
+ Application              | createdAt       | timestamp without time zone | NO          | CURRENT_TIMESTAMP
+ Application              | updatedAt       | timestamp without time zone | NO          | 
+ ApplicationStatusHistory | id              | text                        | NO          | 
+ ApplicationStatusHistory | applicationId   | text                        | NO          | 
+ ApplicationStatusHistory | actorId         | text                        | NO          | 
+ ApplicationStatusHistory | fromStatus      | USER-DEFINED                | YES         | 
+ ApplicationStatusHistory | toStatus        | USER-DEFINED                | NO          | 
+ ApplicationStatusHistory | reason          | text                        | YES         | 
+ ApplicationStatusHistory | createdAt       | timestamp without time zone | NO          | CURRENT_TIMESTAMP
+ AuditLog                 | id              | text                        | NO          | 
+ AuditLog                 | actorId         | text                        | YES         | 
+ AuditLog                 | action          | text                        | NO          | 
+ AuditLog                 | entityType      | text                        | NO          | 
+ AuditLog                 | entityId        | text                        | YES         | 
+ AuditLog                 | metadata        | jsonb                       | YES         | 
+ AuditLog                 | ipAddress       | text                        | YES         | 
+ AuditLog                 | createdAt       | timestamp without time zone | NO          | CURRENT_TIMESTAMP
+ Interview                | id              | text                        | NO          | 
+ Interview                | applicationId   | text                        | NO          | 
+ Interview                | scheduledAt     | timestamp without time zone | NO          | 
+ Interview                | mode            | USER-DEFINED                | NO          | 
+ Interview                | locationOrLink  | text                        | NO          | 
+ Interview                | message         | text                        | YES         | 
+ Interview                | confirmedAt     | timestamp without time zone | YES         | 
+ Interview                | result          | USER-DEFINED                | YES         | 
+ Interview                | resultAt        | timestamp without time zone | YES         | 
+ Interview                | createdAt       | timestamp without time zone | NO          | CURRENT_TIMESTAMP
+ Interview                | updatedAt       | timestamp without time zone | NO          | 
+ InterviewChangeRequest   | id              | text                        | NO          | 
+ InterviewChangeRequest   | interviewId     | text                        | NO          | 
+ InterviewChangeRequest   | proposedAt      | timestamp without time zone | NO          | 
+ InterviewChangeRequest   | message         | text                        | YES         | 
+ InterviewChangeRequest   | decision        | USER-DEFINED                | NO          | 'PENDING'::"InterviewChangeDecision"
+ InterviewChangeRequest   | decidedBy       | text                        | YES         | 
+ InterviewChangeRequest   | decidedAt       | timestamp without time zone | YES         | 
+ InterviewChangeRequest   | createdAt       | timestamp without time zone | NO          | CURRENT_TIMESTAMP
+ ViolationEvidence        | id              | text                        | NO          | 
+ ViolationEvidence        | reportId        | text                        | NO          | 
+ ViolationEvidence        | kind            | USER-DEFINED                | NO          | 
+ ViolationEvidence        | url             | text                        | YES         | 
+ ViolationEvidence        | storageKey      | text                        | YES         | 
+ ViolationEvidence        | fileName        | text                        | YES         | 
+ ViolationEvidence        | note            | text                        | YES         | 
+ ViolationEvidence        | createdAt       | timestamp without time zone | NO          | CURRENT_TIMESTAMP
+(52 rows)
+
+       tablename        |                indexname                 |                                                                 indexdef                                                                  
+------------------------+------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------
+ Application            | Application_jobId_status_idx             | CREATE INDEX "Application_jobId_status_idx" ON public."Application" USING btree ("jobId", status)
+ Application            | Application_pkey                         | CREATE UNIQUE INDEX "Application_pkey" ON public."Application" USING btree (id)
+ Application            | Application_studentId_jobId_key          | CREATE UNIQUE INDEX "Application_studentId_jobId_key" ON public."Application" USING btree ("studentId", "jobId")
+ Application            | Application_studentId_status_idx         | CREATE INDEX "Application_studentId_status_idx" ON public."Application" USING btree ("studentId", status)
+ AuditLog               | AuditLog_actorId_idx                     | CREATE INDEX "AuditLog_actorId_idx" ON public."AuditLog" USING btree ("actorId")
+ AuditLog               | AuditLog_createdAt_idx                   | CREATE INDEX "AuditLog_createdAt_idx" ON public."AuditLog" USING btree ("createdAt")
+ AuditLog               | AuditLog_entityType_entityId_idx         | CREATE INDEX "AuditLog_entityType_entityId_idx" ON public."AuditLog" USING btree ("entityType", "entityId")
+ AuditLog               | AuditLog_pkey                            | CREATE UNIQUE INDEX "AuditLog_pkey" ON public."AuditLog" USING btree (id)
+ CompanyBranch          | CompanyBranch_city_idx                   | CREATE INDEX "CompanyBranch_city_idx" ON public."CompanyBranch" USING btree (city)
+ CompanyBranch          | CompanyBranch_companyId_idx              | CREATE INDEX "CompanyBranch_companyId_idx" ON public."CompanyBranch" USING btree ("companyId")
+ CompanyBranch          | CompanyBranch_id_companyId_key           | CREATE UNIQUE INDEX "CompanyBranch_id_companyId_key" ON public."CompanyBranch" USING btree (id, "companyId")
+ CompanyBranch          | CompanyBranch_pkey                       | CREATE UNIQUE INDEX "CompanyBranch_pkey" ON public."CompanyBranch" USING btree (id)
+ Cv                     | Cv_fileAssetId_key                       | CREATE UNIQUE INDEX "Cv_fileAssetId_key" ON public."Cv" USING btree ("fileAssetId")
+ Cv                     | Cv_pkey                                  | CREATE UNIQUE INDEX "Cv_pkey" ON public."Cv" USING btree (id)
+ Cv                     | Cv_studentProfileId_idx                  | CREATE INDEX "Cv_studentProfileId_idx" ON public."Cv" USING btree ("studentProfileId")
+ Cv                     | Cv_studentProfileId_isDefault_idx        | CREATE INDEX "Cv_studentProfileId_isDefault_idx" ON public."Cv" USING btree ("studentProfileId", "isDefault")
+ Cv                     | Cv_studentProfileId_isDefault_unique_idx | CREATE UNIQUE INDEX "Cv_studentProfileId_isDefault_unique_idx" ON public."Cv" USING btree ("studentProfileId") WHERE ("isDefault" = true)
+ InterviewChangeRequest | InterviewChangeRequest_interviewId_key   | CREATE UNIQUE INDEX "InterviewChangeRequest_interviewId_key" ON public."InterviewChangeRequest" USING btree ("interviewId")
+ InterviewChangeRequest | InterviewChangeRequest_pkey              | CREATE UNIQUE INDEX "InterviewChangeRequest_pkey" ON public."InterviewChangeRequest" USING btree (id)
+ JobPosting             | JobPosting_branchId_idx                  | CREATE INDEX "JobPosting_branchId_idx" ON public."JobPosting" USING btree ("branchId")
+ JobPosting             | JobPosting_companyId_idx                 | CREATE INDEX "JobPosting_companyId_idx" ON public."JobPosting" USING btree ("companyId")
+ JobPosting             | JobPosting_deadline_idx                  | CREATE INDEX "JobPosting_deadline_idx" ON public."JobPosting" USING btree (deadline)
+ JobPosting             | JobPosting_pkey                          | CREATE UNIQUE INDEX "JobPosting_pkey" ON public."JobPosting" USING btree (id)
+ JobPosting             | JobPosting_status_idx                    | CREATE INDEX "JobPosting_status_idx" ON public."JobPosting" USING btree (status)
+(24 rows)
+
+     table_name      |              conname               | contype |                                                       definition                                                       
+---------------------+------------------------------------+---------+------------------------------------------------------------------------------------------------------------------------
+ "Application"       | Application_pkey                   | p       | PRIMARY KEY (id)
+ "Interview"         | Interview_applicationId_fkey       | f       | FOREIGN KEY ("applicationId") REFERENCES "Application"(id) ON UPDATE CASCADE ON DELETE CASCADE
+ "Interview"         | Interview_pkey                     | p       | PRIMARY KEY (id)
+ "ViolationEvidence" | ViolationEvidence_pkey             | p       | PRIMARY KEY (id)
+ "ViolationEvidence" | ViolationEvidence_reportId_fkey    | f       | FOREIGN KEY ("reportId") REFERENCES "ViolationReport"(id) ON UPDATE CASCADE ON DELETE CASCADE
+ "Review"            | Review_pkey                        | p       | PRIMARY KEY (id)
+ "Sanction"          | Sanction_pkey                      | p       | PRIMARY KEY (id)
+ "JobPosting"        | JobPosting_branchId_companyId_fkey | f       | FOREIGN KEY ("branchId", "companyId") REFERENCES "CompanyBranch"(id, "companyId") ON UPDATE CASCADE ON DELETE RESTRICT
+ "JobPosting"        | JobPosting_companyId_fkey          | f       | FOREIGN KEY ("companyId") REFERENCES "Company"(id) ON UPDATE CASCADE ON DELETE CASCADE
+ "JobPosting"        | JobPosting_pkey                    | p       | PRIMARY KEY (id)
+(10 rows)
+
+       status        | count 
+---------------------+-------
+ SUBMITTED           |     1
+ REVIEWING           |     1
+ INTERVIEW_SCHEDULED |     2
+ ACCEPTED            |     1
+ REJECTED            |     1
+ WITHDRAWN           |     1
+(6 rows)
+
+ applications | interviewed_applications | hired_applications 
+--------------+--------------------------+--------------------
+            6 |                        3 |                  1
+(1 row)
+
+ orphaned_application_ids 
+--------------------------
+                        0
+(1 row)
+
+ unpublished_m04_events 
+------------------------
+                      0
+(1 row)
+
+COMMIT

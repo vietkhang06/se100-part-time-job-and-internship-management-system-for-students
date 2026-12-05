@@ -1,0 +1,11 @@
+﻿{
+  "id": "f42934c4-173e-4bcc-8add-64ab85a20d12",
+  "ok": true,
+  "result": {
+    "result": "{\"checked\":true,\"disabled\":true}",
+    "origin": "http://localhost:13000/candidate/cvs"
+  },
+  "_meta": {
+    "runtimeId": "874fed23-91a9-4809-a482-e3ee4b1af74f"
+  }
+}

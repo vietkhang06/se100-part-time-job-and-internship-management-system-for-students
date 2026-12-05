@@ -93,6 +93,8 @@ describe('Prisma Public Read & JobAccessSource (Real PostgreSQL Scratch DB)', ()
       await prisma.$executeRaw`SELECT 1 FROM "User" LIMIT 1`;
       isDbAvailable = true;
     } catch (err) {
+      await prisma.$disconnect();
+      if (process.env.REQUIRE_SCRATCH_DATABASE === 'true') throw new Error('Required local scratch database is unavailable.');
       console.warn('Scratch database not available on port 5435, skipping real-DB integration tests.', err);
       isDbAvailable = false;
       return;
@@ -762,31 +764,31 @@ describe('Prisma Public Read & JobAccessSource (Real PostgreSQL Scratch DB)', ()
   // F3: JobAccessSource through Production Module Graph (Real PostgreSQL)
   // ==========================================================================
   describe('F3 - JobAccessSource through Production Module Graph (Real DB)', () => {
-    it('1. Ineligible: PENDING_APPROVAL job throws M04WorkflowError(INVALID_STATE)', async () => {
+    it('1. Ineligible: PENDING_APPROVAL job throws M04WorkflowError(JOB_NOT_ACCEPTING_APPLICATIONS)', async () => {
       if (!isDbAvailable) return;
 
       await expect(
         jobAccessSource.assertAcceptingApplications(jobPending.id),
-      ).rejects.toThrow(new M04WorkflowError('INVALID_STATE'));
+      ).rejects.toThrow(new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'));
     });
 
-    it('2. Ineligible: PAUSED job throws M04WorkflowError(INVALID_STATE)', async () => {
+    it('2. Ineligible: PAUSED job throws M04WorkflowError(JOB_NOT_ACCEPTING_APPLICATIONS)', async () => {
       if (!isDbAvailable) return;
 
       await expect(
         jobAccessSource.assertAcceptingApplications(jobPaused.id),
-      ).rejects.toThrow(new M04WorkflowError('INVALID_STATE'));
+      ).rejects.toThrow(new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'));
     });
 
-    it('3. Ineligible: CLOSED job throws M04WorkflowError(INVALID_STATE)', async () => {
+    it('3. Ineligible: CLOSED job throws M04WorkflowError(JOB_NOT_ACCEPTING_APPLICATIONS)', async () => {
       if (!isDbAvailable) return;
 
       await expect(
         jobAccessSource.assertAcceptingApplications(jobClosed.id),
-      ).rejects.toThrow(new M04WorkflowError('INVALID_STATE'));
+      ).rejects.toThrow(new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'));
     });
 
-    it('4. Ineligible: Expired job throws M04WorkflowError(INVALID_STATE) and persists CLOSED in DB', async () => {
+    it('4. Ineligible: Expired job throws M04WorkflowError(JOB_NOT_ACCEPTING_APPLICATIONS) and persists CLOSED in DB', async () => {
       if (!isDbAvailable) return;
 
       // Create a fresh open job that is already expired
@@ -805,7 +807,7 @@ describe('Prisma Public Read & JobAccessSource (Real PostgreSQL Scratch DB)', ()
 
       await expect(
         jobAccessSource.assertAcceptingApplications(freshlyExpiredJob.id),
-      ).rejects.toThrow(new M04WorkflowError('INVALID_STATE'));
+      ).rejects.toThrow(new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'));
 
       // Verify PostgreSQL auto-closed status
       const dbRow = await prisma.jobPosting.findUnique({
@@ -814,7 +816,7 @@ describe('Prisma Public Read & JobAccessSource (Real PostgreSQL Scratch DB)', ()
       expect(dbRow?.status).toBe('CLOSED');
     });
 
-    it('5. Ineligible: hiddenByModeration=true job throws M04WorkflowError(INVALID_STATE)', async () => {
+    it('5. Ineligible: hiddenByModeration=true job throws M04WorkflowError(JOB_NOT_ACCEPTING_APPLICATIONS)', async () => {
       if (!isDbAvailable) return;
 
       // Create OPEN job with hiddenByModeration=true
@@ -834,18 +836,18 @@ describe('Prisma Public Read & JobAccessSource (Real PostgreSQL Scratch DB)', ()
 
       await expect(
         jobAccessSource.assertAcceptingApplications(hiddenOpenJob.id),
-      ).rejects.toThrow(new M04WorkflowError('INVALID_STATE'));
+      ).rejects.toThrow(new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'));
     });
 
-    it('6. Ineligible: job of unverified company throws M04WorkflowError(INVALID_STATE)', async () => {
+    it('6. Ineligible: job of unverified company throws M04WorkflowError(JOB_NOT_ACCEPTING_APPLICATIONS)', async () => {
       if (!isDbAvailable) return;
 
       await expect(
         jobAccessSource.assertAcceptingApplications(jobUnverifiedCompany.id),
-      ).rejects.toThrow(new M04WorkflowError('INVALID_STATE'));
+      ).rejects.toThrow(new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'));
     });
 
-    it('7. Ineligible: job with branch belonging to another company throws M04WorkflowError(INVALID_STATE)', async () => {
+    it('7. Ineligible: job with branch belonging to another company throws M04WorkflowError(JOB_NOT_ACCEPTING_APPLICATIONS)', async () => {
       if (!isDbAvailable) return;
 
       // Note: PostgreSQL composite foreign key rejects inserting mismatched companyId/branchId at DB level.
@@ -858,7 +860,7 @@ describe('Prisma Public Read & JobAccessSource (Real PostgreSQL Scratch DB)', ()
 
       await expect(
         jobAccessSource.assertAcceptingApplications(jobReactHN.id),
-      ).rejects.toThrow(new M04WorkflowError('INVALID_STATE'));
+      ).rejects.toThrow(new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'));
 
       spy.mockRestore();
     });

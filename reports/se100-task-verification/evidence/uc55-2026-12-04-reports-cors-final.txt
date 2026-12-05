@@ -1,0 +1,9 @@
+PASS test/analytics.e2e-spec.ts (22.171 s)
+PASS test/database-acceptance.e2e-spec.ts (11.863 s)
+PASS test/admin-overview.e2e-spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       53 passed, 53 total
+Snapshots:   0 total
+Time:        38.356 s, estimated 44 s
+Ran all test suites.

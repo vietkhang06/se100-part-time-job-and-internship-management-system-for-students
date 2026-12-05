@@ -1,0 +1,105 @@
+{
+  "id": "fd22d0f9-926f-4b91-8199-a63b8e15929c",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/admin",
+    "refs": {
+      "e10": {
+        "name": "Xin chào, UAT ADMIN Quản trị viên",
+        "role": "link"
+      },
+      "e11": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e12": {
+        "name": "KHÔNG GIAN QUẢN TRỊ",
+        "role": "heading"
+      },
+      "e13": {
+        "name": "Không gian Quản trị",
+        "role": "navigation"
+      },
+      "e14": {
+        "name": "Tổng quan hệ thống CampusJob",
+        "role": "heading"
+      },
+      "e15": {
+        "name": "Làm mới",
+        "role": "button"
+      },
+      "e16": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e17": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e18": {
+        "name": "Tổng quan hệ thống",
+        "role": "link"
+      },
+      "e19": {
+        "name": "Quản lý người dùng",
+        "role": "link"
+      },
+      "e20": {
+        "name": "Quản lý doanh nghiệp",
+        "role": "link"
+      },
+      "e21": {
+        "name": "Báo cáo & Audit",
+        "role": "link"
+      },
+      "e22": {
+        "name": "Thống kê & Phân tích",
+        "role": "link"
+      },
+      "e23": {
+        "name": "Xử lý vi phạm",
+        "role": "link"
+      },
+      "e24": {
+        "name": "Người dùng",
+        "role": "heading"
+      },
+      "e25": {
+        "name": "Doanh nghiệp",
+        "role": "heading"
+      },
+      "e26": {
+        "name": "Tin tuyển dụng",
+        "role": "heading"
+      },
+      "e27": {
+        "name": "Hồ sơ ứng tuyển",
+        "role": "heading"
+      },
+      "e28": {
+        "name": "Báo cáo vi phạm",
+        "role": "heading"
+      },
+      "e7": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e8": {
+        "name": "CJ CampusJob",
+        "role": "link"
+      },
+      "e9": {
+        "name": "Điều hướng chính",
+        "role": "navigation"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic\n  - button \"Open Next.js Dev Tools\" [expanded=false, ref=e7]\n    - image\n  - alert\n  - banner\n    - link \"CJ CampusJob\" [ref=e8]\n      - StaticText \"CJ\"\n      - StaticText \"CampusJob\"\n    - navigation \"Điều hướng chính\" [ref=e9]\n      - link \"Tìm việc làm\" [ref=e16]\n      - link \"Doanh nghiệp\" [ref=e17]\n    - link \"Xin chào, UAT ADMIN Quản trị viên\" [ref=e10]\n      - StaticText \"Xin chào,\"\n      - StaticText \"UAT ADMIN\"\n      - StaticText \"Quản trị viên\"\n    - button \"Đăng xuất\" [ref=e11]\n  - complementary\n    - heading \"KHÔNG GIAN QUẢN TRỊ\" [level=2, ref=e12]\n    - navigation \"Không gian Quản trị\" [ref=e13]\n      - link \"Tổng quan hệ thống\" [ref=e18]\n      - link \"Quản lý người dùng\" [ref=e19]\n      - link \"Quản lý doanh nghiệp\" [ref=e20]\n      - link \"Báo cáo & Audit\" [ref=e21]\n      - link \"Thống kê & Phân tích\" [ref=e22]\n      - link \"Xử lý vi phạm\" [ref=e23]\n    - StaticText \"CampusJob v1.0.0 © 2026\"\n  - main\n    - heading \"Tổng quan hệ thống CampusJob\" [level=1, ref=e14]\n    - paragraph\n      - StaticText \"Số liệu tổng quan về người dùng, doanh nghiệp, tin tuyển dụng, hồ sơ ứng tuyển và báo cáo vi phạm.\"\n    - button \"Làm mới\" [ref=e15]\n    - generic\n      - heading \"Người dùng\" [level=2, ref=e24]\n      - paragraph\n        - StaticText \"11\"\n      - paragraph\n        - StaticText \"Theo vai trò\"\n      - list\n        - listitem [level=1]\n          - StaticText \"Sinh viên\"\n          - StaticText \"6\"\n        - listitem [level=1]\n          - StaticText \"Nhà tuyển dụng\"\n          - StaticText \"3\"\n        - listitem [level=1]\n          - StaticText \"Kiểm duyệt viên\"\n          - StaticText \"1\"\n        - listitem [level=1]\n          - StaticText \"Quản trị viên\"\n          - StaticText \"1\"\n      - heading \"Doanh nghiệp\" [level=2, ref=e25]\n      - paragraph\n        - StaticText \"3\"\n      - paragraph\n        - StaticText \"Theo trạng thái xác thực\"\n      - list\n        - listitem [level=1]\n          - StaticText \"Chưa xác thực\"\n          - StaticText \"0\"\n        - listitem [level=1]\n          - StaticText \"Đang chờ duyệt\"\n          - StaticText \"1\"\n        - listitem [level=1]\n          - StaticText \"Đã xác thực\"\n          - StaticText \"2\"\n        - listitem [level=1]\n          - StaticText \"Bị từ chối\"\n          - StaticText \"0\"\n      - heading \"Tin tuyển dụng\" [level=2, ref=e26]\n      - paragraph\n        - StaticText \"16\"\n      - paragraph\n        - StaticText \"Theo trạng thái tin\"\n      - list\n        - listitem [level=1]\n          - StaticText \"Chờ duyệt\"\n          - StaticText \"1\"\n        - listitem [level=1]\n          - StaticText \"Đang tuyển\"\n          - StaticText \"14\"\n        - listitem [level=1]\n          - StaticText \"Tạm dừng\"\n          - StaticText \"0\"\n        - listitem [level=1]\n          - StaticText \"Đã đóng\"\n          - StaticText \"1\"\n      - heading \"Hồ sơ ứng tuyển\" [level=2, ref=e27]\n      - paragraph\n        - StaticText \"7\"\n      - paragraph\n        - StaticText \"Theo trạng thái\"\n      - list\n        - listitem [level=1]\n          - StaticText \"Đã nộp\"\n          - StaticText \"1\"\n        - listitem [level=1]\n          - StaticText \"Đã xem\"\n          - StaticText \"2\"\n        - listitem [level=1]\n          - StaticText \"Hẹn phỏng vấn\"\n          - StaticText \"1\"\n        - listitem [level=1]\n          - StaticText \"Trúng tuyển\"\n          - StaticText \"1\"\n        - listitem [level=1]\n          - StaticText \"Không trúng tuyển\"\n          - StaticText \"1\"\n        - listitem [level=1]\n          - StaticText \"Đã rút hồ sơ\"\n          - StaticText \"1\"\n      - heading \"Báo cáo vi phạm\" [level=2, ref=e28]\n      - paragraph\n        - StaticText \"1\"\n      - paragraph\n        - StaticText \"Theo trạng thái\"\n      - list\n        - listitem [level=1]\n          - StaticText \"Đã gửi\"\n          - StaticText \"0\"\n        - listitem [level=1]\n          - StaticText \"Đang thẩm tra\"\n          - StaticText \"0\"\n        - listitem [level=1]\n          - StaticText \"Có căn cứ, chờ phán quyết\"\n          - StaticText \"1\"\n        - listitem [level=1]\n          - StaticText \"Đã bác bỏ\"\n          - StaticText \"0\"\n        - listitem [level=1]\n          - StaticText \"Đã xử lý\"\n          - StaticText \"0\"\n    - paragraph\n      - StaticText \"Cập nhật lúc 13:51:59 5/12/2026\"",
+    "browserPageId": "ed265e36-d74e-4611-bdb0-ae316c0d3885",
+    "url": "http://localhost:13000/admin",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

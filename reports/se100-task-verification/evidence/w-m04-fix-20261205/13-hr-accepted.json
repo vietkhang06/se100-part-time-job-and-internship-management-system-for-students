@@ -1,0 +1,97 @@
+{
+  "id": "318485e9-6821-4e8d-929d-08223743689b",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/employer/interviews",
+    "refs": {
+      "e233": {
+        "name": "CJ",
+        "role": "link"
+      },
+      "e234": {
+        "name": "QA M04 HR 134433",
+        "role": "link"
+      },
+      "e235": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e236": {
+        "name": "Điều hướng chính trên di động",
+        "role": "navigation"
+      },
+      "e237": {
+        "name": "Danh mục",
+        "role": "button"
+      },
+      "e238": {
+        "name": "Lịch phỏng vấn ứng viên",
+        "role": "heading"
+      },
+      "e239": {
+        "name": "Tin tuyển dụng",
+        "role": "combobox"
+      },
+      "e242": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e243": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e244": {
+        "name": "QA-M04-FIX-Interview",
+        "role": "option"
+      },
+      "e245": {
+        "name": "QA-M04-FIX-Withdraw",
+        "role": "option"
+      },
+      "e246": {
+        "name": "QA-M04-134433-07 Closed",
+        "role": "option"
+      },
+      "e247": {
+        "name": "QA-M04-134433-06 Quota Retry",
+        "role": "option"
+      },
+      "e248": {
+        "name": "QA-M04-134433-05 Change Reject",
+        "role": "option"
+      },
+      "e249": {
+        "name": "QA-M04-134433-04 Change Approve",
+        "role": "option"
+      },
+      "e250": {
+        "name": "QA-M04-134433-03 Withdraw",
+        "role": "option"
+      },
+      "e251": {
+        "name": "QA-M04-134433-02 HR Reject",
+        "role": "option"
+      },
+      "e252": {
+        "name": "QA-M04-134433-01 Offer",
+        "role": "option"
+      },
+      "e253": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e262": {
+        "name": "QA M04 Candidate 134433",
+        "role": "heading"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic\n  - banner\n    - link \"CJ\" [ref=e233]\n      - StaticText \"CJ\"\n    - link \"QA M04 HR 134433\" [ref=e234]\n      - StaticText \"QA M04 HR 134433\"\n    - button \"Đăng xuất\" [ref=e235]\n    - navigation \"Điều hướng chính trên di động\" [ref=e236]\n      - link \"Tìm việc làm\" [ref=e242]\n      - link \"Doanh nghiệp\" [ref=e243]\n  - complementary\n    - paragraph\n      - StaticText \"KHÔNG GIAN TUYỂN DỤNG\"\n    - paragraph\n      - StaticText \"Lịch phỏng vấn\"\n    - button \"Danh mục\" [expanded=false, ref=e237]\n      - StaticText \"Danh mục\"\n  - main\n    - heading \"Lịch phỏng vấn ứng viên\" [level=1, ref=e238]\n    - paragraph\n      - StaticText \"Quản lý đổi lịch và kết quả qua dữ liệu API thật.\"\n    - LabelText\n      - StaticText \"Tin tuyển dụng\"\n    - combobox \"Tin tuyển dụng\" [expanded=false, ref=e239]: QA-M04-FIX-Interview\n      - MenuListPopup\n        - option \"QA-M04-FIX-Interview\" [selected, ref=e244]\n        - option \"QA-M04-FIX-Withdraw\" [ref=e245]\n        - option \"QA-M04-134433-07 Closed\" [ref=e246]\n        - option \"QA-M04-134433-06 Quota Retry\" [ref=e247]\n        - option \"QA-M04-134433-05 Change Reject\" [ref=e248]\n        - option \"QA-M04-134433-04 Change Approve\" [ref=e249]\n        - option \"QA-M04-134433-03 Withdraw\" [ref=e250]\n        - option \"QA-M04-134433-02 HR Reject\" [ref=e251]\n        - option \"QA-M04-134433-01 Offer\" [ref=e252]\n    - heading \"QA M04 Candidate 134433\" [level=3, ref=e262]\n    - StaticText \"Trúng tuyển\"\n    - paragraph\n      - StaticText \"QA-M04-FIX-Interview\"\n    - paragraph\n      - strong\n        - StaticText \"14:45 5 thg 12, 2026\"\n      - StaticText \" · Trực tuyến\"\n    - paragraph\n      - StaticText \"https://example.test/qa-m04-fix-interview\"\n    - paragraph\n      - StaticText \"Ứng viên xác nhận 14:43 5 thg 12, 2026\"\n  - button \"Open Next.js Dev Tools\" [expanded=false, ref=e253]\n    - image\n  - alert",
+    "browserPageId": "ce28b739-f071-4e14-b6db-9011209de153",
+    "url": "http://localhost:13000/employer/interviews",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

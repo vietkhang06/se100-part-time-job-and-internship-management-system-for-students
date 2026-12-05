@@ -1,0 +1,10 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": ".",
+  "testRegex": "matching\\.e2e-spec\\.ts$",
+  "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+  "testEnvironment": "node",
+  "testTimeout": 180000,
+  "setupFiles": ["<rootDir>/m04-test-database.cjs"],
+  "moduleNameMapper": { "^@campusjob/contracts$": "<rootDir>/../../../packages/contracts/src/index.ts" }
+}

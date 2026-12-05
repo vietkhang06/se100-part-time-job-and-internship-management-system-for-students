@@ -1,0 +1,153 @@
+CampusJob main @ 2153c0dbbb38e314f835df7e25fd26e49fafdab6 + local changes
+
+POSTGRESQL AND HTTP
+21 migrations found in prisma/migrations
+Database schema is up to date!
+No difference detected.
+Test Suites: 1 passed, 1 total
+Tests:       15 passed, 15 total
+Time:        12.892 s, estimated 26 s
+PASS test/m04-production.e2e-spec.ts (19.409 s)
+Test Suites: 1 passed, 1 total
+Tests:       11 passed, 11 total
+Time:        20.025 s, estimated 67 s
+PASS test/database-acceptance.e2e-spec.ts (20.343 s)
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Time:        20.873 s, estimated 22 s
+PASS src/modules/companies/infrastructure/persistence/prisma-public-read.integration.spec.ts (18.539 s)
+PASS src/modules/companies/infrastructure/persistence/prisma-saved-jobs-and-scheduler.integration.spec.ts
+PASS src/modules/companies/infrastructure/persistence/prisma-repositories.integration.spec.ts
+Test Suites: 3 passed, 3 total
+Tests:       42 passed, 42 total
+Time:        23.764 s
+
+API UNIT + TEARDOWN
+PASS src/modules/reports/application/use-cases/report-resolvers-and-evidence.spec.ts
+PASS src/modules/companies/application/use-cases/job-moderation.spec.ts
+PASS src/app-bootstrap.spec.ts
+PASS src/modules/applications/m04-production-wiring.spec.ts
+PASS src/modules/reports/presentation/controllers/reports.controller.spec.ts
+PASS src/modules/applications/application/m04-workflow.spec.ts
+PASS src/modules/students/application/dto/cv.dto.spec.ts
+PASS src/modules/companies/infrastructure/persistence/prisma-saved-jobs-and-scheduler.integration.spec.ts (6.345 s)
+PASS src/modules/companies/presentation/controllers/companies.controller.spec.ts
+PASS src/modules/companies/application/dto/job-posting.dto.spec.ts
+PASS src/modules/companies/infrastructure/persistence/prisma-public-read.integration.spec.ts (7.143 s)
+PASS src/modules/companies/application/use-cases/company-branch.use-cases.spec.ts
+PASS src/modules/companies/presentation/controllers/public-jobs.controller.spec.ts
+PASS src/modules/auth/application/use-cases/change-password.use-case.spec.ts
+PASS src/modules/auth/auth.module.spec.ts
+PASS src/modules/companies/presentation/controllers/jobs.controller.spec.ts
+PASS src/modules/companies/presentation/controllers/public-companies.controller.spec.ts
+PASS src/modules/students/application/dto/update-student-profile.dto.spec.ts
+PASS src/modules/companies/infrastructure/persistence/prisma-repositories.integration.spec.ts
+PASS src/modules/companies/presentation/controllers/company-branches.controller.spec.ts
+PASS src/modules/users/application/use-cases/get-user-by-id.use-case.spec.ts
+PASS src/modules/auth/application/use-cases/login.use-case.spec.ts
+PASS src/modules/students/application/use-cases/campus-email-verification.use-cases.spec.ts
+PASS src/modules/companies/application/use-cases/company-profile.use-cases.spec.ts
+PASS src/modules/auth/infrastructure/config/access-token-secret.spec.ts
+PASS src/modules/auth/application/use-cases/register.use-case.spec.ts
+PASS src/modules/notifications/application/services/email-retry-scheduler.service.spec.ts
+PASS src/modules/health/health.service.spec.ts
+PASS src/modules/reports/application/use-cases/get-report.use-case.spec.ts
+PASS src/modules/companies/application/services/job-expiry-scheduler.service.spec.ts
+PASS src/modules/reports/application/use-cases/create-violation-report.use-case.spec.ts
+PASS src/modules/auth/infrastructure/security/jwt.strategy.spec.ts
+PASS src/modules/auth/application/use-cases/refresh.use-case.spec.ts
+PASS src/modules/reviews/application/use-cases/list-company-reviews.use-case.spec.ts
+PASS src/modules/reports/application/use-cases/report-moderation-target.handler.spec.ts
+PASS src/shared/guards/roles.guard.spec.ts
+PASS src/modules/students/application/use-cases/download-cv-file.use-case.spec.ts
+PASS src/modules/companies/infrastructure/adapters/job-access-source.adapter.spec.ts
+PASS src/modules/auth/application/use-cases/forgot-password.use-case.spec.ts
+PASS src/modules/reviews/application/use-cases/reply-to-review.use-case.spec.ts
+PASS src/shared/filters/http-exception.filter.spec.ts
+PASS src/modules/students/infrastructure/persistence/prisma-student-profile.repository.spec.ts
+PASS src/modules/companies/application/use-cases/verify-company.use-case.spec.ts
+PASS src/modules/notifications/application/use-cases/mark-notification-read.use-case.spec.ts
+PASS src/modules/companies/application/use-cases/public-companies.spec.ts
+PASS src/shared/mail/nodemailer-mail.service.spec.ts
+PASS src/modules/students/application/use-cases/student-profile-dto-mapping.spec.ts
+PASS src/modules/companies/infrastructure/adapters/job-report-target.resolver.spec.ts
+PASS src/modules/companies/company-sanction-integration.spec.ts
+PASS src/modules/auth/application/use-cases/reset-password.use-case.spec.ts
+PASS src/modules/sanctions/application/use-cases/apply-sanction.use-case.spec.ts
+PASS src/modules/notifications/application/use-cases/notification-email-preferences.use-cases.spec.ts
+PASS src/modules/admin-overview/infrastructure/sources/overview-sources.spec.ts
+PASS src/modules/companies/application/use-cases/job-management.use-cases.spec.ts
+PASS src/shared/storage/file-asset.service.spec.ts
+PASS src/modules/auth/application/use-cases/resend-verification.use-case.spec.ts
+PASS src/shared/storage/local-storage.service.spec.ts
+PASS src/modules/reviews/application/use-cases/create-review.use-case.spec.ts
+PASS src/modules/auth/application/use-cases/verify-email.use-case.spec.ts
+PASS src/modules/students/application/use-cases/upload-cv-file.use-case.spec.ts
+PASS src/modules/auth/application/use-cases/logout.use-case.spec.ts
+PASS src/modules/sanctions/application/use-cases/lift-and-close.use-cases.spec.ts
+PASS src/modules/students/application/use-cases/get-cv-snapshot.use-case.spec.ts
+PASS src/modules/notifications/application/use-cases/publish-notification.use-case.spec.ts
+PASS src/modules/companies/infrastructure/adapters/company-sanction.adapter.spec.ts
+PASS src/modules/companies/application/use-cases/admin-job-metrics.use-case.spec.ts
+PASS src/modules/applications/infrastructure/application-review-source.adapter.spec.ts
+PASS src/modules/companies/infrastructure/adapters/company-report-target.resolver.spec.ts
+PASS src/modules/reports/application/use-cases/report-admin.service.spec.ts
+PASS src/modules/moderation/application/use-cases/decide-moderation-item.use-case.spec.ts
+PASS src/modules/notifications/application/use-cases/dispatch-notification-email.use-case.spec.ts
+PASS src/modules/reviews/application/use-cases/review-report-target.resolver.spec.ts
+PASS src/modules/moderation/application/use-cases/resync-moderation-decisions.use-case.spec.ts
+PASS src/modules/companies/application/use-cases/saved-jobs.use-cases.spec.ts
+PASS src/modules/reviews/application/use-cases/review-moderation-target.handler.spec.ts
+PASS src/modules/students/application/use-cases/student-avatar.use-cases.spec.ts
+PASS src/modules/companies/application/use-cases/job-lifecycle.use-cases.spec.ts
+PASS src/modules/admin-overview/application/use-cases/get-admin-overview.use-case.spec.ts
+PASS src/modules/applications/infrastructure/m04-event-dispatcher.spec.ts
+PASS src/modules/moderation/application/use-cases/claim-moderation-item.use-case.spec.ts
+PASS src/modules/admin-overview/infrastructure/system-report-queries.spec.ts
+PASS src/modules/companies/application/use-cases/public-jobs.spec.ts
+PASS src/modules/auth/application/use-cases/logout-all.use-case.spec.ts
+PASS src/modules/sanctions/application/use-cases/sanction-query.service.spec.ts
+PASS src/modules/reports/domain/policies/report-rules.policy.spec.ts
+PASS src/modules/companies/company-domain.spec.ts
+PASS src/modules/companies/job-posting-schema.spec.ts
+PASS src/modules/sanctions/domain/policies/sanction-rules.policy.spec.ts
+PASS src/modules/students/application/seed-student-skills.regression.spec.ts
+PASS src/modules/interviews/domain/interview-rules.spec.ts
+PASS src/modules/notifications/domain/templates/notification-event-matrix.spec.ts
+PASS src/modules/notifications/domain/templates/notification-content.spec.ts
+PASS src/modules/applications/domain/approved-matching-score.spec.ts
+PASS src/modules/moderation/domain/policies/moderation-state.policy.spec.ts
+PASS src/modules/students/domain/services/campus-email-policy.spec.ts
+PASS src/modules/sanctions/domain/entities/sanction.entity.spec.ts
+PASS src/modules/students/domain/services/skill-normalizer.spec.ts
+PASS src/modules/notifications/domain/policies/notification-email-preference.policy.spec.ts
+PASS src/modules/reviews/domain/policies/review-rules.policy.spec.ts
+PASS src/modules/applications/domain/application-submission-policy.spec.ts
+PASS src/modules/notifications/domain/policies/email-retry.policy.spec.ts
+PASS src/modules/applications/domain/matching-score.spec.ts
+PASS src/modules/applications/domain/application-state.spec.ts
+Test Suites: 104 passed, 104 total
+Tests:       835 passed, 835 total
+Time:        119.36 s, estimated 449 s
+
+TYPECHECK
+packages/contracts typecheck: Done
+apps/web typecheck: Done
+apps/api typecheck: Done
+
+LINT
+packages/contracts lint: Done
+apps/web lint: ✖ 2 problems (0 errors, 2 warnings)
+apps/web lint: Done
+apps/api lint: ✖ 111 problems (0 errors, 111 warnings)
+apps/api lint: Done
+
+BUILD
+packages/contracts build: Done
+apps/api build: Done
+apps/web build:    Generating static pages (0/37) ...
+apps/web build:    Generating static pages (9/37) 
+apps/web build:    Generating static pages (18/37) 
+apps/web build:    Generating static pages (27/37) 
+apps/web build:  ✓ Generating static pages (37/37)
+apps/web build: Done

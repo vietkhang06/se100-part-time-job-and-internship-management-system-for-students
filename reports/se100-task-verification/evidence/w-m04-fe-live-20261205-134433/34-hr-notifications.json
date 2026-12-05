@@ -1,0 +1,173 @@
+{
+  "id": "65ce1796-7049-4c3f-883f-d6fd4492b6fd",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/notifications",
+    "refs": {
+      "e100": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e101": {
+        "name": "Hồ sơ ứng tuyển có cập nhật",
+        "role": "heading"
+      },
+      "e102": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e103": {
+        "name": "Ứng viên đã xác nhận lịch phỏng vấn",
+        "role": "heading"
+      },
+      "e104": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e105": {
+        "name": "Ứng viên đề nghị đổi lịch phỏng vấn",
+        "role": "heading"
+      },
+      "e106": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e107": {
+        "name": "Ứng viên đề nghị đổi lịch phỏng vấn",
+        "role": "heading"
+      },
+      "e108": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e109": {
+        "name": "Ứng viên đã xác nhận lịch phỏng vấn",
+        "role": "heading"
+      },
+      "e110": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e111": {
+        "name": "Có hồ sơ ứng tuyển mới",
+        "role": "heading"
+      },
+      "e112": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e113": {
+        "name": "Ứng viên đã xác nhận lịch phỏng vấn",
+        "role": "heading"
+      },
+      "e114": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e115": {
+        "name": "Hồ sơ ứng tuyển có cập nhật",
+        "role": "heading"
+      },
+      "e116": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e117": {
+        "name": "Có hồ sơ ứng tuyển mới",
+        "role": "heading"
+      },
+      "e118": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e119": {
+        "name": "Có hồ sơ ứng tuyển mới",
+        "role": "heading"
+      },
+      "e120": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e121": {
+        "name": "Có hồ sơ ứng tuyển mới",
+        "role": "heading"
+      },
+      "e122": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e123": {
+        "name": "Có hồ sơ ứng tuyển mới",
+        "role": "heading"
+      },
+      "e124": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e125": {
+        "name": "Có hồ sơ ứng tuyển mới",
+        "role": "heading"
+      },
+      "e126": {
+        "name": "Đánh dấu đã đọc",
+        "role": "button"
+      },
+      "e127": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e128": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e129": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e91": {
+        "name": "Thông báo",
+        "role": "heading"
+      },
+      "e92": {
+        "name": "Cài đặt thông báo",
+        "role": "link"
+      },
+      "e93": {
+        "name": "Đánh dấu tất cả đã đọc",
+        "role": "button"
+      },
+      "e94": {
+        "name": "CJ CampusJob",
+        "role": "link"
+      },
+      "e95": {
+        "name": "Điều hướng chính",
+        "role": "navigation"
+      },
+      "e96": {
+        "name": "Xin chào, QA M04 HR 134433 Nhà tuyển dụng",
+        "role": "link"
+      },
+      "e97": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e98": {
+        "name": "Cài đặt thông báo",
+        "role": "button"
+      },
+      "e99": {
+        "name": "Có hồ sơ ứng tuyển mới",
+        "role": "heading"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- banner\n  - link \"CJ CampusJob\" [ref=e94]\n    - StaticText \"CJ\"\n    - StaticText \"CampusJob\"\n  - navigation \"Điều hướng chính\" [ref=e95]\n    - link \"Tìm việc làm\" [ref=e127]\n    - link \"Doanh nghiệp\" [ref=e128]\n  - link \"Xin chào, QA M04 HR 134433 Nhà tuyển dụng\" [ref=e96]\n    - StaticText \"Xin chào,\"\n    - StaticText \"QA M04 HR 134433\"\n    - StaticText \"Nhà tuyển dụng\"\n  - button \"Đăng xuất\" [ref=e97]\n- heading \"Thông báo\" [level=1, ref=e91]\n- link \"Cài đặt thông báo\" [ref=e92]\n  - button \"Cài đặt thông báo\" [ref=e98]\n- button \"Đánh dấu tất cả đã đọc\" [ref=e93]\n- status\n- article\n  - heading \"Có hồ sơ ứng tuyển mới\" [level=2, ref=e99]\n  - paragraph\n    - StaticText \"Ứng viên Matching Demo vừa ứng tuyển vào \\\"QA-M04-134433-01 Offer\\\".\"\n  - paragraph\n    - StaticText \"14:16:37 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e100] hint=\"in:Có hồ sơ ứng tuyển mới Ứng viên Matching Demo\"\n- article\n  - heading \"Hồ sơ ứng tuyển có cập nhật\" [level=2, ref=e101]\n  - paragraph\n    - StaticText \"Hồ sơ ứng tuyển \\\"QA-M04-134433-06 Quota Retry\\\" chuyển sang trạng thái: WITHDRAWN.\"\n  - paragraph\n    - StaticText \"14:05:17 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e102] hint=\"in:Hồ sơ ứng tuyển có cập nhật Hồ sơ ứng tuyển \\\"\"\n- article\n  - heading \"Ứng viên đã xác nhận lịch phỏng vấn\" [level=2, ref=e103]\n  - paragraph\n    - StaticText \"Ứng viên đã xác nhận lịch phỏng vấn cho \\\"QA-M04-134433-04 Change Approve\\\".\"\n  - paragraph\n    - StaticText \"14:04:10 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e104] hint=\"in:Ứng viên đã xác nhận lịch phỏng vấn Ứng viên \"\n- article\n  - heading \"Ứng viên đề nghị đổi lịch phỏng vấn\" [level=2, ref=e105]\n  - paragraph\n    - StaticText \"Ứng viên đề nghị đổi lịch phỏng vấn cho \\\"QA-M04-134433-04 Change Approve\\\". Lý do: QA-M04: đề nghị đổi lịch nhánh được duyệt.\"\n  - paragraph\n    - StaticText \"14:02:32 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e106] hint=\"in:Ứng viên đề nghị đổi lịch phỏng vấn Ứng viên \"\n- article\n  - heading \"Ứng viên đề nghị đổi lịch phỏng vấn\" [level=2, ref=e107]\n  - paragraph\n    - StaticText \"Ứng viên đề nghị đổi lịch phỏng vấn cho \\\"QA-M04-134433-05 Change Reject\\\". Lý do: QA-M04: đề nghị đổi lịch nhánh bị từ chối.\"\n  - paragraph\n    - StaticText \"14:02:06 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e108] hint=\"in:Ứng viên đề nghị đổi lịch phỏng vấn Ứng viên \"\n- article\n  - heading \"Ứng viên đã xác nhận lịch phỏng vấn\" [level=2, ref=e109]\n  - paragraph\n    - StaticText \"Ứng viên đã xác nhận lịch phỏng vấn cho \\\"QA-M04-134433-05 Change Reject\\\".\"\n  - paragraph\n    - StaticText \"14:01:59 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e110] hint=\"in:Ứng viên đã xác nhận lịch phỏng vấn Ứng viên \"\n- article\n  - heading \"Có hồ sơ ứng tuyển mới\" [level=2, ref=e111]\n  - paragraph\n    - StaticText \"QA M04 Candidate 134433 vừa ứng tuyển vào \\\"QA-M04-134433-06 Quota Retry\\\".\"\n  - paragraph\n    - StaticText \"14:01:27 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e112] hint=\"in:Có hồ sơ ứng tuyển mới QA M04 Candidate 13443\"\n- article\n  - heading \"Ứng viên đã xác nhận lịch phỏng vấn\" [level=2, ref=e113]\n  - paragraph\n    - StaticText \"Ứng viên đã xác nhận lịch phỏng vấn cho \\\"QA-M04-134433-01 Offer\\\".\"\n  - paragraph\n    - StaticText \"14:00:10 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e114] hint=\"in:Ứng viên đã xác nhận lịch phỏng vấn Ứng viên \"\n- article\n  - heading \"Hồ sơ ứng tuyển có cập nhật\" [level=2, ref=e115]\n  - paragraph\n    - StaticText \"Hồ sơ ứng tuyển \\\"QA-M04-134433-03 Withdraw\\\" chuyển sang trạng thái: WITHDRAWN.\"\n  - paragraph\n    - StaticText \"13:58:55 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e116] hint=\"in:Hồ sơ ứng tuyển có cập nhật Hồ sơ ứng tuyển \\\"\"\n- article\n  - heading \"Có hồ sơ ứng tuyển mới\" [level=2, ref=e117]\n  - paragraph\n    - StaticText \"QA M04 Candidate 134433 vừa ứng tuyển vào \\\"QA-M04-134433-05 Change Reject\\\".\"\n  - paragraph\n    - StaticText \"13:57:31 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e118] hint=\"in:Có hồ sơ ứng tuyển mới QA M04 Candidate 13443\"\n- article\n  - heading \"Có hồ sơ ứng tuyển mới\" [level=2, ref=e119]\n  - paragraph\n    - StaticText \"QA M04 Candidate 134433 vừa ứng tuyển vào \\\"QA-M04-134433-04 Change Approve\\\".\"\n  - paragraph\n    - StaticText \"13:57:27 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e120] hint=\"in:Có hồ sơ ứng tuyển mới QA M04 Candidate 13443\"\n- article\n  - heading \"Có hồ sơ ứng tuyển mới\" [level=2, ref=e121]\n  - paragraph\n    - StaticText \"QA M04 Candidate 134433 vừa ứng tuyển vào \\\"QA-M04-134433-03 Withdraw\\\".\"\n  - paragraph\n    - StaticText \"13:56:40 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e122] hint=\"in:Có hồ sơ ứng tuyển mới QA M04 Candidate 13443\"\n- article\n  - heading \"Có hồ sơ ứng tuyển mới\" [level=2, ref=e123]\n  - paragraph\n    - StaticText \"QA M04 Candidate 134433 vừa ứng tuyển vào \\\"QA-M04-134433-02 HR Reject\\\".\"\n  - paragraph\n    - StaticText \"13:56:36 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e124] hint=\"in:Có hồ sơ ứng tuyển mới QA M04 Candidate 13443\"\n- article\n  - heading \"Có hồ sơ ứng tuyển mới\" [level=2, ref=e125]\n  - paragraph\n    - StaticText \"QA M04 Candidate 134433 vừa ứng tuyển vào \\\"QA-M04-134433-01 Offer\\\".\"\n  - paragraph\n    - StaticText \"13:55:56 5/12/2026\"\n  - button \"Đánh dấu đã đọc\" [ref=e126] hint=\"in:Có hồ sơ ứng tuyển mới QA M04 Candidate 13443\"\n- button \"Open Next.js Dev Tools\" [expanded=false, ref=e129]\n  - image\n- alert",
+    "browserPageId": "ce28b739-f071-4e14-b6db-9011209de153",
+    "url": "http://localhost:13000/notifications",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

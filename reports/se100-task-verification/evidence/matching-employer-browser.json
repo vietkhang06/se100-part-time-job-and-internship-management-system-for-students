@@ -1,0 +1,298 @@
+﻿{
+    "id":  "3ed88a69-3793-4ef7-8d18-a31a59d1af55",
+    "ok":  true,
+    "result":  {
+                   "origin":  "http://localhost:13000/employer/applications",
+                   "refs":  {
+                                "e100":  {
+                                             "name":  "Đóng góp",
+                                             "role":  "columnheader"
+                                         },
+                                "e20":  {
+                                            "name":  "CJ CampusJob",
+                                            "role":  "link"
+                                        },
+                                "e21":  {
+                                            "name":  "Điều hướng chính",
+                                            "role":  "navigation"
+                                        },
+                                "e22":  {
+                                            "name":  "Xin chào, UAT EMPLOYER Nhà tuyển dụng",
+                                            "role":  "link"
+                                        },
+                                "e23":  {
+                                            "name":  "Đăng xuất",
+                                            "role":  "button"
+                                        },
+                                "e24":  {
+                                            "name":  "KHÔNG GIAN TUYỂN DỤNG",
+                                            "role":  "heading"
+                                        },
+                                "e25":  {
+                                            "name":  "Không gian Tuyển dụng",
+                                            "role":  "navigation"
+                                        },
+                                "e26":  {
+                                            "name":  "Danh sách hồ sơ ứng tuyển",
+                                            "role":  "heading"
+                                        },
+                                "e27":  {
+                                            "name":  "Tin tuyển dụng",
+                                            "role":  "combobox"
+                                        },
+                                "e28":  {
+                                            "name":  "Sắp xếp hồ sơ",
+                                            "role":  "combobox"
+                                        },
+                                "e33":  {
+                                            "name":  "Tìm việc làm",
+                                            "role":  "link"
+                                        },
+                                "e34":  {
+                                            "name":  "Doanh nghiệp",
+                                            "role":  "link"
+                                        },
+                                "e35":  {
+                                            "name":  "Bảng điều khiển",
+                                            "role":  "link"
+                                        },
+                                "e36":  {
+                                            "name":  "Hồ sơ công ty",
+                                            "role":  "link"
+                                        },
+                                "e37":  {
+                                            "name":  "Chi nhánh",
+                                            "role":  "link"
+                                        },
+                                "e38":  {
+                                            "name":  "Tin tuyển dụng",
+                                            "role":  "link"
+                                        },
+                                "e39":  {
+                                            "name":  "Hồ sơ ứng tuyển",
+                                            "role":  "link"
+                                        },
+                                "e40":  {
+                                            "name":  "Lịch phỏng vấn",
+                                            "role":  "link"
+                                        },
+                                "e41":  {
+                                            "name":  "Gửi báo cáo vi phạm",
+                                            "role":  "link"
+                                        },
+                                "e42":  {
+                                            "name":  "Đánh giá doanh nghiệp",
+                                            "role":  "link"
+                                        },
+                                "e43":  {
+                                            "name":  "Matching Demo — Java Backend",
+                                            "role":  "option"
+                                        },
+                                "e44":  {
+                                            "name":  "UAT REVIEWING",
+                                            "role":  "option"
+                                        },
+                                "e45":  {
+                                            "name":  "UAT INTERVIEW_SCHEDULED",
+                                            "role":  "option"
+                                        },
+                                "e46":  {
+                                            "name":  "UAT ACCEPTED",
+                                            "role":  "option"
+                                        },
+                                "e47":  {
+                                            "name":  "UAT SUBMITTED",
+                                            "role":  "option"
+                                        },
+                                "e48":  {
+                                            "name":  "UAT WITHDRAWN",
+                                            "role":  "option"
+                                        },
+                                "e49":  {
+                                            "name":  "UAT Ứng tuyển trực tiếp",
+                                            "role":  "option"
+                                        },
+                                "e50":  {
+                                            "name":  "UAT REJECTED",
+                                            "role":  "option"
+                                        },
+                                "e51":  {
+                                            "name":  "Mới nộp trước",
+                                            "role":  "option"
+                                        },
+                                "e52":  {
+                                            "name":  "Điểm phù hợp (hoàn tất trước)",
+                                            "role":  "option"
+                                        },
+                                "e53":  {
+                                            "name":  "Open Next.js Dev Tools",
+                                            "role":  "button"
+                                        },
+                                "e62":  {
+                                            "name":  "Ứng viên Matching Demo",
+                                            "role":  "heading"
+                                        },
+                                "e63":  {
+                                            "name":  "Xem CV",
+                                            "role":  "button"
+                                        },
+                                "e64":  {
+                                            "name":  "Mời phỏng vấn",
+                                            "role":  "button"
+                                        },
+                                "e65":  {
+                                            "name":  "Từ chối",
+                                            "role":  "button"
+                                        },
+                                "e66":  {
+                                            "name":  "Trước",
+                                            "role":  "button"
+                                        },
+                                "e67":  {
+                                            "name":  "Sau",
+                                            "role":  "button"
+                                        },
+                                "e68":  {
+                                            "name":  "CV snapshot ứng viên",
+                                            "role":  "heading"
+                                        },
+                                "e69":  {
+                                            "name":  "Đóng hộp thoại",
+                                            "role":  "button"
+                                        },
+                                "e70":  {
+                                            "name":  "Chi tiết điểm phù hợp",
+                                            "role":  "region"
+                                        },
+                                "e71":  {
+                                            "name":  "Ứng viên Matching Demo",
+                                            "role":  "heading"
+                                        },
+                                "e72":  {
+                                            "name":  "Điểm phù hợp: 80.4/100",
+                                            "role":  "heading"
+                                        },
+                                "e73":  {
+                                            "name":  "Kỹ năng bắt buộc",
+                                            "role":  "rowheader"
+                                        },
+                                "e74":  {
+                                            "name":  "50.00",
+                                            "role":  "cell"
+                                        },
+                                "e75":  {
+                                            "name":  "32.00%",
+                                            "role":  "cell"
+                                        },
+                                "e76":  {
+                                            "name":  "16.00",
+                                            "role":  "cell"
+                                        },
+                                "e77":  {
+                                            "name":  "Kỹ năng ưu tiên",
+                                            "role":  "rowheader"
+                                        },
+                                "e78":  {
+                                            "name":  "100.00",
+                                            "role":  "cell"
+                                        },
+                                "e79":  {
+                                            "name":  "8.00%",
+                                            "role":  "cell"
+                                        },
+                                "e80":  {
+                                            "name":  "8.00",
+                                            "role":  "cell"
+                                        },
+                                "e81":  {
+                                            "name":  "Kinh nghiệm",
+                                            "role":  "rowheader"
+                                        },
+                                "e82":  {
+                                            "name":  "100.00",
+                                            "role":  "cell"
+                                        },
+                                "e83":  {
+                                            "name":  "25.00%",
+                                            "role":  "cell"
+                                        },
+                                "e84":  {
+                                            "name":  "25.00",
+                                            "role":  "cell"
+                                        },
+                                "e85":  {
+                                            "name":  "Học vấn (từ khóa)",
+                                            "role":  "rowheader"
+                                        },
+                                "e86":  {
+                                            "name":  "100.00",
+                                            "role":  "cell"
+                                        },
+                                "e87":  {
+                                            "name":  "10.00%",
+                                            "role":  "cell"
+                                        },
+                                "e88":  {
+                                            "name":  "10.00",
+                                            "role":  "cell"
+                                        },
+                                "e89":  {
+                                            "name":  "Độ phủ từ khóa CV",
+                                            "role":  "rowheader"
+                                        },
+                                "e90":  {
+                                            "name":  "86.67",
+                                            "role":  "cell"
+                                        },
+                                "e91":  {
+                                            "name":  "10.00%",
+                                            "role":  "cell"
+                                        },
+                                "e92":  {
+                                            "name":  "8.67",
+                                            "role":  "cell"
+                                        },
+                                "e93":  {
+                                            "name":  "Tương đồng nội dung",
+                                            "role":  "rowheader"
+                                        },
+                                "e94":  {
+                                            "name":  "85.04",
+                                            "role":  "cell"
+                                        },
+                                "e95":  {
+                                            "name":  "15.00%",
+                                            "role":  "cell"
+                                        },
+                                "e96":  {
+                                            "name":  "12.76",
+                                            "role":  "cell"
+                                        },
+                                "e97":  {
+                                            "name":  "Tiêu chí",
+                                            "role":  "columnheader"
+                                        },
+                                "e98":  {
+                                            "name":  "Điểm",
+                                            "role":  "columnheader"
+                                        },
+                                "e99":  {
+                                            "name":  "Trọng số",
+                                            "role":  "columnheader"
+                                        }
+                            },
+                   "removedRefs":  [
+                                       "@e58",
+                                       "@e59",
+                                       "@e60",
+                                       "@e61"
+                                   ],
+                   "snapshot":  "- dialog \"CV snapshot ứng viên\"\n  - heading \"CV snapshot ứng viên\" [level=2, ref=e68]\n  - button \"Đóng hộp thoại\" [ref=e69]\n  - generic\n    - region \"Chi tiết điểm phù hợp\" [ref=e70]\n      - heading \"Điểm phù hợp: 80.4/100\" [level=3, ref=e72]\n        - StaticText \"Điểm phù hợp: 80.4/100\"\n      - paragraph\n        - StaticText \"Phù hợp\"\n      - paragraph\n        - StaticText \"Điểm tham khảo CV–tin tuyển dụng, không phải xác suất được tuyển. Quyết định thuộc nhà tuyển dụng. GitHub chưa có bằng chứng xác minh nên không tính.\"\n      - paragraph\n        - StaticText \"Hoàn tất lúc: 21:48:04 3/12/2026\"\n      - paragraph\n        - StaticText \"Kỹ năng bắt buộc khớp: 1/2. Còn thiếu: javascript.\"\n      - table \"Sáu tiêu chí và đóng góp vào điểm tổng\"\n        - caption\n          - StaticText \"Sáu tiêu chí và đóng góp vào điểm tổng\"\n        - rowgroup\n          - row\n            - columnheader \"Tiêu chí\" [ref=e97]\n            - columnheader \"Điểm\" [ref=e98]\n            - columnheader \"Trọng số\" [ref=e99]\n            - columnheader \"Đóng góp\" [ref=e100]\n        - row\n          - rowheader \"Kỹ năng bắt buộc\" [ref=e73]\n          - cell \"50.00\" [ref=e74]\n          - cell \"32.00%\" [ref=e75]\n            - StaticText \"32.00%\"\n          - cell \"16.00\" [ref=e76]\n        - row\n          - rowheader \"Kỹ năng ưu tiên\" [ref=e77]\n          - cell \"100.00\" [ref=e78]\n          - cell \"8.00%\" [ref=e79]\n            - StaticText \"8.00%\"\n          - cell \"8.00\" [ref=e80]\n        - row\n          - rowheader \"Kinh nghiệm\" [ref=e81]\n          - cell \"100.00\" [ref=e82]\n          - cell \"25.00%\" [ref=e83]\n            - StaticText \"25.00%\"\n          - cell \"25.00\" [ref=e84]\n        - row\n          - rowheader \"Học vấn (từ khóa)\" [ref=e85]\n          - cell \"100.00\" [ref=e86]\n          - cell \"10.00%\" [ref=e87]\n            - StaticText \"10.00%\"\n          - cell \"10.00\" [ref=e88]\n        - row\n          - rowheader \"Độ phủ từ khóa CV\" [ref=e89]\n          - cell \"86.67\" [ref=e90]\n          - cell \"10.00%\" [ref=e91]\n            - StaticText \"10.00%\"\n          - cell \"8.67\" [ref=e92]\n        - row\n          - rowheader \"Tương đồng nội dung\" [ref=e93]\n          - cell \"85.04\" [ref=e94]\n          - cell \"15.00%\" [ref=e95]\n            - StaticText \"15.00%\"\n          - cell \"12.76\" [ref=e96]\n      - paragraph\n        - StaticText \"Học vấn chỉ xét từ khóa; chưa xác minh cấp bằng. Độ phủ từ khóa dùng toàn CV, chưa đánh giá riêng chất lượng dự án.\"\n      - group\n        - DisclosureTriangle \"Minh chứng và phiên bản\" [expanded=false]\n          - StaticText \"Minh chứng và phiên bản\"\n    - heading \"Ứng viên Matching Demo\" [level=3, ref=e71]\n    - paragraph\n      - StaticText \"matching-student@example.test · Không có số điện thoại\"\n    - paragraph\n      - StaticText \"2 years experience Java backend API developer. Bachelor software engineering. Docker PostgreSQL integration testing.\"",
+                   "browserPageId":  "d09b0e2b-39b5-4108-b04a-a10afec9d53a",
+                   "url":  "http://localhost:13000/employer/applications",
+                   "title":  "CampusJob — Hệ thống quản lý việc làm thêm \u0026 thực tập cho sinh viên"
+               },
+    "_meta":  {
+                  "runtimeId":  "5330d5a9-5a7b-4b2b-aec2-1a488bb439e9"
+              }
+}

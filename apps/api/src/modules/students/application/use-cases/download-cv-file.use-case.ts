@@ -36,12 +36,14 @@ export class DownloadCvFileUseCase {
 
   private extractSnapshotMeta(cvSnapshot: unknown): {
     fileAssetId: string | null;
+    hasFileAssetField: boolean;
     title: string | null;
   } {
     if (!cvSnapshot || typeof cvSnapshot !== 'object' || Array.isArray(cvSnapshot)) {
-      return { fileAssetId: null, title: null };
+      return { fileAssetId: null, hasFileAssetField: false, title: null };
     }
     const record = cvSnapshot as Record<string, unknown>;
+    const hasFileAssetField = Object.prototype.hasOwnProperty.call(record, 'fileAssetId');
     const fileAssetId =
       typeof record.fileAssetId === 'string' && record.fileAssetId.trim().length > 0
         ? record.fileAssetId.trim()
@@ -50,13 +52,44 @@ export class DownloadCvFileUseCase {
       typeof record.title === 'string' && record.title.trim().length > 0
         ? record.title.trim()
         : null;
-    return { fileAssetId, title };
+    return { fileAssetId, hasFileAssetField, title };
+  }
+
+  private resolveTargetFileAssetId(
+    snap: { fileAssetId: string | null; hasFileAssetField: boolean },
+    fallbackCvFileAssetId?: string | null,
+  ): string | null {
+    if (snap.hasFileAssetField) {
+      return snap.fileAssetId;
+    }
+    return snap.fileAssetId ?? fallbackCvFileAssetId ?? null;
+  }
+
+  private async buildDownloadResult(
+    fileAssetId: string,
+    fallbackTitle: string,
+    authorizedUserId?: string,
+  ): Promise<DownloadCvFileResult> {
+    const file = authorizedUserId
+      ? await this.fileAssetService.getFile(fileAssetId, authorizedUserId)
+      : await this.fileAssetService.getFile(fileAssetId);
+    const fileName =
+      file.fileAsset.originalName ||
+      `${fallbackTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+
+    return {
+      buffer: file.buffer,
+      fileName,
+      mimeType: file.fileAsset.mimeType,
+      sizeBytes: file.fileAsset.sizeBytes,
+    };
   }
 
   async execute(
     userId: string,
     cvId: string,
     userRole: UserRole = UserRole.STUDENT,
+    applicationId?: string,
   ): Promise<DownloadCvFileResult> {
     // 1. Quản trị viên (ADMIN) & Kiểm duyệt viên (MODERATOR) có quyền xem tệp kiểm tra nội dung
     if (userRole === UserRole.ADMIN || userRole === UserRole.MODERATOR) {
@@ -64,13 +97,27 @@ export class DownloadCvFileUseCase {
       let targetFileAssetId = cv?.fileAssetId ?? null;
       let fallbackTitle = cv?.title ?? 'cv';
 
-      if (!targetFileAssetId && this.prisma.application?.findFirst) {
+      if ((applicationId || !targetFileAssetId) && this.prisma.application?.findFirst) {
         const appWithCv = await this.prisma.application.findFirst({
-          where: { cvId },
+          where: {
+            cvId,
+            ...(applicationId ? { id: applicationId } : {}),
+          },
           orderBy: { createdAt: 'desc' },
         });
+        if (applicationId && !appWithCv) {
+          throw new NotFoundException({
+            statusCode: 404,
+            message: 'Không tìm thấy CV hoặc CV không có tệp tài liệu đính kèm.',
+            error: 'Not Found',
+            code: CvErrorCode.CV_NOT_FOUND,
+          });
+        }
         const snap = this.extractSnapshotMeta(appWithCv?.cvSnapshot);
-        if (snap.fileAssetId) {
+        if (applicationId) {
+          targetFileAssetId = this.resolveTargetFileAssetId(snap);
+          if (snap.title) fallbackTitle = snap.title;
+        } else if (snap.fileAssetId) {
           targetFileAssetId = snap.fileAssetId;
           if (snap.title) fallbackTitle = snap.title;
         }
@@ -85,17 +132,7 @@ export class DownloadCvFileUseCase {
         });
       }
 
-      const file = await this.fileAssetService.getFile(targetFileAssetId);
-      const fileName =
-        file.fileAsset.originalName ||
-        `${fallbackTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
-
-      return {
-        buffer: file.buffer,
-        fileName,
-        mimeType: file.fileAsset.mimeType,
-        sizeBytes: file.fileAsset.sizeBytes,
-      };
+      return this.buildDownloadResult(targetFileAssetId, fallbackTitle);
     }
 
     // 2. Nhà tuyển dụng (EMPLOYER - Contract C-04 & C-03):
@@ -123,16 +160,13 @@ export class DownloadCvFileUseCase {
         managedJobIds.length > 0
           ? await this.prisma.application.findFirst({
               where: {
+                ...(applicationId ? { id: applicationId } : {}),
                 cvId,
                 jobId: { in: managedJobIds },
               },
               orderBy: { createdAt: 'desc' },
             })
           : null;
-
-      const snap = this.extractSnapshotMeta(application?.cvSnapshot);
-      const targetFileAssetId = snap.fileAssetId ?? cv?.fileAssetId ?? null;
-      const fallbackTitle = snap.title ?? cv?.title ?? 'cv';
 
       if (!cv && !application) {
         throw new NotFoundException({
@@ -153,6 +187,11 @@ export class DownloadCvFileUseCase {
         });
       }
 
+      const snap = this.extractSnapshotMeta(application.cvSnapshot);
+      // An explicit application context cannot substitute a live CV for missing historical evidence.
+      const targetFileAssetId = this.resolveTargetFileAssetId(snap, applicationId ? undefined : cv?.fileAssetId);
+      const fallbackTitle = snap.title ?? cv?.title ?? 'cv';
+
       if (!targetFileAssetId) {
         throw new NotFoundException({
           statusCode: 404,
@@ -162,17 +201,7 @@ export class DownloadCvFileUseCase {
         });
       }
 
-      const file = await this.fileAssetService.getFile(targetFileAssetId);
-      const fileName =
-        file.fileAsset.originalName ||
-        `${fallbackTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
-
-      return {
-        buffer: file.buffer,
-        fileName,
-        mimeType: file.fileAsset.mimeType,
-        sizeBytes: file.fileAsset.sizeBytes,
-      };
+      return this.buildDownloadResult(targetFileAssetId, fallbackTitle);
     }
 
     // 3. Sinh viên (STUDENT): Chỉ chủ sở hữu CV mới được phép tải tệp của mình (Anti-IDOR)
@@ -200,24 +229,36 @@ export class DownloadCvFileUseCase {
 
       let targetFileAssetId = cv?.fileAssetId ?? null;
       let fallbackTitle = cv?.title ?? 'cv';
+      let matchedApp = false;
 
-      // Nếu CV gốc đã bị xóa sau khi đơn ứng tuyển kết thúc, cho phép sinh viên chính chủ tải lại từ snapshot đơn của mình
-      if (!targetFileAssetId && !cv && this.prisma.application?.findFirst) {
+      // Khi tải từ hồ sơ ứng tuyển (applicationId) hoặc khi CV gốc đã bị xóa,
+      // ưu tiên tệp ghi nhận trong Application.cvSnapshot của chính sinh viên sở hữu.
+      if ((applicationId || (!targetFileAssetId && !cv)) && this.prisma.application?.findFirst) {
         const ownApp = await this.prisma.application.findFirst({
           where: {
+            ...(applicationId ? { id: applicationId } : {}),
             cvId,
             studentId: { in: [userId, profile.id] },
           },
           orderBy: { createdAt: 'desc' },
         });
-        const snap = this.extractSnapshotMeta(ownApp?.cvSnapshot);
-        if (snap.fileAssetId) {
-          targetFileAssetId = snap.fileAssetId;
+        if (applicationId && !ownApp) {
+          throw new NotFoundException({
+            statusCode: 404,
+            message: 'Không tìm thấy CV hoặc bạn không có quyền truy cập.',
+            error: 'Not Found',
+            code: CvErrorCode.CV_NOT_FOUND,
+          });
+        }
+        if (ownApp) {
+          matchedApp = true;
+          const snap = this.extractSnapshotMeta(ownApp.cvSnapshot);
+          targetFileAssetId = this.resolveTargetFileAssetId(snap, applicationId ? undefined : cv?.fileAssetId);
           if (snap.title) fallbackTitle = snap.title;
         }
       }
 
-      if (!cv && !targetFileAssetId) {
+      if (!cv && !matchedApp) {
         throw new NotFoundException({
           statusCode: 404,
           message: 'Không tìm thấy CV hoặc bạn không có quyền truy cập.',
@@ -236,17 +277,7 @@ export class DownloadCvFileUseCase {
       }
 
       // fileAssetService.getFile kiểm tra quyền sở hữu với userId
-      const file = await this.fileAssetService.getFile(targetFileAssetId, userId);
-      const fileName =
-        file.fileAsset.originalName ||
-        `${fallbackTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
-
-      return {
-        buffer: file.buffer,
-        fileName,
-        mimeType: file.fileAsset.mimeType,
-        sizeBytes: file.fileAsset.sizeBytes,
-      };
+      return this.buildDownloadResult(targetFileAssetId, fallbackTitle, userId);
     }
 
     throw new ForbiddenException({

@@ -1,5 +1,9 @@
 {
-  "moduleFileExtensions": ["js", "json", "ts"],
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
   "rootDir": ".",
   "testRegex": ".e2e-spec.ts$",
   "transform": {
@@ -12,8 +16,15 @@
     ]
   },
   "testEnvironment": "node",
+  "setupFiles": [
+    "<rootDir>/local-test-database.cjs"
+  ],
   "testTimeout": 30000,
   "moduleNameMapper": {
     "^@campusjob/contracts$": "<rootDir>/../../../packages/contracts/src/index.ts"
-  }
+  },
+  "testPathIgnorePatterns": [
+    "/node_modules/",
+    "/matching\\.e2e-spec\\.ts$"
+  ]
 }

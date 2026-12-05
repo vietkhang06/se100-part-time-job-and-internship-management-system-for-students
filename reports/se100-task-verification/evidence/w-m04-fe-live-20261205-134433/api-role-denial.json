@@ -1,0 +1,16 @@
+[
+  {
+    "role": "student",
+    "method": "GET",
+    "path": "/api/v1/admin/analytics/reports/RPT-06",
+    "status": 403,
+    "note": "API supplementary check; role login via FE recorded separately"
+  },
+  {
+    "role": "hr",
+    "method": "GET",
+    "path": "/api/v1/admin/analytics/reports/RPT-06",
+    "status": 403,
+    "note": "API supplementary check; role login via FE recorded separately"
+  }
+]

@@ -89,7 +89,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
     jwtService = app.get(JwtService, { strict: false });
 
     const config = app.get(ConfigService);
-    webUrl = config.get<string>('WEB_URL', 'http://localhost:3000');
+    webUrl = config.get<string>('WEB_URL', 'http://localhost:13000');
     cookieName = config.get<string>('COOKIE_NAME') || 'campusjob_refresh_token';
     jwtSecret = config.getOrThrow<string>('JWT_ACCESS_SECRET');
 

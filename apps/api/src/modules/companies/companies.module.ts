@@ -16,6 +16,8 @@ import { JobExpiryEmailNotifierAdapter } from './infrastructure/adapters/job-exp
 import { Module, OnModuleInit, Optional, forwardRef, Inject } from '@nestjs/common';
 import { ModerationTargetType, ViolationTargetType } from '@campusjob/contracts';
 import { DatabaseModule } from '../../shared/database/database.module';
+import { AdminOverviewModule } from '../admin-overview/admin-overview.module';
+import { CompaniesOverviewSource, JobsOverviewSource } from './infrastructure/adapters/company-job-overview.source';
 import { StorageModule } from '../../shared/storage/storage.module';
 import { ModerationModule } from '../moderation/moderation.module';
 import { ModerationTargetHandlerRegistry } from '../moderation/application/ports/moderation-target-handler.port';
@@ -84,6 +86,7 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
   imports: [
     DatabaseModule,
     StorageModule,
+    AdminOverviewModule,
     ModerationModule,
     MailModule,
     ReviewsModule,
@@ -100,6 +103,8 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
     AdminJobsController,
   ],
   providers: [
+    CompaniesOverviewSource,
+    JobsOverviewSource,
     GetCompanyProfileUseCase,
     UpdateCompanyProfileUseCase,
     CreateCompanyUseCase,

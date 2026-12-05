@@ -1,0 +1,317 @@
+{
+  "id": "a2561746-f803-42c8-b51d-9c0f8e59ef59",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/employer/applications",
+    "refs": {
+      "e265": {
+        "name": "CJ CampusJob",
+        "role": "link"
+      },
+      "e266": {
+        "name": "Điều hướng chính",
+        "role": "navigation"
+      },
+      "e267": {
+        "name": "Xin chào, QA M04 HR 134433 Nhà tuyển dụng",
+        "role": "link"
+      },
+      "e268": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e269": {
+        "name": "KHÔNG GIAN TUYỂN DỤNG",
+        "role": "heading"
+      },
+      "e270": {
+        "name": "Không gian Tuyển dụng",
+        "role": "navigation"
+      },
+      "e271": {
+        "name": "Danh sách hồ sơ ứng tuyển",
+        "role": "heading"
+      },
+      "e272": {
+        "name": "Tin tuyển dụng",
+        "role": "combobox"
+      },
+      "e273": {
+        "name": "Sắp xếp hồ sơ",
+        "role": "combobox"
+      },
+      "e275": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e276": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e277": {
+        "name": "Bảng điều khiển",
+        "role": "link"
+      },
+      "e278": {
+        "name": "Hồ sơ công ty",
+        "role": "link"
+      },
+      "e279": {
+        "name": "Chi nhánh",
+        "role": "link"
+      },
+      "e280": {
+        "name": "Tin tuyển dụng",
+        "role": "link"
+      },
+      "e281": {
+        "name": "Hồ sơ ứng tuyển",
+        "role": "link"
+      },
+      "e282": {
+        "name": "Lịch phỏng vấn",
+        "role": "link"
+      },
+      "e283": {
+        "name": "Gửi báo cáo vi phạm",
+        "role": "link"
+      },
+      "e284": {
+        "name": "Đánh giá doanh nghiệp",
+        "role": "link"
+      },
+      "e285": {
+        "name": "QA-M04-134433-07 Closed",
+        "role": "option"
+      },
+      "e286": {
+        "name": "QA-M04-134433-06 Quota Retry",
+        "role": "option"
+      },
+      "e287": {
+        "name": "QA-M04-134433-05 Change Reject",
+        "role": "option"
+      },
+      "e288": {
+        "name": "QA-M04-134433-04 Change Approve",
+        "role": "option"
+      },
+      "e289": {
+        "name": "QA-M04-134433-03 Withdraw",
+        "role": "option"
+      },
+      "e290": {
+        "name": "QA-M04-134433-02 HR Reject",
+        "role": "option"
+      },
+      "e291": {
+        "name": "QA-M04-134433-01 Offer",
+        "role": "option"
+      },
+      "e292": {
+        "name": "Mới nộp trước",
+        "role": "option"
+      },
+      "e293": {
+        "name": "Điểm phù hợp (hoàn tất trước)",
+        "role": "option"
+      },
+      "e294": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e301": {
+        "name": "QA M04 Candidate 134433",
+        "role": "heading"
+      },
+      "e302": {
+        "name": "Xem CV",
+        "role": "button"
+      },
+      "e303": {
+        "name": "Ứng viên Matching Demo",
+        "role": "heading"
+      },
+      "e304": {
+        "name": "Xem CV",
+        "role": "button"
+      },
+      "e305": {
+        "name": "Trước",
+        "role": "button"
+      },
+      "e306": {
+        "name": "Sau",
+        "role": "button"
+      },
+      "e307": {
+        "name": "CV snapshot ứng viên",
+        "role": "heading"
+      },
+      "e308": {
+        "name": "Đóng hộp thoại",
+        "role": "button"
+      },
+      "e309": {
+        "name": "Chi tiết điểm phù hợp",
+        "role": "region"
+      },
+      "e310": {
+        "name": "Điểm phù hợp: 80.1/100",
+        "role": "heading"
+      },
+      "e311": {
+        "name": "QA-M04 Structured CV 134433",
+        "role": "heading"
+      },
+      "e312": {
+        "name": "Kỹ năng",
+        "role": "heading"
+      },
+      "e313": {
+        "name": "Học vấn",
+        "role": "heading"
+      },
+      "e314": {
+        "name": "Kinh nghiệm",
+        "role": "heading"
+      },
+      "e315": {
+        "name": "Dự án",
+        "role": "heading"
+      },
+      "e316": {
+        "name": "Ngoại ngữ",
+        "role": "heading"
+      },
+      "e317": {
+        "name": "Tải tệp CV tại thời điểm nộp",
+        "role": "button"
+      },
+      "e318": {
+        "name": "Thư giới thiệu",
+        "role": "heading"
+      },
+      "e319": {
+        "name": "Kỹ năng bắt buộc",
+        "role": "rowheader"
+      },
+      "e320": {
+        "name": "50.00",
+        "role": "cell"
+      },
+      "e321": {
+        "name": "32.00%",
+        "role": "cell"
+      },
+      "e322": {
+        "name": "16.00",
+        "role": "cell"
+      },
+      "e323": {
+        "name": "Kỹ năng ưu tiên",
+        "role": "rowheader"
+      },
+      "e324": {
+        "name": "100.00",
+        "role": "cell"
+      },
+      "e325": {
+        "name": "8.00%",
+        "role": "cell"
+      },
+      "e326": {
+        "name": "8.00",
+        "role": "cell"
+      },
+      "e327": {
+        "name": "Kinh nghiệm",
+        "role": "rowheader"
+      },
+      "e328": {
+        "name": "100.00",
+        "role": "cell"
+      },
+      "e329": {
+        "name": "25.00%",
+        "role": "cell"
+      },
+      "e330": {
+        "name": "25.00",
+        "role": "cell"
+      },
+      "e331": {
+        "name": "Học vấn (từ khóa)",
+        "role": "rowheader"
+      },
+      "e332": {
+        "name": "100.00",
+        "role": "cell"
+      },
+      "e333": {
+        "name": "10.00%",
+        "role": "cell"
+      },
+      "e334": {
+        "name": "10.00",
+        "role": "cell"
+      },
+      "e335": {
+        "name": "Độ phủ từ khóa CV",
+        "role": "rowheader"
+      },
+      "e336": {
+        "name": "88.24",
+        "role": "cell"
+      },
+      "e337": {
+        "name": "10.00%",
+        "role": "cell"
+      },
+      "e338": {
+        "name": "8.82",
+        "role": "cell"
+      },
+      "e339": {
+        "name": "Tương đồng nội dung",
+        "role": "rowheader"
+      },
+      "e340": {
+        "name": "82.14",
+        "role": "cell"
+      },
+      "e341": {
+        "name": "15.00%",
+        "role": "cell"
+      },
+      "e342": {
+        "name": "12.32",
+        "role": "cell"
+      },
+      "e343": {
+        "name": "Tiêu chí",
+        "role": "columnheader"
+      },
+      "e344": {
+        "name": "Điểm",
+        "role": "columnheader"
+      },
+      "e345": {
+        "name": "Trọng số",
+        "role": "columnheader"
+      },
+      "e346": {
+        "name": "Đóng góp",
+        "role": "columnheader"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic\n  - banner\n    - link \"CJ CampusJob\" [ref=e265]\n      - StaticText \"CJ\"\n      - StaticText \"CampusJob\"\n    - navigation \"Điều hướng chính\" [ref=e266]\n      - link \"Tìm việc làm\" [ref=e275]\n      - link \"Doanh nghiệp\" [ref=e276]\n    - link \"Xin chào, QA M04 HR 134433 Nhà tuyển dụng\" [ref=e267]\n      - StaticText \"Xin chào,\"\n      - StaticText \"QA M04 HR 134433\"\n      - StaticText \"Nhà tuyển dụng\"\n    - button \"Đăng xuất\" [ref=e268]\n  - complementary\n    - heading \"KHÔNG GIAN TUYỂN DỤNG\" [level=2, ref=e269]\n    - navigation \"Không gian Tuyển dụng\" [ref=e270]\n      - link \"Bảng điều khiển\" [ref=e277]\n      - link \"Hồ sơ công ty\" [ref=e278]\n      - link \"Chi nhánh\" [ref=e279]\n      - link \"Tin tuyển dụng\" [ref=e280]\n      - link \"Hồ sơ ứng tuyển\" [ref=e281]\n      - link \"Lịch phỏng vấn\" [ref=e282]\n      - link \"Gửi báo cáo vi phạm\" [ref=e283]\n      - link \"Đánh giá doanh nghiệp\" [ref=e284]\n    - StaticText \"CampusJob v1.0.0 © 2026\"\n  - main\n    - heading \"Danh sách hồ sơ ứng tuyển\" [level=1, ref=e271]\n    - paragraph\n      - StaticText \"Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp.\"\n    - LabelText\n      - StaticText \"Tin tuyển dụng\"\n    - combobox \"Tin tuyển dụng\" [expanded=false, ref=e272]: QA-M04-134433-01 Offer\n      - MenuListPopup\n        - option \"QA-M04-134433-07 Closed\" [ref=e285]\n        - option \"QA-M04-134433-06 Quota Retry\" [ref=e286]\n        - option \"QA-M04-134433-05 Change Reject\" [ref=e287]\n        - option \"QA-M04-134433-04 Change Approve\" [ref=e288]\n        - option \"QA-M04-134433-03 Withdraw\" [ref=e289]\n        - option \"QA-M04-134433-02 HR Reject\" [ref=e290]\n        - option \"QA-M04-134433-01 Offer\" [selected, ref=e291]\n    - LabelText\n      - StaticText \"Sắp xếp hồ sơ\"\n    - combobox \"Sắp xếp hồ sơ\" [expanded=false, ref=e273]: Điểm phù hợp (hoàn tất trước)\n      - MenuListPopup\n        - option \"Mới nộp trước\" [ref=e292]\n        - option \"Điểm phù hợp (hoàn tất trước)\" [selected, ref=e293]\n    - heading \"QA M04 Candidate 134433\" [level=3, ref=e301]\n    - StaticText \"Trúng tuyển\"\n    - paragraph\n      - StaticText \"QA-M04 Structured CV 134433 · 13:55 5 thg 12, 2026\"\n    - StaticText \"Java\"\n    - StaticText \"Docker\"\n    - StaticText \"PostgreSQL\"\n    - paragraph\n      - StaticText \"Điểm phù hợp: 80.1/100\"\n    - button \"Xem CV\" [ref=e302]\n    - heading \"Ứng viên Matching Demo\" [level=3, ref=e303]\n    - StaticText \"Đã nộp\"\n    - paragraph\n      - StaticText \"CV Java Matching Demo · 14:16 5 thg 12, 2026\"\n    - StaticText \"Java\"\n    - StaticText \"Docker\"\n    - StaticText \"PostgreSQL\"\n    - paragraph\n      - StaticText \"Điểm phù hợp: 79.0/100\"\n    - button \"Xem CV\" [ref=e304]\n    - StaticText \"Trang \"\n    - StaticText \"1\"\n    - StaticText \"/\"\n    - StaticText \"1\"\n    - StaticText \" · \"\n    - StaticText \"2\"\n    - StaticText \" mục\"\n    - button \"Trước\" [disabled, ref=e305]\n    - button \"Sau\" [disabled, ref=e306]\n  - button \"Open Next.js Dev Tools\" [expanded=false, ref=e294]\n    - image\n  - alert\n  - dialog \"CV snapshot ứng viên\"\n    - heading \"CV snapshot ứng viên\" [level=2, ref=e307]\n    - button \"Đóng hộp thoại\" [ref=e308]\n    - generic\n      - region \"Chi tiết điểm phù hợp\" [ref=e309]\n        - heading \"Điểm phù hợp: 80.1/100\" [level=3, ref=e310]\n          - StaticText \"Điểm phù hợp: 80.1/100\"\n        - paragraph\n          - StaticText \"Phù hợp\"\n        - paragraph\n          - StaticText \"Điểm tham khảo CV–tin tuyển dụng, không phải xác suất được tuyển. Quyết định thuộc nhà tuyển dụng. GitHub chưa có bằng chứng xác minh nên không tính.\"\n        - paragraph\n          - StaticText \"Hoàn tất lúc: 13:55:59 5/12/2026\"\n        - paragraph\n          - StaticText \"Kỹ năng bắt buộc khớp: 1/2. Còn thiếu: javascript.\"\n        - table \"Sáu tiêu chí và đóng góp vào điểm tổng\"\n          - caption\n            - StaticText \"Sáu tiêu chí và đóng góp vào điểm tổng\"\n          - rowgroup\n            - row\n              - columnheader \"Tiêu chí\" [ref=e343]\n              - columnheader \"Điểm\" [ref=e344]\n              - columnheader \"Trọng số\" [ref=e345]\n              - columnheader \"Đóng góp\" [ref=e346]\n          - row\n            - rowheader \"Kỹ năng bắt buộc\" [ref=e319]\n            - cell \"50.00\" [ref=e320]\n            - cell \"32.00%\" [ref=e321]\n              - StaticText \"32.00%\"\n            - cell \"16.00\" [ref=e322]\n          - row\n            - rowheader \"Kỹ năng ưu tiên\" [ref=e323]\n            - cell \"100.00\" [ref=e324]\n            - cell \"8.00%\" [ref=e325]\n              - StaticText \"8.00%\"\n            - cell \"8.00\" [ref=e326]\n          - row\n            - rowheader \"Kinh nghiệm\" [ref=e327]\n            - cell \"100.00\" [ref=e328]\n            - cell \"25.00%\" [ref=e329]\n              - StaticText \"25.00%\"\n            - cell \"25.00\" [ref=e330]\n          - row\n            - rowheader \"Học vấn (từ khóa)\" [ref=e331]\n            - cell \"100.00\" [ref=e332]\n            - cell \"10.00%\" [ref=e333]\n              - StaticText \"10.00%\"\n            - cell \"10.00\" [ref=e334]\n          - row\n            - rowheader \"Độ phủ từ khóa CV\" [ref=e335]\n            - cell \"88.24\" [ref=e336]\n            - cell \"10.00%\" [ref=e337]\n              - StaticText \"10.00%\"\n            - cell \"8.82\" [ref=e338]\n          - row\n            - rowheader \"Tương đồng nội dung\" [ref=e339]\n            - cell \"82.14\" [ref=e340]\n            - cell \"15.00%\" [ref=e341]\n              - StaticText \"15.00%\"\n            - cell \"12.32\" [ref=e342]\n        - paragraph\n          - StaticText \"Học vấn chỉ xét từ khóa; chưa xác minh cấp bằng. Độ phủ từ khóa dùng toàn CV, chưa đánh giá riêng chất lượng dự án.\"\n        - group\n          - DisclosureTriangle \"Minh chứng và phiên bản\" [expanded=false]\n            - StaticText \"Minh chứng và phiên bản\"\n      - generic\n        - heading \"QA-M04 Structured CV 134433\" [level=3, ref=e311]\n        - paragraph\n          - StaticText \"Bản chụp lúc 13:55 5 thg 12, 2026; nội dung không thay đổi theo CV gốc.\"\n        - paragraph\n          - StaticText \"QA M04 Candidate 134433 · qa-m04-student-134433@example.test\"\n        - paragraph\n          - StaticText \"2 years experience Java backend API developer. Bachelor software engineering. Docker PostgreSQL integration testing. English B2 communication. Building Java REST API services with reliable database transactions.\"\n        - heading \"Kỹ năng\" [level=4, ref=e312]\n        - StaticText \"Java\"\n        - StaticText \"Docker\"\n        - StaticText \"PostgreSQL\"\n        - heading \"Học vấn\" [level=4, ref=e313]\n        - paragraph\n          - StaticText \"QA Test University · Software Engineering\"\n        - paragraph\n          - StaticText \"Bachelor of Software Engineering · 2022-09 – 2026-06\"\n        - heading \"Kinh nghiệm\" [level=4, ref=e314]\n        - paragraph\n          - StaticText \"Java Backend Developer · QA Software Lab\"\n        - paragraph\n          - StaticText \"2024-01 – 2026-01\"\n        - paragraph\n          - StaticText \"Java REST API development, Docker, PostgreSQL and integration testing.\"\n        - heading \"Dự án\" [level=4, ref=e315]\n        - paragraph\n          - StaticText \"QA Campus API · Backend Developer\"\n        - paragraph\n          - StaticText \"Java backend API with PostgreSQL transactions, Docker deployment and integration tests.\"\n        - heading \"Ngoại ngữ\" [level=4, ref=e316]\n        - paragraph\n          - StaticText \"English · B2\"\n        - button \"Tải tệp CV tại thời điểm nộp\" [ref=e317]\n      - alert\n        - heading \"Thư giới thiệu\" [level=5, ref=e318]\n        - StaticText \"QA-M04 Offer: Java backend candidate with PostgreSQL and Docker experience.\"",
+    "browserPageId": "ce28b739-f071-4e14-b6db-9011209de153",
+    "url": "http://localhost:13000/employer/applications",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

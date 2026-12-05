@@ -1,0 +1,165 @@
+{
+  "id": "6c14c096-f2ea-477f-8bb9-6da4301df65b",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/employer/applications",
+    "refs": {
+      "e263": {
+        "name": "CJ CampusJob",
+        "role": "link"
+      },
+      "e264": {
+        "name": "Xin chào, QA M04 HR 134433 Nhà tuyển dụng",
+        "role": "link"
+      },
+      "e265": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e268": {
+        "name": "Danh sách hồ sơ ứng tuyển",
+        "role": "heading"
+      },
+      "e269": {
+        "name": "Tin tuyển dụng",
+        "role": "combobox"
+      },
+      "e270": {
+        "name": "Sắp xếp hồ sơ",
+        "role": "combobox"
+      },
+      "e277": {
+        "name": "QA-M04-FIX-Interview",
+        "role": "option"
+      },
+      "e278": {
+        "name": "QA-M04-FIX-Withdraw",
+        "role": "option"
+      },
+      "e279": {
+        "name": "QA-M04-134433-07 Closed",
+        "role": "option"
+      },
+      "e280": {
+        "name": "QA-M04-134433-06 Quota Retry",
+        "role": "option"
+      },
+      "e281": {
+        "name": "QA-M04-134433-05 Change Reject",
+        "role": "option"
+      },
+      "e282": {
+        "name": "QA-M04-134433-04 Change Approve",
+        "role": "option"
+      },
+      "e283": {
+        "name": "QA-M04-134433-03 Withdraw",
+        "role": "option"
+      },
+      "e284": {
+        "name": "QA-M04-134433-02 HR Reject",
+        "role": "option"
+      },
+      "e285": {
+        "name": "QA-M04-134433-01 Offer",
+        "role": "option"
+      },
+      "e286": {
+        "name": "Mới nộp trước",
+        "role": "option"
+      },
+      "e287": {
+        "name": "Điểm phù hợp (hoàn tất trước)",
+        "role": "option"
+      },
+      "e288": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e295": {
+        "name": "QA M04 Candidate 134433",
+        "role": "heading"
+      },
+      "e296": {
+        "name": "Xem CV",
+        "role": "button"
+      },
+      "e297": {
+        "name": "Ứng viên Matching Demo",
+        "role": "heading"
+      },
+      "e298": {
+        "name": "Xem CV",
+        "role": "button"
+      },
+      "e299": {
+        "name": "Trước",
+        "role": "button"
+      },
+      "e300": {
+        "name": "Sau",
+        "role": "button"
+      },
+      "e301": {
+        "name": "Điều hướng chính",
+        "role": "navigation"
+      },
+      "e302": {
+        "name": "KHÔNG GIAN TUYỂN DỤNG",
+        "role": "heading"
+      },
+      "e303": {
+        "name": "Không gian Tuyển dụng",
+        "role": "navigation"
+      },
+      "e304": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e305": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e306": {
+        "name": "Bảng điều khiển",
+        "role": "link"
+      },
+      "e307": {
+        "name": "Hồ sơ công ty",
+        "role": "link"
+      },
+      "e308": {
+        "name": "Chi nhánh",
+        "role": "link"
+      },
+      "e309": {
+        "name": "Tin tuyển dụng",
+        "role": "link"
+      },
+      "e310": {
+        "name": "Hồ sơ ứng tuyển",
+        "role": "link"
+      },
+      "e311": {
+        "name": "Lịch phỏng vấn",
+        "role": "link"
+      },
+      "e312": {
+        "name": "Gửi báo cáo vi phạm",
+        "role": "link"
+      },
+      "e313": {
+        "name": "Đánh giá doanh nghiệp",
+        "role": "link"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- banner\n  - link \"CJ CampusJob\" [ref=e263]\n    - StaticText \"CJ\"\n    - StaticText \"CampusJob\"\n  - navigation \"Điều hướng chính\" [ref=e301]\n    - link \"Tìm việc làm\" [ref=e304]\n    - link \"Doanh nghiệp\" [ref=e305]\n  - link \"Xin chào, QA M04 HR 134433 Nhà tuyển dụng\" [ref=e264]\n    - StaticText \"Xin chào,\"\n    - StaticText \"QA M04 HR 134433\"\n    - StaticText \"Nhà tuyển dụng\"\n  - button \"Đăng xuất\" [ref=e265]\n- complementary\n  - heading \"KHÔNG GIAN TUYỂN DỤNG\" [level=2, ref=e302]\n  - navigation \"Không gian Tuyển dụng\" [ref=e303]\n    - link \"Bảng điều khiển\" [ref=e306]\n    - link \"Hồ sơ công ty\" [ref=e307]\n    - link \"Chi nhánh\" [ref=e308]\n    - link \"Tin tuyển dụng\" [ref=e309]\n    - link \"Hồ sơ ứng tuyển\" [ref=e310]\n    - link \"Lịch phỏng vấn\" [ref=e311]\n    - link \"Gửi báo cáo vi phạm\" [ref=e312]\n    - link \"Đánh giá doanh nghiệp\" [ref=e313]\n  - StaticText \"CampusJob v1.0.0 © 2026\"\n- main\n  - heading \"Danh sách hồ sơ ứng tuyển\" [level=1, ref=e268]\n  - paragraph\n    - StaticText \"Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp.\"\n  - LabelText\n    - StaticText \"Tin tuyển dụng\"\n  - combobox \"Tin tuyển dụng\" [expanded=false, ref=e269]: QA-M04-134433-01 Offer\n    - MenuListPopup\n      - option \"QA-M04-FIX-Interview\" [ref=e277]\n      - option \"QA-M04-FIX-Withdraw\" [ref=e278]\n      - option \"QA-M04-134433-07 Closed\" [ref=e279]\n      - option \"QA-M04-134433-06 Quota Retry\" [ref=e280]\n      - option \"QA-M04-134433-05 Change Reject\" [ref=e281]\n      - option \"QA-M04-134433-04 Change Approve\" [ref=e282]\n      - option \"QA-M04-134433-03 Withdraw\" [ref=e283]\n      - option \"QA-M04-134433-02 HR Reject\" [ref=e284]\n      - option \"QA-M04-134433-01 Offer\" [selected, ref=e285]\n  - LabelText\n    - StaticText \"Sắp xếp hồ sơ\"\n  - combobox \"Sắp xếp hồ sơ\" [expanded=false, ref=e270]: Điểm phù hợp (hoàn tất trước)\n    - MenuListPopup\n      - option \"Mới nộp trước\" [ref=e286]\n      - option \"Điểm phù hợp (hoàn tất trước)\" [selected, ref=e287]\n  - heading \"QA M04 Candidate 134433\" [level=3, ref=e295]\n  - StaticText \"Trúng tuyển\"\n  - paragraph\n    - StaticText \"QA-M04 Structured CV 134433 · 13:55 5 thg 12, 2026\"\n  - StaticText \"Java\"\n  - StaticText \"Docker\"\n  - StaticText \"PostgreSQL\"\n  - paragraph\n    - StaticText \"Điểm phù hợp: 80.1/100\"\n  - button \"Xem CV\" [ref=e296]\n  - heading \"Ứng viên Matching Demo\" [level=3, ref=e297]\n  - StaticText \"Đã nộp\"\n  - paragraph\n    - StaticText \"CV Java Matching Demo · 14:16 5 thg 12, 2026\"\n  - StaticText \"Java\"\n  - StaticText \"Docker\"\n  - StaticText \"PostgreSQL\"\n  - paragraph\n    - StaticText \"Điểm phù hợp: 79.0/100\"\n  - button \"Xem CV\" [ref=e298]\n  - StaticText \"Trang \"\n  - StaticText \"1\"\n  - StaticText \"/\"\n  - StaticText \"1\"\n  - StaticText \" · \"\n  - StaticText \"2\"\n  - StaticText \" mục\"\n  - button \"Trước\" [disabled, ref=e299]\n  - button \"Sau\" [disabled, ref=e300]\n- button \"Open Next.js Dev Tools\" [expanded=false, ref=e288]\n  - image\n- alert",
+    "browserPageId": "ce28b739-f071-4e14-b6db-9011209de153",
+    "url": "http://localhost:13000/employer/applications",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

@@ -1,0 +1,1 @@
+{"command":"pnpm --filter @campusjob/api typecheck","exitCode":0}

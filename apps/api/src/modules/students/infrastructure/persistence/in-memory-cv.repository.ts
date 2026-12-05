@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import {
   CreateCvData,
   ICvRepository,
@@ -106,6 +107,7 @@ export class InMemoryCvRepository implements ICvRepository {
           existing.createdAt,
           existing.updatedAt,
           existing.fileAssetId ?? null,
+          existing.fileAsset, existing.languages,
         ),
       );
     }
@@ -127,7 +129,7 @@ export class InMemoryCvRepository implements ICvRepository {
 
   async create(data: CreateCvData): Promise<CvEntity> {
     const cv = new CvEntity(
-      `cv-${Date.now()}`,
+      `cv-${randomUUID()}`,
       data.studentProfileId,
       'user-id',
       data.title,
@@ -142,7 +144,9 @@ export class InMemoryCvRepository implements ICvRepository {
       new Date(),
       new Date(),
       data.fileAssetId ?? null,
+      null, data.languages ?? [],
     );
+    if (cv.isDefault) await this.setDefault(data.studentProfileId, cv.id);
     this.store.set(cv.id, cv);
     return cv;
   }
@@ -150,6 +154,7 @@ export class InMemoryCvRepository implements ICvRepository {
   async update(id: string, data: UpdateCvData): Promise<CvEntity> {
     const existing = await this.findById(id);
     if (!existing) throw new Error('CV not found');
+    if (data.isDefault === true) await this.setDefault(existing.studentProfileId, id);
     const updated = new CvEntity(
       existing.id,
       existing.studentProfileId,
@@ -166,6 +171,7 @@ export class InMemoryCvRepository implements ICvRepository {
       existing.createdAt,
       new Date(),
       data.fileAssetId !== undefined ? data.fileAssetId : (existing.fileAssetId ?? null),
+      existing.fileAsset, data.languages ?? existing.languages,
     );
     this.store.set(id, updated);
     return updated;
@@ -192,6 +198,7 @@ export class InMemoryCvRepository implements ICvRepository {
             cv.createdAt,
             cv.updatedAt,
             cv.fileAssetId ?? null,
+            cv.fileAsset, cv.languages,
           ),
         );
       }

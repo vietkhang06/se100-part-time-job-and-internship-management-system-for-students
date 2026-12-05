@@ -1,0 +1,16 @@
+{
+  "changed": [
+    "apps/api/src/modules/applications/application/m04-ports.ts",
+    "apps/api/src/modules/applications/infrastructure/prisma-m04.repository.ts",
+    "apps/api/test/m04-production.e2e-spec.ts",
+    "apps/web/src/app/candidate/applications/page.tsx",
+    "apps/web/src/app/candidate/interviews/page.tsx",
+    "apps/web/src/app/employer/applications/page.tsx",
+    "apps/web/src/app/employer/interviews/page.tsx",
+    "apps/web/src/lib/m04-api.spec.ts",
+    "apps/web/src/lib/m04-api.ts"
+  ],
+  "added": [
+    "apps/api/src/modules/applications/infrastructure/prisma-m04-context.spec.ts"
+  ]
+}

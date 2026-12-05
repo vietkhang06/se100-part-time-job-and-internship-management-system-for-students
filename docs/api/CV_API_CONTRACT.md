@@ -1,3 +1,6 @@
+> Bổ sung Matching Core 03/12/2026: CV có `languages?: { language, proficiency? }[]` (tối đa 10; tên 1–80, trình độ tối đa 100 ký tự), Education có `degree?: string` tối đa 100 ký tự. Backend nhận/ghi/trả hai trường này; C-03 snapshot đóng băng `languages` cùng các nhóm hiện có (17 trường cấp đầu). CV cũ không có languages được đọc thành []. Xem [đặc tả chuẩn](../matching/MATCHING_SCORE_SPEC.md).
+
+
 # CAMPUSJOB — HỢP ĐỒNG API QUẢN LÝ CV (CV & RESUME API CONTRACT C-03/C-04/C-05)
 
 Tài liệu này chuẩn hóa hợp đồng giao tiếp API Quản lý CV (CV & Resume API Contract) cho phân hệ M02, đóng vai trò nguồn chân lý (Single Source of Truth) giữa Backend (`apps/api`), Frontend (`apps/web`), và gói hợp đồng dùng chung (`packages/contracts`).
@@ -390,7 +393,12 @@ Authorization: Bearer <accessToken>
   - Nếu `FileAsset` hoàn toàn không còn tham chiếu nào, hệ thống chuyển sang `PENDING_DELETION`, xóa tệp vật lý và xóa bản ghi DB (nếu lỗi I/O tạm thời sẽ giữ `PENDING_DELETION` để `retryPendingDeletions` thu hồi lại, không sinh file mồ côi).
 
 ### 4.3 Tải xuống tệp CV (`GET /api/v1/students/cvs/:id/download` — UC32b / Contract C-04 & C-05)
+- **Ngữ cảnh phiếu ứng tuyển (tích hợp W-M02-02,04/12/2026):** thêm query tùy chọn `?applicationId=<uuid>`. Màn hình hồ sơ Student/Employer phải truyền ID của đúng phiếu đang xem cùng `Application.cvId`; backend lọc đồng thời phiếu, CV và quyền sở hữu/quản lý tin. Query sai UUID, rỗng hoặc lặp nhiều giá trị bị400.
+- Khi có `applicationId`, chỉ trả tệp được ghi trong `Application.cvSnapshot.fileAssetId`. Nếu field bị thiếu/null hoặc không có tệp lịch sử hợp lệ thì404; **không thay bằng fileAssetId hiện tại của CV**. Giữ tệp V1 dù CV gốc đổi sang V2 hoặc bị xóa. Endpoint không có query vẫn phục vụ tải CV hiện hành ở thư viện CV; luồng legacy Employer không chỉ định phiếu có thể chọn phiếu mới nhất nên không dùng cho màn hình hồ sơ lịch sử.
+- **CV mặc định:** khi cập nhật CV đang mặc định, không được gửi `isDefault:false` kể cả có từ hai CV trở lên; nhận400/CANNOT_UNSET_ONLY_DEFAULT_CV. Dùng thao tác đặt CV khác làm mặc định. FE khóa checkbox tương ứng và giải thích cách thay thế. Đây là quy tắc service/repository, không khẳng định có partial UNIQUE index ở PostgreSQL.
 - **Cơ chế phân quyền theo vai trò:**
   - **`STUDENT`:** Chỉ chủ sở hữu CV (`cv.studentProfileId === profile.id` và `fileAsset.ownerUserId === req.user.id`) được tải tệp của mình. Nếu truy cập CV của sinh viên khác, trả về `404 CV_NOT_FOUND` (chống IDOR).
   - **`EMPLOYER` (Contract C-04):** Chỉ được tải tệp khi tồn tại đơn ứng tuyển (`Application`) gắn với `cvId` nộp vào tin tuyển dụng (`JobPosting`) thuộc công ty mà `employerUserId` là thành viên `ACTIVE`. Hệ thống ưu tiên trích xuất `fileAssetId` từ `Application.cvSnapshot` để trả về đúng tệp tại thời điểm ứng tuyển ngay cả khi sinh viên đã đổi tệp mới hoặc xóa CV gốc sau khi đơn kết thúc. Nếu không có đơn ứng tuyển hợp lệ thuộc công ty của mình, trả về `403 FORBIDDEN`.
   - **`ADMIN` / `MODERATOR`:** Được phép tải tệp phục vụ kiểm duyệt và đối soát nội dung.
+
+Kiểm tra tái hiện: `scripts/database-acceptance.ps1 -Action verify-cv` dùng DB campusjob_m04_test tại5435 trong container official và thư mục upload local riêng. Suite22 ca thực HTTP/storage, bao gồm hai phiếu dùng chung CV nhưng tệp V1/V2 khác nhau, sai quyền/UUID, snapshot thiếu/null file, tải sau khi xóa CV, và đổi CV mặc định giữ degree/languages. Không reset/seed DB demo.

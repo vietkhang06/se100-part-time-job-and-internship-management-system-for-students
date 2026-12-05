@@ -94,7 +94,7 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
       );
     });
 
-    it('bị chặn và tự động cập nhật CLOSED khi tin đã hết hạn -> INVALID_STATE', async () => {
+    it('bị chặn và tự động cập nhật CLOSED khi tin đã hết hạn -> JOB_NOT_ACCEPTING_APPLICATIONS', async () => {
       const job = await jobRepo.create({
         companyId,
         branchId,
@@ -109,7 +109,7 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
       });
 
       await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
-        new M04WorkflowError('INVALID_STATE'),
+        new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'),
       );
 
       // Kiểm tra trạng thái đã tự động lưu thành CLOSED
@@ -117,7 +117,7 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
       expect(updated?.status).toBe(JobStatus.CLOSED);
     });
 
-    it('bị chặn khi tin đang PENDING_APPROVAL -> INVALID_STATE', async () => {
+    it('bị chặn khi tin đang PENDING_APPROVAL -> JOB_NOT_ACCEPTING_APPLICATIONS', async () => {
       const job = await jobRepo.create({
         companyId,
         branchId,
@@ -132,11 +132,11 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
       });
 
       await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
-        new M04WorkflowError('INVALID_STATE'),
+        new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'),
       );
     });
 
-    it('bị chặn khi tin đang PAUSED -> INVALID_STATE', async () => {
+    it('bị chặn khi tin đang PAUSED -> JOB_NOT_ACCEPTING_APPLICATIONS', async () => {
       const job = await jobRepo.create({
         companyId,
         branchId,
@@ -151,11 +151,11 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
       });
 
       await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
-        new M04WorkflowError('INVALID_STATE'),
+        new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'),
       );
     });
 
-    it('bị chặn khi tin đã CLOSED -> INVALID_STATE', async () => {
+    it('bị chặn khi tin đã CLOSED -> JOB_NOT_ACCEPTING_APPLICATIONS', async () => {
       const job = await jobRepo.create({
         companyId,
         branchId,
@@ -170,11 +170,11 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
       });
 
       await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
-        new M04WorkflowError('INVALID_STATE'),
+        new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'),
       );
     });
 
-    it('bị chặn khi tin bị kiểm duyệt ẩn (hiddenByModeration = true) -> INVALID_STATE', async () => {
+    it('bị chặn khi tin bị kiểm duyệt ẩn (hiddenByModeration = true) -> JOB_NOT_ACCEPTING_APPLICATIONS', async () => {
       const job = await jobRepo.create({
         companyId,
         branchId,
@@ -190,11 +190,11 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
       });
 
       await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
-        new M04WorkflowError('INVALID_STATE'),
+        new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'),
       );
     });
 
-    it('bị chặn khi doanh nghiệp chưa được duyệt (UNVERIFIED / PENDING_REVIEW / REJECTED) -> INVALID_STATE', async () => {
+    it('bị chặn khi doanh nghiệp chưa được duyệt (UNVERIFIED / PENDING_REVIEW / REJECTED) -> JOB_NOT_ACCEPTING_APPLICATIONS', async () => {
       const unverifiedComp = new CompanyEntity({
         id: 'company-unverified',
         name: 'Unverified Co',
@@ -226,11 +226,11 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
       });
 
       await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
-        new M04WorkflowError('INVALID_STATE'),
+        new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'),
       );
     });
 
-    it('bị chặn khi chi nhánh không thuộc sở hữu của doanh nghiệp -> INVALID_STATE', async () => {
+    it('bị chặn khi chi nhánh không thuộc sở hữu của doanh nghiệp -> JOB_NOT_ACCEPTING_APPLICATIONS', async () => {
       const otherBranch = new CompanyBranchEntity({
         id: 'branch-other',
         companyId: 'other-company',
@@ -254,7 +254,7 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
       });
 
       await expect(adapter.assertAcceptingApplications(job.id)).rejects.toThrow(
-        new M04WorkflowError('INVALID_STATE'),
+        new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS'),
       );
     });
   });
@@ -367,6 +367,7 @@ describe('JobAccessSourceAdapter (C-07 / S2-M03-06, S5-M03-02)', () => {
         companyId,
         companyName: 'Acme Corp',
         requiredSkills: ['NestJS'],
+        description: 'Build APIs', industry: 'IT', preferredSkills: [],
         targetCount: 2,
         managerUserIds: [employerUserId],
       });

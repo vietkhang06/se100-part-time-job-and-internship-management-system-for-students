@@ -1,0 +1,73 @@
+{
+  "id": "e8e35fbd-0c50-40fe-bf34-861b2d98eb24",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/candidate/interviews",
+    "refs": {
+      "e267": {
+        "name": "CJ",
+        "role": "link"
+      },
+      "e268": {
+        "name": "QA M04 Candidate 134433",
+        "role": "link"
+      },
+      "e269": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e270": {
+        "name": "Điều hướng chính trên di động",
+        "role": "navigation"
+      },
+      "e271": {
+        "name": "Danh mục",
+        "role": "button"
+      },
+      "e272": {
+        "name": "Lịch phỏng vấn",
+        "role": "heading"
+      },
+      "e279": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e280": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e281": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e282": {
+        "name": "QA-M04-134433-01 Offer",
+        "role": "heading"
+      },
+      "e283": {
+        "name": "QA-M04-134433-05 Change Reject",
+        "role": "heading"
+      },
+      "e284": {
+        "name": "QA-M04-134433-04 Change Approve",
+        "role": "heading"
+      },
+      "e285": {
+        "name": "QA-M04-FIX-Interview",
+        "role": "heading"
+      },
+      "e286": {
+        "name": "Yêu cầu đổi lịch",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- banner\n  - link \"CJ\" [ref=e267]\n    - StaticText \"CJ\"\n  - link \"QA M04 Candidate 134433\" [ref=e268]\n    - StaticText \"QA M04 Candidate 134433\"\n  - button \"Đăng xuất\" [ref=e269]\n  - navigation \"Điều hướng chính trên di động\" [ref=e270]\n    - link \"Tìm việc làm\" [ref=e279]\n    - link \"Doanh nghiệp\" [ref=e280]\n- complementary\n  - paragraph\n    - StaticText \"KHÔNG GIAN ỨNG VIÊN\"\n  - paragraph\n    - StaticText \"Lịch phỏng vấn\"\n  - button \"Danh mục\" [expanded=false, ref=e271]\n    - StaticText \"Danh mục\"\n- main\n  - heading \"Lịch phỏng vấn\" [level=1, ref=e272]\n  - paragraph\n    - StaticText \"Thời gian hiển thị theo múi giờ Việt Nam (UTC+7).\"\n  - heading \"QA-M04-134433-01 Offer\" [level=3, ref=e282]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab\"\n  - StaticText \"Trúng tuyển\"\n  - paragraph\n    - strong\n      - StaticText \"14:03 5 thg 12, 2026\"\n    - StaticText \" · Trực tuyến\"\n  - paragraph\n    - StaticText \"https://example.test/qa-m04-offer-room\"\n  - paragraph\n    - StaticText \"QA short interview for end-to-end acceptance.\"\n  - heading \"QA-M04-134433-05 Change Reject\" [level=3, ref=e283]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab\"\n  - StaticText \"Không trúng tuyển\"\n  - paragraph\n    - strong\n      - StaticText \"14:05 5 thg 12, 2026\"\n    - StaticText \" · Trực tuyến\"\n  - paragraph\n    - StaticText \"https://example.test/qa-m04-room-5\"\n  - paragraph\n    - StaticText \"QA-M04 interview branch 5\"\n  - alert\n    - generic\n      - StaticText \"Đổi lịch: 14:37 5 thg 12, 2026 · Đã từ chối\"\n  - heading \"QA-M04-134433-04 Change Approve\" [level=3, ref=e284]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab\"\n  - StaticText \"Đã xác nhận\"\n  - paragraph\n    - strong\n      - StaticText \"14:42 5 thg 12, 2026\"\n    - StaticText \" · Trực tuyến\"\n  - paragraph\n    - StaticText \"https://example.test/qa-m04-room-4\"\n  - paragraph\n    - StaticText \"QA-M04 interview branch 4\"\n  - alert\n    - generic\n      - StaticText \"Đổi lịch: 14:42 5 thg 12, 2026 · Đã duyệt\"\n  - heading \"QA-M04-FIX-Interview\" [level=3, ref=e285]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab\"\n  - StaticText \"Đã xác nhận\"\n  - paragraph\n    - strong\n      - StaticText \"14:45 5 thg 12, 2026\"\n    - StaticText \" · Trực tuyến\"\n  - paragraph\n    - StaticText \"https://example.test/qa-m04-fix-interview\"\n  - paragraph\n    - StaticText \"Kiểm thử hồi quy M04, giờ Việt Nam.\"\n  - button \"Yêu cầu đổi lịch\" [ref=e286]\n- button \"Open Next.js Dev Tools\" [expanded=false, ref=e281]\n  - image\n- alert",
+    "browserPageId": "0e54371c-1c54-4ba0-9337-7d3e6c7c42ed",
+    "url": "http://localhost:13000/candidate/interviews",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

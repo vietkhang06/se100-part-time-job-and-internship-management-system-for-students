@@ -10,10 +10,11 @@ export function configureApplication(app: INestApplication): void {
   app.use(helmet());
   app.use(cookieParser());
   app.enableCors({
-    origin: [config.get<string>('WEB_URL', 'http://localhost:3000')],
+    origin: [config.get<string>('WEB_URL', 'http://localhost:13000')],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-correlation-id'],
+    exposedHeaders: ['Content-Disposition'],
   });
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));

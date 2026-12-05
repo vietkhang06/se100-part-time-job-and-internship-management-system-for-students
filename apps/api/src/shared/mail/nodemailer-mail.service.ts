@@ -24,7 +24,7 @@ export class NodemailerMailService
     const auth = user && pass ? { user, pass } : undefined;
 
     this.from = this.configService.get<string>('SMTP_FROM', 'no-reply@campusjob.local');
-    this.webUrl = this.configService.get<string>('WEB_URL', 'http://localhost:3000');
+    this.webUrl = this.configService.get<string>('WEB_URL', 'http://localhost:13000');
 
     this.transporter = nodemailer.createTransport({
       host,

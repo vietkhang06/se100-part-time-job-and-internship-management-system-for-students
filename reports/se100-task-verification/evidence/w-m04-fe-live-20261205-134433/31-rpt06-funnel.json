@@ -1,0 +1,201 @@
+{
+  "id": "3f9b3182-84f4-4bf0-9903-aa2a6cb90744",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/admin/analytics",
+    "refs": {
+      "e1": {
+        "name": "CJ CampusJob",
+        "role": "link"
+      },
+      "e10": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e11": {
+        "name": "Tổng quan hệ thống",
+        "role": "link"
+      },
+      "e12": {
+        "name": "Quản lý người dùng",
+        "role": "link"
+      },
+      "e13": {
+        "name": "Quản lý doanh nghiệp",
+        "role": "link"
+      },
+      "e14": {
+        "name": "Báo cáo & Audit",
+        "role": "link"
+      },
+      "e15": {
+        "name": "Thống kê & Phân tích",
+        "role": "link"
+      },
+      "e16": {
+        "name": "Xử lý vi phạm",
+        "role": "link"
+      },
+      "e2": {
+        "name": "Điều hướng chính",
+        "role": "navigation"
+      },
+      "e22": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e23": {
+        "name": "Thống kê & Phân tích hệ thống",
+        "role": "heading"
+      },
+      "e24": {
+        "name": "Báo cáo",
+        "role": "combobox"
+      },
+      "e27": {
+        "name": "Xem báo cáo",
+        "role": "button"
+      },
+      "e28": {
+        "name": "Làm mới",
+        "role": "button"
+      },
+      "e29": {
+        "name": "Xuất CSV",
+        "role": "button"
+      },
+      "e3": {
+        "name": "Xin chào, UAT ADMIN Quản trị viên",
+        "role": "link"
+      },
+      "e32": {
+        "name": "Show date picker Show date picker",
+        "role": "button"
+      },
+      "e33": {
+        "name": "Show date picker Show date picker",
+        "role": "button"
+      },
+      "e34": {
+        "name": "RPT-01 — Tin tuyển dụng theo tháng, ngành và loại",
+        "role": "option"
+      },
+      "e35": {
+        "name": "RPT-02 — Doanh nghiệp và tin đang chờ duyệt",
+        "role": "option"
+      },
+      "e36": {
+        "name": "RPT-03 — Chế tài và lịch sử trạng thái tài khoản",
+        "role": "option"
+      },
+      "e37": {
+        "name": "RPT-04 — Top 10 doanh nghiệp theo ứng tuyển và lượt xem",
+        "role": "option"
+      },
+      "e38": {
+        "name": "RPT-05 — Trúng tuyển theo ngành",
+        "role": "option"
+      },
+      "e39": {
+        "name": "RPT-06 — Funnel tuyển dụng",
+        "role": "option"
+      },
+      "e4": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e40": {
+        "name": "RPT-07 — Xu hướng đánh giá doanh nghiệp",
+        "role": "option"
+      },
+      "e41": {
+        "name": "RPT-08 — Sinh viên tích cực",
+        "role": "option"
+      },
+      "e5": {
+        "name": "KHÔNG GIAN QUẢN TRỊ",
+        "role": "heading"
+      },
+      "e6": {
+        "name": "Không gian Quản trị",
+        "role": "navigation"
+      },
+      "e74": {
+        "name": "Month Month",
+        "role": "spinbutton"
+      },
+      "e75": {
+        "name": "Day Day",
+        "role": "spinbutton"
+      },
+      "e76": {
+        "name": "Year Year",
+        "role": "spinbutton"
+      },
+      "e77": {
+        "name": "Month Month",
+        "role": "spinbutton"
+      },
+      "e78": {
+        "name": "Day Day",
+        "role": "spinbutton"
+      },
+      "e79": {
+        "name": "Year Year",
+        "role": "spinbutton"
+      },
+      "e86": {
+        "name": "Kết quả báo cáo",
+        "role": "region"
+      },
+      "e87": {
+        "name": "RPT-06 — Funnel tuyển dụng",
+        "role": "heading"
+      },
+      "e88": {
+        "name": "0",
+        "role": "cell"
+      },
+      "e89": {
+        "name": "7",
+        "role": "cell"
+      },
+      "e9": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e90": {
+        "name": "3",
+        "role": "cell"
+      },
+      "e91": {
+        "name": "1",
+        "role": "cell"
+      },
+      "e92": {
+        "name": "Lượt xem",
+        "role": "columnheader"
+      },
+      "e93": {
+        "name": "Hồ sơ nộp",
+        "role": "columnheader"
+      },
+      "e94": {
+        "name": "Hồ sơ có lời mời phỏng vấn",
+        "role": "columnheader"
+      },
+      "e95": {
+        "name": "Hồ sơ trúng tuyển",
+        "role": "columnheader"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic\n  - button \"Open Next.js Dev Tools\" [expanded=false, ref=e22]\n    - image\n  - alert\n  - banner\n    - link \"CJ CampusJob\" [ref=e1]\n      - StaticText \"CJ\"\n      - StaticText \"CampusJob\"\n    - navigation \"Điều hướng chính\" [ref=e2]\n      - link \"Tìm việc làm\" [ref=e9]\n      - link \"Doanh nghiệp\" [ref=e10]\n    - link \"Xin chào, UAT ADMIN Quản trị viên\" [ref=e3]\n      - StaticText \"Xin chào,\"\n      - StaticText \"UAT ADMIN\"\n      - StaticText \"Quản trị viên\"\n    - button \"Đăng xuất\" [ref=e4]\n  - complementary\n    - heading \"KHÔNG GIAN QUẢN TRỊ\" [level=2, ref=e5]\n    - navigation \"Không gian Quản trị\" [ref=e6]\n      - link \"Tổng quan hệ thống\" [ref=e11]\n      - link \"Quản lý người dùng\" [ref=e12]\n      - link \"Quản lý doanh nghiệp\" [ref=e13]\n      - link \"Báo cáo & Audit\" [ref=e14]\n      - link \"Thống kê & Phân tích\" [ref=e15]\n      - link \"Xử lý vi phạm\" [ref=e16]\n    - StaticText \"CampusJob v1.0.0 © 2026\"\n  - main\n    - heading \"Thống kê & Phân tích hệ thống\" [level=1, ref=e23]\n    - paragraph\n      - StaticText \"Báo cáo tuyển dụng và quản trị theo ngày Việt Nam (UTC+7).\"\n    - form\n      - LabelText\n        - StaticText \"Báo cáo\"\n      - combobox \"Báo cáo\" [expanded=false, ref=e24]: RPT-06 — Funnel tuyển dụng\n        - MenuListPopup\n          - option \"RPT-01 — Tin tuyển dụng theo tháng, ngành và loại\" [ref=e34]\n          - option \"RPT-02 — Doanh nghiệp và tin đang chờ duyệt\" [ref=e35]\n          - option \"RPT-03 — Chế tài và lịch sử trạng thái tài khoản\" [ref=e36]\n          - option \"RPT-04 — Top 10 doanh nghiệp theo ứng tuyển và lượt xem\" [ref=e37]\n          - option \"RPT-05 — Trúng tuyển theo ngành\" [ref=e38]\n          - option \"RPT-06 — Funnel tuyển dụng\" [selected, ref=e39]\n          - option \"RPT-07 — Xu hướng đánh giá doanh nghiệp\" [ref=e40]\n          - option \"RPT-08 — Sinh viên tích cực\" [ref=e41]\n      - LabelText\n        - StaticText \"Từ ngày\"\n      - Date \"Từ ngày\": 2026-12-05\n        - generic\n          - spinbutton \"Month Month\" [ref=e74]: 12\n            - StaticText \"12\"\n          - StaticText \"/\"\n          - spinbutton \"Day Day\" [ref=e75]: 5\n            - StaticText \"05\"\n          - StaticText \"/\"\n          - spinbutton \"Year Year\" [ref=e76]: 2026\n            - StaticText \"2026\"\n        - button \"Show date picker Show date picker\" [ref=e32] hint=\"id:picker\"\n      - LabelText\n        - StaticText \"Đến ngày\"\n      - Date \"Đến ngày\": 2026-12-05\n        - generic\n          - spinbutton \"Month Month\" [ref=e77]: 12\n            - StaticText \"12\"\n          - StaticText \"/\"\n          - spinbutton \"Day Day\" [ref=e78]: 5\n            - StaticText \"05\"\n          - StaticText \"/\"\n          - spinbutton \"Year Year\" [ref=e79]: 2026\n            - StaticText \"2026\"\n        - button \"Show date picker Show date picker\" [ref=e33] hint=\"id:picker\"\n      - button \"Xem báo cáo\" [ref=e27]\n      - button \"Làm mới\" [ref=e28]\n      - button \"Xuất CSV\" [ref=e29]\n    - region \"Kết quả báo cáo\" [ref=e86]\n      - heading \"RPT-06 — Funnel tuyển dụng\" [level=2, ref=e87]\n        - StaticText \"RPT-06 — Funnel tuyển dụng\"\n      - paragraph\n        - StaticText \"2026-12-05 → 2026-12-05 · Giờ Việt Nam · Cập nhật 14:17:53 5/12/2026\"\n      - alert\n        - StaticText \"Hồ sơ nộp trong kỳ; chỉ đếm lời mời phỏng vấn và trúng tuyển được ghi nhận trước cuối kỳ. Lượt xem là tổng sự kiện trong kỳ, không phải cùng nhóm người. Chỉ hiển thị số đếm.\"\n      - paragraph\n        - StaticText \"Lượt xem: \"\n        - strong\n          - StaticText \"0\"\n      - paragraph\n        - StaticText \"Hồ sơ nộp: \"\n        - strong\n          - StaticText \"7\"\n      - paragraph\n        - StaticText \"Hồ sơ có lời mời phỏng vấn: \"\n        - strong\n          - StaticText \"3\"\n      - paragraph\n        - StaticText \"Hồ sơ trúng tuyển: \"\n        - strong\n          - StaticText \"1\"\n      - table \"Funnel tuyển dụng\"\n        - caption\n          - StaticText \"Funnel tuyển dụng\"\n        - rowgroup\n          - row\n            - columnheader \"Lượt xem\" [ref=e92]\n            - columnheader \"Hồ sơ nộp\" [ref=e93]\n            - columnheader \"Hồ sơ có lời mời phỏng vấn\" [ref=e94]\n            - columnheader \"Hồ sơ trúng tuyển\" [ref=e95]\n        - row\n          - cell \"0\" [ref=e88]\n          - cell \"7\" [ref=e89]\n          - cell \"3\" [ref=e90]\n          - cell \"1\" [ref=e91]",
+    "browserPageId": "ed265e36-d74e-4611-bdb0-ae316c0d3885",
+    "url": "http://localhost:13000/admin/analytics",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

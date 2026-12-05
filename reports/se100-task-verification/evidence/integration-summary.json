@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-03",
+  "branch": "main",
+  "head": "2153c0dbbb38e314f835df7e25fd26e49fafdab6",
+  "workingTree": "uncommitted changes preserved; results include current local changes",
+  "upstreamUc55": {
+    "branch": "origin/docs/w-m05-03-uc55-report-contract",
+    "commit": "5f619f0e7e00c582aaf9cfba8179e875926b39ac",
+    "file": "docs/api/UC55_REPORT_DATA_CONTRACT.md",
+    "sha256": "3a0aca57343126befcecf0fe08163821661a26d434ce1abf0462bde7312f1ed6",
+    "identicalToUpstream": true,
+    "approval": "DRAFT_PENDING"
+  },
+  "checks": {
+    "apiDefault": { "exitCode": 0, "suites": 106, "tests": 858, "note": "Optional scratch DB cases can early-return; use required local regression suite for real DB evidence." },
+    "databaseRegression": { "exitCode": 0, "port": 15437, "persistence": 21, "productionHttp": 11, "acceptanceAndOverview": 24, "requiredM03": 42, "total": 98 },
+    "matching": { "exitCode": 0, "port": 15439, "tests": 14, "realEmbedding": true, "nativePgvector": true, "demoWorkerStoppedDuringSuite": true },
+    "apiTypecheck": { "exitCode": 0 },
+    "apiBuild": { "exitCode": 0 },
+    "apiLint": { "exitCode": 0, "errors": 0, "existingWarnings": 111 },
+    "migrationChecksums": { "ports": [15437, 15439], "appliedOnEach": 22, "matched": true },
+    "diffCheck": { "exitCode": 0 },
+    "browser": { "mode": "Next development frontend and compiled Nest backend", "adminLogin": true, "fiveGroupsAvailable": true, "refresh": true, "desktopScreenshotInspected": true, "mobileScreenshotInspected": true, "mobileWidth": 390, "mobileScrollWidth": 390 }
+  },
+  "demo": { "users": 5, "companies": 1, "jobs": 8, "applications": 7, "violationReports": 1, "matchingState": "PGVECTOR_READY", "matchingScore": 80.43 },
+  "unverified": ["second-member machine", "frontend production browser", "real mobile touch", "large-scale load", "matching predictive quality"],
+  "unfinishedOutsideSourceIntegration": ["UC55 DEC-01..05 approval", "M05 analytics HTTP/filter/export and frontend", "RPT-08 policy", "invitation-decline/cancellation policy", "cross-module constraint and audit sign-off"],
+  "commitCreated": false,
+  "pushed": false,
+  "pullRequestCreated": false,
+  "sheetWritten": false,
+  "newMigrationInThisRound": false
+}

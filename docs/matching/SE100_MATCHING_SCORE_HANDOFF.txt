@@ -1,0 +1,354 @@
+BÀN GIAO CHO AGENT SE100: ĐỐI SÁNH CV–JD VÀ MATCHING SCORE
+Ngày: 03/12/2026
+Nguồn: source MidCV tại commit e292442 và dữ liệu kiểm thử thực tế cùng phiên.
+Ngôn ngữ tài liệu: tiếng Việt; công thức và định danh kỹ thuật giữ nguyên.
+
+======================================================================
+1. PROMPT THỰC HIỆN CHO AGENT SE100
+======================================================================
+
+Bạn là agent triển khai tính năng đối sánh CV–JD cho hệ thống SE100.
+Hãy đọc toàn bộ tài liệu này, AGENTS.md và các tài liệu nghiệp vụ nguồn sự thật
+của SE100 trước khi thay đổi mã.
+
+Nhiệm vụ:
+1) Khảo sát luồng hiện có: CV xác nhận -> ứng tuyển -> snapshot -> xử lý nền ->
+   embedding -> scoring -> báo cáo HR/Candidate -> ranking.
+2) Lập bảng đối chiếu giữa SE100 và quy tắc MidCV trong tài liệu này. Chỉ rõ
+   phần đã có, phần thiếu, khác biệt hợp đồng/API/DB và xung đột nghiệp vụ.
+3) Nếu có xung đột với quy tắc đã chốt của SE100, trình bày và xin xác nhận
+   hướng giải quyết trước khi sửa phần xung đột. Không tự đổi kiến trúc.
+4) Nếu không có xung đột, tái sử dụng cấu trúc và dịch vụ hiện có để triển khai
+   công thức/quy tắc dưới đây. Thực hiện thay đổi nhỏ nhất đủ hoàn chỉnh.
+5) Gắn kết quả với đúng CV version, JD version và policy version. Không sửa
+   snapshot lịch sử hoặc ghi đè file CV gốc để khiến kết quả mới khớp mong muốn.
+6) Kiểm thử thật qua giao diện và API, đối chiếu DB; sửa lỗi được chứng minh và
+   chạy lại ca ảnh hưởng. Unit/mock không thay thế nghiệm thu tích hợp thật.
+7) Bàn giao: danh sách file/commit, công thức thực tế, bảng điểm thành phần,
+   lệnh đã chạy, exit code, HTTP status, entity ID, bằng chứng UI/DB và blockers.
+
+Ràng buộc:
+- Không dùng LLM tự chấm điểm, xếp hạng hoặc quyết định tuyển dụng.
+- Không bịa điểm hoặc tạo kết quả dự phòng giả như đã có embedding thật.
+- Không đưa tuổi, giới tính, email, số điện thoại hoặc thông tin định danh vào
+  tiêu chí chấm điểm. Không đọc hộp thư để suy ra năng lực.
+- Không hard-code key, token, mật khẩu; không đưa chúng vào log/FE/repository.
+- Không sửa module ngoài phần tích hợp cần thiết của workflow này.
+- Không tự mua gói, trừ credit, cấp quyền hoặc chỉnh dữ liệu người dùng thật
+  chỉ để vượt một điều kiện kiểm thử. Dùng fixture có tên/ID nhận diện riêng.
+- Các địa chỉ localhost và ID ở ví dụ thuộc MidCV; không mặc định dùng cho SE100.
+- Không nâng cấp các heuristic mục 5 thành thuật toán khác mà vẫn gọi là cùng
+  phiên bản. Đề xuất cải thiện riêng, nêu tác động và cần xác nhận nghiệp vụ.
+
+======================================================================
+2. ĐẦU VÀO VÀ LUỒNG NGHIỆP VỤ
+======================================================================
+
+- CV phải thuộc đúng Candidate và ở trạng thái CONFIRMED.
+- Dữ liệu chấm lấy từ nội dung chuyên môn đã xác nhận: summary, skills,
+  work_experience/experience, projects, education, certifications, languages.
+  Không dùng file CV gốc hoặc raw extraction chưa review thay cho bản xác nhận.
+- MidCV tạo scoring text từ structured JSON; bỏ trường nguồn gốc/evidence/raw
+  metadata và các mục personal_info/contact. Cần đọc ConfirmedCvInput.java để
+  ánh xạ schema SE100 đúng cách; không giả định cùng tên section.
+- Apply tạo snapshot bất biến và neo CV version/JD version/policy.
+- JD đủ điều kiện AI theo gói doanh nghiệp thì application đủ điều kiện được
+  xếp hàng xử lý. Không dùng aiAnalysisConsent lịch sử để chặn AI doanh nghiệp.
+- Candidate xem preview là tùy chọn, không phải quyền cho phép HR chấm điểm.
+- Preview không tạo application, không chấm GitHub, không làm đổi CV hay gói.
+- JD chưa đủ quyền AI vẫn nhận application hợp lệ nhưng không bịa score.
+- HR có quyền xem báo cáo, bằng chứng và quyết định cuối cùng.
+
+======================================================================
+3. CÔNG THỨC CORE SCORE
+======================================================================
+
+Mọi điểm thành phần nằm trong [0,100]. Policy mặc định:
+
+R = kỹ năng bắt buộc                 wR = 0.3200
+P = kỹ năng ưu tiên                  wP = 0.0800
+E = kinh nghiệm                     wE = 0.2500
+D = học vấn/chứng chỉ theo heuristic wD = 0.1000
+J = liên quan dự án theo heuristic   wJ = 0.1000
+S = tương đồng ngữ nghĩa             wS = 0.1500
+
+Nếu tất cả đều áp dụng:
+Core = 0.32R + 0.08P + 0.25E + 0.10D + 0.10J + 0.15S
+
+Đây là trọng số mặc định, không phải trọng số bất biến của mọi JD.
+Luôn dùng policy đã neo cho lần đánh giá, thay vì đọc ngầm policy mới nhất.
+
+Phân bổ lại trọng số:
+A = tập tiêu chí áp dụng.
+W = tổng w[i] với i thuộc A.
+effectiveWeight[i] = w[i] / W nếu i thuộc A; ngược lại bằng 0.
+Core = tổng effectiveWeight[i] * score[i].
+
+Quy tắc hiện tại:
+- JD không có required skills: R NOT_APPLICABLE.
+- JD không có preferred skills: P NOT_APPLICABLE.
+- Không nhận diện yêu cầu thời lượng kinh nghiệm bắt buộc hợp lệ: E NOT_APPLICABLE.
+- D, J, S vẫn được engine hiện tại xem là áp dụng.
+- JD có yêu cầu nhưng CV không đáp ứng/không có minh chứng: score=0 và GIỮ trọng số.
+  Tuyệt đối không biến MISSING_EVIDENCE thành NOT_APPLICABLE để nâng điểm.
+
+Làm tròn tương thích MidCV:
+- Điểm thành phần và đóng góp: 2 chữ số thập phân, HALF_UP.
+- effectiveWeight: 4 chữ số thập phân, HALF_UP.
+- Cân bằng trọng số semantic cuối cùng = 1 - tổng các effectiveWeight còn lại,
+  để tổng đúng 1.0000 trong đường tính hiện tại.
+- Core là tổng các đóng góp đã làm tròn; giới hạn [0,100].
+
+======================================================================
+4. KỸ NĂNG VÀ NGỮ NGHĨA
+======================================================================
+
+R = 100 * số required requirements khớp / tổng required requirements.
+P = 100 * số preferred requirements khớp / tổng preferred requirements.
+
+Khớp kỹ năng bằng tên chuẩn và alias taxonomy rõ ràng, có ranh giới từ.
+Không coi JavaScript là Java, C++ là C hoặc React Native là React độc lập.
+Một kỹ năng xuất hiện nhiều lần không cộng thêm nhiều lượt cho cùng requirement.
+Matcher hiện tại xét có/không theo tên; chưa chấm số năm riêng cho từng skill.
+
+S = clamp(cosine(CV_embedding, JD_embedding) * 100, 0, 100).
+cosine(a,b) = dot(a,b) / (norm(a) * norm(b)).
+
+Tại PostgreSQL/pgvector:
+greatest(0, least(100, (1 - (cv.embedding <=> jd.embedding)) * 100))
+
+Điều kiện vector hợp lệ:
+- Cùng model, cùng số chiều và đúng nguồn nội dung/version đã xác nhận.
+- Vector/document READY; không ghép vector model cũ với model mới.
+- MidCV hiện dùng bge-m3:latest, 1024 chiều; SE100 cần kiểm tra cấu hình thực tế.
+
+Trạng thái phải phản ánh đúng nguồn tính:
+- PGVECTOR_READY: native pgvector tính thành công trên vector hợp lệ.
+- PENDING_VECTOR: thiếu/chưa sẵn sàng vector; kết quả văn bản nếu có là tạm tính.
+- FALLBACK_USED: vector input có nhưng không hoàn tất phép tính native, dùng
+  TF/concept text cosine dự phòng; không gắn nhãn đã hoàn tất embedding.
+- INSUFFICIENT_DATA: dữ liệu không đủ; không trình bày số 0 nội bộ như kết luận
+  ứng viên không phù hợp nếu chưa thực sự có đánh giá.
+
+======================================================================
+5. CÁC HEURISTIC ĐANG CÓ — PHẢI NÓI ĐÚNG GIỚI HẠN
+======================================================================
+
+E: ExperienceMatcher
+- Nhận diện cụm experience/kinh nghiệm và thời lượng years/months/năm/tháng.
+- Bỏ yêu cầu chỉ ưu tiên/nice-to-have/không yêu cầu.
+- Thời lượng CV phải có ngữ cảnh liên quan tới JD theo matcher.
+- E = min(observedMonths, requiredMonths) / requiredMonths * 100.
+- CV không có thời lượng hợp lệ khi JD có yêu cầu: 0, MISSING_EVIDENCE.
+- Hiện dùng thời lượng nêu rõ mạnh nhất tìm được, chưa cộng lịch sử công việc
+  theo ngày bắt đầu/kết thúc và chưa xây đầy đủ thuật toán gộp khoảng thời gian.
+
+D: EducationMatcher
+- Nhận diện từ khóa degree/bachelor/master/university/đại học/thạc sĩ/kỹ sư.
+- JD yêu cầu bằng: CV có nhóm bằng tương ứng theo từ khóa -> 100; chỉ college/
+  cao đẳng/certificate/chứng chỉ -> 50; không có -> 0.
+- JD không có yêu cầu bằng: có nhóm bằng -> 100; college/chứng chỉ -> 90;
+  không tìm thấy các nhóm đó trong scoring text không rỗng -> 80.
+- Scoring text rỗng -> 0. Đây là heuristic, chưa kiểm chứng bằng cấp/chuyên ngành.
+
+J: ProjectRelevanceMatcher
+- Chuyển JD về chữ thường, tách token bằng whitespace và , ; . : ( ) [ ] / -.
+- Lấy tập token duy nhất dài >=3, bỏ stopwords:
+  the,and,for,with,this,that,from,have,been,will,your,
+  của,và,các,cho,với,trong,được,những,người,công,việc.
+- J = 100 * số keyword xuất hiện trong scoring text CV / số keyword JD còn lại.
+- Dùng substring contains trên toàn scoring text, chưa cô lập section dự án,
+  chưa có semantic project assessment độc lập. Không mô tả như đã đánh giá
+  chất lượng code, vai trò đóng góp hoặc độ phức tạp dự án.
+
+======================================================================
+6. GITHUB SCORE VÀ OVERALL SCORE
+======================================================================
+
+Luồng application mới dùng ApplicationGithubEvidenceService.
+Không lấy nhầm công thức từ lớp legacy/không được runtime gọi.
+
+GitHub chỉ có điểm khi:
+- JD ngành/vị trí phù hợp và policy bật GitHub với trọng số >0.
+- Snapshot GitHub khả dụng, OAuth xác minh đúng stable identity, ownership OWNED.
+- Có language evidence khớp yêu cầu JD, danh sách yêu cầu không rỗng.
+- Dữ liệu ngôn ngữ không bị partial.
+- Repository hợp lệ, không fork/archived; chỉ dữ liệu công khai.
+
+Gọi Q là tập tên kỹ năng canonical duy nhất của requirements JD (required và
+preferred được truyền vào service). Gọi Hlang là các kỹ năng khớp language bytes;
+Hmeta là các kỹ năng khớp public topics.
+
+L = 100 * |Hlang| / |Q|
+T = 100 * |Hlang hợp Hmeta| / |Q|
+A theo số ngày từ lần push repository quan sát được tới lúc fetch snapshot:
+  <=14 ngày:100; <=60:85; <=180:60; còn lại:40.
+
+Có thời gian hoạt động:
+G = 0.40L + 0.35T + 0.25A.
+Không có thời gian hoạt động:
+G = (0.40L + 0.35T) / 0.75.
+
+Stars/forks không trực tiếp cộng điểm. Push date của repo không chứng minh
+đóng góp cá nhân. Public URL chưa xác minh ownership có thể hiển thị thông tin
+nhưng không được coi là GitHub score đủ điều kiện.
+
+Nếu GitHub không áp dụng/không có điểm hợp lệ:
+Overall = Core; effectiveCoreWeight=1; effectiveGithubWeight=0; G=null.
+Không dùng G=0 kèm trọng số 15% cho trường hợp không có GitHub.
+
+Nếu GitHub đủ điều kiện, mặc định:
+Overall = clamp(0.85 * Core + 0.15 * G, 0,100).
+Theo policy khác: dùng coreWeight và githubWeight đã neo; tổng bằng 1,
+githubWeight không âm và không quá 0.15.
+Làm tròn Overall 2 chữ số HALF_UP.
+
+Đây là trung bình có trọng số, không phải cộng thưởng tối đa 5 điểm.
+G thấp hơn Core có thể làm Overall thấp hơn Core. Không quảng bá rằng cứ có
+GitHub là chắc chắn tăng điểm. Muốn đổi thành bonus cần quyết định nghiệp vụ mới.
+
+======================================================================
+7. ĐẦU RA, PHÂN LOẠI, RANKING VÀ UI
+======================================================================
+
+Ánh xạ vào schema SE100 hiện có; không bắt buộc tạo các endpoint mới giống MidCV.
+Kết quả cần truy vết được:
+- applicationId, CV version, JD version, policy version/snapshot, algorithm version.
+- coreScore, githubScore nullable, overallScore, trọng số Core/GitHub thực tế.
+- calculationStatus, semanticMethod, embeddingModel.
+- factor: tên tiêu chí, score, configuredWeight, effectiveWeight,
+  weightedContribution, status, cách tính và bằng chứng nguồn.
+- Required/preferred: tổng, khớp, thiếu; không sinh trích dẫn giả.
+
+Phân loại mặc định với kết quả hoàn chỉnh:
+>=70: PHU_HOP; >=50 và <70: CAN_NHAC; <50: KHONG_PHU_HOP.
+Null/chưa tính: CHUA_KHA_DUNG. Không coi các nhãn này là quyết định tuyển dụng.
+
+Ranking paginated hiện tại ưu tiên:
+1) PGVECTOR_READY trước kết quả tạm.
+2) requiredSkillsMissing tăng dần.
+3) overallScore giảm dần.
+4) coreScore giảm dần.
+5) candidate ID để ổn định thứ tự.
+Loại STALE_POLICY/INSUFFICIENT_DATA và đơn snapshot không đủ quyền AI khỏi
+đường ranking hiện tại. Ranking không chỉ sort overallScore đơn thuần.
+
+HR/Candidate phải đọc cùng kết quả đã lưu của cùng application/snapshot theo
+quyền hiện hành. Preview chỉ Core, không phải điểm Overall chắc chắn sau nộp.
+FE có thể hiển thị 1 chữ số, DB lưu 2 chữ số; giải thích khác biệt làm tròn.
+Điểm phù hợp không phải xác suất được tuyển. HR quyết định cuối cùng.
+
+======================================================================
+8. VÍ DỤ THẬT ĐÃ ĐỐI CHIẾU POSTGRESQL
+======================================================================
+
+Fixture MidCV ngày 03/12/2026:
+Application: 2ad3ba43-c87c-4a65-a7bc-238d44972342
+JD: fe028a58-1ef3-45ca-9cd5-d12e20eaa437
+Không dùng các ID này làm mặc định hoặc ghi dữ liệu vào SE100.
+
+Factor          Score    Configured   Effective    Contribution
+Required        100.00   0.3200       0.4267       42.67
+Preferred       100.00   0.0800       0.1067       10.67
+Experience        0.00   0.2500       0.0000        0.00 NOT_APPLICABLE
+Education       100.00   0.1000       0.1333       13.33
+Project          76.47   0.1000       0.1333       10.19
+Semantic         62.01   0.1500       0.2000       12.40
+
+Core=89.26; GitHub=null; Overall=89.26; status=PGVECTOR_READY.
+UI hiển thị 89,3%. Semantic 62.01 không đồng nghĩa Overall phải bằng 62.01.
+Đây là bằng chứng của một cặp CV/JD, không phải ground truth cho CV/JD khác.
+
+======================================================================
+9. ĐIỀU KIỆN NGHIỆM THU CHO SE100
+======================================================================
+
+Tối thiểu phải thực thi:
+- Tính tay một fixture đủ sáu tiêu chí và đối chiếu từng contribution/tổng.
+- JD không yêu cầu thời lượng kinh nghiệm: E bị bỏ, tổng effectiveWeight=1.
+- JD có yêu cầu nhưng CV thiếu: score=0 và trọng số còn nguyên.
+- Kiểm tra required/preferred riêng; chống nhầm Java/JavaScript, C/C++.
+- G=null -> Overall=Core; GitHub hợp lệ -> đúng trọng số; policy tắt -> không tính.
+- Cùng input snapshot/model/policy/evidence -> tính lại cùng kết quả số.
+- Vector thật của cùng model/version -> PGVECTOR_READY; vector thiếu/sai model/
+  lỗi SQL không được giả thành PGVECTOR_READY.
+- Preview không tạo đơn/không thay CV/không cộng GitHub; không xem preview vẫn
+  kích hoạt chấm cho doanh nghiệp khi đủ điều kiện.
+- Nộp đơn rồi sửa CV/JD nguồn: bản đã nộp vẫn dùng snapshot cũ.
+- Hai lần nộp trùng không tạo hai application/snapshot.
+- Candidate A/B, HR công ty A/B thử truy cập chéo; API chặn và không rò dữ liệu.
+- UI HR và Candidate owner cùng application hiển thị số khớp API/DB.
+- Ranking đúng thứ tự ưu tiên; kết quả tạm không lẫn thành điểm hoàn chỉnh.
+- Chạy luồng thật: upload -> xử lý -> review -> confirm -> apply -> scoring ->
+  HR đọc điểm/evidence -> quyết định -> Candidate nhận trạng thái/thông báo.
+
+PASS chỉ khi có execution evidence: thời gian, Git SHA, cấu hình không chứa
+secret, lệnh, exit code, HTTP status/body đã lọc nhạy cảm, IDs và DB rows,
+screenshot/trace tương ứng. FAIL khi quan sát sai; BLOCKED khi thiếu dependency;
+NOT_RUN nếu chưa thực thi. Không ghi PASS chỉ từ source inspection hoặc unit test.
+
+======================================================================
+10. NGUỒN MÃ MIDCV ĐỂ AGENT ĐỐI CHIẾU NẾU CÓ QUYỀN TRUY CẬP
+======================================================================
+
+backend/src/main/java/com/platform/recruitment/
+  cv/ConfirmedCvInput.java
+  matching/MatchingEngineService.java
+  matching/JobMatchingPolicy.java
+  matching/RequiredSkillMatcher.java
+  matching/PreferredSkillMatcher.java
+  matching/SkillNormalizer.java
+  matching/ExperienceMatcher.java
+  matching/EducationMatcher.java
+  matching/ProjectRelevanceMatcher.java
+  embedding/PgvectorCosineSimilarity.java
+  github/ApplicationGithubEvidenceService.java
+  matching/MatchResultRepository.java
+  matching/CandidateRankingService.java
+  product/AiScreeningAccessService.java
+
+Source có các lớp scoring khác/legacy; xác minh caller runtime trước khi dùng.
+Tài liệu này mô tả MatchingEngineService và application-bound GitHub hiện tại.
+Nếu SE100 không có source MidCV, dùng nội dung này làm đặc tả tham khảo và ghi rõ
+những hành vi chưa đủ chi tiết để bảo đảm tương thích từng trường hợp biên.
+
+KẾT THÚC — File này là bàn giao quy tắc và prompt; chưa triển khai hoặc nghiệm
+thu bất kỳ thay đổi nào trên SE100.
+
+
+======================================================================
+PHỤ LỤC CAMPUSJOB — CHỐT PHẠM VI VÀ BỔ SUNG HỢP ĐỒNG 03/12/2026
+======================================================================
+Người dùng yêu cầu dùng tài liệu này làm cơ sở triển khai, đã chốt: Core đầy đủ;
+GitHub chưa có bằng chứng OAuth/ownership thì không tính, GitHub=null,
+Overall=Core. Không tự tạo điểm GitHub từ URL hoặc trừ 15% vì thiếu GitHub.
+
+Bản đặc tả chuẩn triển khai CampusJob được bổ sung tại repo SE100:
+  docs/matching/MATCHING_SCORE_SPEC.md
+Phiên bản thuật toán: campusjob-midcv-1.0.0; chính sách: campusjob-core-1.
+Đây là phần mở rộng theo ngữ cảnh CampusJob, không đổi thuật toán Java MidCV.
+
+Các khoảng trống đã chốt trong đặc tả:
+1. Đầu vào CV thủ công tại CampusJob được chụp khi nộp; không giả trạng thái
+   CONFIRMED của MidCV. Bổ sung cấp bằng/ngoại ngữ và kỹ năng ưu tiên riêng.
+2. Chụp nội dung chuyên môn CV, JD và policy trong cùng giao dịch nộp đơn;
+   hash SHA-256 để neo phiên bản, User.id là định danh sinh viên trong M04.
+3. Phân biệt điểm tạm/null/0; không gắn PGVECTOR_READY cho text cosine.
+   Native PGvector + bge-m3 đúng dimension 1024 và model digest mới là final.
+4. Chỉ bỏ trọng số khi yêu cầu không áp dụng, thiếu minh chứng giữ điểm 0.
+   W=0 trả INVALID_POLICY; trọng số giữ đủ 4 số, đóng góp 2 số HALF_UP.
+5. Giới hạn D: nhận diện từ khóa, chưa kiểm chứng cấp bằng/chuyên ngành.
+   Giới hạn J: độ phủ keyword toàn CV, không chấm chất lượng dự án riêng.
+6. Queue DB có lease/owner/expiry, timeout/retry hữu hạn; giữ vector/model
+   đã tạo khi retry native SQL. Không thay snapshot vì CV/JD nguồn đã sửa.
+7. Hồ sơ cũ thiếu JD/policy snapshot trả INPUT_NOT_CAPTURED, không chấm lại
+   bằng tin hiện tại. Danh sách quản lý vẫn giữ ứng viên chưa có điểm.
+8. API kiểm tra ownership; hai vai trò đọc cùng điểm đã lưu. Preview chỉ đọc.
+   Không đưa thông tin liên hệ/nhân khẩu học vào text chấm điểm.
+9. Công thức là tư vấn, không tự đổi trạng thái/từ chối ứng viên. Thay đổi
+   thuật toán sau này tăng phiên bản và có kiểm thử hồi quy tương ứng.
+
+Tiêu chí nghiệm thu/lệnh tái hiện và báo cáo thực tế được lưu tại SE100:
+  scripts/matching-acceptance.ps1
+  reports/se100-task-verification/MATCHING_SCORE_2026-12-03.md
+Không suy từ unit/mock để khẳng định đã nghiệm thu embedding/DB/giao diện.

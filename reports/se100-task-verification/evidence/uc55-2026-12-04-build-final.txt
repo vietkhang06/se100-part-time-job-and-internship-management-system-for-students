@@ -1,0 +1,66 @@
+$ pnpm -r build
+Scope: 3 of 4 workspace projects
+packages/contracts build$ tsc -b
+packages/contracts build: Done
+apps/api build$ nest build
+apps/web build$ next build
+apps/web build:    ▲ Next.js 15.2.1
+apps/web build:    Creating an optimized production build ...
+apps/api build: Done
+apps/web build:  ✓ Compiled successfully
+apps/web build:    Linting and checking validity of types ...
+apps/web build:  ⚠ The Next.js plugin was not detected in your ESLint configuration. See https://nextjs.org/docs/app/api-reference/config/eslint#migrating-existing-config
+apps/web build: ./src/app/candidate/settings/page.tsx
+apps/web build: 5:38  Warning: 'NotificationEmailPreferenceDto' is defined but never used. Allowed unused vars must match /^_/u.  @typescript-eslint/no-unused-vars
+apps/web build: 8:10  Warning: 'Badge' is defined but never used. Allowed unused vars must match /^_/u.  @typescript-eslint/no-unused-vars
+apps/web build: info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/app/api-reference/config/eslint#disabling-rules
+apps/web build:    Collecting page data ...
+apps/web build:    Generating static pages (0/37) ...
+apps/web build:    Generating static pages (9/37) 
+apps/web build:    Generating static pages (18/37) 
+apps/web build:    Generating static pages (27/37) 
+apps/web build:  ✓ Generating static pages (37/37)
+apps/web build:    Finalizing page optimization ...
+apps/web build:    Collecting build traces ...
+apps/web build: Route (app)                                 Size  First Load JS
+apps/web build: ┌ ○ /                                    3.48 kB         116 kB
+apps/web build: ├ ○ /_not-found                            147 B         101 kB
+apps/web build: ├ ○ /admin                               2.04 kB         120 kB
+apps/web build: ├ ○ /admin/analytics                     6.31 kB         124 kB
+apps/web build: ├ ○ /admin/companies                       147 B         101 kB
+apps/web build: ├ ○ /admin/reports                       5.23 kB         131 kB
+apps/web build: ├ ○ /admin/sanctions                     5.42 kB         127 kB
+apps/web build: ├ ○ /admin/users                           147 B         101 kB
+apps/web build: ├ ○ /candidate                           3.35 kB         121 kB
+apps/web build: ├ ○ /candidate/applications              2.85 kB         127 kB
+apps/web build: ├ ○ /candidate/cvs                       18.6 kB         141 kB
+apps/web build: ├ ○ /candidate/interviews                6.91 kB         117 kB
+apps/web build: ├ ○ /candidate/profile                    9.5 kB         132 kB
+apps/web build: ├ ○ /candidate/reports                     146 B         123 kB
+apps/web build: ├ ○ /candidate/reviews                   2.87 kB         121 kB
+apps/web build: ├ ○ /candidate/sanctions                 3.15 kB         121 kB
+apps/web build: ├ ○ /candidate/saved                     2.61 kB         112 kB
+apps/web build: ├ ○ /candidate/settings                  5.24 kB         123 kB
+apps/web build: ├ ○ /companies                           3.48 kB         116 kB
+apps/web build: ├ ○ /employer                              179 B         104 kB
+apps/web build: ├ ○ /employer/applications                4.7 kB         129 kB
+apps/web build: ├ ○ /employer/branches                   4.91 kB         115 kB
+apps/web build: ├ ○ /employer/company                    4.52 kB         114 kB
+apps/web build: ├ ○ /employer/interviews                 7.11 kB         117 kB
+apps/web build: ├ ○ /employer/jobs                       7.38 kB         120 kB
+apps/web build: ├ ○ /employer/reports                      146 B         123 kB
+apps/web build: ├ ○ /employer/reviews                    4.95 kB         123 kB
+apps/web build: ├ ○ /forgot-password                     3.97 kB         117 kB
+apps/web build: ├ ○ /jobs                                3.92 kB         126 kB
+apps/web build: ├ ○ /login                               4.17 kB         117 kB
+apps/web build: ├ ○ /moderator/moderation                2.52 kB         128 kB
+apps/web build: ├ ○ /notifications                       1.64 kB         118 kB
+apps/web build: ├ ○ /register                            4.88 kB         118 kB
+apps/web build: ├ ○ /reset-password                      4.35 kB         117 kB
+apps/web build: └ ○ /verify-email                        3.18 kB         116 kB
+apps/web build: + First Load JS shared by all             101 kB
+apps/web build:   ├ chunks/5881-c48c7d77decac6d7.js      45.9 kB
+apps/web build:   ├ chunks/d74056ce-6b3d44b6486f0bce.js  53.3 kB
+apps/web build:   └ other shared chunks (total)          1.99 kB
+apps/web build: ○  (Static)  prerendered as static content
+apps/web build: Done

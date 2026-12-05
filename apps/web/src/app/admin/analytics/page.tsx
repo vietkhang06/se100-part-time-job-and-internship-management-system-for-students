@@ -1,18 +1,113 @@
+'use client';
+
+import * as React from 'react';
+import { ANALYTICS_REPORTS, AnalyticsFilters, AnalyticsReportId } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
-import { EmptyState } from '@/components/ui/empty-state';
+import { RoleGate } from '@/components/m05/role-gate';
+import { Pager } from '@/components/m05/pager';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Alert } from '@/components/ui/alert';
+import { ErrorState } from '@/components/ui/error-state';
+import { Spinner } from '@/components/ui/spinner';
+import { getAnalyticsReport, exportAnalyticsReport } from '@/lib/analytics-api';
+import { useAsyncResource } from '@/lib/use-async-resource';
+
+const header = <PageHeader title="Thống kê & Phân tích hệ thống" description="Báo cáo tuyển dụng và quản trị theo ngày Việt Nam (UTC+7)." />;
+const labels: Record<string, string> = {
+  pendingCompanyCount: 'Doanh nghiệp đang chờ duyệt', pendingJobCount: 'Tin đang chờ duyệt',
+  activeSanctionCount: 'Chế tài còn hiệu lực hiện tại', historyCount: 'Sự kiện trong kỳ',
+  viewCount: 'Lượt xem', applicationCount: 'Hồ sơ nộp', interviewedApplicationCount: 'Hồ sơ có lời mời phỏng vấn', hiredCount: 'Hồ sơ trúng tuyển',
+  COMPANY: 'Doanh nghiệp', JOB: 'Tin tuyển dụng', STUDENT: 'Sinh viên', USER: 'Tài khoản',
+  PART_TIME: 'Bán thời gian', INTERNSHIP: 'Thực tập', FULL_TIME: 'Toàn thời gian',
+  PENDING_REVIEW: 'Chờ xác thực', PENDING_APPROVAL: 'Chờ duyệt', WARNING: 'Cảnh báo',
+  APPLICATION_LOCK: 'Khóa ứng tuyển', COMPANY_SUSPENSION: 'Đình chỉ doanh nghiệp',
+  ACTIVE: 'Đang hoạt động', LIFTED: 'Đã thu hồi', SANCTION: 'Chế tài', ACCOUNT: 'Tài khoản',
+  APPLIED: 'Áp dụng', IMPOSED: 'Áp dụng', LIFTED_EVENT: 'Thu hồi', EXPIRED: 'Hết hạn',
+  USER_STATUS_CHANGED: 'Đổi trạng thái tài khoản', RECORDED: 'Ghi nhận chế tài',
+  ADMIN: 'Quản trị viên', EMPLOYER: 'Nhà tuyển dụng', MODERATOR: 'Kiểm duyệt viên',
+  LOCKED: 'Đã khóa', SUSPENDED: 'Đã đình chỉ', INACTIVE: 'Chưa hoạt động',
+};
+
+const formatDateTime = (value: string) => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+function defaultDates(): AnalyticsFilters {
+  const today = new Date(Date.now() + 7 * 3600000);
+  return { fromDate: new Date(today.getTime() - 29 * 86400000).toISOString().slice(0, 10), toDate: today.toISOString().slice(0, 10) };
+}
 
 export default function AdminAnalyticsPage() {
-  return (
-    <div>
-      <PageHeader
-        title="Thống kê & Phân tích hệ thống"
-        description="Báo cáo số liệu người dùng, tin tuyển dụng, lượt nộp hồ sơ theo thời gian."
-      />
+  return <RoleGate roles={['ADMIN']} header={header}><AnalyticsContent /></RoleGate>;
+}
 
-      <EmptyState
-        title="Chưa có dữ liệu thống kê"
-        description="Hệ thống cần dữ liệu tương tác thực tế từ sinh viên và doanh nghiệp để kết xuất biểu đồ."
-      />
+function AnalyticsContent() {
+  const [id, setId] = React.useState<AnalyticsReportId>('RPT-01');
+  const [draft, setDraft] = React.useState<AnalyticsFilters>(defaultDates);
+  const [applied, setApplied] = React.useState(() => ({ id, filters: draft }));
+  const [exporting, setExporting] = React.useState(false);
+  const [exportError, setExportError] = React.useState<string | null>(null);
+  const load = React.useCallback(() => getAnalyticsReport(applied.id, applied.filters), [applied]);
+  const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải báo cáo.');
+  const dirty = id !== applied.id || JSON.stringify({ ...draft, page: undefined }) !== JSON.stringify({ ...applied.filters, page: undefined });
+  const columns = ANALYTICS_REPORTS[applied.id].columns;
+  const hasIndustry = ['RPT-01', 'RPT-04', 'RPT-05'].includes(id);
+  const changeReport = (value: AnalyticsReportId) => {
+    setId(value);
+    setDraft(current => ({ fromDate: current.fromDate, toDate: current.toDate }));
+    setExportError(null);
+  };
+  const download = async () => {
+    setExporting(true); setExportError(null);
+    try { await exportAnalyticsReport(applied.id, applied.filters); }
+    catch { setExportError('Xuất CSV thất bại. Vui lòng tải lại báo cáo và thử lại.'); }
+    finally { setExporting(false); }
+  };
+  return (
+    <div className="space-y-6">
+      {header}
+      <form className="space-y-4 rounded-lg border p-4" onSubmit={event => {
+        event.preventDefault(); setExportError(null); setApplied({ id, filters: { ...draft, page: undefined } });
+      }}>
+        <Select label="Báo cáo" value={id} onChange={e => changeReport(e.target.value as AnalyticsReportId)}
+          options={Object.entries(ANALYTICS_REPORTS).map(([value, report]) => ({ value, label: `${value} — ${report.title}` }))} />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Input label="Từ ngày" type="date" required value={draft.fromDate} max={draft.toDate} onChange={e => setDraft({ ...draft, fromDate: e.target.value })} />
+          <Input label="Đến ngày" type="date" required value={draft.toDate} min={draft.fromDate} onChange={e => setDraft({ ...draft, toDate: e.target.value })} />
+          {hasIndustry && <Input label="Ngành của tin (khớp chính xác)" maxLength={150} value={draft.industry ?? ''} onChange={e => setDraft({ ...draft, industry: e.target.value || undefined })} />}
+          {id === 'RPT-01' && <Select label="Loại công việc" value={draft.jobType ?? ''} onChange={e => setDraft({ ...draft, jobType: (e.target.value || undefined) as AnalyticsFilters['jobType'] })}
+            options={[{ value: '', label: 'Tất cả' }, ...['PART_TIME', 'INTERNSHIP', 'FULL_TIME'].map(value => ({ value, label: labels[value] }))]} />}
+          {id === 'RPT-07' && <Input label="Mã doanh nghiệp (tùy chọn)" value={draft.companyId ?? ''} onChange={e => setDraft({ ...draft, companyId: e.target.value || undefined })} />}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={isLoading}>Xem báo cáo</Button>
+          <Button type="button" variant="outline" disabled={isLoading || dirty} onClick={() => void reload()}>Làm mới</Button>
+          <Button type="button" variant="outline" disabled={isLoading || exporting || dirty || !!error || !data || !['AVAILABLE', 'ZERO'].includes(data.status)} onClick={() => void download()}>{exporting ? 'Đang xuất…' : 'Xuất CSV'}</Button>
+        </div>
+        {dirty && <p className="text-sm text-muted-foreground">Bộ lọc đã đổi. Bấm “Xem báo cáo” để áp dụng trước khi xuất.</p>}
+      </form>
+      {exportError && <Alert variant="destructive">{exportError}</Alert>}
+      {isLoading ? <div role="status" className="flex justify-center py-12"><Spinner /></div> : error ? <ErrorState message={error} onRetry={() => void reload()} /> : data && (
+        <section aria-label="Kết quả báo cáo" className="space-y-4">
+          <h2 className="text-lg font-semibold">{data.reportId} — {data.title}</h2>
+          <p className="text-sm text-muted-foreground">{data.filters.fromDate} → {data.filters.toDate} · Giờ Việt Nam · Cập nhật {formatDateTime(data.generatedAt)}</p>
+          {applied.id === 'RPT-02' && <Alert>Tồn đọng đang chờ duyệt tại thời điểm tải, không lọc theo ngày. Thời điểm gửi duyệt để trống nếu nguồn chưa ghi nhận.</Alert>}
+          {applied.id === 'RPT-03' && <Alert>Lịch sử sự kiện trong kỳ; trạng thái và vai trò là hiện tại. Số chế tài còn hiệu lực tính tại thời điểm tải, không phải tại cuối kỳ. Không bao gồm mọi sự kiện đăng nhập.</Alert>}
+          {applied.id === 'RPT-06' && <Alert>Hồ sơ nộp trong kỳ; chỉ đếm lời mời phỏng vấn và trúng tuyển được ghi nhận trước cuối kỳ. Lượt xem là tổng sự kiện trong kỳ, không phải cùng nhóm người. Chỉ hiển thị số đếm.</Alert>}
+          {data.status === 'UNAVAILABLE' ? <Alert variant="warning" title="Chưa có tiêu chí được duyệt">Báo cáo sinh viên tích cực chưa khả dụng. Chưa thể xuất CSV.</Alert> : data.data && <>
+            {Object.entries(data.data.summary).filter(([key]) => labels[key]).map(([key, value]) => <p key={key}>{labels[key]}: <strong>{value}</strong></p>)}
+            {data.status === 'ZERO' ? <Alert title="Không có dữ liệu phù hợp">Nguồn hoạt động bình thường. CSV xuất ra chỉ có tiêu đề cột.</Alert> : null}
+            {(data.data.items.length > 0 && data.status !== 'ZERO') && <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">{data.title}</caption>
+                <thead className="bg-muted"><tr>{Object.entries(columns).map(([key, label]) => <th scope="col" key={key} className="whitespace-nowrap px-4 py-3">{label}</th>)}</tr></thead>
+                <tbody>{data.data.items.map((row, index) => <tr key={index} className="border-t">{Object.keys(columns).map(key => <td key={key} className="max-w-sm break-words px-4 py-3">{row[key] === null ? '—' : /At$/.test(key) ? formatDateTime(String(row[key])) : labels[String(row[key])] ?? row[key]}</td>)}</tr>)}</tbody>
+              </table>
+            </div>}
+            {['RPT-02', 'RPT-03'].includes(applied.id) && <Pager isLoading={isLoading} meta={{ page: applied.filters.page ?? 1, totalPages: Math.max(1, Math.ceil(data.data.total / 20)), totalItems: data.data.total, hasNextPage: (applied.filters.page ?? 1) * 20 < data.data.total, hasPrevPage: (applied.filters.page ?? 1) > 1 }} onPage={page => setApplied({ ...applied, filters: { ...applied.filters, page } })} />}
+          </>}
+        </section>
+      )}
     </div>
   );
 }

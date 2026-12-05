@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-04",
+  "branch": "main",
+  "head": "2153c0dbbb38e314f835df7e25fd26e49fafdab6",
+  "workingTreeChangesPreserved": true,
+  "m02OwnerCommit": "c5c23e792affa76a691aa3ed337c431b1d6fdf44",
+  "integration": "Selected backend/test fixes plus adapted shared snapshot viewer; kept approved Core and existing local fields; no whole-branch merge",
+  "checks": {
+    "m02Unit": { "exitCode": 0, "suites": 14, "tests": 132 },
+    "cvHttpAndStorage": { "exitCode": 0, "tests": 22, "databasePort": 15437, "dedicatedUploadStorage": true },
+    "databaseRegression": { "exitCode": 0, "tests": 98, "requiredM03Tests": 42, "databasePort": 15437 },
+    "matching": { "exitCode": 0, "tests": 14, "realEmbedding": true, "nativePgvector": true, "databasePort": 15439 },
+    "webUnit": { "exitCode": 0, "suites": 8, "tests": 50, "originalM02ApiTestsPreserved": true },
+    "workspaceTypecheck": { "exitCode": 0 },
+    "workspaceBuild": { "exitCode": 0 },
+    "finalWebBuildAfterDashboardFix": { "exitCode": 0, "pages": 37 },
+    "lint": { "exitCode": 0, "errors": 0, "existingApiWarnings": 111, "existingWebWarnings": 2 },
+    "browser": { "frontendMode": "development", "studentAndEmployerSnapshots": true, "degreeAndLanguages": true, "defaultCheckboxCheckedAndDisabled": true, "studentDashboardComparedWithApi": true, "studentDashboardCounts": { "total": 1, "active": 1, "accepted": 0 }, "mobileWidth": 390, "mobileScrollWidth": 390 }
+  },
+  "database": { "migrations": 22, "applicationTables": 37, "pgvector": "0.8.6", "demoScore": 80.43, "demoMatchingState": "PGVECTOR_READY", "testUsersRemaining": 0, "testStorageFilesRemaining": 0 },
+  "pendingBusinessDecision": "UC55 DEC-01..05; concrete proposed rules sent to user; no approval received",
+  "unverified": ["frontend production browser", "another member machine", "real touch device", "large load", "CV-default invariant under arbitrary SQL/concurrent mutations"],
+  "newMigration": false,
+  "seedOrReset": false,
+  "newDependency": false,
+  "pushed": false,
+  "pullRequestCreated": false,
+  "sheetWritten": false
+}

@@ -19,7 +19,7 @@ import { ApiClientError, getAccessToken, refreshSession } from './api-client';
 import { request } from './m05-request';
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8090/api/v1';
 
 function resolveStudentApiEndpoint(pathOrUrl?: string | null): string {
   if (!pathOrUrl) return '/students/profile/avatar';
@@ -216,8 +216,10 @@ export const m02Api = {
   downloadCvFile: async (
     cvId: string,
     fallbackFileName = 'cv-campusjob.pdf',
+    applicationId?: string,
   ): Promise<void> => {
-    const endpoint = `/students/cvs/${cvId}/download`;
+    const query = applicationId ? `?applicationId=${encodeURIComponent(applicationId)}` : '';
+    const endpoint = `/students/cvs/${cvId}/download${query}`;
     const response = await fetchWithAuthRetry(endpoint, (token) => {
       const headers: Record<string, string> = {};
       if (token) {

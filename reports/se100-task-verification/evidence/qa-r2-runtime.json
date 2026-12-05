@@ -1,0 +1,18 @@
+﻿{
+    "checkedAt":  "2026-12-03T20:21:44.9015405+07:00",
+    "backend":  "compiled NestJS AppModule",
+    "frontend":  "Next dev",
+    "sameStudentEmployerSchedule":  true,
+    "scheduledAt":  "2026-12-10T03:30:00.000Z",
+    "confirmed":  true,
+    "changeDecision":  "REJECTED",
+    "applicationStatus":  "INTERVIEW_SCHEDULED",
+    "candidateTotal":  1,
+    "matching":  {
+                     "state":  "UNAVAILABLE",
+                     "reason":  "FORMULA_UNAPPROVED"
+                 },
+    "invalidChangeHTTP":  409,
+    "invalidChangeCode":  "INVALID_STATE",
+    "rebuiltBackendRecheckedAt":  "2026-12-03T20:28:25.3699045+07:00"
+}

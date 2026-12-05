@@ -1,0 +1,650 @@
+{
+  "at": "2026-12-05T06:57:07.737Z",
+  "applications": [
+    {
+      "id": "392a8b66-0df1-4a03-9126-6c6e89a4a770",
+      "jobId": "36246949-1ce8-4dfd-9eac-8fae9902758b",
+      "cvId": "879f179a-8074-41f8-b338-67a67885e39f",
+      "status": "SUBMITTED",
+      "rejectionReason": null,
+      "snapshotHash": "ccef1efc3786592d99b1001eaac314750f8263062021ceb960075fe15c7db35b",
+      "snapshot": {
+        "email": "qa-m04-student-134433@example.test",
+        "phone": null,
+        "title": "QA-M04 Structured CV 134433",
+        "skills": [
+          "Java",
+          "Docker",
+          "PostgreSQL"
+        ],
+        "fileUrl": null,
+        "summary": "2 years experience Java backend API developer. Bachelor software engineering. Docker PostgreSQL integration testing. English B2 communication. Building Java REST API services with reliable database transactions.",
+        "fullName": "QA M04 Candidate 134433",
+        "projects": [
+          {
+            "name": "QA Campus API",
+            "role": "Backend Developer",
+            "description": "Java backend API with PostgreSQL transactions, Docker deployment and integration tests."
+          }
+        ],
+        "languages": [
+          {
+            "language": "English",
+            "proficiency": "B2"
+          }
+        ],
+        "studentId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+        "capturedAt": "2026-12-05T06:55:56.163Z",
+        "educations": [
+          {
+            "major": "Software Engineering",
+            "degree": "Bachelor of Software Engineering",
+            "school": "QA Test University",
+            "endDate": "2026-06",
+            "isCurrent": false,
+            "startDate": "2022-09"
+          }
+        ],
+        "snapshotId": "c508f4ac-c4cf-47aa-a83a-f4ecc3d775bf",
+        "experiences": [
+          {
+            "company": "QA Software Lab",
+            "endDate": "2026-01",
+            "position": "Java Backend Developer",
+            "isCurrent": false,
+            "startDate": "2024-01",
+            "description": "Java REST API development, Docker, PostgreSQL and integration testing."
+          }
+        ],
+        "fileAssetId": "fb63b886-83d6-4329-b1b4-5181e9a0a683",
+        "originalCvId": "879f179a-8074-41f8-b338-67a67885e39f",
+        "certifications": []
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "SUBMITTED",
+          "actorId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+          "reason": null,
+          "createdAt": "2026-12-05T06:55:56.238Z"
+        }
+      ],
+      "interviews": [],
+      "matching": {
+        "state": "PGVECTOR_READY",
+        "lastErrorCode": null,
+        "result": {
+          "state": "AVAILABLE",
+          "trace": {
+            "cvVersion": "4e0f814e5ef12513a55059f5d4ebb93a7026d46b52521b5ccac2390fecc72d2a",
+            "dimension": 1024,
+            "jdVersion": "7e6f8d4a4f7390092c07f1bdd2d1383461f7980030e0f0c0d45929d964d60aca",
+            "snapshotId": "c508f4ac-c4cf-47aa-a83a-f4ecc3d775bf",
+            "modelDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+            "aliasVersion": "campusjob-aliases-1",
+            "policyVersion": "campusjob-core-1",
+            "embeddingModel": "bge-m3:latest",
+            "semanticMethod": "PGVECTOR_COSINE_SIMILARITY",
+            "algorithmVersion": "campusjob-midcv-1.0.0"
+          },
+          "value": 80.14,
+          "reason": null,
+          "factors": [
+            {
+              "name": "R",
+              "score": 50,
+              "status": "AVAILABLE",
+              "evidence": [
+                "2 years experience Java backend API developer. Bachelor software engineer"
+              ],
+              "effectiveWeight": 0.32,
+              "configuredWeight": 0.32,
+              "calculationMethod": "CANONICAL_SKILL_BOUNDARY",
+              "weightedContribution": 16
+            },
+            {
+              "name": "P",
+              "score": 100,
+              "status": "AVAILABLE",
+              "evidence": [
+                "achelor software engineering. Docker PostgreSQL integration testing. English B2 commun"
+              ],
+              "effectiveWeight": 0.08,
+              "configuredWeight": 0.08,
+              "calculationMethod": "CANONICAL_SKILL_BOUNDARY",
+              "weightedContribution": 8
+            },
+            {
+              "name": "E",
+              "score": 100,
+              "status": "AVAILABLE",
+              "evidence": [
+                "requiredMonths=24; observedMonths=24"
+              ],
+              "effectiveWeight": 0.25,
+              "configuredWeight": 0.25,
+              "calculationMethod": "EXPLICIT_DURATION_MAX",
+              "weightedContribution": 25
+            },
+            {
+              "name": "D",
+              "score": 100,
+              "status": "AVAILABLE",
+              "evidence": [
+                "Bachelor"
+              ],
+              "effectiveWeight": 0.1,
+              "configuredWeight": 0.1,
+              "calculationMethod": "EDUCATION_KEYWORDS",
+              "weightedContribution": 10
+            },
+            {
+              "name": "J",
+              "score": 88.24,
+              "status": "AVAILABLE",
+              "evidence": [
+                "software",
+                "java",
+                "backend",
+                "api",
+                "developer",
+                "years",
+                "experience",
+                "bachelor",
+                "engineering",
+                "docker",
+                "postgresql",
+                "integration",
+                "testing",
+                "english",
+                "communication"
+              ],
+              "effectiveWeight": 0.1,
+              "configuredWeight": 0.1,
+              "calculationMethod": "WHOLE_CV_KEYWORD_COVERAGE",
+              "weightedContribution": 8.82
+            },
+            {
+              "name": "S",
+              "score": 82.14,
+              "status": "AVAILABLE",
+              "evidence": [],
+              "effectiveWeight": 0.15,
+              "configuredWeight": 0.15,
+              "calculationMethod": "PGVECTOR_COSINE_SIMILARITY",
+              "weightedContribution": 12.32
+            }
+          ],
+          "required": {
+            "total": 2,
+            "matched": 1,
+            "missing": [
+              "javascript"
+            ]
+          },
+          "coreScore": 80.14,
+          "preferred": {
+            "total": 1,
+            "matched": 1,
+            "missing": []
+          },
+          "coreWeight": 1,
+          "evaluatedAt": "2026-12-05T06:55:59.773Z",
+          "githubScore": null,
+          "githubReason": "NO_VERIFIED_GITHUB_SOURCE",
+          "githubWeight": 0,
+          "overallScore": 80.14,
+          "classification": "PHU_HOP",
+          "calculationStatus": "PGVECTOR_READY"
+        },
+        "inputHash": "8569df1b074716f1d9ee0ab3ad2f11212657ed8d4ac81da9c842674df05e480f"
+      }
+    },
+    {
+      "id": "130b3981-f9ba-4165-8781-315b2b08291e",
+      "jobId": "d13aea49-1a6a-4a4a-a5a4-d2a8119b0832",
+      "cvId": "879f179a-8074-41f8-b338-67a67885e39f",
+      "status": "SUBMITTED",
+      "rejectionReason": null,
+      "snapshotHash": "635cd7b29934405058c0dda107d91b994ff41ce8ddfeee84308a09561cf89418",
+      "snapshot": {
+        "email": "qa-m04-student-134433@example.test",
+        "phone": null,
+        "title": "QA-M04 Structured CV 134433",
+        "skills": [
+          "Java",
+          "Docker",
+          "PostgreSQL"
+        ],
+        "fileUrl": null,
+        "summary": "2 years experience Java backend API developer. Bachelor software engineering. Docker PostgreSQL integration testing. English B2 communication. Building Java REST API services with reliable database transactions.",
+        "fullName": "QA M04 Candidate 134433",
+        "projects": [
+          {
+            "name": "QA Campus API",
+            "role": "Backend Developer",
+            "description": "Java backend API with PostgreSQL transactions, Docker deployment and integration tests."
+          }
+        ],
+        "languages": [
+          {
+            "language": "English",
+            "proficiency": "B2"
+          }
+        ],
+        "studentId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+        "capturedAt": "2026-12-05T06:56:36.474Z",
+        "educations": [
+          {
+            "major": "Software Engineering",
+            "degree": "Bachelor of Software Engineering",
+            "school": "QA Test University",
+            "endDate": "2026-06",
+            "isCurrent": false,
+            "startDate": "2022-09"
+          }
+        ],
+        "snapshotId": "fdaf59d5-0b32-40bc-bdd7-1fb924e3f5b8",
+        "experiences": [
+          {
+            "company": "QA Software Lab",
+            "endDate": "2026-01",
+            "position": "Java Backend Developer",
+            "isCurrent": false,
+            "startDate": "2024-01",
+            "description": "Java REST API development, Docker, PostgreSQL and integration testing."
+          }
+        ],
+        "fileAssetId": "fb63b886-83d6-4329-b1b4-5181e9a0a683",
+        "originalCvId": "879f179a-8074-41f8-b338-67a67885e39f",
+        "certifications": []
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "SUBMITTED",
+          "actorId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+          "reason": null,
+          "createdAt": "2026-12-05T06:56:36.519Z"
+        }
+      ],
+      "interviews": [],
+      "matching": {
+        "state": "PGVECTOR_READY",
+        "lastErrorCode": null,
+        "result": {
+          "state": "AVAILABLE",
+          "trace": {
+            "cvVersion": "4e0f814e5ef12513a55059f5d4ebb93a7026d46b52521b5ccac2390fecc72d2a",
+            "dimension": 1024,
+            "jdVersion": "b0dc420eb3f5106189e2a565cce7d207525ef0c34c99239c5c366ef242fcf868",
+            "snapshotId": "fdaf59d5-0b32-40bc-bdd7-1fb924e3f5b8",
+            "modelDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+            "aliasVersion": "campusjob-aliases-1",
+            "policyVersion": "campusjob-core-1",
+            "embeddingModel": "bge-m3:latest",
+            "semanticMethod": "PGVECTOR_COSINE_SIMILARITY",
+            "algorithmVersion": "campusjob-midcv-1.0.0"
+          },
+          "value": 79.95,
+          "reason": null,
+          "factors": [
+            {
+              "name": "R",
+              "score": 50,
+              "status": "AVAILABLE",
+              "evidence": [
+                "2 years experience Java backend API developer. Bachelor software engineer"
+              ],
+              "effectiveWeight": 0.32,
+              "configuredWeight": 0.32,
+              "calculationMethod": "CANONICAL_SKILL_BOUNDARY",
+              "weightedContribution": 16
+            },
+            {
+              "name": "P",
+              "score": 100,
+              "status": "AVAILABLE",
+              "evidence": [
+                "achelor software engineering. Docker PostgreSQL integration testing. English B2 commun"
+              ],
+              "effectiveWeight": 0.08,
+              "configuredWeight": 0.08,
+              "calculationMethod": "CANONICAL_SKILL_BOUNDARY",
+              "weightedContribution": 8
+            },
+            {
+              "name": "E",
+              "score": 100,
+              "status": "AVAILABLE",
+              "evidence": [
+                "requiredMonths=24; observedMonths=24"
+              ],
+              "effectiveWeight": 0.25,
+              "configuredWeight": 0.25,
+              "calculationMethod": "EXPLICIT_DURATION_MAX",
+              "weightedContribution": 25
+            },
+            {
+              "name": "D",
+              "score": 100,
+              "status": "AVAILABLE",
+              "evidence": [
+                "Bachelor"
+              ],
+              "effectiveWeight": 0.1,
+              "configuredWeight": 0.1,
+              "calculationMethod": "EDUCATION_KEYWORDS",
+              "weightedContribution": 10
+            },
+            {
+              "name": "J",
+              "score": 88.24,
+              "status": "AVAILABLE",
+              "evidence": [
+                "software",
+                "java",
+                "backend",
+                "api",
+                "developer",
+                "years",
+                "experience",
+                "bachelor",
+                "engineering",
+                "docker",
+                "postgresql",
+                "integration",
+                "testing",
+                "english",
+                "communication"
+              ],
+              "effectiveWeight": 0.1,
+              "configuredWeight": 0.1,
+              "calculationMethod": "WHOLE_CV_KEYWORD_COVERAGE",
+              "weightedContribution": 8.82
+            },
+            {
+              "name": "S",
+              "score": 80.85,
+              "status": "AVAILABLE",
+              "evidence": [],
+              "effectiveWeight": 0.15,
+              "configuredWeight": 0.15,
+              "calculationMethod": "PGVECTOR_COSINE_SIMILARITY",
+              "weightedContribution": 12.13
+            }
+          ],
+          "required": {
+            "total": 2,
+            "matched": 1,
+            "missing": [
+              "javascript"
+            ]
+          },
+          "coreScore": 79.95,
+          "preferred": {
+            "total": 1,
+            "matched": 1,
+            "missing": []
+          },
+          "coreWeight": 1,
+          "evaluatedAt": "2026-12-05T06:56:39.677Z",
+          "githubScore": null,
+          "githubReason": "NO_VERIFIED_GITHUB_SOURCE",
+          "githubWeight": 0,
+          "overallScore": 79.95,
+          "classification": "PHU_HOP",
+          "calculationStatus": "PGVECTOR_READY"
+        },
+        "inputHash": "c17a66f0091ba6f255c4fa65b93958487169d7c09d97679c96ca95157ac73fa0"
+      }
+    },
+    {
+      "id": "9771496b-caac-49df-bac7-977588af86e1",
+      "jobId": "1c48cdb4-182a-42c2-84c5-3167aa09959f",
+      "cvId": "879f179a-8074-41f8-b338-67a67885e39f",
+      "status": "SUBMITTED",
+      "rejectionReason": null,
+      "snapshotHash": "aad2ad578e7fe4a595c02a4c27c5ea2eb6986187e88511a00d95ce2ea7960e98",
+      "snapshot": {
+        "email": "qa-m04-student-134433@example.test",
+        "phone": null,
+        "title": "QA-M04 Structured CV 134433",
+        "skills": [
+          "Java",
+          "Docker",
+          "PostgreSQL"
+        ],
+        "fileUrl": null,
+        "summary": "2 years experience Java backend API developer. Bachelor software engineering. Docker PostgreSQL integration testing. English B2 communication. Building Java REST API services with reliable database transactions.",
+        "fullName": "QA M04 Candidate 134433",
+        "projects": [
+          {
+            "name": "QA Campus API",
+            "role": "Backend Developer",
+            "description": "Java backend API with PostgreSQL transactions, Docker deployment and integration tests."
+          }
+        ],
+        "languages": [
+          {
+            "language": "English",
+            "proficiency": "B2"
+          }
+        ],
+        "studentId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+        "capturedAt": "2026-12-05T06:56:40.709Z",
+        "educations": [
+          {
+            "major": "Software Engineering",
+            "degree": "Bachelor of Software Engineering",
+            "school": "QA Test University",
+            "endDate": "2026-06",
+            "isCurrent": false,
+            "startDate": "2022-09"
+          }
+        ],
+        "snapshotId": "541b3d93-dd23-4997-bacc-24b5cb89ecc9",
+        "experiences": [
+          {
+            "company": "QA Software Lab",
+            "endDate": "2026-01",
+            "position": "Java Backend Developer",
+            "isCurrent": false,
+            "startDate": "2024-01",
+            "description": "Java REST API development, Docker, PostgreSQL and integration testing."
+          }
+        ],
+        "fileAssetId": "fb63b886-83d6-4329-b1b4-5181e9a0a683",
+        "originalCvId": "879f179a-8074-41f8-b338-67a67885e39f",
+        "certifications": []
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "SUBMITTED",
+          "actorId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+          "reason": null,
+          "createdAt": "2026-12-05T06:56:40.736Z"
+        }
+      ],
+      "interviews": [],
+      "matching": {
+        "state": "PGVECTOR_READY",
+        "lastErrorCode": null,
+        "result": {
+          "state": "AVAILABLE",
+          "trace": {
+            "cvVersion": "4e0f814e5ef12513a55059f5d4ebb93a7026d46b52521b5ccac2390fecc72d2a",
+            "dimension": 1024,
+            "jdVersion": "748b921acf5d45767b5e97a9bd5d959a0018bbb7746ca44c791e6bedb92d54c1",
+            "snapshotId": "541b3d93-dd23-4997-bacc-24b5cb89ecc9",
+            "modelDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+            "aliasVersion": "campusjob-aliases-1",
+            "policyVersion": "campusjob-core-1",
+            "embeddingModel": "bge-m3:latest",
+            "semanticMethod": "PGVECTOR_COSINE_SIMILARITY",
+            "algorithmVersion": "campusjob-midcv-1.0.0"
+          },
+          "value": 80.07,
+          "reason": null,
+          "factors": [
+            {
+              "name": "R",
+              "score": 50,
+              "status": "AVAILABLE",
+              "evidence": [
+                "2 years experience Java backend API developer. Bachelor software engineer"
+              ],
+              "effectiveWeight": 0.32,
+              "configuredWeight": 0.32,
+              "calculationMethod": "CANONICAL_SKILL_BOUNDARY",
+              "weightedContribution": 16
+            },
+            {
+              "name": "P",
+              "score": 100,
+              "status": "AVAILABLE",
+              "evidence": [
+                "achelor software engineering. Docker PostgreSQL integration testing. English B2 commun"
+              ],
+              "effectiveWeight": 0.08,
+              "configuredWeight": 0.08,
+              "calculationMethod": "CANONICAL_SKILL_BOUNDARY",
+              "weightedContribution": 8
+            },
+            {
+              "name": "E",
+              "score": 100,
+              "status": "AVAILABLE",
+              "evidence": [
+                "requiredMonths=24; observedMonths=24"
+              ],
+              "effectiveWeight": 0.25,
+              "configuredWeight": 0.25,
+              "calculationMethod": "EXPLICIT_DURATION_MAX",
+              "weightedContribution": 25
+            },
+            {
+              "name": "D",
+              "score": 100,
+              "status": "AVAILABLE",
+              "evidence": [
+                "Bachelor"
+              ],
+              "effectiveWeight": 0.1,
+              "configuredWeight": 0.1,
+              "calculationMethod": "EDUCATION_KEYWORDS",
+              "weightedContribution": 10
+            },
+            {
+              "name": "J",
+              "score": 88.24,
+              "status": "AVAILABLE",
+              "evidence": [
+                "software",
+                "java",
+                "backend",
+                "api",
+                "developer",
+                "years",
+                "experience",
+                "bachelor",
+                "engineering",
+                "docker",
+                "postgresql",
+                "integration",
+                "testing",
+                "english",
+                "communication"
+              ],
+              "effectiveWeight": 0.1,
+              "configuredWeight": 0.1,
+              "calculationMethod": "WHOLE_CV_KEYWORD_COVERAGE",
+              "weightedContribution": 8.82
+            },
+            {
+              "name": "S",
+              "score": 81.64,
+              "status": "AVAILABLE",
+              "evidence": [],
+              "effectiveWeight": 0.15,
+              "configuredWeight": 0.15,
+              "calculationMethod": "PGVECTOR_COSINE_SIMILARITY",
+              "weightedContribution": 12.25
+            }
+          ],
+          "required": {
+            "total": 2,
+            "matched": 1,
+            "missing": [
+              "javascript"
+            ]
+          },
+          "coreScore": 80.07,
+          "preferred": {
+            "total": 1,
+            "matched": 1,
+            "missing": []
+          },
+          "coreWeight": 1,
+          "evaluatedAt": "2026-12-05T06:56:44.550Z",
+          "githubScore": null,
+          "githubReason": "NO_VERIFIED_GITHUB_SOURCE",
+          "githubWeight": 0,
+          "overallScore": 80.07,
+          "classification": "PHU_HOP",
+          "calculationStatus": "PGVECTOR_READY"
+        },
+        "inputHash": "6819e6d64b65d38e26d826d9bf189ef87ffce2284c8e681b5200cd91f3c66822"
+      }
+    }
+  ],
+  "cvs": [
+    {
+      "id": "879f179a-8074-41f8-b338-67a67885e39f",
+      "title": "QA-M04 Structured CV 134433",
+      "isDefault": true,
+      "summary": "2 years experience Java backend API developer. Bachelor software engineering. Docker PostgreSQL integration testing. English B2 communication. Building Java REST API services with reliable database transactions.",
+      "skills": [
+        "Java",
+        "Docker",
+        "PostgreSQL"
+      ],
+      "educations": [
+        {
+          "major": "Software Engineering",
+          "degree": "Bachelor of Software Engineering",
+          "school": "QA Test University",
+          "endDate": "2026-06",
+          "isCurrent": false,
+          "startDate": "2022-09"
+        }
+      ],
+      "languages": [
+        {
+          "language": "English",
+          "proficiency": "B2"
+        }
+      ],
+      "experiences": [
+        {
+          "company": "QA Software Lab",
+          "endDate": "2026-01",
+          "position": "Java Backend Developer",
+          "isCurrent": false,
+          "startDate": "2024-01",
+          "description": "Java REST API development, Docker, PostgreSQL and integration testing."
+        }
+      ],
+      "projects": [
+        {
+          "name": "QA Campus API",
+          "role": "Backend Developer",
+          "description": "Java backend API with PostgreSQL transactions, Docker deployment and integration tests."
+        }
+      ],
+      "fileAssetId": "fb63b886-83d6-4329-b1b4-5181e9a0a683",
+      "fileUrl": null
+    }
+  ]
+}

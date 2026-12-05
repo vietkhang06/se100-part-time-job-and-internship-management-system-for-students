@@ -1,0 +1,8 @@
+$ eslint src --ext .ts,.tsx
+
+D:\UIT-2026_2027_HK1\PPPTHDT\DoAn\30.11.2026\se100-part-time-job-and-internship-management-system-for-students\apps\web\src\app\candidate\settings\page.tsx
+  5:38  warning  'NotificationEmailPreferenceDto' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  8:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u                           @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)
+

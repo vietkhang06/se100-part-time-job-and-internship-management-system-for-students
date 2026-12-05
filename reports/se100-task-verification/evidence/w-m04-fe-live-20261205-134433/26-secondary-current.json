@@ -1,0 +1,201 @@
+{
+  "id": "54f4a429-8b33-4128-ac59-f8df5e27fc4e",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/jobs",
+    "refs": {
+      "e10": {
+        "name": "QA-M04-134433-06 Quota Retry",
+        "role": "heading"
+      },
+      "e11": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e12": {
+        "name": "QA-M04-134433-05 Change Reject",
+        "role": "heading"
+      },
+      "e13": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e14": {
+        "name": "QA-M04-134433-04 Change Approve",
+        "role": "heading"
+      },
+      "e15": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e16": {
+        "name": "QA-M04-134433-03 Withdraw",
+        "role": "heading"
+      },
+      "e17": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e18": {
+        "name": "QA-M04-134433-02 HR Reject",
+        "role": "heading"
+      },
+      "e19": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e20": {
+        "name": "QA-M04-134433-01 Offer",
+        "role": "heading"
+      },
+      "e21": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e22": {
+        "name": "Matching Demo — Java Backend",
+        "role": "heading"
+      },
+      "e23": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e24": {
+        "name": "UAT Ứng tuyển trực tiếp",
+        "role": "heading"
+      },
+      "e25": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e26": {
+        "name": "UAT WITHDRAWN",
+        "role": "heading"
+      },
+      "e27": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e28": {
+        "name": "UAT REJECTED",
+        "role": "heading"
+      },
+      "e29": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e30": {
+        "name": "UAT ACCEPTED",
+        "role": "heading"
+      },
+      "e31": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e32": {
+        "name": "UAT INTERVIEW_SCHEDULED",
+        "role": "heading"
+      },
+      "e33": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e34": {
+        "name": "UAT REVIEWING",
+        "role": "heading"
+      },
+      "e35": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e36": {
+        "name": "UAT SUBMITTED",
+        "role": "heading"
+      },
+      "e37": {
+        "name": "Ứng tuyển",
+        "role": "button"
+      },
+      "e38": {
+        "name": "CJ CampusJob",
+        "role": "link"
+      },
+      "e39": {
+        "name": "Điều hướng chính",
+        "role": "navigation"
+      },
+      "e40": {
+        "name": "Xin chào, Ứng viên Matching Demo Sinh viên",
+        "role": "link"
+      },
+      "e41": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e42": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e43": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e44": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e45": {
+        "name": "Ứng tuyển QA-M04-134433-01 Offer",
+        "role": "heading"
+      },
+      "e46": {
+        "name": "Đóng hộp thoại",
+        "role": "button"
+      },
+      "e47": {
+        "name": "Xem điểm phù hợp tạm tính",
+        "role": "button"
+      },
+      "e48": {
+        "name": "CV",
+        "role": "combobox"
+      },
+      "e49": {
+        "name": "Tải lên hoặc tạo CV khác",
+        "role": "button"
+      },
+      "e50": {
+        "name": "Hủy",
+        "role": "button"
+      },
+      "e51": {
+        "name": "Nộp hồ sơ",
+        "role": "button"
+      },
+      "e52": {
+        "name": "Thư giới thiệu",
+        "role": "textbox"
+      },
+      "e53": {
+        "name": "CV Java Matching Demo (mặc định)",
+        "role": "option"
+      },
+      "e8": {
+        "name": "Tìm kiếm việc làm & thực tập",
+        "role": "heading"
+      },
+      "e9": {
+        "name": "Tìm việc",
+        "role": "textbox"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic\n  - banner\n    - link \"CJ CampusJob\" [ref=e38]\n      - StaticText \"CJ\"\n      - StaticText \"CampusJob\"\n    - navigation \"Điều hướng chính\" [ref=e39]\n      - link \"Tìm việc làm\" [ref=e42]\n      - link \"Doanh nghiệp\" [ref=e43]\n    - link \"Xin chào, Ứng viên Matching Demo Sinh viên\" [ref=e40]\n      - StaticText \"Xin chào,\"\n      - StaticText \"Ứng viên Matching Demo\"\n      - StaticText \"Sinh viên\"\n    - button \"Đăng xuất\" [ref=e41]\n  - heading \"Tìm kiếm việc làm & thực tập\" [level=1, ref=e8]\n  - paragraph\n    - StaticText \"Chọn CV thật và nộp hồ sơ trực tiếp vào tin đang tuyển.\"\n  - textbox \"Tìm việc\" [ref=e9]\n  - heading \"QA-M04-134433-06 Quota Retry\" [level=3, ref=e10]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab · Ho Chi Minh City\"\n  - StaticText \"Java\"\n  - StaticText \"JavaScript\"\n  - paragraph\n    - StaticText \"Kỹ năng ưu tiên: Docker\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e11]\n  - heading \"QA-M04-134433-05 Change Reject\" [level=3, ref=e12]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab · Ho Chi Minh City\"\n  - StaticText \"Java\"\n  - StaticText \"JavaScript\"\n  - paragraph\n    - StaticText \"Kỹ năng ưu tiên: Docker\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e13]\n  - heading \"QA-M04-134433-04 Change Approve\" [level=3, ref=e14]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab · Ho Chi Minh City\"\n  - StaticText \"Java\"\n  - StaticText \"JavaScript\"\n  - paragraph\n    - StaticText \"Kỹ năng ưu tiên: Docker\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e15]\n  - heading \"QA-M04-134433-03 Withdraw\" [level=3, ref=e16]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab · Ho Chi Minh City\"\n  - StaticText \"Java\"\n  - StaticText \"JavaScript\"\n  - paragraph\n    - StaticText \"Kỹ năng ưu tiên: Docker\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e17]\n  - heading \"QA-M04-134433-02 HR Reject\" [level=3, ref=e18]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab · Ho Chi Minh City\"\n  - StaticText \"Java\"\n  - StaticText \"JavaScript\"\n  - paragraph\n    - StaticText \"Kỹ năng ưu tiên: Docker\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e19]\n  - heading \"QA-M04-134433-01 Offer\" [level=3, ref=e20]\n  - paragraph\n    - StaticText \"QA-M04-134433 Software Lab · Ho Chi Minh City\"\n  - StaticText \"Java\"\n  - StaticText \"JavaScript\"\n  - paragraph\n    - StaticText \"Kỹ năng ưu tiên: Docker\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e21]\n  - heading \"Matching Demo — Java Backend\" [level=3, ref=e22]\n  - paragraph\n    - StaticText \"CampusJob UAT · Ho Chi Minh City\"\n  - StaticText \"Java\"\n  - StaticText \"JavaScript\"\n  - paragraph\n    - StaticText \"Kỹ năng ưu tiên: Docker, Git\"\n  - paragraph\n    - StaticText \"Hạn nộp 23:59 1 thg 1, 2035\"\n  - button \"Ứng tuyển\" [ref=e23]\n  - heading \"UAT Ứng tuyển trực tiếp\" [level=3, ref=e24]\n  - paragraph\n    - StaticText \"CampusJob UAT · Ho Chi Minh City\"\n  - StaticText \"TypeScript\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e25]\n  - heading \"UAT WITHDRAWN\" [level=3, ref=e26]\n  - paragraph\n    - StaticText \"CampusJob UAT · Ho Chi Minh City\"\n  - StaticText \"TypeScript\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e27]\n  - heading \"UAT REJECTED\" [level=3, ref=e28]\n  - paragraph\n    - StaticText \"CampusJob UAT · Ho Chi Minh City\"\n  - StaticText \"TypeScript\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e29]\n  - heading \"UAT ACCEPTED\" [level=3, ref=e30]\n  - paragraph\n    - StaticText \"CampusJob UAT · Ho Chi Minh City\"\n  - StaticText \"TypeScript\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e31]\n  - heading \"UAT INTERVIEW_SCHEDULED\" [level=3, ref=e32]\n  - paragraph\n    - StaticText \"CampusJob UAT · Ho Chi Minh City\"\n  - StaticText \"TypeScript\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e33]\n  - heading \"UAT REVIEWING\" [level=3, ref=e34]\n  - paragraph\n    - StaticText \"CampusJob UAT · Ho Chi Minh City\"\n  - StaticText \"TypeScript\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e35]\n  - heading \"UAT SUBMITTED\" [level=3, ref=e36]\n  - paragraph\n    - StaticText \"CampusJob UAT · Ho Chi Minh City\"\n  - StaticText \"TypeScript\"\n  - paragraph\n    - StaticText \"Hạn nộp 07:00 31 thg 12, 2035\"\n  - button \"Ứng tuyển\" [ref=e37]\n  - button \"Open Next.js Dev Tools\" [expanded=false, ref=e44]\n    - image\n  - alert\n  - dialog \"Ứng tuyển QA-M04-134433-01 Offer\"\n    - heading \"Ứng tuyển QA-M04-134433-01 Offer\" [level=2, ref=e45]\n    - paragraph\n      - StaticText \"CV được lưu thành snapshot tại thời điểm nộp.\"\n    - button \"Đóng hộp thoại\" [ref=e46]\n    - form\n      - button \"Xem điểm phù hợp tạm tính\" [ref=e47]\n      - LabelText\n        - StaticText \"CV\"\n      - combobox \"CV\" [expanded=false, ref=e48]: CV Java Matching Demo (mặc định)\n        - MenuListPopup\n          - option \"CV Java Matching Demo (mặc định)\" [selected, ref=e53]\n      - button \"Tải lên hoặc tạo CV khác\" [ref=e49]\n      - LabelText\n        - StaticText \"Thư giới thiệu\"\n        - textbox \"Thư giới thiệu\" [ref=e52]: QA-M04 secondary applicant for real Matching retry and ranking.\n          - StaticText \"QA-M04 secondary applicant for real Matching retry and ranking.\"\n      - button \"Hủy\" [ref=e50]\n      - button \"Nộp hồ sơ\" [ref=e51]",
+    "browserPageId": "95540134-6a71-44e7-9158-4a80fba12128",
+    "url": "http://localhost:13000/jobs",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

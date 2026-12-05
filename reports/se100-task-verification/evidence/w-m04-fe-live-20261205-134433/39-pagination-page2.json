@@ -1,0 +1,153 @@
+{
+  "id": "5bb519c1-68a1-464f-841c-05080c996c93",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/employer/applications",
+    "refs": {
+      "e147": {
+        "name": "CJ CampusJob",
+        "role": "link"
+      },
+      "e148": {
+        "name": "Điều hướng chính",
+        "role": "navigation"
+      },
+      "e149": {
+        "name": "Xin chào, QA M04 HR 134433 Nhà tuyển dụng",
+        "role": "link"
+      },
+      "e150": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e151": {
+        "name": "KHÔNG GIAN TUYỂN DỤNG",
+        "role": "heading"
+      },
+      "e152": {
+        "name": "Không gian Tuyển dụng",
+        "role": "navigation"
+      },
+      "e153": {
+        "name": "Danh sách hồ sơ ứng tuyển",
+        "role": "heading"
+      },
+      "e154": {
+        "name": "Tin tuyển dụng",
+        "role": "combobox"
+      },
+      "e155": {
+        "name": "Sắp xếp hồ sơ",
+        "role": "combobox"
+      },
+      "e198": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e199": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e200": {
+        "name": "Bảng điều khiển",
+        "role": "link"
+      },
+      "e201": {
+        "name": "Hồ sơ công ty",
+        "role": "link"
+      },
+      "e202": {
+        "name": "Chi nhánh",
+        "role": "link"
+      },
+      "e203": {
+        "name": "Tin tuyển dụng",
+        "role": "link"
+      },
+      "e204": {
+        "name": "Hồ sơ ứng tuyển",
+        "role": "link"
+      },
+      "e205": {
+        "name": "Lịch phỏng vấn",
+        "role": "link"
+      },
+      "e206": {
+        "name": "Gửi báo cáo vi phạm",
+        "role": "link"
+      },
+      "e207": {
+        "name": "Đánh giá doanh nghiệp",
+        "role": "link"
+      },
+      "e208": {
+        "name": "QA-M04-134433-PAGE",
+        "role": "option"
+      },
+      "e209": {
+        "name": "QA-M04-134433-07 Closed",
+        "role": "option"
+      },
+      "e210": {
+        "name": "QA-M04-134433-06 Quota Retry",
+        "role": "option"
+      },
+      "e211": {
+        "name": "QA-M04-134433-05 Change Reject",
+        "role": "option"
+      },
+      "e212": {
+        "name": "QA-M04-134433-04 Change Approve",
+        "role": "option"
+      },
+      "e213": {
+        "name": "QA-M04-134433-03 Withdraw",
+        "role": "option"
+      },
+      "e214": {
+        "name": "QA-M04-134433-02 HR Reject",
+        "role": "option"
+      },
+      "e215": {
+        "name": "QA-M04-134433-01 Offer",
+        "role": "option"
+      },
+      "e216": {
+        "name": "Mới nộp trước",
+        "role": "option"
+      },
+      "e217": {
+        "name": "Điểm phù hợp (hoàn tất trước)",
+        "role": "option"
+      },
+      "e218": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e219": {
+        "name": "QA-M04-134433-PAGE 01",
+        "role": "heading"
+      },
+      "e220": {
+        "name": "Xem CV",
+        "role": "button"
+      },
+      "e221": {
+        "name": "Trước",
+        "role": "button"
+      },
+      "e222": {
+        "name": "Sau",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- banner\n  - link \"CJ CampusJob\" [ref=e147]\n    - StaticText \"CJ\"\n    - StaticText \"CampusJob\"\n  - navigation \"Điều hướng chính\" [ref=e148]\n    - link \"Tìm việc làm\" [ref=e198]\n    - link \"Doanh nghiệp\" [ref=e199]\n  - link \"Xin chào, QA M04 HR 134433 Nhà tuyển dụng\" [ref=e149]\n    - StaticText \"Xin chào,\"\n    - StaticText \"QA M04 HR 134433\"\n    - StaticText \"Nhà tuyển dụng\"\n  - button \"Đăng xuất\" [ref=e150]\n- complementary\n  - heading \"KHÔNG GIAN TUYỂN DỤNG\" [level=2, ref=e151]\n  - navigation \"Không gian Tuyển dụng\" [ref=e152]\n    - link \"Bảng điều khiển\" [ref=e200]\n    - link \"Hồ sơ công ty\" [ref=e201]\n    - link \"Chi nhánh\" [ref=e202]\n    - link \"Tin tuyển dụng\" [ref=e203]\n    - link \"Hồ sơ ứng tuyển\" [ref=e204]\n    - link \"Lịch phỏng vấn\" [ref=e205]\n    - link \"Gửi báo cáo vi phạm\" [ref=e206]\n    - link \"Đánh giá doanh nghiệp\" [ref=e207]\n  - StaticText \"CampusJob v1.0.0 © 2026\"\n- main\n  - heading \"Danh sách hồ sơ ứng tuyển\" [level=1, ref=e153]\n  - paragraph\n    - StaticText \"Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp.\"\n  - LabelText\n    - StaticText \"Tin tuyển dụng\"\n  - combobox \"Tin tuyển dụng\" [expanded=false, ref=e154]: QA-M04-134433-PAGE\n    - MenuListPopup\n      - option \"QA-M04-134433-PAGE\" [selected, ref=e208]\n      - option \"QA-M04-134433-07 Closed\" [ref=e209]\n      - option \"QA-M04-134433-06 Quota Retry\" [ref=e210]\n      - option \"QA-M04-134433-05 Change Reject\" [ref=e211]\n      - option \"QA-M04-134433-04 Change Approve\" [ref=e212]\n      - option \"QA-M04-134433-03 Withdraw\" [ref=e213]\n      - option \"QA-M04-134433-02 HR Reject\" [ref=e214]\n      - option \"QA-M04-134433-01 Offer\" [ref=e215]\n  - LabelText\n    - StaticText \"Sắp xếp hồ sơ\"\n  - combobox \"Sắp xếp hồ sơ\" [expanded=false, ref=e155]: Mới nộp trước\n    - MenuListPopup\n      - option \"Mới nộp trước\" [selected, ref=e216]\n      - option \"Điểm phù hợp (hoàn tất trước)\" [ref=e217]\n  - heading \"QA-M04-134433-PAGE 01\" [level=3, ref=e219]\n  - StaticText \"Đã nộp\"\n  - paragraph\n    - StaticText \"QA-M04-134433-PAGE 01 · 14:18 5 thg 12, 2026\"\n  - StaticText \"Java\"\n  - StaticText \"Docker\"\n  - StaticText \"PostgreSQL\"\n  - paragraph\n    - StaticText \"Điểm phù hợp: Chưa khả dụng\"\n  - button \"Xem CV\" [ref=e220]\n  - StaticText \"Trang \"\n  - StaticText \"2\"\n  - StaticText \"/\"\n  - StaticText \"2\"\n  - StaticText \" · \"\n  - StaticText \"21\"\n  - StaticText \" mục\"\n  - button \"Trước\" [ref=e221]\n  - button \"Sau\" [disabled, ref=e222]\n- button \"Open Next.js Dev Tools\" [expanded=false, ref=e218]\n  - image\n- alert",
+    "browserPageId": "ce28b739-f071-4e14-b6db-9011209de153",
+    "url": "http://localhost:13000/employer/applications",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

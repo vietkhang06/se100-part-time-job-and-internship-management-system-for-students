@@ -180,6 +180,7 @@ export function CvPreviewModal({
                 </section>
               )}
 
+              {!!cv.languages?.length && <section><h3 className="font-semibold">Ngoại ngữ</h3><ul>{cv.languages.map((x, i) => <li key={i}>{x.language}{x.proficiency ? ` · ${x.proficiency}` : ''}</li>)}</ul></section>}
               {cv.educations.length > 0 && (
                 <section>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-3">
@@ -196,7 +197,7 @@ export function CvPreviewModal({
                         </div>
                         <div className="text-muted-foreground text-xs sm:text-sm mt-0.5">
                           Chuyên ngành:{' '}
-                          <span className="font-medium text-foreground">{edu.major}</span>
+                          <span className="font-medium text-foreground">{edu.major}{edu.degree ? ` · ${edu.degree}` : ''}</span>
                           {edu.gpa && (
                             <span className="ml-2 text-muted-foreground">(GPA: {edu.gpa})</span>
                           )}

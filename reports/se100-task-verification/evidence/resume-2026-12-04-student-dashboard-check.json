@@ -1,0 +1,11 @@
+﻿{
+  "id": "22849be7-0773-427c-9979-8d54b1d2ae89",
+  "ok": true,
+  "result": {
+    "result": "{\"accepted\":0,\"active\":1,\"falseEmpty\":false,\"total\":1}",
+    "origin": "http://localhost:13000/candidate"
+  },
+  "_meta": {
+    "runtimeId": "874fed23-91a9-4809-a482-e3ee4b1af74f"
+  }
+}

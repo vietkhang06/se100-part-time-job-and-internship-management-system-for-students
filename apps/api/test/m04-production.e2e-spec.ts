@@ -153,6 +153,11 @@ describe('S6-M04-01 production AppModule E2E', () => {
     const detail = await request(app.getHttpServer()).get(`/api/v1/applications/me/${applicationId}`)
       .set(auth(studentToken)).expect(200);
     expect(detail.body.cvSnapshot.title).toBe('Original CV');
+    expect(detail.body).toMatchObject({ jobTitle: 'Primary E2E Job', companyName: `${tag} Company` });
+    const mine = await request(app.getHttpServer()).get('/api/v1/applications/me').set(auth(studentToken)).expect(200);
+    expect(mine.body.find((item: { id: string }) => item.id === applicationId)).toMatchObject({
+      jobTitle: 'Primary E2E Job', companyName: `${tag} Company`,
+    });
     await request(app.getHttpServer()).get(`/api/v1/applications/me/${applicationId}`)
       .set(auth(otherStudentToken)).expect(404);
     await request(app.getHttpServer()).get(`/api/v1/employer/applications/${applicationId}`)
@@ -167,6 +172,13 @@ describe('S6-M04-01 production AppModule E2E', () => {
     const invited = await request(app.getHttpServer()).post(`/api/v1/employer/applications/${applicationId}/interviews`)
       .set(auth(hrToken)).send({ scheduledAt: '2035-06-10T10:00:00+07:00', mode: 'ONLINE', locationOrLink: 'https://example.test/room' }).expect(201);
     const interviewId = invited.body.id as string;
+    for (const [path, token] of [
+      ['/api/v1/interviews/me', studentToken],
+      [`/api/v1/employer/jobs/${primaryJobId}/interviews`, hrToken],
+    ]) {
+      const interviews = await request(app.getHttpServer()).get(path).set(auth(token)).expect(200);
+      expect(interviews.body[0].application).toMatchObject({ jobTitle: 'Primary E2E Job', companyName: `${tag} Company` });
+    }
     await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/confirm`).set(auth(otherStudentToken)).expect(404);
     await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/confirm`).set(auth(studentToken)).expect(201);
     await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/change-request`)
@@ -223,6 +235,7 @@ describe('S6-M04-01 production AppModule E2E', () => {
       request(app.getHttpServer()).post(`/api/v1/jobs/${jobId}/apply`).set(auth(studentToken)).send({ cvId }),
     ));
     expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(responses.find(response => response.status === 409)?.body.code).toBe('QUOTA_EXCEEDED');
     expect(await prisma.application.count({ where: {
       studentId: ids.student, status: { in: ['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED'] },
     } })).toBe(5);

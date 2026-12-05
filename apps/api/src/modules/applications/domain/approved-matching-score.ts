@@ -1,3 +1,4 @@
+/** @deprecated Historical proposal only. Production uses cv-jd-matching.ts and MATCHING_SCORE_SPEC.md. */
 /** R-M04-03 formula 1.0.0. Inputs must be validated canonical skill IDs from a versioned catalog. */
 export type ApprovedMatchingInput = Readonly<{
   cvSkillIds?: readonly string[] | null;

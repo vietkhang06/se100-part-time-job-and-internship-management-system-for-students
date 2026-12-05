@@ -1,0 +1,398 @@
+{
+  "at": "2026-12-05T07:20:16.884Z",
+  "preservation": {
+    "user": {
+      "originalRows": 9,
+      "changed": []
+    },
+    "company": {
+      "originalRows": 2,
+      "changed": []
+    },
+    "companyBranch": {
+      "originalRows": 2,
+      "changed": []
+    },
+    "studentProfile": {
+      "originalRows": 3,
+      "changed": []
+    },
+    "cv": {
+      "originalRows": 2,
+      "changed": []
+    },
+    "jobPosting": {
+      "originalRows": 9,
+      "changed": []
+    },
+    "application": {
+      "originalRows": 7,
+      "changed": []
+    },
+    "applicationStatusHistory": {
+      "originalRows": 18,
+      "changed": []
+    },
+    "interview": {
+      "originalRows": 3,
+      "changed": []
+    },
+    "applicationMatch": {
+      "originalRows": 1,
+      "changed": []
+    }
+  },
+  "qaApplications": 7,
+  "interviewed": 3,
+  "hires": 1,
+  "allApplications": 14,
+  "byStatus": [
+    {
+      "_count": 3,
+      "status": "WITHDRAWN"
+    },
+    {
+      "_count": 2,
+      "status": "INTERVIEW_SCHEDULED"
+    },
+    {
+      "_count": 2,
+      "status": "REVIEWING"
+    },
+    {
+      "_count": 2,
+      "status": "SUBMITTED"
+    },
+    {
+      "_count": 3,
+      "status": "REJECTED"
+    },
+    {
+      "_count": 2,
+      "status": "ACCEPTED"
+    }
+  ],
+  "notifications": [
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "APPLICATION_SUBMITTED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "APPLICATION_SUBMITTED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "APPLICATION_SUBMITTED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "APPLICATION_SUBMITTED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "APPLICATION_SUBMITTED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T06:58:03.871Z"
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T06:58:55.673Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "INTERVIEW_INVITED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T06:59:38.221Z"
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "INTERVIEW_CONFIRMED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:00:15.428Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "INTERVIEW_INVITED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:00:51.803Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:00:54.859Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "INTERVIEW_INVITED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:01:04.090Z"
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "APPLICATION_SUBMITTED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:01:34.123Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:01:45.556Z"
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "INTERVIEW_CONFIRMED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "INTERVIEW_RESCHEDULE_REQUESTED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:02:07.146Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "INTERVIEW_RESCHEDULE_RESOLVED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:03:02.059Z"
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "INTERVIEW_RESCHEDULE_REQUESTED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:02:32.974Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "INTERVIEW_RESCHEDULE_RESOLVED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:03:07.812Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "INTERVIEW_RESULT_RECORDED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:04:06.508Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:04:06.600Z"
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "INTERVIEW_CONFIRMED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:05:17.363Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "INTERVIEW_RESULT_RECORDED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:05:51.585Z"
+    },
+    {
+      "recipientId": "2ed11da2-1aa5-4c8c-8b0a-3f84400dd301",
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "emailStatus": "SENT",
+      "emailSentAt": "2026-12-05T07:05:51.672Z"
+    },
+    {
+      "recipientId": "edd8307d-d290-41d5-86e5-bd998ac6b0eb",
+      "eventType": "APPLICATION_SUBMITTED",
+      "emailStatus": "NOT_REQUIRED",
+      "emailSentAt": null
+    }
+  ],
+  "events": [
+    {
+      "eventType": "APPLICATION_SUBMITTED",
+      "publishedAt": "2026-12-05T06:55:56.329Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_SUBMITTED",
+      "publishedAt": "2026-12-05T06:56:36.564Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_SUBMITTED",
+      "publishedAt": "2026-12-05T06:56:40.766Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "publishedAt": "2026-12-05T07:00:15.435Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_SUBMITTED",
+      "publishedAt": "2026-12-05T06:57:27.312Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_SUBMITTED",
+      "publishedAt": "2026-12-05T07:16:37.350Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_SUBMITTED",
+      "publishedAt": "2026-12-05T06:57:31.872Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "publishedAt": "2026-12-05T06:58:03.882Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "publishedAt": "2026-12-05T06:58:55.685Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_INVITED",
+      "publishedAt": "2026-12-05T06:59:38.228Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_CONFIRMED",
+      "publishedAt": "2026-12-05T07:00:10.545Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_INVITED",
+      "publishedAt": "2026-12-05T07:00:51.810Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "publishedAt": "2026-12-05T07:00:54.870Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_INVITED",
+      "publishedAt": "2026-12-05T07:01:04.095Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_SUBMITTED",
+      "publishedAt": "2026-12-05T07:01:27.843Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "publishedAt": "2026-12-05T07:01:34.133Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "publishedAt": "2026-12-05T07:01:45.564Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_CONFIRMED",
+      "publishedAt": "2026-12-05T07:01:59.596Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_RESCHEDULE_REQUESTED",
+      "publishedAt": "2026-12-05T07:02:07.154Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_RESCHEDULE_REQUESTED",
+      "publishedAt": "2026-12-05T07:02:32.981Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_RESCHEDULE_RESOLVED",
+      "publishedAt": "2026-12-05T07:03:02.065Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_RESCHEDULE_RESOLVED",
+      "publishedAt": "2026-12-05T07:03:07.823Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_RESULT_RECORDED",
+      "publishedAt": "2026-12-05T07:04:06.515Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "publishedAt": "2026-12-05T07:04:06.606Z",
+      "lastError": null
+    },
+    {
+      "eventType": "JOB_CLOSE_SUGGESTED",
+      "publishedAt": "2026-12-05T07:04:06.626Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_CONFIRMED",
+      "publishedAt": "2026-12-05T07:04:10.624Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "publishedAt": "2026-12-05T07:05:17.377Z",
+      "lastError": null
+    },
+    {
+      "eventType": "INTERVIEW_RESULT_RECORDED",
+      "publishedAt": "2026-12-05T07:05:51.593Z",
+      "lastError": null
+    },
+    {
+      "eventType": "APPLICATION_STATUS_CHANGED",
+      "publishedAt": "2026-12-05T07:05:51.679Z",
+      "lastError": null
+    }
+  ],
+  "counts": {
+    "users": 11,
+    "companies": 3,
+    "jobs": 16
+  },
+  "paginationRemaining": 0
+}

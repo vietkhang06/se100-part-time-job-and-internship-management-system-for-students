@@ -1,0 +1,123 @@
+{
+  "method": "Latest result per file; general pass results plus final contract rerun and separate real matching suite. Repeated test executions are not added.",
+  "e2e": {
+    "suites": 23,
+    "passed": 418,
+    "todo": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "file": "account-integration.e2e-spec.ts",
+      "passed": 12
+    },
+    {
+      "file": "account-state.e2e-spec.ts",
+      "passed": 17
+    },
+    {
+      "file": "admin-overview.e2e-spec.ts",
+      "passed": 7
+    },
+    {
+      "file": "admin-users.e2e-spec.ts",
+      "passed": 4
+    },
+    {
+      "file": "analytics.e2e-spec.ts",
+      "passed": 29
+    },
+    {
+      "file": "app.e2e-spec.ts",
+      "passed": 1
+    },
+    {
+      "file": "auth-flow.e2e-spec.ts",
+      "passed": 70,
+      "todo": 1
+    },
+    {
+      "file": "auth.e2e-spec.ts",
+      "passed": 48
+    },
+    {
+      "file": "campus-email-verification.e2e-spec.ts",
+      "passed": 5
+    },
+    {
+      "file": "cross-module-auth.e2e-spec.ts",
+      "passed": 23
+    },
+    {
+      "file": "cv-fileasset-lifecycle.e2e-spec.ts",
+      "passed": 22
+    },
+    {
+      "file": "database-acceptance.e2e-spec.ts",
+      "passed": 17
+    },
+    {
+      "file": "email-retry-scheduler.e2e-spec.ts",
+      "passed": 5
+    },
+    {
+      "file": "m02-integration.e2e-spec.ts",
+      "passed": 21
+    },
+    {
+      "file": "m03-session4-routes.e2e-spec.ts",
+      "passed": 19
+    },
+    {
+      "file": "m04-contract.e2e-spec.ts",
+      "passed": 7
+    },
+    {
+      "file": "m04-production.e2e-spec.ts",
+      "passed": 11
+    },
+    {
+      "file": "m05-trust-integration.e2e-spec.ts",
+      "passed": 36
+    },
+    {
+      "file": "matching.e2e-spec.ts",
+      "passed": 14
+    },
+    {
+      "file": "notification-preferences.e2e-spec.ts",
+      "passed": 7
+    },
+    {
+      "file": "rbac.e2e-spec.ts",
+      "passed": 28
+    },
+    {
+      "file": "student-profile-dto-mapping.e2e-spec.ts",
+      "passed": 7
+    },
+    {
+      "file": "w2-concurrency-and-upload.e2e-spec.ts",
+      "passed": 8
+    }
+  ],
+  "persistence": {
+    "suites": 1,
+    "passed": 21,
+    "failed": 0,
+    "todo": 0,
+    "skipped": 0
+  },
+  "typecheck": {
+    "passed": true
+  },
+  "totalExecutedPassed": 439,
+  "remainingTodo": [
+    {
+      "file": "apps/api/test/auth-flow.e2e-spec.ts",
+      "line": 434,
+      "description": "Access token whose session was revoked by logout is not rejected immediately; existing TODO."
+    }
+  ]
+}

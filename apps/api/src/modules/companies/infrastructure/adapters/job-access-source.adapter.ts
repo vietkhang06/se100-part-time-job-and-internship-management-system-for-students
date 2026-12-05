@@ -72,25 +72,25 @@ export class JobAccessSourceAdapter implements JobAccessSource {
       if (job.status !== JobStatus.CLOSED) {
         await this.jobRepo.update(job.id, { status: JobStatus.CLOSED });
       }
-      throw new M04WorkflowError('INVALID_STATE');
+      throw new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS');
     }
 
     if (job.status !== JobStatus.OPEN) {
-      throw new M04WorkflowError('INVALID_STATE');
+      throw new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS');
     }
 
     if (job.hiddenByModeration) {
-      throw new M04WorkflowError('INVALID_STATE');
+      throw new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS');
     }
 
     const company = await this.companyRepo.findById(job.companyId);
     if (!company || company.verificationStatus !== CompanyVerificationStatus.VERIFIED) {
-      throw new M04WorkflowError('INVALID_STATE');
+      throw new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS');
     }
 
     const branch = await this.branchRepo.findById(job.branchId);
     if (!branch || branch.companyId !== job.companyId) {
-      throw new M04WorkflowError('INVALID_STATE');
+      throw new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS');
     }
   }
 
@@ -138,6 +138,7 @@ export class JobAccessSourceAdapter implements JobAccessSource {
       companyId: job.companyId,
       companyName: company.name,
       requiredSkills: job.skills,
+      description: job.description, industry: job.industry, preferredSkills: job.preferredSkills,
       targetCount: job.quantity,
       managerUserIds: members
         .filter(({ member }) => managerRoles.has(member.role))

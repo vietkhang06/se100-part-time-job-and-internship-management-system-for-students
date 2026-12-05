@@ -1,0 +1,45 @@
+[Nest] 3852  - 08:50:40 04/12/2026   ERROR [FileAssetService] Failed to persist FileAsset metadata for key [58279096-4b67-4e3f-915b-634a2af226da.pdf]: 
+Invalid `this.prisma.fileAsset.create()` invocation in
+D:\UIT-2026_2027_HK1\PPPTHDT\DoAn\30.11.2026\se100-part-time-job-and-internship-management-system-for-students\apps\api\src\shared\storage\file-asset.service.ts:119:51
+
+  116 
+  117 // 2. Persist metadata in database with compensation on failure
+  118 try {
+→ 119   const created = await this.prisma.fileAsset.create(
+Foreign key constraint violated on the constraint: `FileAsset_ownerUserId_fkey`. Initiating rollback compensation.
+PASS test/cv-fileasset-lifecycle.e2e-spec.ts (24.471 s)
+  S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification (e2e)
+    Nhóm 1: Tải lên tệp tài liệu CV và kiểm tra tính hợp lệ
+      √ LIFECYCLE-01: Sinh viên A tải lên tệp PDF chuẩn thành công (201, PENDING_UPLOAD) (69 ms)
+      √ LIFECYCLE-02a: Chặn tải lên tệp giả mạo (Windows PE exe trá hình .pdf) với 400 Bad Request (17 ms)
+      √ LIFECYCLE-02b: Chặn khách vãng lai chưa đăng nhập tải lên tệp với 401 Unauthorized (10 ms)
+      √ LIFECYCLE-02c: Chặn vai trò EMPLOYER tải lên tệp CV với 403 Forbidden (Contract C-04/C-02) (15 ms)
+      √ LIFECYCLE-02d: Chặn tải lên tệp có đường dẫn chứa chuỗi path traversal (../../etc/passwd.pdf) với 400 Bad Request (20 ms)
+      √ LIFECYCLE-02e: Chặn tải lên tệp vượt quá giới hạn dung lượng 10MB (413 Payload Too Large) (65 ms)
+    Nhóm 2: Liên kết CV–FileAsset & Xác thực quyền sở hữu (Anti-IDOR)
+      √ LIFECYCLE-04: Sinh viên B cố ý tạo CV bằng fileAssetId của Sinh viên A -> bị chặn 403 Forbidden (151 ms)
+      √ LIFECYCLE-03: Sinh viên A tạo CV gắn fileAssetId hợp lệ -> thành công, FileAsset chuyển sang PERMANENT (225 ms)
+      √ Tạo thêm 1 CV không kèm file cho Sinh viên A để test download CV không file (58 ms)
+    Nhóm 3: Danh sách và chi tiết CV bảo toàn thông tin tệp liên kết
+      √ LIFECYCLE-05a: GET /api/v1/students/cvs trả về danh sách kèm trường fileAssetId (40 ms)
+      √ LIFECYCLE-05b: GET /api/v1/students/cvs/:id trả về chi tiết kèm trường fileAssetId (39 ms)
+    Nhóm 4: Tải xuống tệp tài liệu CV và kiểm soát quyền sở hữu
+      √ LIFECYCLE-06: Sinh viên A tải xuống tệp CV của mình thành công (200 OK, đúng MIME & Binary) (43 ms)
+      √ LIFECYCLE-07: Sinh viên B cố ý tải tệp CV của Sinh viên A -> bị chặn 404 (Anti-IDOR) (26 ms)
+      √ LIFECYCLE-08: Tải xuống CV không có tệp tài liệu đính kèm -> trả về 404 Not Found (28 ms)
+      √ LIFECYCLE-08b: Nhà tuyển dụng chưa có hồ sơ ứng tuyển liên quan cố tải CV -> bị chặn 403 Forbidden (Contract C-04) (35 ms)
+      √ LIFECYCLE-08c: Ngăn gắn trùng cùng một fileAssetId vào CV thứ 2 (400 FILE_ASSET_ALREADY_ATTACHED) (40 ms)
+    Nhóm 5: Cập nhật thay thế tệp CV và dọn dẹp tệp cũ
+      √ LIFECYCLE-09: Cập nhật CV với tệp mới -> tệp mới thành PERMANENT, tệp cũ được xóa khỏi storage (128 ms)
+      √ LIFECYCLE-09b: Rủi ro dọn file sau DB transaction lỗi — Không tạo file mồ côi khi lưu metadata lỗi và không mất file cũ khi update CV lỗi (166 ms)
+    Nhóm 6: Ràng buộc hồ sơ ứng tuyển (Application) và xóa CV an toàn
+      √ LIFECYCLE-10: Từ chối xóa CV đang được sử dụng trong hồ sơ ứng tuyển hoạt động (409 Conflict) (50 ms)
+      √ LIFECYCLE-11: Khi không còn ràng buộc bởi Application, xóa CV thành công và dọn dẹp sạch FileAsset & storage (83 ms)
+      √ LIFECYCLE-12 (S4-M02-02): Bảo toàn FileAsset trong cvSnapshot khi CV đổi file mới hoặc bị xóa sau khi đơn kết thúc & kiểm tra quyền Employer theo Company/Job (607 ms)
+      √ LIFECYCLE-13: cannot clear the default with two CVs; switching default preserves Matching input (135 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       22 passed, 22 total
+Snapshots:   0 total
+Time:        24.807 s
+Ran all test suites.

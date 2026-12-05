@@ -1,0 +1,15 @@
+{
+  "before": {
+    "users": 6,
+    "applications": 7,
+    "jobs": 8,
+    "cv": 2
+  },
+  "after": {
+    "users": 6,
+    "applications": 7,
+    "jobs": 8,
+    "cv": 2
+  },
+  "pass": true
+}

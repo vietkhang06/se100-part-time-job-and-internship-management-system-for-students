@@ -1,0 +1,85 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": PostgreSQL database "campusjob_m04_test", schema "public" at "127.0.0.1:15437"
+
+22 migrations found in prisma/migrations
+
+Database schema is up to date!
+No difference detected.
+
+PASS test/m04-persistence.integration-spec.ts (25.326 s)
+  S3-M04-01 PostgreSQL persistence regression (not full integration)
+    √ blocks an application waiting behind an uncommitted sanction, without history or outbox (199 ms)
+    √ serializes the real sanction writer behind an application that already owns the lock (168 ms)
+    √ rechecks sanctions using a one-connection pool without nested connection acquisition (121 ms)
+    √ DB01 stores the submitted snapshot and initial history atomically (66 ms)
+    √ DB02 concurrent duplicate submissions create one application and one initial history (319 ms)
+    √ DB02b concurrent submissions at the quota boundary persist exactly five active applications (133 ms)
+    √ DB03 stale status writes roll back without adding history (78 ms)
+    √ DB04 concurrent invitations create one interview and one transition (103 ms)
+    √ DB05 concurrent confirmations persist one response (123 ms)
+    √ DB06 concurrent change requests persist only one request (106 ms)
+    √ DB07 approval updates the schedule once; a repeated decision cannot overwrite it (132 ms)
+    √ DB08 rejection keeps the original schedule and prevents a later approval (123 ms)
+    √ DB09 rejects premature results without changing application or history (82 ms)
+    √ DB10 competing final results persist one consistent result and history (115 ms)
+    √ DB12 rejects a stale change request after a final result without persisting a request or event (109 ms)
+    √ DB13 rejects a stale reschedule decision after a final result and preserves PENDING (121 ms)
+    √ DB14 rejects APPROVED when the original schedule expired before persistence (102 ms)
+    √ DB14 rejects REJECTED when the original schedule expired before persistence (99 ms)
+    √ DB15 rechecks the original schedule when persisting a change request (81 ms)
+    √ DB16 rechecks a rescheduled interview after waiting for a concurrent transaction (113 ms)
+    √ DB11 stores mixed result-event entity IDs with the same business transaction (114 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       21 passed, 21 total
+Snapshots:   0 total
+Time:        27.006 s
+Ran all test suites.
+PASS test/m04-production.e2e-spec.ts (31.352 s)
+  S6-M04-01 production AppModule E2E
+    √ enforces review ownership, eligibility and uniqueness for SUBMITTED through production AppModule (437 ms)
+    √ enforces review ownership, eligibility and uniqueness for REVIEWING through production AppModule (370 ms)
+    √ enforces review ownership, eligibility and uniqueness for INTERVIEW_SCHEDULED through production AppModule (237 ms)
+    √ enforces review ownership, eligibility and uniqueness for WITHDRAWN through production AppModule (219 ms)
+    √ enforces review ownership, eligibility and uniqueness for ACCEPTED through production AppModule (436 ms)
+    √ enforces review ownership, eligibility and uniqueness for REJECTED through production AppModule (259 ms)
+    √ runs submit → review → interview → reschedule → result through real adapters and M05 (1965 ms)
+    √ rejects every ineligible production job/company without persistence side effects (395 ms)
+    √ holds the five-active-application quota under concurrent HTTP requests (1008 ms)
+    √ blocks SUSPENDED accounts on the production M03, M04 and M05 routes (248 ms)
+    √ blocks LOCKED accounts on the production M03, M04 and M05 routes (255 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        31.912 s
+Ran all test suites.
+FAIL test/analytics.e2e-spec.ts
+  ● Test suite failed to run
+
+    [96mtest/analytics.e2e-spec.ts[0m:[93m63[0m:[93m34[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ industry: string; jobType: string; fromDate: string; toDate: string; }' is not assignable to parameter of type 'AnalyticsFilters'.
+      Types of property 'jobType' are incompatible.
+        Type 'string' is not assignable to type '"INTERNSHIP" | "PART_TIME" | "FULL_TIME" | undefined'.
+
+    [7m63[0m     const json = await get('01', filters).expect(200);
+    [7m  [0m [91m                                 ~~~~~~~[0m
+
+PASS test/database-acceptance.e2e-spec.ts (23.422 s)
+PASS test/admin-overview.e2e-spec.ts
+
+Test Suites: 1 failed, 2 passed, 3 total
+Tests:       24 passed, 24 total
+Snapshots:   0 total
+Time:        41.747 s
+Ran all test suites.
+undefined
+D:\UIT-2026_2027_HK1\PPPTHDT\DoAn\30.11.2026\se100-part-time-job-and-internship-management-system-for-students\apps\api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: jest --config test/jest-database-acceptance.json --runInBand
+pnpm failed (exit 1).
+At D:\UIT-2026_2027_HK1\PPPTHDT\DoAn\30.11.2026\se100-part-time-job-and-internship-management-system-for-students\scrip
+ts\database-acceptance.ps1:8 char:32
++ ... LASTEXITCODE -ne 0) { throw "$Program failed (exit $LASTEXITCODE)." }
++                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (pnpm failed (exit 1).:String) [], RuntimeException
+    + FullyQualifiedErrorId : pnpm failed (exit 1).
+ 

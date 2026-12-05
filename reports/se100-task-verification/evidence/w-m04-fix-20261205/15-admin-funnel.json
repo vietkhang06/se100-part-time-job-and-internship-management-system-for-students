@@ -1,0 +1,173 @@
+{
+  "id": "9935806e-687e-46e4-8cab-bd2579963fb5",
+  "ok": true,
+  "result": {
+    "origin": "http://localhost:13000/admin/analytics",
+    "refs": {
+      "e134": {
+        "name": "Month Month",
+        "role": "spinbutton"
+      },
+      "e135": {
+        "name": "Day Day",
+        "role": "spinbutton"
+      },
+      "e136": {
+        "name": "Year Year",
+        "role": "spinbutton"
+      },
+      "e137": {
+        "name": "Month Month",
+        "role": "spinbutton"
+      },
+      "e138": {
+        "name": "Day Day",
+        "role": "spinbutton"
+      },
+      "e139": {
+        "name": "Year Year",
+        "role": "spinbutton"
+      },
+      "e140": {
+        "name": "Kết quả báo cáo",
+        "role": "region"
+      },
+      "e141": {
+        "name": "RPT-06 — Funnel tuyển dụng",
+        "role": "heading"
+      },
+      "e142": {
+        "name": "0",
+        "role": "cell"
+      },
+      "e143": {
+        "name": "9",
+        "role": "cell"
+      },
+      "e144": {
+        "name": "4",
+        "role": "cell"
+      },
+      "e145": {
+        "name": "2",
+        "role": "cell"
+      },
+      "e146": {
+        "name": "Lượt xem",
+        "role": "columnheader"
+      },
+      "e147": {
+        "name": "Hồ sơ nộp",
+        "role": "columnheader"
+      },
+      "e148": {
+        "name": "Hồ sơ có lời mời phỏng vấn",
+        "role": "columnheader"
+      },
+      "e149": {
+        "name": "Hồ sơ trúng tuyển",
+        "role": "columnheader"
+      },
+      "e73": {
+        "name": "CJ",
+        "role": "link"
+      },
+      "e74": {
+        "name": "UAT ADMIN",
+        "role": "link"
+      },
+      "e75": {
+        "name": "Đăng xuất",
+        "role": "button"
+      },
+      "e76": {
+        "name": "Điều hướng chính trên di động",
+        "role": "navigation"
+      },
+      "e77": {
+        "name": "Danh mục",
+        "role": "button"
+      },
+      "e78": {
+        "name": "Thống kê & Phân tích hệ thống",
+        "role": "heading"
+      },
+      "e80": {
+        "name": "Tìm việc làm",
+        "role": "link"
+      },
+      "e81": {
+        "name": "Doanh nghiệp",
+        "role": "link"
+      },
+      "e82": {
+        "name": "Báo cáo",
+        "role": "combobox"
+      },
+      "e85": {
+        "name": "Xem báo cáo",
+        "role": "button"
+      },
+      "e86": {
+        "name": "Làm mới",
+        "role": "button"
+      },
+      "e87": {
+        "name": "Xuất CSV",
+        "role": "button"
+      },
+      "e89": {
+        "name": "Show date picker Show date picker",
+        "role": "button"
+      },
+      "e90": {
+        "name": "Show date picker Show date picker",
+        "role": "button"
+      },
+      "e91": {
+        "name": "Open Next.js Dev Tools",
+        "role": "button"
+      },
+      "e92": {
+        "name": "RPT-01 — Tin tuyển dụng theo tháng, ngành và loại",
+        "role": "option"
+      },
+      "e93": {
+        "name": "RPT-02 — Doanh nghiệp và tin đang chờ duyệt",
+        "role": "option"
+      },
+      "e94": {
+        "name": "RPT-03 — Chế tài và lịch sử trạng thái tài khoản",
+        "role": "option"
+      },
+      "e95": {
+        "name": "RPT-04 — Top 10 doanh nghiệp theo ứng tuyển và lượt xem",
+        "role": "option"
+      },
+      "e96": {
+        "name": "RPT-05 — Trúng tuyển theo ngành",
+        "role": "option"
+      },
+      "e97": {
+        "name": "RPT-06 — Funnel tuyển dụng",
+        "role": "option"
+      },
+      "e98": {
+        "name": "RPT-07 — Xu hướng đánh giá doanh nghiệp",
+        "role": "option"
+      },
+      "e99": {
+        "name": "RPT-08 — Sinh viên tích cực",
+        "role": "option"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- banner\n  - link \"CJ\" [ref=e73]\n    - StaticText \"CJ\"\n  - link \"UAT ADMIN\" [ref=e74]\n    - StaticText \"UAT ADMIN\"\n  - button \"Đăng xuất\" [ref=e75]\n  - navigation \"Điều hướng chính trên di động\" [ref=e76]\n    - link \"Tìm việc làm\" [ref=e80]\n    - link \"Doanh nghiệp\" [ref=e81]\n- complementary\n  - paragraph\n    - StaticText \"KHÔNG GIAN QUẢN TRỊ\"\n  - paragraph\n    - StaticText \"Thống kê & Phân tích\"\n  - button \"Danh mục\" [expanded=false, ref=e77]\n    - StaticText \"Danh mục\"\n- main\n  - heading \"Thống kê & Phân tích hệ thống\" [level=1, ref=e78]\n  - paragraph\n    - StaticText \"Báo cáo tuyển dụng và quản trị theo ngày Việt Nam (UTC+7).\"\n  - form\n    - LabelText\n      - StaticText \"Báo cáo\"\n    - combobox \"Báo cáo\" [expanded=false, ref=e82]: RPT-06 — Funnel tuyển dụng\n      - MenuListPopup\n        - option \"RPT-01 — Tin tuyển dụng theo tháng, ngành và loại\" [ref=e92]\n        - option \"RPT-02 — Doanh nghiệp và tin đang chờ duyệt\" [ref=e93]\n        - option \"RPT-03 — Chế tài và lịch sử trạng thái tài khoản\" [ref=e94]\n        - option \"RPT-04 — Top 10 doanh nghiệp theo ứng tuyển và lượt xem\" [ref=e95]\n        - option \"RPT-05 — Trúng tuyển theo ngành\" [ref=e96]\n        - option \"RPT-06 — Funnel tuyển dụng\" [selected, ref=e97]\n        - option \"RPT-07 — Xu hướng đánh giá doanh nghiệp\" [ref=e98]\n        - option \"RPT-08 — Sinh viên tích cực\" [ref=e99]\n    - LabelText\n      - StaticText \"Từ ngày\"\n    - Date \"Từ ngày\": 2026-12-05\n      - generic\n        - spinbutton \"Month Month\" [ref=e134]: 12\n          - StaticText \"12\"\n        - StaticText \"/\"\n        - spinbutton \"Day Day\" [ref=e135]: 5\n          - StaticText \"05\"\n        - StaticText \"/\"\n        - spinbutton \"Year Year\" [ref=e136]: 2026\n          - StaticText \"2026\"\n      - button \"Show date picker Show date picker\" [ref=e89] hint=\"id:picker\"\n    - LabelText\n      - StaticText \"Đến ngày\"\n    - Date \"Đến ngày\": 2026-12-05\n      - generic\n        - spinbutton \"Month Month\" [ref=e137]: 12\n          - StaticText \"12\"\n        - StaticText \"/\"\n        - spinbutton \"Day Day\" [ref=e138]: 5\n          - StaticText \"05\"\n        - StaticText \"/\"\n        - spinbutton \"Year Year\" [ref=e139]: 2026\n          - StaticText \"2026\"\n      - button \"Show date picker Show date picker\" [ref=e90] hint=\"id:picker\"\n    - button \"Xem báo cáo\" [ref=e85]\n    - button \"Làm mới\" [ref=e86]\n    - button \"Xuất CSV\" [ref=e87]\n  - region \"Kết quả báo cáo\" [ref=e140]\n    - heading \"RPT-06 — Funnel tuyển dụng\" [level=2, ref=e141]\n      - StaticText \"RPT-06 — Funnel tuyển dụng\"\n    - paragraph\n      - StaticText \"2026-12-05 → 2026-12-05 · Giờ Việt Nam · Cập nhật 14:48:37 5/12/2026\"\n    - alert\n      - StaticText \"Hồ sơ nộp trong kỳ; chỉ đếm lời mời phỏng vấn và trúng tuyển được ghi nhận trước cuối kỳ. Lượt xem là tổng sự kiện trong kỳ, không phải cùng nhóm người. Chỉ hiển thị số đếm.\"\n    - paragraph\n      - StaticText \"Lượt xem: \"\n      - strong\n        - StaticText \"0\"\n    - paragraph\n      - StaticText \"Hồ sơ nộp: \"\n      - strong\n        - StaticText \"9\"\n    - paragraph\n      - StaticText \"Hồ sơ có lời mời phỏng vấn: \"\n      - strong\n        - StaticText \"4\"\n    - paragraph\n      - StaticText \"Hồ sơ trúng tuyển: \"\n      - strong\n        - StaticText \"2\"\n    - table \"Funnel tuyển dụng\"\n      - caption\n        - StaticText \"Funnel tuyển dụng\"\n      - rowgroup\n        - row\n          - columnheader \"Lượt xem\" [ref=e146]\n          - columnheader \"Hồ sơ nộp\" [ref=e147]\n          - columnheader \"Hồ sơ có lời mời phỏng vấn\" [ref=e148]\n          - columnheader \"Hồ sơ trúng tuyển\" [ref=e149]\n      - row\n        - cell \"0\" [ref=e142]\n        - cell \"9\" [ref=e143]\n        - cell \"4\" [ref=e144]\n        - cell \"2\" [ref=e145]\n- button \"Open Next.js Dev Tools\" [expanded=false, ref=e91]\n  - image\n- alert",
+    "browserPageId": "ed265e36-d74e-4611-bdb0-ae316c0d3885",
+    "url": "http://localhost:13000/admin/analytics",
+    "title": "CampusJob — Hệ thống quản lý việc làm thêm & thực tập cho sinh viên"
+  },
+  "_meta": {
+    "runtimeId": "1895cdee-c572-41e5-ad10-a50941266983"
+  }
+}

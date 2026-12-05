@@ -193,6 +193,8 @@ describe('S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification
         const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: userIds } } });
         const pIds = profiles.map((p) => p.id);
         await prisma.cv.deleteMany({ where: { studentProfileId: { in: pIds } } });
+        const assets = await prisma.fileAsset.findMany({ where: { ownerUserId: { in: userIds } }, select: { storageKey: true } });
+        for (const asset of assets) await storageService.delete(asset.storageKey);
         await prisma.fileAsset.deleteMany({ where: { ownerUserId: { in: userIds } } });
         await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: pIds } } });
         await prisma.studentProfile.deleteMany({ where: { userId: { in: userIds } } });
@@ -512,10 +514,9 @@ describe('S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification
         await expect(
           fileAssetService.storeFileAsset({
             ownerUserId: 'non-existent-owner-for-fk-rollback-test',
-            originalName: 'rollback_test.pdf',
+            originalFilename: 'rollback_test.pdf',
             mimeType: 'application/pdf',
             buffer: Buffer.from('%PDF-1.7 Rollback Compensation Test'),
-            subDirectory: 'cvs',
           }),
         ).rejects.toThrow();
 
@@ -704,6 +705,38 @@ describe('S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification
           .send({ fileAssetId: assetV2.id })
           .expect(200);
 
+        const laterJob = await prisma.jobPosting.create({ data: {
+          companyId: company.id, branchId: company.branches[0].id, title: 'Second historical application',
+          description: 'Snapshot context test', industry: 'IT', type: 'INTERNSHIP', quantity: 1,
+          status: 'OPEN', deadline: new Date('2035-01-01'),
+        } });
+        const laterApplication = await prisma.application.create({ data: { studentId: users.studentA.id, jobId: laterJob.id, cvId,
+          cvSnapshot: { title: 'Later submission V2', originalCvId: cvId, fileAssetId: assetV2.id },
+          status: 'ACCEPTED', createdAt: new Date(Date.now() + 1000) } });
+
+        for (const token of [users.studentA.token, users.employer.token]) {
+          await request(app.getHttpServer()).get(`/api/v1/students/cvs/${cvId}/download?applicationId=invalid`)
+            .set('Authorization', `Bearer ${token}`).expect(400);
+          await request(app.getHttpServer()).get(`/api/v1/students/cvs/${cvId}/download?applicationId=${application.id}&applicationId=${application.id}`)
+            .set('Authorization', `Bearer ${token}`).expect(400);
+        }
+        await request(app.getHttpServer()).get(`/api/v1/students/cvs/${cvId}/download?applicationId=${application.id}`)
+          .set('Authorization', `Bearer ${users.studentB.token}`).expect(404);
+        await request(app.getHttpServer()).get(`/api/v1/students/cvs/${cvId}/download?applicationId=${application.id}`)
+          .set('Authorization', `Bearer ${users.employerB.token}`).expect(403);
+
+        try {
+          for (const cvSnapshot of [{ fileAssetId: null }, { title: 'Legacy missing file evidence' }]) {
+            await prisma.application.update({ where: { id: application.id }, data: { cvSnapshot } });
+            for (const token of [users.studentA.token, users.employer.token]) {
+              await request(app.getHttpServer()).get(`/api/v1/students/cvs/${cvId}/download?applicationId=${application.id}`)
+                .set('Authorization', `Bearer ${token}`).expect(404);
+            }
+          }
+        } finally {
+          await prisma.application.update({ where: { id: application.id }, data: { cvSnapshot: application.cvSnapshot! } });
+        }
+
         // 5. Khẳng định: assetV1 KHÔNG bị xóa vì đang được tham chiếu bởi Application.cvSnapshot!
         const assetV1InDb = await prisma.fileAsset.findUnique({ where: { id: assetV1.id } });
         expect(assetV1InDb).not.toBeNull();
@@ -712,11 +745,27 @@ describe('S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification
 
         // 6. Employer quản lý Job tải xuống -> nhận đúng tệp snapshot V1 đã nộp!
         const empDownloadRes = await request(app.getHttpServer())
-          .get(`/api/v1/students/cvs/${cvId}/download`)
+          .get(`/api/v1/students/cvs/${cvId}/download?applicationId=${application.id}`)
           .set('Authorization', `Bearer ${users.employer.token}`)
           .expect(200);
         expect(empDownloadRes.headers['content-disposition']).toContain('snapshot_v1.pdf');
         expect(empDownloadRes.body.toString()).toContain('Snapshot File V1 Submitted To Employer');
+
+        // 6a. Sinh viên A tải xuống theo ?applicationId= khi CV gốc đang giữ live_v2.pdf -> vẫn nhận đúng snapshot V1!
+        const studentSnapDownloadRes = await request(app.getHttpServer())
+          .get(`/api/v1/students/cvs/${cvId}/download?applicationId=${application.id}`)
+          .set('Authorization', `Bearer ${users.studentA.token}`)
+          .expect(200);
+        expect(studentSnapDownloadRes.headers['content-disposition']).toContain('snapshot_v1.pdf');
+        expect(studentSnapDownloadRes.body.toString()).toContain(
+          'Snapshot File V1 Submitted To Employer',
+        );
+        const laterDownload = await request(app.getHttpServer())
+          .get(`/api/v1/students/cvs/${cvId}/download?applicationId=${laterApplication.id}`)
+          .set('Authorization', `Bearer ${users.employer.token}`).expect(200);
+        expect(laterDownload.body.toString()).toContain('Updated Live CV File V2');
+        await prisma.application.delete({ where: { id: laterApplication.id } });
+        await prisma.jobPosting.delete({ where: { id: laterJob.id } });
 
         // 6b. Employer B (thuộc công ty khác, không quản lý Job của đơn ứng tuyển này) cố tải CV -> bị chặn 403 Forbidden!
         await request(app.getHttpServer())
@@ -745,7 +794,7 @@ describe('S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification
         expect(await storageService.exists(assetV1.storageKey)).toBe(true);
 
         const empDownloadAfterDelete = await request(app.getHttpServer())
-          .get(`/api/v1/students/cvs/${cvId}/download`)
+          .get(`/api/v1/students/cvs/${cvId}/download?applicationId=${application.id}`)
           .set('Authorization', `Bearer ${users.employer.token}`)
           .expect(200);
         expect(empDownloadAfterDelete.body.toString()).toContain(
@@ -753,7 +802,7 @@ describe('S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification
         );
 
         const studentDownloadAfterDelete = await request(app.getHttpServer())
-          .get(`/api/v1/students/cvs/${cvId}/download`)
+          .get(`/api/v1/students/cvs/${cvId}/download?applicationId=${application.id}`)
           .set('Authorization', `Bearer ${users.studentA.token}`)
           .expect(200);
         expect(studentDownloadAfterDelete.body.toString()).toContain(
@@ -771,10 +820,33 @@ describe('S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification
         await storageService.delete(assetV1.storageKey).catch(() => {});
         await prisma.fileAsset.delete({ where: { id: assetV1.id } }).catch(() => {});
       } finally {
+        const jobs = await prisma.jobPosting.findMany({ where: { companyId: company.id }, select: { id: true } });
+        await prisma.application.deleteMany({ where: { jobId: { in: jobs.map(row => row.id) } } });
         await prisma.jobPosting.deleteMany({ where: { companyId: company.id } });
         await prisma.companyBranch.deleteMany({ where: { companyId: company.id } });
         await prisma.companyMember.deleteMany({ where: { companyId: company.id } });
         await prisma.company.delete({ where: { id: company.id } }).catch(() => {});
+      }
+    });
+
+    it('LIFECYCLE-13: cannot clear the default with two CVs; switching default preserves Matching input', async () => {
+      const http = request(app.getHttpServer());
+      const auth = { Authorization: `Bearer ${users.studentA.token}` };
+      const first = await http.post('/api/v1/students/cvs').set(auth).send({ title: 'Default invariant first', isDefault: true,
+        languages: [{ language: 'English', proficiency: 'B2' }],
+        educations: [{ school: 'UIT', major: 'SE', degree: 'Bachelor', startDate: '2022-09' }] }).expect(201);
+      const second = await http.post('/api/v1/students/cvs').set(auth).send({ title: 'Default invariant second', isDefault: false }).expect(201);
+      try {
+        const unset = await http.patch(`/api/v1/students/cvs/${first.body.cv.id}`).set(auth).send({ isDefault: false }).expect(400);
+        expect(unset.body.code).toBe('CANNOT_UNSET_ONLY_DEFAULT_CV');
+        await http.patch(`/api/v1/students/cvs/${second.body.cv.id}/default`).set(auth).expect(200);
+        const list = await http.get('/api/v1/students/cvs').set(auth).expect(200);
+        expect(list.body.data.filter((cv: { isDefault: boolean }) => cv.isDefault).map((cv: { id: string }) => cv.id)).toEqual([second.body.cv.id]);
+        const original = await http.get(`/api/v1/students/cvs/${first.body.cv.id}`).set(auth).expect(200);
+        expect(original.body.cv.languages).toEqual([{ language: 'English', proficiency: 'B2' }]);
+        expect(original.body.cv.educations[0].degree).toBe('Bachelor');
+      } finally {
+        await prisma.cv.deleteMany({ where: { id: { in: [first.body.cv.id, second.body.cv.id] } } });
       }
     });
   });

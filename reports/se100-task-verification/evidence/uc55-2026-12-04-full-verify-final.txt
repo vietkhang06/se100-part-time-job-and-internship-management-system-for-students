@@ -1,0 +1,74 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": PostgreSQL database "campusjob_m04_test", schema "public" at "127.0.0.1:15437"
+
+22 migrations found in prisma/migrations
+
+Database schema is up to date!
+No difference detected.
+
+PASS test/m04-persistence.integration-spec.ts (20.341 s)
+  S3-M04-01 PostgreSQL persistence regression (not full integration)
+    √ blocks an application waiting behind an uncommitted sanction, without history or outbox (162 ms)
+    √ serializes the real sanction writer behind an application that already owns the lock (138 ms)
+    √ rechecks sanctions using a one-connection pool without nested connection acquisition (119 ms)
+    √ DB01 stores the submitted snapshot and initial history atomically (48 ms)
+    √ DB02 concurrent duplicate submissions create one application and one initial history (211 ms)
+    √ DB02b concurrent submissions at the quota boundary persist exactly five active applications (159 ms)
+    √ DB03 stale status writes roll back without adding history (67 ms)
+    √ DB04 concurrent invitations create one interview and one transition (86 ms)
+    √ DB05 concurrent confirmations persist one response (129 ms)
+    √ DB06 concurrent change requests persist only one request (125 ms)
+    √ DB07 approval updates the schedule once; a repeated decision cannot overwrite it (144 ms)
+    √ DB08 rejection keeps the original schedule and prevents a later approval (390 ms)
+    √ DB09 rejects premature results without changing application or history (293 ms)
+    √ DB10 competing final results persist one consistent result and history (131 ms)
+    √ DB12 rejects a stale change request after a final result without persisting a request or event (120 ms)
+    √ DB13 rejects a stale reschedule decision after a final result and preserves PENDING (141 ms)
+    √ DB14 rejects APPROVED when the original schedule expired before persistence (106 ms)
+    √ DB14 rejects REJECTED when the original schedule expired before persistence (96 ms)
+    √ DB15 rechecks the original schedule when persisting a change request (83 ms)
+    √ DB16 rechecks a rescheduled interview after waiting for a concurrent transaction (117 ms)
+    √ DB11 stores mixed result-event entity IDs with the same business transaction (104 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       21 passed, 21 total
+Snapshots:   0 total
+Time:        21.062 s, estimated 26 s
+Ran all test suites.
+PASS test/m04-production.e2e-spec.ts (22.46 s)
+  S6-M04-01 production AppModule E2E
+    √ enforces review ownership, eligibility and uniqueness for SUBMITTED through production AppModule (338 ms)
+    √ enforces review ownership, eligibility and uniqueness for REVIEWING through production AppModule (226 ms)
+    √ enforces review ownership, eligibility and uniqueness for INTERVIEW_SCHEDULED through production AppModule (213 ms)
+    √ enforces review ownership, eligibility and uniqueness for WITHDRAWN through production AppModule (225 ms)
+    √ enforces review ownership, eligibility and uniqueness for ACCEPTED through production AppModule (666 ms)
+    √ enforces review ownership, eligibility and uniqueness for REJECTED through production AppModule (239 ms)
+    √ runs submit → review → interview → reschedule → result through real adapters and M05 (2103 ms)
+    √ rejects every ineligible production job/company without persistence side effects (221 ms)
+    √ holds the five-active-application quota under concurrent HTTP requests (613 ms)
+    √ blocks SUSPENDED accounts on the production M03, M04 and M05 routes (123 ms)
+    √ blocks LOCKED accounts on the production M03, M04 and M05 routes (121 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        22.91 s, estimated 32 s
+Ran all test suites.
+PASS test/analytics.e2e-spec.ts (13.634 s)
+PASS test/database-acceptance.e2e-spec.ts (7.922 s)
+PASS test/admin-overview.e2e-spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       53 passed, 53 total
+Snapshots:   0 total
+Time:        25.8 s, estimated 38 s
+Ran all test suites.
+PASS src/modules/companies/infrastructure/persistence/prisma-public-read.integration.spec.ts (11.677 s)
+PASS src/modules/companies/infrastructure/persistence/prisma-saved-jobs-and-scheduler.integration.spec.ts
+PASS src/modules/companies/infrastructure/persistence/prisma-repositories.integration.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       42 passed, 42 total
+Snapshots:   0 total
+Time:        16.644 s, estimated 20 s
+Ran all test suites matching /prisma-(public-read|repositories|saved-jobs-and-scheduler)\.integration\.spec\.ts$/i.
