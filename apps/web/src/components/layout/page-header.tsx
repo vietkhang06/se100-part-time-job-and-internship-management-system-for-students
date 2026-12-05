@@ -16,13 +16,17 @@ export function PageHeader({ title, description, action, className }: PageHeader
         clsx('flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-border mb-6', className),
       )}
     >
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+      <div className="min-w-0 flex-1 space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-3xl">
           {title}
         </h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
-      {action && <div className="flex items-center gap-3 shrink-0">{action}</div>}
+      {action && (
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0 sm:justify-end">
+          {action}
+        </div>
+      )}
     </div>
   );
 }

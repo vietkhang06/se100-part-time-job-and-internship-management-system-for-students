@@ -212,11 +212,11 @@ export const m02Api = {
     return (await response.json()) as FileAssetDto;
   },
 
-  /** UC32b: Tải xuống tệp CV đính kèm */
-  downloadCvFile: async (
+  /** UC32b: Đọc luồng nhị phân tệp CV đính kèm qua API bảo mật JWT phục vụ xem trước hoặc tải xuống */
+  fetchCvFileBlob: async (
     cvId: string,
     fallbackFileName = 'cv-campusjob.pdf',
-  ): Promise<void> => {
+  ): Promise<{ blob: Blob; fileName: string; mimeType: string }> => {
     const endpoint = `/students/cvs/${cvId}/download`;
     const response = await fetchWithAuthRetry(endpoint, (token) => {
       const headers: Record<string, string> = {};
@@ -240,12 +240,27 @@ export const m02Api = {
     const resolvedName = match?.[1]
       ? decodeURIComponent(match[1])
       : fallbackFileName;
-
     const blob = await response.blob();
+    const mimeType =
+      blob.type || response.headers.get('Content-Type') || 'application/octet-stream';
+
+    return {
+      blob,
+      fileName: resolvedName,
+      mimeType,
+    };
+  },
+
+  /** UC32b: Tải xuống tệp CV đính kèm */
+  downloadCvFile: async (
+    cvId: string,
+    fallbackFileName = 'cv-campusjob.pdf',
+  ): Promise<void> => {
+    const { blob, fileName } = await m02Api.fetchCvFileBlob(cvId, fallbackFileName);
     const blobUrl = window.URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = blobUrl;
-    anchor.download = resolvedName;
+    anchor.download = fileName;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();

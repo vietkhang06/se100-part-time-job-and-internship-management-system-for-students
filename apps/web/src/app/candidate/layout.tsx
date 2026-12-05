@@ -6,7 +6,7 @@ import { CANDIDATE_NAV_ITEMS } from '@/config/navigation.config';
 export default function CandidateLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <AppHeader />
+      <AppHeader variant="dashboard" />
       <div className="flex flex-1 flex-col md:flex-row">
         <AppSidebar items={CANDIDATE_NAV_ITEMS} roleTitle="Không gian Ứng viên" />
         <main className="min-w-0 flex-1 p-3 sm:p-6 md:p-8">{children}</main>
