@@ -63,17 +63,7 @@ export class DeleteCvUseCase {
       });
     }
 
-    // Tiêu chí nghiệm thu 2: Bảo toàn invariant nếu xóa CV mặc định
-    if (cv.isDefault) {
-      const fallbackCv = await this.cvRepo.findLatestByStudentProfileId(
-        profile.id,
-        cvId,
-      );
-      if (fallbackCv) {
-        await this.cvRepo.setDefault(profile.id, fallbackCv.id);
-      }
-    }
-
+    // Repository chọn CV thay thế và xóa trong cùng transaction.
     await this.cvRepo.delete(cvId);
 
     // Xóa an toàn FileAsset tương ứng nếu CV có liên kết

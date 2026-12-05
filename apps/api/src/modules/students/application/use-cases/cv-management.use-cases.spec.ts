@@ -1,5 +1,5 @@
 import { NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
-import { FileAssetStatus, JobSeekingStatus } from '@campusjob/contracts';
+import { CvErrorCode, FileAssetStatus, JobSeekingStatus } from '@campusjob/contracts';
 import { StudentProfileEntity } from '../../domain/entities/student-profile.entity';
 import { CvEntity } from '../../domain/entities/cv.entity';
 import { ICvRepository } from '../../domain/repositories/cv.repository.interface';
@@ -239,6 +239,23 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('UC34 (W-M02-02) – Cập nhật CV: Từ chối hủy cờ mặc định của CV đang mặc định ngay cả khi đã có >= 2 CV', async () => {
+      mockProfileRepo.findByUserId.mockResolvedValue(studentAProfile);
+      mockCvRepo.findById.mockResolvedValue(cvA1); // cvA1 đang là default
+      mockCvRepo.countByStudentProfileId.mockResolvedValue(2); // Đã có 2 CV
+
+      const useCase = new UpdateCvUseCase(mockCvRepo, mockProfileRepo);
+
+      await expect(
+        useCase.execute('user-a-id', 'cv-a1-id', { isDefault: false }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: CvErrorCode.CANNOT_UNSET_ONLY_DEFAULT_CV,
+        }),
+      });
+      expect(mockCvRepo.update).not.toHaveBeenCalled();
+    });
+
     it('UC34 – SetDefaultCvUseCase kích hoạt đổi cờ mặc định thành công', async () => {
       mockProfileRepo.findByUserId.mockResolvedValue(studentAProfile);
       mockCvRepo.findById.mockResolvedValue(cvA2);
@@ -251,17 +268,14 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       expect(result.isDefault).toBe(true);
     });
 
-    it('UC35 – Xóa CV mặc định: tự động chuyển quyền mặc định sang CV còn lại gần nhất', async () => {
+    it('UC35 – Xóa CV mặc định: giao việc chọn CV thay thế cho repository transaction', async () => {
       mockProfileRepo.findByUserId.mockResolvedValue(studentAProfile);
       mockCvRepo.findById.mockResolvedValue(cvA1); // Xóa CV default cvA1
       mockCvRepo.isCvInUse.mockResolvedValue(false); // Không bị ràng buộc đơn ứng tuyển
-      mockCvRepo.findLatestByStudentProfileId.mockResolvedValue(cvA2); // CV còn lại cvA2
-
       const useCase = new DeleteCvUseCase(mockCvRepo, mockProfileRepo);
       await useCase.execute('user-a-id', 'cv-a1-id');
 
-      // Tự động gán CV cvA2 làm mặc định
-      expect(mockCvRepo.setDefault).toHaveBeenCalledWith('profile-a-id', 'cv-a2-id');
+      expect(mockCvRepo.setDefault).not.toHaveBeenCalled();
       expect(mockCvRepo.delete).toHaveBeenCalledWith('cv-a1-id');
     });
   });

@@ -262,7 +262,7 @@ Content-Type: application/json
 - **Ràng buộc:** Mọi trường đều là tùy chọn (partial update), chỉ lưu khi dữ liệu gửi lên hợp lệ.
 - **Quy tắc CV mặc định khi cập nhật:**
   - Nếu gửi `isDefault: true`: Hệ thống chuyển CV này thành mặc định và tự động hủy cờ mặc định của CV cũ.
-  - Nếu CV này đang là **CV mặc định duy nhất** của sinh viên và gửi `isDefault: false`: Hệ thống từ chối với lỗi `CANNOT_UNSET_ONLY_DEFAULT_CV` (HTTP 400), vì sinh viên phải luôn có 1 CV mặc định để phục vụ luồng ứng tuyển nhanh.
+  - Nếu CV này đang là **CV mặc định hiện tại** của sinh viên (`existingCv.isDefault === true`) và gửi `isDefault: false` (kể cả khi có 1 hay nhiều CV): Hệ thống từ chối với lỗi `CANNOT_UNSET_ONLY_DEFAULT_CV` (HTTP 400), buộc sinh viên phải chọn CV khác làm mặc định thay thế để luôn bảo đảm duy nhất 1 CV mặc định khi có CV.
 
 #### Request Body (`UpdateCvRequestDto`)
 Tương tự `CreateCvRequestDto` nhưng tất cả các trường đều là tùy chọn (optional).
@@ -389,8 +389,10 @@ Authorization: Bearer <accessToken>
   - Nếu `FileAsset` còn được tham chiếu bởi bất kỳ `Application.cvSnapshot` nào, tệp được giữ nguyên trạng thái `PERMANENT` (`STILL_REFERENCED`) và **không xóa tệp vật lý**, đảm bảo đơn ứng tuyển luôn giữ nguyên snapshot và tệp tham chiếu hợp lệ.
   - Nếu `FileAsset` hoàn toàn không còn tham chiếu nào, hệ thống chuyển sang `PENDING_DELETION`, xóa tệp vật lý và xóa bản ghi DB (nếu lỗi I/O tạm thời sẽ giữ `PENDING_DELETION` để `retryPendingDeletions` thu hồi lại, không sinh file mồ côi).
 
-### 4.3 Tải xuống tệp CV (`GET /api/v1/students/cvs/:id/download` — UC32b / Contract C-04 & C-05)
+### 4.3 Tải xuống tệp CV (`GET /api/v1/students/cvs/:id/download?applicationId=` — UC32b / Contract C-04 & C-05)
+- **Tham số tùy chọn:** `?applicationId=<uuid>` cho phép phân biệt chính xác bản chụp `cvSnapshot` của đơn ứng tuyển cụ thể khi cùng 1 `cvId` đã dùng để nộp nhiều đơn hoặc đã thay tệp mới sau khi nộp. Khi tải theo đơn ứng tuyển, chỉ `cvSnapshot.fileAssetId` được dùng làm nguồn tệp. Nếu trường này là `null` hoặc vắng mặt ở snapshot legacy, trả `404 CV_NOT_FOUND`; không lấy tệp hiện tại của CV gốc. Tải CV hiện tại không gắn đơn ứng tuyển vẫn dùng tệp hiện tại.
+- **Đối soát snapshot legacy trước triển khai:** Đếm bản ghi không có trường tệp bằng `SELECT COUNT(*) FROM "Application" WHERE NOT ("cvSnapshot" ? 'fileAssetId');`. Các bản ghi này vẫn xem được nội dung snapshot; chỉ việc tải tệp snapshot bị từ chối cho đến khi có bằng chứng tệp gốc để đối soát riêng.
 - **Cơ chế phân quyền theo vai trò:**
-  - **`STUDENT`:** Chỉ chủ sở hữu CV (`cv.studentProfileId === profile.id` và `fileAsset.ownerUserId === req.user.id`) được tải tệp của mình. Nếu truy cập CV của sinh viên khác, trả về `404 CV_NOT_FOUND` (chống IDOR).
-  - **`EMPLOYER` (Contract C-04):** Chỉ được tải tệp khi tồn tại đơn ứng tuyển (`Application`) gắn với `cvId` nộp vào tin tuyển dụng (`JobPosting`) thuộc công ty mà `employerUserId` là thành viên `ACTIVE`. Hệ thống ưu tiên trích xuất `fileAssetId` từ `Application.cvSnapshot` để trả về đúng tệp tại thời điểm ứng tuyển ngay cả khi sinh viên đã đổi tệp mới hoặc xóa CV gốc sau khi đơn kết thúc. Nếu không có đơn ứng tuyển hợp lệ thuộc công ty của mình, trả về `403 FORBIDDEN`.
+  - **`STUDENT`:** Chỉ chủ sở hữu CV (`cv.studentProfileId === profile.id` hoặc đơn ứng tuyển thuộc `[userId, profile.id]`) được tải tệp của mình. Nếu truy cập CV/đơn của sinh viên khác, trả về `404 CV_NOT_FOUND` (chống IDOR). Khi truyền `?applicationId=`, chỉ trả tệp ghi trong `Application.cvSnapshot.fileAssetId` tại thời điểm nộp.
+  - **`EMPLOYER` (Contract C-04):** Chỉ được tải tệp khi tồn tại đơn ứng tuyển (`Application`) gắn với `cvId` (và `applicationId` nếu truyền) nộp vào tin tuyển dụng (`JobPosting`) thuộc công ty mà `employerUserId` là thành viên `ACTIVE`. Hệ thống chỉ dùng `fileAssetId` từ `Application.cvSnapshot` để trả về đúng tệp tại thời điểm ứng tuyển ngay cả khi sinh viên đã đổi tệp mới hoặc xóa CV gốc sau khi đơn kết thúc. Nếu không có đơn ứng tuyển hợp lệ thuộc công ty của mình, trả về `403 FORBIDDEN`.
   - **`ADMIN` / `MODERATOR`:** Được phép tải tệp phục vụ kiểm duyệt và đối soát nội dung.

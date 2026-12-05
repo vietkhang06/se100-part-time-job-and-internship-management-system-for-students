@@ -345,6 +345,7 @@ model Cv {
   updatedAt        DateTime       @updatedAt
 
   @@index([studentProfileId])
+  // Partial unique index for isDefault=true is maintained by the 20261016100000 SQL migration.
   @@index([studentProfileId, isDefault])
 }
 

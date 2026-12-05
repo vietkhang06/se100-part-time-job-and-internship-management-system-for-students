@@ -113,6 +113,7 @@ function CandidateCvsContent() {
   // Modal Create / Edit CV
   const [editorMode, setEditorMode] = useState<'create' | 'edit' | null>(null);
   const [editingCvId, setEditingCvId] = useState<string | null>(null);
+  const [editingCvWasDefault, setEditingCvWasDefault] = useState(false);
   const [editorLoading, setEditorLoading] = useState(false);
   const [editorLoadError, setEditorLoadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -256,6 +257,7 @@ function CandidateCvsContent() {
     setActionError(null);
     setEditorMode('create');
     setEditingCvId(null);
+    setEditingCvWasDefault(false);
     setEditorLoadError(null);
     setForm({
       ...EMPTY_CV_FORM,
@@ -277,6 +279,7 @@ function CandidateCvsContent() {
       setIsDetailOpen(false);
       setEditorMode('edit');
       setEditingCvId(cvId);
+      setEditingCvWasDefault(Boolean(cvs.find((item) => item.id === cvId)?.isDefault));
       setEditorLoading(true);
       setEditorLoadError(null);
       setBusyAction({ cvId, action: 'edit' });
@@ -292,6 +295,7 @@ function CandidateCvsContent() {
         const res = await m02Api.getCvDetail(cvId);
         const cv = res.cv;
         setDetailsById((prev) => ({ ...prev, [cvId]: cv }));
+        setEditingCvWasDefault(Boolean(cv.isDefault));
         setExistingFileAsset(cv.fileAsset ?? null);
         setForm({
           title: cv.title || '',
@@ -329,6 +333,7 @@ function CandidateCvsContent() {
     if (submitting || uploadingFile) return;
     setEditorMode(null);
     setEditingCvId(null);
+    setEditingCvWasDefault(false);
     setEditorLoadError(null);
     setFormError(null);
     setUploadError(null);
@@ -512,6 +517,7 @@ function CandidateCvsContent() {
 
       setEditorMode(null);
       setEditingCvId(null);
+      setEditingCvWasDefault(false);
       setUploadedAsset(null);
       setExistingFileAsset(null);
       if (actionDoneText) {
@@ -782,6 +788,16 @@ function CandidateCvsContent() {
         onRetryLoad={() => editingCvId && void openEditModal(editingCvId)}
         submitting={submitting}
         form={form}
+        lockDefaultChecked={
+          editorMode === 'create' ? cvs.length === 0 : editingCvWasDefault
+        }
+        lockDefaultReason={
+          editorMode === 'create' && cvs.length === 0
+            ? 'CV đầu tiên luôn là CV mặc định khi ứng tuyển.'
+            : editingCvWasDefault
+              ? 'CV này đang là mặc định. Hãy đặt CV khác làm mặc định từ danh sách để thay thế.'
+              : undefined
+        }
         fieldErrors={fieldErrors}
         formError={formError}
         fileInputRef={fileInputRef}
