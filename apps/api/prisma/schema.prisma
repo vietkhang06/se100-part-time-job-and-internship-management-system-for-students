@@ -66,6 +66,8 @@ model User {
   fullName                     String
   phone                        String?
   role                         UserRole
+  roleBeforeModeration         UserRole?
+  accessTokenVersion           Int                      @default(0)
   status                       UserStatus               @default(PENDING_VERIFICATION)
   emailVerifiedAt              DateTime?
   createdAt                    DateTime                 @default(now())
@@ -79,6 +81,7 @@ model User {
   fileAssets                   FileAsset[]
   companyMemberships           CompanyMember[]
   reviewedCompanyVerifications CompanyVerification[]     @relation("ReviewedCompanyVerifications")
+  notificationEmailPreferences NotificationEmailPreference[]
 
   @@index([email])
   @@index([role])
@@ -86,22 +89,47 @@ model User {
 }
 
 model StudentProfile {
-  id               String           @id @default(uuid())
-  userId           String           @unique
-  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  university       String?
-  major            String?
-  graduationYear   Int?
-  jobSeekingStatus JobSeekingStatus @default(ACTIVELY_LOOKING)
-  bio              String?
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  id                String           @id @default(uuid())
+  userId            String           @unique
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentCode       String?
+  avatarFileAssetId String?          @unique
+  avatarFileAsset   FileAsset?       @relation("StudentProfileAvatar", fields: [avatarFileAssetId], references: [id], onDelete: SetNull)
+  university        String?
+  major             String?
+  graduationYear    Int?
+  jobSeekingStatus  JobSeekingStatus @default(ACTIVELY_LOOKING)
+  bio               String?
+  isCampusVerified  Boolean          @default(false)
+  campusEmail       String?          @unique
+  campusVerifiedAt  DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
-  studentSkills    StudentSkill[]
-  cvs              Cv[]
+  studentSkills            StudentSkill[]
+  cvs                      Cv[]
+  campusVerificationTokens CampusEmailVerificationToken[]
 
   @@index([userId])
+  @@index([studentCode])
   @@index([jobSeekingStatus])
+}
+
+model CampusEmailVerificationToken {
+  id               String         @id @default(uuid())
+  studentProfileId String
+  studentProfile   StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  campusEmail      String
+  otpHash          String
+  attempts         Int            @default(0)
+  maxAttempts      Int            @default(5)
+  expiresAt        DateTime
+  usedAt           DateTime?
+  createdAt        DateTime       @default(now())
+
+  @@index([studentProfileId, createdAt])
+  @@index([studentProfileId, campusEmail, usedAt])
+  @@index([expiresAt])
 }
 
 model AuthSession {
@@ -188,6 +216,23 @@ model Notification {
 
   @@index([recipientId, readAt, createdAt])
   @@index([emailStatus, emailNextRetryAt])
+}
+
+// ============================================================================
+// M05 · Notification Email Preference (C-20 / S6-M05-03)
+// Lưu tùy chọn bật/tắt email theo loại thông báo cho từng người dùng.
+// ============================================================================
+model NotificationEmailPreference {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventType    String
+  emailEnabled Boolean
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, eventType])
+  @@index([userId])
 }
 
 // ============================================================================
@@ -300,6 +345,7 @@ model Cv {
   updatedAt        DateTime       @updatedAt
 
   @@index([studentProfileId])
+  // Partial unique index for isDefault=true is maintained by the 20261016100000 SQL migration.
   @@index([studentProfileId, isDefault])
 }
 
@@ -355,6 +401,7 @@ model FileAsset {
   updatedAt                     DateTime        @updatedAt
 
   cv                            Cv?
+  studentAvatarProfile          StudentProfile? @relation("StudentProfileAvatar")
   companyVerificationDocuments  CompanyVerificationDocument[]
 
   @@index([ownerUserId])

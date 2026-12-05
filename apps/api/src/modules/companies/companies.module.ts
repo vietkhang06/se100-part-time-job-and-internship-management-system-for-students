@@ -13,13 +13,21 @@ import { JOB_EXPIRY_NOTIFIER_TOKEN } from './domain/ports/job-expiry-notifier.po
 import { PrismaSavedJobRepository } from './infrastructure/persistence/prisma-saved-job.repository';
 import { PrismaJobExpiryReminderLogRepository } from './infrastructure/persistence/prisma-job-expiry-reminder-log.repository';
 import { JobExpiryEmailNotifierAdapter } from './infrastructure/adapters/job-expiry-email-notifier.adapter';
-import { Module, OnModuleInit, Optional } from '@nestjs/common';
-import { ModerationTargetType } from '@campusjob/contracts';
+import { Module, OnModuleInit, Optional, forwardRef, Inject } from '@nestjs/common';
+import { ModerationTargetType, ViolationTargetType } from '@campusjob/contracts';
 import { DatabaseModule } from '../../shared/database/database.module';
 import { StorageModule } from '../../shared/storage/storage.module';
 import { ModerationModule } from '../moderation/moderation.module';
 import { ModerationTargetHandlerRegistry } from '../moderation/application/ports/moderation-target-handler.port';
 import { ReviewSourcesRegistry } from '../reviews/application/ports/review-sources.port';
+import { ReviewsModule } from '../reviews/reviews.module';
+import { ReportTargetResolverRegistry } from '../reports/application/ports/report-target-resolver.port';
+import { ReportsModule } from '../reports/reports.module';
+import { CompanyReportTargetResolver } from './infrastructure/adapters/company-report-target.resolver';
+import { JobReportTargetResolver } from './infrastructure/adapters/job-report-target.resolver';
+import { SanctionsModule } from '../sanctions/sanctions.module';
+import { CompanySanctionHandlerRegistry } from '../sanctions/application/ports/company-sanction-handler.port';
+import { CompanySanctionAdapter } from './infrastructure/adapters/company-sanction.adapter';
 
 import { CompaniesController } from './presentation/controllers/companies.controller';
 import { CompanyBranchesController } from './presentation/controllers/company-branches.controller';
@@ -73,10 +81,18 @@ import { CompanyDirectoryAdapter } from './infrastructure/adapters/company-direc
 import { M04_JOB_SOURCE } from '../applications/m04.module';
 
 @Module({
-  imports: [DatabaseModule, StorageModule, ModerationModule, MailModule],
+  imports: [
+    DatabaseModule,
+    StorageModule,
+    ModerationModule,
+    MailModule,
+    ReviewsModule,
+    ReportsModule,
+    forwardRef(() => SanctionsModule),
+  ],
   controllers: [
-    CompaniesController,
     CompanyBranchesController,
+    CompaniesController,
     JobsController,
     PublicJobsController,
     PublicCompaniesController,
@@ -110,6 +126,9 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
     GetPublicJobDetailUseCase,
     JobAccessSourceAdapter,
     CompanyDirectoryAdapter,
+    CompanyReportTargetResolver,
+    JobReportTargetResolver,
+    CompanySanctionAdapter,
     SaveJobUseCase,
     UnsaveJobUseCase,
     ListSavedJobsUseCase,
@@ -188,6 +207,9 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
     GetPublicJobDetailUseCase,
     JobAccessSourceAdapter,
     CompanyDirectoryAdapter,
+    CompanyReportTargetResolver,
+    JobReportTargetResolver,
+    CompanySanctionAdapter,
     M04_JOB_SOURCE,
     COMPANY_REPOSITORY_TOKEN,
     COMPANY_MEMBER_REPOSITORY_TOKEN,
@@ -217,6 +239,17 @@ export class CompaniesModule implements OnModuleInit {
     private readonly reviewSourcesRegistry?: ReviewSourcesRegistry,
     @Optional()
     private readonly companyDirectoryAdapter?: CompanyDirectoryAdapter,
+    @Optional()
+    private readonly resolverRegistry?: ReportTargetResolverRegistry,
+    @Optional()
+    private readonly companyResolver?: CompanyReportTargetResolver,
+    @Optional()
+    private readonly jobResolver?: JobReportTargetResolver,
+    @Optional()
+    @Inject(forwardRef(() => CompanySanctionHandlerRegistry))
+    private readonly companySanctionRegistry?: CompanySanctionHandlerRegistry,
+    @Optional()
+    private readonly companySanctionAdapter?: CompanySanctionAdapter,
   ) {}
 
   onModuleInit() {
@@ -227,6 +260,17 @@ export class CompaniesModule implements OnModuleInit {
       this.reviewSourcesRegistry.registerCompanyDirectory(
         this.companyDirectoryAdapter,
       );
+    }
+    if (this.resolverRegistry) {
+      if (this.companyResolver) {
+        this.resolverRegistry.register(ViolationTargetType.COMPANY, this.companyResolver);
+      }
+      if (this.jobResolver) {
+        this.resolverRegistry.register(ViolationTargetType.JOB, this.jobResolver);
+      }
+    }
+    if (this.companySanctionRegistry && this.companySanctionAdapter) {
+      this.companySanctionRegistry.register(this.companySanctionAdapter);
     }
   }
 }

@@ -22,6 +22,7 @@
     "test:e2e:m02": "pnpm --filter @campusjob/api exec jest --config test/jest-m02-e2e.json --runInBand --forceExit",
     "test:m04:postgres": "pnpm --filter @campusjob/api exec jest --config test/jest-m04-postgres.json --runInBand",
     "test:fixture:m04": "pnpm --filter @campusjob/api exec ts-node --transpile-only test/m04-browser-fixture.ts",
+    "test:smoke:m05": "playwright test --config playwright.config.ts",
     "db:validate": "dotenv -e .env -- pnpm --filter @campusjob/api exec prisma validate --schema prisma/schema.prisma",
     "db:generate": "pnpm --filter @campusjob/api exec prisma generate --schema prisma/schema.prisma",
     "db:migrate": "dotenv -e .env -- pnpm --filter @campusjob/api exec prisma migrate dev --schema prisma/schema.prisma",
@@ -39,6 +40,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@next/eslint-plugin-next": "15.2.1",
+    "@playwright/test": "^1.65.2",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
     "concurrently": "^9.1.2",

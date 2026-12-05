@@ -39,6 +39,10 @@ export class PrismaSanctionRepository implements ISanctionRepository {
   async create(data: CreateSanctionData): Promise<{ sanction: SanctionEntity | null; duplicate: boolean }> {
     try {
       const raw = await this.prisma.$transaction(async (tx) => {
+        if (data.type === SanctionType.APPLICATION_LOCK && data.targetType === SanctionTargetType.STUDENT) {
+          // Serialize activation with M04's guarded submit transaction, keyed by User.id.
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${data.targetId}))`;
+        }
         const sanction = await tx.sanction.create({
           data: {
             id: data.id,
@@ -92,7 +96,7 @@ export class PrismaSanctionRepository implements ISanctionRepository {
       sanction: this.toDomain(raw),
       events: raw.events.map((e) => ({
         id: e.id,
-        action: e.action as 'APPLIED' | 'LIFTED',
+        action: e.action as 'APPLIED' | 'LIFTED' | 'EXPIRED',
         actorId: e.actorId,
         note: e.note ?? null,
         createdAt: e.createdAt,
@@ -147,10 +151,55 @@ export class PrismaSanctionRepository implements ISanctionRepository {
     return { items: rows.map((r) => this.toDomain(r)), total };
   }
 
-  countRecentWarnings(targetId: string, since: Date): Promise<number> {
-    return this.prisma.sanction.count({
-      where: { targetId, type: SanctionType.WARNING, status: 'ACTIVE', createdAt: { gte: since } },
+  async findLiftedReportIds(reportIds: string[]): Promise<string[]> {
+    if (reportIds.length === 0) return [];
+    const rows = await this.prisma.sanction.findMany({
+      where: { reportId: { in: reportIds }, status: 'LIFTED' },
+      select: { reportId: true },
     });
+    return rows.map((r) => r.reportId);
+  }
+
+  async recordExpired(now: Date, targetId?: string): Promise<number> {
+    const due = await this.prisma.sanction.findMany({
+      where: {
+        status: 'ACTIVE',
+        endsAt: { lte: now },
+        events: { none: { action: 'EXPIRED' } },
+        ...(targetId ? { targetId } : {}),
+      },
+      select: { id: true, type: true, targetType: true, targetId: true, endsAt: true },
+      take: 200,
+    });
+
+    let recorded = 0;
+    for (const s of due) {
+      const done = await this.prisma.$transaction(async (tx) => {
+        // Kiểm lại trong transaction để hai lần gọi song song không ghi trùng sự kiện.
+        const exists = await tx.sanctionEvent.count({ where: { sanctionId: s.id, action: 'EXPIRED' } });
+        if (exists > 0) return false;
+        await tx.sanctionEvent.create({
+          data: { sanctionId: s.id, action: 'EXPIRED', actorId: 'SYSTEM', note: 'Hết thời hạn chế tài' },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: null,
+            action: 'SANCTION_EXPIRED',
+            entityType: 'Sanction',
+            entityId: s.id,
+            metadata: {
+              type: s.type,
+              targetType: s.targetType,
+              targetId: s.targetId,
+              endsAt: s.endsAt ? s.endsAt.toISOString() : null,
+            },
+          },
+        });
+        return true;
+      });
+      if (done) recorded += 1;
+    }
+    return recorded;
   }
 
   async findActiveByTarget(
@@ -158,8 +207,9 @@ export class PrismaSanctionRepository implements ISanctionRepository {
     targetId: string,
     type: SanctionType,
     now: Date,
+    transaction?: Prisma.TransactionClient,
   ): Promise<SanctionEntity | null> {
-    const raw = await this.prisma.sanction.findFirst({
+    const raw = await (transaction ?? this.prisma).sanction.findFirst({
       where: {
         targetType,
         targetId,

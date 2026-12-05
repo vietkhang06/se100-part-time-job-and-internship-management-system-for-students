@@ -7,6 +7,14 @@ import { ViolationReportEntity } from '../entities/violation-report.entity';
 
 export const VIOLATION_REPORT_REPOSITORY_TOKEN = Symbol('VIOLATION_REPORT_REPOSITORY_TOKEN');
 
+export interface CreateReportEvidenceItem {
+  kind?: 'URL' | 'FILE';
+  url?: string | null;
+  storageKey?: string | null;
+  fileName?: string | null;
+  note: string | null;
+}
+
 export interface CreateReportData {
   reporterId: string;
   targetType: ViolationTargetType;
@@ -15,7 +23,7 @@ export interface CreateReportData {
   reason: ViolationReason;
   description: string;
   openKey: string;
-  evidence: { url: string; note: string | null }[];
+  evidence: CreateReportEvidenceItem[];
 }
 
 export interface IViolationReportRepository {
@@ -39,6 +47,8 @@ export interface IViolationReportRepository {
    * còn ở SUBSTANTIATED (đã xử lý rồi hoặc chưa có căn cứ).
    */
   markResolved(id: string, at: Date): Promise<boolean>;
+  /** Id báo cáo đã kết luận có căn cứ (SUBSTANTIATED/RESOLVED) về đối tượng, moderatedAt >= since. */
+  listViolationReportIds(targetType: ViolationTargetType, targetId: string, since: Date): Promise<string[]>;
   /** Idempotent: đặt trạng thái kết luận, đóng openKey. */
   applyModerationOutcome(
     id: string,

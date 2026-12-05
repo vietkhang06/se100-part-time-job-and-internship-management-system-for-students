@@ -385,5 +385,46 @@ describe('W2 Real Concurrency & HTTP Upload Verification (e2e)', () => {
       // Clean up
       await prisma.cv.delete({ where: { id: cv1.id } });
     });
+
+    it('serializes concurrent CV creation, default changes, updates, and deletion on PostgreSQL', async () => {
+      const profileId = testStudentProfile.id;
+      const assertOneDefault = async (expectedCount: number) => {
+        const cvs = await prisma.cv.findMany({ where: { studentProfileId: profileId } });
+        expect(cvs).toHaveLength(expectedCount);
+        expect(cvs.filter((cv) => cv.isDefault)).toHaveLength(expectedCount ? 1 : 0);
+        return cvs;
+      };
+
+      try {
+        const [first, second] = await Promise.all([
+          cvRepository.create({ studentProfileId: profileId, title: 'Concurrent CV A', isDefault: false }),
+          cvRepository.create({ studentProfileId: profileId, title: 'Concurrent CV B', isDefault: false }),
+        ]);
+        await assertOneDefault(2);
+
+        await Promise.all([
+          cvRepository.setDefault(profileId, first.id),
+          cvRepository.setDefault(profileId, second.id),
+        ]);
+        await assertOneDefault(2);
+
+        await Promise.all([
+          cvRepository.update(first.id, { isDefault: true }),
+          cvRepository.update(second.id, { isDefault: true }),
+        ]);
+        const current = await assertOneDefault(2);
+        const defaultId = current.find((cv) => cv.isDefault)!.id;
+        const otherId = current.find((cv) => !cv.isDefault)!.id;
+
+        await Promise.all([
+          cvRepository.delete(defaultId),
+          cvRepository.setDefault(profileId, otherId),
+        ]);
+        const remaining = await assertOneDefault(1);
+        expect(remaining[0].id).toBe(otherId);
+      } finally {
+        await prisma.cv.deleteMany({ where: { studentProfileId: profileId } });
+      }
+    });
   });
 });

@@ -13,7 +13,7 @@ Tài liệu này xác định ma trận ánh xạ chính thức giữa tình hu�
 | **Vi phạm kiểm thực dữ liệu** | `400 Bad Request` | `VALIDATION_ERROR` | Bất kỳ trường nào vi phạm kiểu dữ liệu, độ dài ký tự, định dạng ngày tháng hoặc số lượng phần tử mảng | Mảng thông điệp lỗi chi tiết từ `class-validator` |
 | **Không tìm thấy CV** | `404 Not Found` | `CV_NOT_FOUND` | CV không tồn tại trên hệ thống HOẶC CV thuộc sở hữu của sinh viên khác (chống IDOR / ID harvesting) | `"Không tìm thấy CV hoặc bạn không có quyền truy cập."` |
 | **Vượt quá số lượng CV cho phép** | `400 Bad Request` | `CV_LIMIT_EXCEEDED` | Sinh viên đã sở hữu đủ 10 CV và cố tình tạo thêm CV mới | `"Mỗi sinh viên chỉ được tạo tối đa 10 CV. Vui lòng xóa bớt CV không sử dụng."` |
-| **Không thể hủy cờ mặc định duy nhất** | `400 Bad Request` | `CANNOT_UNSET_ONLY_DEFAULT_CV` | Sinh viên cố tình gửi `isDefault: false` cho CV mặc định duy nhất của mình khi không có CV khác thay thế | `"Hệ thống yêu cầu phải luôn có một CV mặc định. Vui lòng chọn một CV khác làm mặc định thay thế."` |
+| **Không thể hủy cờ mặc định** | `400 Bad Request` | `CANNOT_UNSET_ONLY_DEFAULT_CV` | Sinh viên gửi `isDefault: false` cho CV đang mặc định, kể cả khi còn CV khác | `"Hệ thống yêu cầu phải luôn có một CV mặc định. Vui lòng chọn một CV khác làm mặc định thay thế."` |
 | **CV đang dùng trong đơn ứng tuyển** | `409 Conflict` | `CV_IN_USE_CANNOT_DELETE` | Sinh viên yêu cầu xóa CV đang được gắn với đơn ứng tuyển chưa hoàn tất (`SUBMITTED`, `REVIEWING`, `INTERVIEW_SCHEDULED`) | `"Không thể xóa CV đang được sử dụng trong hồ sơ ứng tuyển đang hoạt động."` |
 | **Không tìm thấy FileAsset** | `404 Not Found` | `FILE_ASSET_NOT_FOUND` | `fileAssetId` không tồn tại hoặc đang ở trạng thái chờ xóa khi tải xuống | `"Không tìm thấy tệp tài liệu tương ứng."` |
 | **Không sở hữu FileAsset** | `403 Forbidden` | `FILE_ASSET_FORBIDDEN` | Sinh viên cố tình gắn hoặc xóa `fileAssetId` thuộc sở hữu của người dùng khác (`asset.ownerUserId !== req.user.id`) | `"Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này."` |
@@ -103,7 +103,7 @@ Nguyên tắc hệ thống: **"Tại mọi thời điểm, nếu sinh viên sở
 | **Tạo CV tiếp theo** | Đã có >= 1 CV | `isDefault: true` | Đặt CV mới là `true`, cập nhật tất cả CV cũ thành `false` trong transaction | Có duy nhất 1 CV mới là mặc định |
 | **Tạo CV tiếp theo** | Đã có >= 1 CV | `isDefault: false` (hoặc omitted) | Lưu CV mới với `isDefault = false`, giữ nguyên CV mặc định cũ | CV mặc định cũ giữ nguyên |
 | **Đặt làm mặc định (`default`)** | Đã có >= 1 CV | Gọi `PATCH :id/default` | Đặt CV `:id` thành `true`, toàn bộ CV khác thành `false` | CV `:id` là mặc định duy nhất |
-| **Cập nhật hủy cờ mặc định** | CV `:id` đang là CV mặc định duy nhất | Gửi `isDefault: false` | Từ chối yêu cầu, ném mã lỗi `CANNOT_UNSET_ONLY_DEFAULT_CV` (HTTP 400) | Giữ nguyên cờ mặc định |
+| **Cập nhật hủy cờ mặc định** | CV `:id` đang là CV mặc định | Gửi `isDefault: false` | Từ chối yêu cầu, ném mã lỗi `CANNOT_UNSET_ONLY_DEFAULT_CV` (HTTP 400) | Giữ nguyên cờ mặc định |
 | **Xóa CV không mặc định** | Có n CV (n > 1), xóa CV `isDefault = false` | Gọi `DELETE :id` | Xóa CV thành công nếu không bị vướng đơn ứng tuyển | CV mặc định cũ giữ nguyên |
 | **Xóa CV mặc định** | Có n CV (n > 1), xóa CV `isDefault = true` | Gọi `DELETE :id` | Xóa CV thành công; tự động chuyển cờ `isDefault = true` sang CV có `updatedAt` gần nhất còn lại | Đảm bảo luôn có 1 CV mặc định |
 | **Xóa CV duy nhất** | Có duy nhất 1 CV | Gọi `DELETE :id` | Xóa CV thành công; sinh viên về trạng thái 0 CV | Số lượng CV = 0 |
@@ -139,7 +139,7 @@ Nguyên tắc hệ thống: **"Tại mọi thời điểm, nếu sinh viên sở
 }
 ```
 
-### 5.3 Lỗi hủy cờ CV mặc định duy nhất (`400 Bad Request` — `CANNOT_UNSET_ONLY_DEFAULT_CV`)
+### 5.3 Lỗi hủy cờ CV đang mặc định (`400 Bad Request` — `CANNOT_UNSET_ONLY_DEFAULT_CV`)
 ```json
 {
   "statusCode": 400,

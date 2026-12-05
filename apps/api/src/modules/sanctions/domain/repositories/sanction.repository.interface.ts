@@ -1,4 +1,5 @@
 import { SanctionStatus, SanctionTargetType, SanctionType } from '@campusjob/contracts';
+import type { Prisma } from '@prisma/client';
 import { SanctionEntity, SanctionEventProps } from '../entities/sanction.entity';
 
 export const SANCTION_REPOSITORY_TOKEN = Symbol('SANCTION_REPOSITORY_TOKEN');
@@ -40,13 +41,19 @@ export interface ISanctionRepository {
     page: number,
     limit: number,
   ): Promise<{ items: SanctionEntity[]; total: number }>;
-  /** Số cảnh cáo chưa bị gỡ của đối tượng, tạo từ `since` trở đi. */
-  countRecentWarnings(targetId: string, since: Date): Promise<number>;
+  /** Trong các báo cáo đã cho, id những báo cáo có chế tài đã bị gỡ (LIFTED) — không tính vào "lần vi phạm". */
+  findLiftedReportIds(reportIds: string[]): Promise<string[]>;
+  /**
+   * Ghi SanctionEvent(EXPIRED) + AuditLog cho chế tài ACTIVE đã quá `endsAt` mà chưa có sự kiện hết hạn.
+   * Idempotent. `targetId` để chỉ xử lý một đối tượng. Trả số chế tài vừa được ghi nhận hết hạn.
+   */
+  recordExpired(now: Date, targetId?: string): Promise<number>;
   findActiveByTarget(
     targetType: SanctionTargetType,
     targetId: string,
     type: SanctionType,
     now: Date,
+    transaction?: Prisma.TransactionClient,
   ): Promise<SanctionEntity | null>;
   /** Chỉ gỡ được chế tài đang ACTIVE. Một transaction: cập nhật + sự kiện LIFTED + audit. null nếu không còn ACTIVE. */
   lift(id: string, actorId: string, reason: string, now: Date): Promise<SanctionEntity | null>;

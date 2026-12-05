@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { FileAssetDto, FileAssetStatus } from '@campusjob/contracts';
 import { FileAssetService } from '../../../../shared/storage/file-asset.service';
+import { hasUnsafeFilenameChars } from '../dto/student-profile-validation.constants';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -25,14 +26,7 @@ export function validateCvFileContent(buffer: Buffer, originalname?: string): st
     throw new BadRequestException('Tệp tải lên quá nhỏ hoặc bị rỗng/hỏng.');
   }
 
-  if (
-    originalname &&
-    (originalname.includes('..') ||
-      originalname.includes('/') ||
-      originalname.includes('\\') ||
-      originalname.includes('\0') ||
-      /%2e%2e|%2f|%5c|%00/i.test(originalname))
-  ) {
+  if (hasUnsafeFilenameChars(originalname)) {
     throw new BadRequestException(
       'Tên tệp không hợp lệ hoặc chứa ký tự đường dẫn bị cấm (path traversal).',
     );

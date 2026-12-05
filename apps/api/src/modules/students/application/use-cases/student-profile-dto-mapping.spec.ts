@@ -29,6 +29,7 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Field Synchronization (Unit)',
       overrides?.campusEmail ?? null,
       overrides?.createdAt ?? mockDate,
       overrides?.updatedAt ?? mockDate,
+      overrides?.studentCode ?? null,
     );
   };
 
@@ -36,8 +37,11 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Field Synchronization (Unit)',
     mockRepository = {
       findById: jest.fn(),
       findByUserId: jest.fn(),
+      findAvatarFileAssetIdByUserId: jest.fn(),
+      findByVerifiedCampusEmail: jest.fn(),
       createOrFind: jest.fn(),
       updateByUserId: jest.fn(),
+      updateAvatarByUserId: jest.fn(),
     };
 
     getUseCase = new GetStudentProfileUseCase(mockRepository);
@@ -82,8 +86,22 @@ describe('S4-M02-01: StudentProfile DTO Mapping & Field Synchronization (Unit)',
 
       // Contract ADR-015: No fake data, safe defaults when not persisted
       expect(response.profile.avatarUrl).toBeNull();
+      expect(response.profile.studentCode).toBeNull();
       expect(response.profile.isCampusVerified).toBe(false);
       expect(response.profile.campusEmail).toBeNull();
+    });
+
+    it('should map persisted studentCode and non-storageKey avatarUrl when present', async () => {
+      const entity = createSampleEntity({
+        studentCode: '21520001',
+        avatarUrl: '/api/v1/students/profile/avatar?v=1795890000000',
+      });
+      mockRepository.createOrFind.mockResolvedValue(entity);
+
+      const response = await getUseCase.execute('user-uuid-1');
+
+      expect(response.profile.studentCode).toBe('21520001');
+      expect(response.profile.avatarUrl).toBe('/api/v1/students/profile/avatar?v=1795890000000');
     });
 
     it('should map empty skills array cleanly when entity has no skills', async () => {

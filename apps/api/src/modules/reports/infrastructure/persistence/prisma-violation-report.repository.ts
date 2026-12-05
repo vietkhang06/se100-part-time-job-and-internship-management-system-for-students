@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ViolationReportStatus } from '@campusjob/contracts';
+import { ViolationReportStatus, ViolationTargetType } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import { ViolationReportEntity } from '../../domain/entities/violation-report.entity';
 import {
@@ -26,6 +26,8 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
         id: e.id,
         kind: e.kind,
         url: e.url ?? null,
+        storageKey: e.storageKey ?? null,
+        fileName: e.fileName ?? null,
         note: e.note ?? null,
       })),
       moderatedAt: raw.moderatedAt ?? null,
@@ -53,7 +55,13 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
           description: data.description,
           openKey: data.openKey,
           evidence: {
-            create: data.evidence.map((e) => ({ kind: 'URL' as const, url: e.url, note: e.note })),
+            create: data.evidence.map((e) => ({
+              kind: (e.kind ?? (e.storageKey ? 'FILE' : 'URL')) as 'URL' | 'FILE',
+              url: e.url ?? null,
+              storageKey: e.storageKey ?? null,
+              fileName: e.fileName ?? null,
+              note: e.note ?? null,
+            })),
           },
         },
         include: { evidence: true },
@@ -144,5 +152,18 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
       data: { status: ViolationReportStatus.RESOLVED, resolvedAt: at, openKey: null },
     });
     return result.count === 1;
+  }
+
+  async listViolationReportIds(targetType: ViolationTargetType, targetId: string, since: Date): Promise<string[]> {
+    const rows = await this.prisma.violationReport.findMany({
+      where: {
+        targetType,
+        targetId,
+        status: { in: [ViolationReportStatus.SUBSTANTIATED, ViolationReportStatus.RESOLVED] },
+        moderatedAt: { gte: since },
+      },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
   }
 }

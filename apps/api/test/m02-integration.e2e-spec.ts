@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import supertest from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module';
+import { SanctionQueryService } from '../src/modules/sanctions/application/use-cases/sanction-query.service';
 import { PrismaService } from '../src/shared/database/prisma.service';
 import { PasswordHasher } from '../src/modules/auth/infrastructure/security/password-hasher';
 import {
@@ -100,21 +101,26 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
   };
 
   const testJobId = 'm02-int-job-id-999';
+  const testJobWithSkillsId = 'm02-int-job-skills-1000';
   let createdApplicationId = '';
 
   const stubJobAccessSource: JobAccessSource = {
     async assertAcceptingApplications(jobId: string): Promise<void> {
-      if (jobId === testJobId) return;
+      if (jobId === testJobId || jobId === testJobWithSkillsId) return;
       throw new M04WorkflowError('NOT_FOUND');
     },
     async assertManagedBy(): Promise<void> {
       return;
     },
     async getApplicationContext(jobId: string) {
-      if (jobId !== testJobId) throw new M04WorkflowError('NOT_FOUND');
+      if (jobId !== testJobId && jobId !== testJobWithSkillsId) throw new M04WorkflowError('NOT_FOUND');
       return {
-        id: jobId, title: 'M02 integration job', companyId: 'm02-int-company',
-        companyName: 'M02 Integration Company', requiredSkills: [], targetCount: 1,
+        id: jobId,
+        title: jobId === testJobWithSkillsId ? 'M02 integration job with skills' : 'M02 integration job',
+        companyId: 'm02-int-company',
+        companyName: 'M02 Integration Company',
+        requiredSkills: jobId === testJobWithSkillsId ? ['TypeScript', 'Docker'] : [],
+        targetCount: 1,
         managerUserIds: [],
       };
     },
@@ -159,11 +165,13 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     const userIds = existingUsers.map((u) => u.id);
     if (userIds.length > 0) {
       await prisma.application.deleteMany({ where: { studentId: { in: userIds } } });
-      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: userIds } } });
+      const studentIds = userIds;
+      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: studentIds } } });
       const profileIds = profiles.map((p) => p.id);
       await prisma.cv.deleteMany({ where: { studentProfileId: { in: profileIds } } });
       await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: profileIds } } });
       await prisma.studentProfile.deleteMany({ where: { userId: { in: userIds } } });
+      await prisma.fileAsset.deleteMany({ where: { ownerUserId: { in: userIds } } });
       await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
@@ -239,7 +247,8 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     // Khởi tạo M04Workflow với real CvSnapshotSource adapter từ M02
     const cvSnapshotSource = app.get<GetCvSnapshotUseCase>(CV_SNAPSHOT_SOURCE_TOKEN);
     const m04Repo = new PrismaM04Repository(prisma);
-    m04Workflow = new M04Workflow(m04Repo, cvSnapshotSource, stubJobAccessSource);
+    m04Workflow = new M04Workflow(m04Repo, cvSnapshotSource, stubJobAccessSource, undefined, undefined,
+      app.get(SanctionQueryService));
   }, 60000);
 
   afterAll(async () => {
@@ -251,11 +260,13 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     const userIds = existingUsers.map((u) => u.id);
     if (userIds.length > 0) {
       await prisma.application.deleteMany({ where: { studentId: { in: userIds } } });
-      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: userIds } } });
+      const studentIds = userIds;
+      const profiles = await prisma.studentProfile.findMany({ where: { userId: { in: studentIds } } });
       const profileIds = profiles.map((p) => p.id);
       await prisma.cv.deleteMany({ where: { studentProfileId: { in: profileIds } } });
       await prisma.studentSkill.deleteMany({ where: { studentProfileId: { in: profileIds } } });
       await prisma.studentProfile.deleteMany({ where: { userId: { in: userIds } } });
+      await prisma.fileAsset.deleteMany({ where: { ownerUserId: { in: userIds } } });
       await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
@@ -343,6 +354,148 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
 
       expect(patchRes.body.profile.bio).toContain('Kỹ sư phần mềm tương lai');
       expect(patchRes.body.profile.skills).toEqual(['NestJS', 'PostgreSQL', 'Docker']);
+    });
+
+    it('INT-07B (R-M02-02): Hỗ trợ studentCode (MSSV) optional/null và tách biệt upload/replace/stream/delete avatar khỏi CV file', async () => {
+      // 1. Lưu studentCode hợp lệ và đọc lại sau reload
+      const setCodeRes = await request(app.getHttpServer())
+        .patch('/api/v1/students/profile')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({ studentCode: '  21520001  ' })
+        .expect(200);
+      expect(setCodeRes.body.profile.studentCode).toBe('21520001');
+
+      // Xóa studentCode về null vẫn hợp lệ
+      const clearCodeRes = await request(app.getHttpServer())
+        .patch('/api/v1/students/profile')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({ studentCode: '   ' })
+        .expect(200);
+      expect(clearCodeRes.body.profile.studentCode).toBeNull();
+
+      // Đặt lại MSSV để kiểm tra tồn tại bền vững cùng avatar
+      await request(app.getHttpServer())
+        .patch('/api/v1/students/profile')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({ studentCode: 'uit-21520001' })
+        .expect(200);
+
+      // 2. Từ chối upload tệp CV PDF vào endpoint avatar (không nhầm avatar với CV)
+      await request(app.getHttpServer())
+        .post('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .attach('file', Buffer.from('%PDF-1.7\nFake avatar'), {
+          filename: 'cv-fake.png',
+          contentType: 'image/png',
+        })
+        .expect(400);
+
+      // 3. Từ chối upload ảnh vượt quá 2MB
+      const oversizedPng = Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        Buffer.alloc(2 * 1024 * 1024 + 32),
+      ]);
+      await request(app.getHttpServer())
+        .post('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .attach('file', oversizedPng, {
+          filename: 'huge-avatar.png',
+          contentType: 'image/png',
+        })
+        .expect((res) => {
+          expect([400, 413]).toContain(res.status);
+        });
+
+      // 4. Upload avatar PNG hợp lệ -> kiểm tra avatarUrl không lộ storageKey & reload GET /profile trả đúng avatar
+      const validPng = Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+      ]);
+      const uploadRes = await request(app.getHttpServer())
+        .post('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .attach('file', validPng, {
+          filename: 'avatar.png',
+          contentType: 'image/png',
+        })
+        .expect(200);
+
+      const firstAvatarUrl = uploadRes.body.profile.avatarUrl as string;
+      expect(firstAvatarUrl).toMatch(/^\/api\/v1\/students\/profile\/avatar(\?v=\d+)?$/);
+
+      const profileAfterUpload = await prisma.studentProfile.findUniqueOrThrow({
+        where: { userId: accounts.studentA.id },
+        include: { avatarFileAsset: true },
+      });
+      const firstAssetId = profileAfterUpload.avatarFileAssetId!;
+      const firstStorageKey = profileAfterUpload.avatarFileAsset!.storageKey;
+      expect(firstAvatarUrl).not.toContain(firstStorageKey);
+      expect(firstAvatarUrl).not.toContain(firstAssetId);
+
+      // Reload profile -> vẫn trả về studentCode (uppercase) và avatarUrl
+      const reloadRes = await request(app.getHttpServer())
+        .get('/api/v1/students/profile')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      expect(reloadRes.body.profile.studentCode).toBe('UIT-21520001');
+      expect(reloadRes.body.profile.avatarUrl).toBe(firstAvatarUrl);
+
+      // 5. Không thể gắn FileAsset của avatar vào CV
+      await request(app.getHttpServer())
+        .post('/api/v1/students/cvs')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({
+          title: 'CV cố tình dùng nhầm avatar',
+          fileAssetId: firstAssetId,
+        })
+        .expect(400);
+
+      // 6. Đọc luồng nhị phân avatar đúng chủ sở hữu & chặn Employer / người khác
+      const streamRes = await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      expect(streamRes.headers['content-type']).toContain('image/png');
+
+      await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.employer.token}`)
+        .expect(403);
+
+      // Student B chưa có avatar -> nhận 404 (chứng minh anti-IDOR cách ly đúng profile theo JWT)
+      const studentBGetAvatar = await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentB.token}`)
+        .expect(404);
+      expect(studentBGetAvatar.body.code).toBe(StudentProfileErrorCode.AVATAR_NOT_FOUND);
+
+      // 7. Thay thế avatar bằng JPEG -> kiểm tra asset mới hoạt động và asset cũ được dọn dẹp
+      const validJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+      await request(app.getHttpServer())
+        .post('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .attach('file', validJpeg, {
+          filename: 'avatar-new.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(200);
+
+      const secondStream = await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      expect(secondStream.headers['content-type']).toContain('image/jpeg');
+
+      // 8. Xóa avatar -> profile trả avatarUrl: null & GET avatar trả 404
+      const deleteRes = await request(app.getHttpServer())
+        .delete('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      expect(deleteRes.body.profile.avatarUrl).toBeNull();
+
+      await request(app.getHttpServer())
+        .get('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(404);
     });
   });
 
@@ -509,6 +662,25 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       const cv2 = listRes.body.data.find((c: { id: string; isDefault: boolean }) => c.id === accounts.studentA.cv2Id);
       expect(cv1.isDefault).toBe(false);
       expect(cv2.isDefault).toBe(true);
+
+      // 4. Khi có >= 2 CV, cố tình gửi isDefault: false lên CV đang mặc định phải bị chặn 400
+      //    và không bao giờ rơi về trạng thái 0 CV mặc định
+      const unsetRes = await request(app.getHttpServer())
+        .patch(`/api/v1/students/cvs/${accounts.studentA.cv2Id}`)
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({ isDefault: false })
+        .expect(400);
+      expect(unsetRes.body.code).toBe(CvErrorCode.CANNOT_UNSET_ONLY_DEFAULT_CV);
+
+      const verifyListRes = await request(app.getHttpServer())
+        .get('/api/v1/students/cvs')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .expect(200);
+      const defaultCvs = verifyListRes.body.data.filter(
+        (c: { isDefault: boolean }) => c.isDefault,
+      );
+      expect(defaultCvs).toHaveLength(1);
+      expect(defaultCvs[0].id).toBe(accounts.studentA.cv2Id);
     });
 
     it('INT-16: Chặn tạo quá giới hạn tối đa 10 CV trên cùng một sinh viên (400 CV_LIMIT_EXCEEDED)', async () => {
@@ -712,6 +884,50 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       expect(appRecordAfterDelete.cvSnapshot.experiences).toHaveLength(1);
       expect(appRecordAfterDelete.cvSnapshot.projects).toHaveLength(1);
       expect(appRecordAfterDelete.cvSnapshot.certifications).toHaveLength(1);
+    });
+
+    it('INT-21 (W-M02-02): Bàn giao skill input sang M04 phân biệt SKILLS_MISSING khi CV thiếu kỹ năng và FORMULA_UNAPPROVED khi đủ input', async () => {
+      // 1. Tạo CV không khai báo kỹ năng -> nộp vào Job có requiredSkills: ['TypeScript', 'Docker']
+      const noSkillCvRes = await request(app.getHttpServer())
+        .post('/api/v1/students/cvs')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .send({
+          title: 'CV Không Kỹ Năng - Test Matching Input',
+          skills: [],
+        })
+        .expect(201);
+      const noSkillCvId = noSkillCvRes.body.cv.id as string;
+
+      const noSkillApp = await m04Workflow.submit(
+        accounts.studentA.id,
+        testJobWithSkillsId,
+        noSkillCvId,
+      );
+      expect(noSkillApp.cvSnapshot.skills).toEqual([]);
+
+      // Student B nộp bằng CV có kỹ năng ['React', 'Next.js'] vào cùng Job
+      const withSkillApp = await m04Workflow.submit(
+        accounts.studentB.id,
+        testJobWithSkillsId,
+        accounts.studentB.cvId!,
+      );
+      expect(withSkillApp.cvSnapshot.skills).toEqual(['React', 'Next.js']);
+
+      const candidatePage = await m04Workflow.listCandidates(
+        accounts.employer.id,
+        testJobWithSkillsId,
+      );
+      const emptySkillCandidate = candidatePage.data.find((c) => c.id === noSkillApp.id);
+      const nonEmptySkillCandidate = candidatePage.data.find((c) => c.id === withSkillApp.id);
+
+      expect(emptySkillCandidate?.matchingScore).toEqual({
+        state: 'UNAVAILABLE',
+        reason: 'SKILLS_MISSING',
+      });
+      expect(nonEmptySkillCandidate?.matchingScore).toEqual({
+        state: 'UNAVAILABLE',
+        reason: 'FORMULA_UNAPPROVED',
+      });
     });
   });
 });

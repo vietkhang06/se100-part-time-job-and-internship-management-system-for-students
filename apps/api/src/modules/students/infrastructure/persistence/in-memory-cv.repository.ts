@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { CvErrorCode } from '@campusjob/contracts';
 import {
   CreateCvData,
   ICvRepository,
@@ -125,14 +126,51 @@ export class InMemoryCvRepository implements ICvRepository {
     return (await this.findByStudentProfileId(studentProfileId)).length;
   }
 
+  private clearDefaultForProfile(studentProfileId: string, exceptCvId?: string): void {
+    for (const [id, cv] of this.store.entries()) {
+      if (cv.studentProfileId === studentProfileId && id !== exceptCvId && cv.isDefault) {
+        this.store.set(
+          id,
+          new CvEntity(
+            cv.id,
+            cv.studentProfileId,
+            cv.userId,
+            cv.title,
+            cv.summary,
+            false,
+            cv.fileUrl,
+            cv.skills,
+            cv.educations,
+            cv.experiences,
+            cv.projects,
+            cv.certifications,
+            cv.createdAt,
+            cv.updatedAt,
+            cv.fileAssetId ?? null,
+          ),
+        );
+      }
+    }
+  }
+
   async create(data: CreateCvData): Promise<CvEntity> {
+    const count = await this.countByStudentProfileId(data.studentProfileId);
+    if (count >= 10) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Mỗi sinh viên chỉ được tạo tối đa 10 CV. Vui lòng xóa bớt CV không sử dụng.',
+        error: 'Bad Request',
+        code: CvErrorCode.CV_LIMIT_EXCEEDED,
+      });
+    }
+    const isDefault = count === 0 || data.isDefault === true;
     const cv = new CvEntity(
       `cv-${Date.now()}`,
       data.studentProfileId,
       'user-id',
       data.title,
       data.summary,
-      data.isDefault ?? false,
+      isDefault,
       data.fileUrl,
       data.skills ?? [],
       data.educations ?? [],
@@ -143,20 +181,35 @@ export class InMemoryCvRepository implements ICvRepository {
       new Date(),
       data.fileAssetId ?? null,
     );
+    if (isDefault) {
+      this.clearDefaultForProfile(data.studentProfileId, cv.id);
+    }
     this.store.set(cv.id, cv);
     return cv;
   }
 
   async update(id: string, data: UpdateCvData): Promise<CvEntity> {
     const existing = await this.findById(id);
-    if (!existing) throw new Error('CV not found');
+    if (!existing) throw new NotFoundException('CV not found');
+    if (data.isDefault === false && existing.isDefault) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Hệ thống yêu cầu phải luôn có một CV mặc định. Vui lòng chọn một CV khác làm mặc định thay thế.',
+        error: 'Bad Request',
+        code: CvErrorCode.CANNOT_UNSET_ONLY_DEFAULT_CV,
+      });
+    }
+    const nextDefault = data.isDefault ?? existing.isDefault;
+    if (data.isDefault === true) {
+      this.clearDefaultForProfile(existing.studentProfileId, id);
+    }
     const updated = new CvEntity(
       existing.id,
       existing.studentProfileId,
       existing.userId,
       data.title ?? existing.title,
       data.summary ?? existing.summary,
-      data.isDefault ?? existing.isDefault,
+      nextDefault,
       data.fileUrl ?? existing.fileUrl,
       data.skills ?? existing.skills,
       data.educations ?? existing.educations,
@@ -172,6 +225,8 @@ export class InMemoryCvRepository implements ICvRepository {
   }
 
   async setDefault(studentProfileId: string, cvId: string): Promise<void> {
+    const target = this.store.get(cvId);
+    if (!target || target.studentProfileId !== studentProfileId) throw new NotFoundException('CV not found');
     for (const [id, cv] of this.store.entries()) {
       if (cv.studentProfileId === studentProfileId) {
         this.store.set(
@@ -199,7 +254,13 @@ export class InMemoryCvRepository implements ICvRepository {
   }
 
   async delete(id: string): Promise<void> {
+    const existing = this.store.get(id);
+    if (!existing) throw new NotFoundException('CV not found');
     this.store.delete(id);
+    if (existing.isDefault) {
+      const fallback = await this.findLatestByStudentProfileId(existing.studentProfileId);
+      if (fallback) await this.setDefault(existing.studentProfileId, fallback.id);
+    }
   }
 
   async findDefaultByStudentProfileId(studentProfileId: string): Promise<CvEntity | null> {

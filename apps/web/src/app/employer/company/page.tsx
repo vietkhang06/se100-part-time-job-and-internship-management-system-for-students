@@ -33,8 +33,11 @@ import {
   COMPANY_VERIFICATION_MAP,
   getM03ErrorMessage,
 } from '@/lib/m03-labels';
+import { useAuth } from '@/lib/auth-context';
+import { ApiClientError } from '@/lib/api-client';
 
 export default function EmployerCompanyPage() {
+  const { isLoading: authLoading, isAuthenticated } = useAuth();
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
@@ -100,7 +103,7 @@ export default function EmployerCompanyPage() {
         // history optional
       }
     } catch (err: any) {
-      if (err.status === 404 || err.errorResponse?.statusCode === 404) {
+      if ((err instanceof ApiClientError && err.status === 404) || err?.status === 404 || err?.errorResponse?.statusCode === 404) {
         setHasNoCompany(true);
         setCompany(null);
       } else {
@@ -112,8 +115,9 @@ export default function EmployerCompanyPage() {
   }, []);
 
   React.useEffect(() => {
-    void loadProfile();
-  }, [loadProfile]);
+    if (!authLoading && isAuthenticated) void loadProfile();
+    else if (!authLoading) setLoading(false);
+  }, [authLoading, isAuthenticated, loadProfile]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -255,6 +259,10 @@ export default function EmployerCompanyPage() {
         <p className="text-sm text-muted-foreground">Đang tải hồ sơ doanh nghiệp...</p>
       </div>
     );
+  }
+
+  if (!isAuthenticated) {
+    return <Alert variant="destructive">Vui lòng đăng nhập bằng tài khoản nhà tuyển dụng.</Alert>;
   }
 
   // 1. Has No Company Yet -> Create Form

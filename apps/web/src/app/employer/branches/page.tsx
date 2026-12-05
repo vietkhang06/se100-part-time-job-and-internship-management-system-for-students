@@ -24,8 +24,10 @@ import {
   deleteEmployerBranch,
 } from '@/lib/m03-api';
 import { getM03ErrorMessage } from '@/lib/m03-labels';
+import { useAuth } from '@/lib/auth-context';
 
 export default function EmployerBranchesPage() {
+  const { isLoading: authLoading, isAuthenticated } = useAuth();
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
@@ -40,8 +42,11 @@ export default function EmployerBranchesPage() {
   // Form fields
   const [branchName, setBranchName] = React.useState('');
   const [addressLine, setAddressLine] = React.useState('');
+  const [ward, setWard] = React.useState('');
   const [city, setCity] = React.useState('');
   const [district, setDistrict] = React.useState('');
+  const [phone, setPhone] = React.useState('');
+  const [email, setEmail] = React.useState('');
   const [latitude, setLatitude] = React.useState<string>('');
   const [longitude, setLongitude] = React.useState<string>('');
   const [isHeadquarter, setIsHeadquarter] = React.useState(false);
@@ -65,15 +70,19 @@ export default function EmployerBranchesPage() {
   }, []);
 
   React.useEffect(() => {
-    void loadBranches();
-  }, [loadBranches]);
+    if (!authLoading && isAuthenticated) void loadBranches();
+    else if (!authLoading) setLoading(false);
+  }, [authLoading, isAuthenticated, loadBranches]);
 
   const openCreateModal = () => {
     setEditingBranch(null);
     setBranchName('');
     setAddressLine('');
+    setWard('');
     setCity('');
     setDistrict('');
+    setPhone('');
+    setEmail('');
     setLatitude('');
     setLongitude('');
     setIsHeadquarter(false);
@@ -85,8 +94,11 @@ export default function EmployerBranchesPage() {
     setEditingBranch(b);
     setBranchName(b.branchName);
     setAddressLine(b.addressLine);
+    setWard(b.ward || '');
     setCity(b.city);
     setDistrict(b.district || '');
+    setPhone(b.phone || '');
+    setEmail(b.email || '');
     setLatitude(b.latitude != null ? String(b.latitude) : '');
     setLongitude(b.longitude != null ? String(b.longitude) : '');
     setIsHeadquarter(b.isHeadquarter);
@@ -146,10 +158,13 @@ export default function EmployerBranchesPage() {
         await updateEmployerBranch(editingBranch.id, {
           branchName: branchName.trim(),
           addressLine: addressLine.trim(),
+          ward: ward.trim() || null,
           city: city.trim(),
-          district: district.trim() || undefined,
-          latitude: lat,
-          longitude: lng,
+          district: district.trim() || null,
+          phone: phone.trim() || null,
+          email: email.trim() || null,
+          latitude: lat ?? null,
+          longitude: lng ?? null,
           isHeadquarter,
         });
         setSuccess(`Cập nhật chi nhánh "${branchName}" thành công.`);
@@ -157,10 +172,13 @@ export default function EmployerBranchesPage() {
         await createEmployerBranch({
           branchName: branchName.trim(),
           addressLine: addressLine.trim(),
+          ward: ward.trim() || null,
           city: city.trim(),
-          district: district.trim() || undefined,
-          latitude: lat,
-          longitude: lng,
+          district: district.trim() || null,
+          phone: phone.trim() || null,
+          email: email.trim() || null,
+          latitude: lat ?? null,
+          longitude: lng ?? null,
           isHeadquarter,
         });
         setSuccess(`Thêm chi nhánh "${branchName}" thành công.`);
@@ -198,7 +216,7 @@ export default function EmployerBranchesPage() {
         title="Quản lý chi nhánh & Địa điểm"
         description="Quản lý mạng lưới văn phòng, cơ sở làm việc để gắn vào tin tuyển dụng và chỉ đường cho ứng viên."
         action={
-          <Button variant="primary" onClick={openCreateModal} className="gap-2">
+          <Button variant="primary" onClick={openCreateModal} disabled={authLoading || !isAuthenticated || loading} className="gap-2">
             <Plus className="w-4 h-4" />
             <span>Thêm chi nhánh</span>
           </Button>
@@ -207,15 +225,18 @@ export default function EmployerBranchesPage() {
 
       {error && <Alert variant="destructive">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}
+      {!authLoading && !isAuthenticated && (
+        <Alert variant="destructive">Vui lòng đăng nhập bằng tài khoản nhà tuyển dụng.</Alert>
+      )}
 
-      {loading && (
+      {loading && (authLoading || isAuthenticated) && (
         <div className="py-16 flex flex-col items-center justify-center gap-3">
           <Spinner className="w-8 h-8 text-primary" />
           <p className="text-sm text-muted-foreground">Đang tải danh sách chi nhánh...</p>
         </div>
       )}
 
-      {!loading && branches.length === 0 && (
+      {!authLoading && isAuthenticated && !loading && branches.length === 0 && (
         <EmptyState
           title="Chưa có chi nhánh nào"
           description="Doanh nghiệp của bạn chưa tạo chi nhánh nào. Hãy thêm chi nhánh đầu tiên để sinh viên biết chính xác địa điểm làm việc khi ứng tuyển!"
@@ -224,7 +245,7 @@ export default function EmployerBranchesPage() {
         />
       )}
 
-      {!loading && branches.length > 0 && (
+      {!authLoading && isAuthenticated && !loading && branches.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {branches.map((b) => (
             <Card key={b.id} className="border-border hover:shadow-sm transition-shadow flex flex-col justify-between">
@@ -243,9 +264,13 @@ export default function EmployerBranchesPage() {
                     {b.addressLine}
                   </p>
                   <p className="text-xs font-medium text-foreground mt-1">
-                    {b.district ? `${b.district}, ` : ''}
-                    {b.city}
+                    {[b.ward, b.district, b.city].filter(Boolean).join(', ')}
                   </p>
+                  {(b.phone || b.email) && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {[b.phone, b.email].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
 
                   {b.latitude != null && b.longitude != null && (
                     <div className="mt-3 p-2 bg-secondary/40 rounded border border-border text-[11px] text-muted-foreground flex items-center gap-1.5">
@@ -316,6 +341,11 @@ export default function EmployerBranchesPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
+              label="Phường / Xã"
+              value={ward}
+              onChange={(e) => setWard(e.target.value)}
+            />
+            <Input
               label="Quận / Huyện"
               placeholder="VD: Cầu Giấy"
               value={district}
@@ -328,6 +358,8 @@ export default function EmployerBranchesPage() {
               onChange={(e) => setCity(e.target.value)}
               required
             />
+            <Input label="Số điện thoại" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

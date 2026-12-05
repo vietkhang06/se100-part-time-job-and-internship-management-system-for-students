@@ -5,18 +5,20 @@ import {
   ApiClientError,
 } from './api-client';
 
+const originalFetch = global.fetch;
+
+beforeEach(() => {
+  setAccessToken(null);
+  jest.clearAllMocks();
+});
+
+afterEach(() => {
+  setAccessToken(null);
+  jest.restoreAllMocks();
+  global.fetch = originalFetch;
+});
+
 describe('apiClient', () => {
-  const originalFetch = global.fetch;
-
-  beforeEach(() => {
-    setAccessToken(null);
-    jest.clearAllMocks();
-  });
-
-  afterAll(() => {
-    global.fetch = originalFetch;
-  });
-
   it('does NOT include Content-Type header on GET requests without body (avoids CORS preflight)', async () => {
     let capturedHeaders: Record<string, string> | undefined;
     let capturedUrl: string | undefined;
@@ -133,5 +135,28 @@ describe('apiClient', () => {
     });
 
     await expect(apiClient('/jobs/non-existent')).rejects.toThrow(ApiClientError);
+  });
+});
+
+describe('apiClient refresh after access token expires', () => {
+  it('refreshes once and retries the protected request with the new bearer token', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({ ok: false, status: 401 } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ accessToken: 'new-token', user: {} }) } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: ['branch'] }) } as Response);
+
+    expect(await apiClient('/companies/branches')).toEqual({ data: ['branch'] });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[1][0]).toContain('/auth/refresh');
+    expect((fetchMock.mock.calls[2][1]?.headers as Record<string, string>).Authorization).toBe('Bearer new-token');
+  });
+
+  it('does not retry unauthorized authentication requests', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: false, status: 401, json: async () => ({ message: 'Unauthorized' }),
+    } as Response);
+
+    await expect(apiClient('/auth/login', { method: 'POST' })).rejects.toThrow('Unauthorized');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

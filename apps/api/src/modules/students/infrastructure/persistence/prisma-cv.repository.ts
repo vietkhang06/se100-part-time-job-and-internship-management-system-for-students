@@ -1,9 +1,12 @@
-import { Injectable, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, NotFoundException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   CertificationItemDto,
+  CvErrorCode,
+  CvFileAssetSummaryDto,
   EducationItemDto,
   ExperienceItemDto,
+  FileAssetStatus,
   ProjectItemDto,
 } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
@@ -13,6 +16,20 @@ import {
   UpdateCvData,
 } from '../../domain/repositories/cv.repository.interface';
 import { CvEntity } from '../../domain/entities/cv.entity';
+import { isAllowedCvDocumentMimeType } from '../../application/dto/student-profile-validation.constants';
+
+const CV_INCLUDE = {
+  studentProfile: true,
+  fileAsset: {
+    select: {
+      id: true,
+      originalName: true,
+      mimeType: true,
+      sizeBytes: true,
+      status: true,
+    },
+  },
+} as const;
 
 function serializeJson(value: unknown): Prisma.InputJsonValue {
   const serialized = JSON.stringify(value);
@@ -26,8 +43,34 @@ function serializeJson(value: unknown): Prisma.InputJsonValue {
 export class PrismaCvRepository implements ICvRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private toDomain(raw: Prisma.CvGetPayload<{ include: { studentProfile: true } }>): CvEntity {
+  /** All CV writes for one student acquire this lock before reading or changing defaults. */
+  private async lockProfile(tx: Prisma.TransactionClient, profileId: string): Promise<void> {
+    await tx.$queryRaw`SELECT 1 FROM "StudentProfile" WHERE "id" = ${profileId} FOR UPDATE`;
+  }
+
+  private cvNotFound(): NotFoundException {
+    return new NotFoundException({
+      statusCode: 404,
+      message: 'Không tìm thấy CV hoặc bạn không có quyền truy cập.',
+      error: 'Not Found',
+      code: CvErrorCode.CV_NOT_FOUND,
+    });
+  }
+
+  private toDomain(
+    raw: Prisma.CvGetPayload<{ include: typeof CV_INCLUDE }>,
+  ): CvEntity {
     const userId = raw.studentProfile?.userId ?? '';
+    const fileAsset: CvFileAssetSummaryDto | null = raw.fileAsset
+      ? {
+          id: raw.fileAsset.id,
+          originalName: raw.fileAsset.originalName ?? null,
+          mimeType: raw.fileAsset.mimeType,
+          sizeBytes: raw.fileAsset.sizeBytes,
+          status: raw.fileAsset.status as FileAssetStatus,
+        }
+      : null;
+
     return new CvEntity(
       raw.id,
       raw.studentProfileId,
@@ -44,13 +87,14 @@ export class PrismaCvRepository implements ICvRepository {
       raw.createdAt,
       raw.updatedAt,
       raw.fileAssetId ?? null,
+      fileAsset,
     );
   }
 
   async findByStudentProfileId(studentProfileId: string): Promise<CvEntity[]> {
     const rows = await this.prisma.cv.findMany({
       where: { studentProfileId },
-      include: { studentProfile: true },
+      include: CV_INCLUDE,
       orderBy: [{ isDefault: 'desc' }, { updatedAt: 'desc' }],
     });
     return rows.map((r) => this.toDomain(r));
@@ -59,7 +103,7 @@ export class PrismaCvRepository implements ICvRepository {
   async findById(id: string): Promise<CvEntity | null> {
     const row = await this.prisma.cv.findUnique({
       where: { id },
-      include: { studentProfile: true },
+      include: CV_INCLUDE,
     });
     return row ? this.toDomain(row) : null;
   }
@@ -70,51 +114,97 @@ export class PrismaCvRepository implements ICvRepository {
     });
   }
 
+  /**
+   * Acquires an exclusive row lock on the target FileAsset, verifies ownership/purpose/state
+   * (rejecting avatar assets and non-CV MIME types), and promotes it to PERMANENT.
+   */
+  private async assertAndPromoteCvFileAsset(
+    tx: Prisma.TransactionClient,
+    fileAssetId: string,
+    expectedOwnerUserId: string | undefined,
+    currentCvId?: string,
+  ): Promise<void> {
+    await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${fileAssetId} FOR UPDATE`;
+
+    const asset = await tx.fileAsset.findUnique({
+      where: { id: fileAssetId },
+      include: {
+        cv: true,
+        studentAvatarProfile: { select: { id: true } },
+      },
+    });
+
+    if (!asset || asset.status === 'PENDING_DELETION') {
+      throw new BadRequestException(
+        'Tệp tài liệu đang trong trạng thái chờ xóa hoặc không hợp lệ.',
+      );
+    }
+
+    if (asset.studentAvatarProfile) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Tệp này đang được sử dụng làm ảnh đại diện, không thể gắn làm tệp CV.',
+        error: 'Bad Request',
+        code: CvErrorCode.FILE_ASSET_ALREADY_ATTACHED,
+      });
+    }
+
+    if (!isAllowedCvDocumentMimeType(asset.mimeType)) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Loại tệp không hợp lệ cho CV. Hệ thống chỉ chấp nhận PDF, DOC hoặc DOCX.',
+        error: 'Bad Request',
+        code: CvErrorCode.VALIDATION_ERROR,
+      });
+    }
+
+    if (asset.cv && asset.cv.id !== currentCvId) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Tệp tài liệu này đã được liên kết với một CV khác.',
+        error: 'Bad Request',
+        code: CvErrorCode.FILE_ASSET_ALREADY_ATTACHED,
+      });
+    }
+
+    if (expectedOwnerUserId && asset.ownerUserId !== expectedOwnerUserId) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        message: 'Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này.',
+        error: 'Forbidden',
+        code: CvErrorCode.FILE_ASSET_FORBIDDEN,
+      });
+    }
+
+    await tx.fileAsset.update({
+      where: { id: fileAssetId },
+      data: { status: 'PERMANENT' },
+    });
+  }
+
   async create(data: CreateCvData): Promise<CvEntity> {
-    const isDefault = data.isDefault ?? false;
-
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      // Concurrency Gate: Atomically acquire mandatory row lock on FileAsset via $queryRaw, verify it is not pending deletion, and promote to PERMANENT
-      if (data.fileAssetId) {
-        await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${data.fileAssetId} FOR UPDATE`;
-
-        const asset = await tx.fileAsset.findUnique({
-          where: { id: data.fileAssetId },
-          include: { cv: true },
+      await this.lockProfile(tx, data.studentProfileId);
+      const count = await tx.cv.count({ where: { studentProfileId: data.studentProfileId } });
+      if (count >= 10) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Mỗi sinh viên chỉ được tạo tối đa 10 CV. Vui lòng xóa bớt CV không sử dụng.',
+          error: 'Bad Request',
+          code: CvErrorCode.CV_LIMIT_EXCEEDED,
         });
-
-        if (!asset || asset.status === 'PENDING_DELETION') {
-          throw new BadRequestException(
-            'Tệp tài liệu đang trong trạng thái chờ xóa hoặc không hợp lệ.',
-          );
-        }
-
-        if (asset.cv) {
-          throw new BadRequestException({
-            statusCode: 400,
-            message: 'Tệp tài liệu này đã được liên kết với một CV khác.',
-            error: 'Bad Request',
-            code: 'FILE_ASSET_ALREADY_ATTACHED',
-          });
-        }
-
+      }
+      const isDefault = count === 0 || data.isDefault === true;
+      if (data.fileAssetId) {
         const owningProfile = await tx.studentProfile.findUnique({
           where: { id: data.studentProfileId },
           select: { userId: true },
         });
-        if (owningProfile && asset.ownerUserId !== owningProfile.userId) {
-          throw new ForbiddenException({
-            statusCode: 403,
-            message: 'Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này.',
-            error: 'Forbidden',
-            code: 'FILE_ASSET_FORBIDDEN',
-          });
-        }
-
-        await tx.fileAsset.update({
-          where: { id: data.fileAssetId },
-          data: { status: 'PERMANENT' },
-        });
+        await this.assertAndPromoteCvFileAsset(
+          tx,
+          data.fileAssetId,
+          owningProfile?.userId,
+        );
       }
 
       if (isDefault) {
@@ -138,7 +228,7 @@ export class PrismaCvRepository implements ICvRepository {
           projects: serializeJson(data.projects ?? []),
           certifications: serializeJson(data.certifications ?? []),
         },
-        include: { studentProfile: true },
+        include: CV_INCLUDE,
       });
 
       return this.toDomain(created);
@@ -147,57 +237,33 @@ export class PrismaCvRepository implements ICvRepository {
 
   async update(id: string, data: UpdateCvData): Promise<CvEntity> {
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      // Concurrency Gate: Atomically acquire mandatory row lock on FileAsset via $queryRaw, verify it is not pending deletion, and promote to PERMANENT
-      if (data.fileAssetId) {
-        await tx.$queryRaw`SELECT 1 FROM "FileAsset" WHERE "id" = ${data.fileAssetId} FOR UPDATE`;
-
-        const asset = await tx.fileAsset.findUnique({
-          where: { id: data.fileAssetId },
-          include: { cv: true },
-        });
-
-        if (!asset || asset.status === 'PENDING_DELETION') {
-          throw new BadRequestException(
-            'Tệp tài liệu đang trong trạng thái chờ xóa hoặc không hợp lệ.',
-          );
-        }
-
-        if (asset.cv && asset.cv.id !== id) {
-          throw new BadRequestException({
-            statusCode: 400,
-            message: 'Tệp tài liệu này đã được liên kết với một CV khác.',
-            error: 'Bad Request',
-            code: 'FILE_ASSET_ALREADY_ATTACHED',
-          });
-        }
-
-        const existingForOwner = await tx.cv.findUnique({
-          where: { id },
-          include: { studentProfile: { select: { userId: true } } },
-        });
-        if (
-          existingForOwner?.studentProfile &&
-          asset.ownerUserId !== existingForOwner.studentProfile.userId
-        ) {
-          throw new ForbiddenException({
-            statusCode: 403,
-            message: 'Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này.',
-            error: 'Forbidden',
-            code: 'FILE_ASSET_FORBIDDEN',
-          });
-        }
-
-        await tx.fileAsset.update({
-          where: { id: data.fileAssetId },
-          data: { status: 'PERMANENT' },
+      const initial = await tx.cv.findUnique({ where: { id }, select: { studentProfileId: true } });
+      if (!initial) throw this.cvNotFound();
+      await this.lockProfile(tx, initial.studentProfileId);
+      const existing = await tx.cv.findUnique({ where: { id } });
+      if (!existing) throw this.cvNotFound();
+      if (data.isDefault === false && existing.isDefault) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Hệ thống yêu cầu phải luôn có một CV mặc định. Vui lòng chọn một CV khác làm mặc định thay thế.',
+          error: 'Bad Request',
+          code: CvErrorCode.CANNOT_UNSET_ONLY_DEFAULT_CV,
         });
       }
+      if (data.fileAssetId) {
+        const owningProfile = await tx.studentProfile.findUnique({
+          where: { id: existing.studentProfileId },
+          select: { userId: true },
+        });
+        await this.assertAndPromoteCvFileAsset(
+          tx,
+          data.fileAssetId,
+          owningProfile?.userId,
+          id,
+        );
+      }
 
-      const existing = await tx.cv.findUnique({
-        where: { id },
-      });
-
-      if (data.isDefault === true && existing) {
+      if (data.isDefault === true) {
         await tx.cv.updateMany({
           where: { studentProfileId: existing.studentProfileId },
           data: { isDefault: false },
@@ -219,7 +285,7 @@ export class PrismaCvRepository implements ICvRepository {
       const updated = await tx.cv.update({
         where: { id },
         data: updatePayload,
-        include: { studentProfile: true },
+        include: CV_INCLUDE,
       });
 
       return this.toDomain(updated);
@@ -227,9 +293,12 @@ export class PrismaCvRepository implements ICvRepository {
   }
 
   async setDefault(studentProfileId: string, cvId: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      await this.lockProfile(tx, studentProfileId);
+      const target = await tx.cv.findFirst({ where: { id: cvId, studentProfileId }, select: { id: true } });
+      if (!target) throw this.cvNotFound();
       await tx.cv.updateMany({
-        where: { studentProfileId },
+        where: { studentProfileId, id: { not: cvId } },
         data: { isDefault: false },
       });
       await tx.cv.update({
@@ -240,8 +309,34 @@ export class PrismaCvRepository implements ICvRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.cv.delete({
-      where: { id },
+    await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      const initial = await tx.cv.findUnique({ where: { id }, select: { studentProfileId: true } });
+      if (!initial) throw this.cvNotFound();
+      await this.lockProfile(tx, initial.studentProfileId);
+      const existing = await tx.cv.findUnique({ where: { id } });
+      if (!existing) throw this.cvNotFound();
+      const inUse = await tx.application.count({
+        where: { cvId: id, status: { notIn: ['ACCEPTED', 'REJECTED', 'WITHDRAWN'] } },
+      });
+      if (inUse > 0) {
+        throw new ConflictException({
+          statusCode: 409,
+          message: 'Không thể xóa CV đang được sử dụng trong hồ sơ ứng tuyển đang hoạt động.',
+          error: 'Conflict',
+          code: CvErrorCode.CV_IN_USE_CANNOT_DELETE,
+        });
+      }
+      await tx.cv.delete({ where: { id } });
+      if (existing.isDefault) {
+        const fallback = await tx.cv.findFirst({
+          where: { studentProfileId: existing.studentProfileId },
+          orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+          select: { id: true },
+        });
+        if (fallback) {
+          await tx.cv.update({ where: { id: fallback.id }, data: { isDefault: true } });
+        }
+      }
     });
   }
 
@@ -250,7 +345,7 @@ export class PrismaCvRepository implements ICvRepository {
   ): Promise<CvEntity | null> {
     const row = await this.prisma.cv.findFirst({
       where: { studentProfileId, isDefault: true },
-      include: { studentProfile: true },
+      include: CV_INCLUDE,
     });
     return row ? this.toDomain(row) : null;
   }
@@ -264,7 +359,7 @@ export class PrismaCvRepository implements ICvRepository {
         studentProfileId,
         id: excludeId ? { not: excludeId } : undefined,
       },
-      include: { studentProfile: true },
+      include: CV_INCLUDE,
       orderBy: { updatedAt: 'desc' },
     });
     return row ? this.toDomain(row) : null;

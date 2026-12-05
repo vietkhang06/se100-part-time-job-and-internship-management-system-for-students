@@ -8,29 +8,39 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, error, label, id, ...props }, ref) => {
-    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  ({ className, error, label, id, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
+    const generatedId = React.useId();
+    const inputId = id || generatedId;
+    const errorId = `${inputId}-error`;
+    const describedBy =
+      [ariaDescribedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined;
 
     return (
       <div className="w-full flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-xs font-semibold text-foreground/80">
+          <label htmlFor={inputId} className="text-[13px] font-medium leading-snug text-foreground">
             {label}
           </label>
         )}
         <textarea
           id={inputId}
           ref={ref}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
           className={twMerge(
             clsx(
-              'flex min-h-[80px] w-full rounded-md border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
-              error && 'border-destructive focus-visible:ring-destructive',
+              'scroll-mt-24 scroll-mb-24 flex min-h-[80px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-foreground shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] placeholder:text-slate-400 hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:border-primary disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:border-border dark:bg-slate-950/60 dark:placeholder:text-muted-foreground transition-colors',
+              error && 'border-destructive focus-visible:ring-destructive/25 focus-visible:border-destructive',
               className,
             ),
           )}
           {...props}
         />
-        {error && <span className="text-xs text-destructive">{error}</span>}
+        {error && (
+          <span id={errorId} role="alert" className="text-xs sm:text-[13px] font-medium leading-snug text-destructive">
+            {error}
+          </span>
+        )}
       </div>
     );
   },

@@ -1,10 +1,12 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { UserRole } from '@campusjob/contracts';
 import type { CvListItemDto, PaginationMeta, PublicJobPostingDto } from '@campusjob/contracts';
 import { AppHeader } from '@/components/layout/app-header';
+import { SkillGapNotice } from '@/components/students/cv-snapshot-viewer';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -190,6 +192,11 @@ function JobsContent() {
     }
   };
 
+  const selectedCv = React.useMemo(
+    () => cvs.find((cv) => cv.id === cvId) ?? null,
+    [cvs, cvId],
+  );
+
   const resetFilters = () => router.push('/jobs');
 
   return (
@@ -278,6 +285,19 @@ function JobsContent() {
                   label: `${cv.title}${cv.isDefault ? ' (mặc định)' : ''}`,
                 }))}
               />
+              <div className="space-y-1.5">
+                <SkillGapNotice
+                  cvSkills={selectedCv?.skills}
+                  requiredSkills={target?.skills}
+                  emptyCvLabel="CV đang chọn chưa khai báo kỹ năng — thiếu dữ liệu kỹ năng khi đối chiếu matching score."
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cần chỉnh kỹ năng hoặc tệp CV?{' '}
+                  <Link href="/candidate/cvs" className="text-primary underline underline-offset-2">
+                    Mở trang Quản lý CV
+                  </Link>
+                </p>
+              </div>
               <label className="block text-sm font-medium">
                 Thư giới thiệu
                 <Textarea value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} />

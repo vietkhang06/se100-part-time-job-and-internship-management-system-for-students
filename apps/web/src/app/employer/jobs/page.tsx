@@ -15,6 +15,8 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { JobStatus, JobType } from '@campusjob/contracts';
+import Link from 'next/link';
+import { useAuth } from '@/lib/auth-context';
 import type {
   JobPostingDto,
   CompanyBranchDto,
@@ -50,6 +52,7 @@ import {
 } from '@/lib/m03-labels';
 
 export default function EmployerJobsPage() {
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
@@ -72,6 +75,7 @@ export default function EmployerJobsPage() {
   const [type, setType] = React.useState<JobType>(JobType.PART_TIME);
   const [schedule, setSchedule] = React.useState('Linh hoạt theo lịch học');
   const [quantity, setQuantity] = React.useState(1);
+  const [salary, setSalary] = React.useState('');
   const [salaryMin, setSalaryMin] = React.useState('');
   const [salaryMax, setSalaryMax] = React.useState('');
   const [isSalaryNegotiable, setIsSalaryNegotiable] = React.useState(false);
@@ -85,8 +89,8 @@ export default function EmployerJobsPage() {
       setLoading(true);
       setError(null);
       const [jobsRes, branchesRes] = await Promise.all([
-        fetchEmployerJobs(),
-        fetchEmployerBranches().catch(() => ({ data: [] })),
+        fetchEmployerJobs(100),
+        fetchEmployerBranches(),
       ]);
       setJobs(jobsRes.jobs || []);
       setBranches(branchesRes.data || []);
@@ -98,8 +102,9 @@ export default function EmployerJobsPage() {
   }, []);
 
   React.useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    if (!authLoading && isAuthenticated) void loadData();
+    else if (!authLoading) setLoading(false);
+  }, [authLoading, isAuthenticated, loadData]);
 
   const openCreateModal = () => {
     setEditingJob(null);
@@ -109,6 +114,7 @@ export default function EmployerJobsPage() {
     setType(JobType.PART_TIME);
     setSchedule('Linh hoạt theo lịch học');
     setQuantity(1);
+    setSalary('');
     setSalaryMin('');
     setSalaryMax('');
     setIsSalaryNegotiable(false);
@@ -128,6 +134,7 @@ export default function EmployerJobsPage() {
     setType(job.type);
     setSchedule(job.schedule || 'Linh hoạt theo lịch học');
     setQuantity(job.quantity || 1);
+    setSalary(job.salary || '');
     setSalaryMin(job.salaryMin != null ? String(job.salaryMin) : '');
     setSalaryMax(job.salaryMax != null ? String(job.salaryMax) : '');
     setIsSalaryNegotiable(Boolean(job.isSalaryNegotiable));
@@ -153,8 +160,13 @@ export default function EmployerJobsPage() {
       setFormError('Vui lòng nhập ngành nghề.');
       return;
     }
-    if (!description.trim()) {
-      setFormError('Vui lòng nhập mô tả công việc.');
+    if (description.trim().length < 10) {
+      setFormError('Mô tả công việc phải có tối thiểu 10 ký tự.');
+      return;
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      setFormError('Số lượng tuyển phải là số nguyên lớn hơn hoặc bằng 1.');
       return;
     }
 
@@ -170,8 +182,8 @@ export default function EmployerJobsPage() {
       return;
     }
 
-    const deadlineDate = new Date(deadline);
-    if (deadlineDate.getTime() <= Date.now()) {
+    const deadlineDate = new Date(`${deadline}T23:59:59`);
+    if (Number.isNaN(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
       setFormError('Hạn nộp hồ sơ phải là thời điểm trong tương lai.');
       return;
     }
@@ -191,14 +203,15 @@ export default function EmployerJobsPage() {
           branchId,
           industry: industry.trim(),
           type,
-          schedule: schedule.trim() || undefined,
-          quantity: Number(quantity) || 1,
+          schedule: schedule.trim() || null,
+          quantity,
+          salary: salary.trim() || null,
           salaryMin: min,
           salaryMax: max,
           isSalaryNegotiable,
-          deadline: new Date(deadline).toISOString(),
+          deadline: deadlineDate.toISOString(),
           description: description.trim(),
-          benefits: benefits.trim() || undefined,
+          benefits: benefits.trim() || null,
           skills: skillsArray,
         };
         await updateEmployerJob(editingJob.id, updatePayload);
@@ -209,14 +222,15 @@ export default function EmployerJobsPage() {
           branchId,
           industry: industry.trim(),
           type,
-          schedule: schedule.trim() || undefined,
-          quantity: Number(quantity) || 1,
+          schedule: schedule.trim() || null,
+          quantity,
+          salary: salary.trim() || null,
           salaryMin: min,
           salaryMax: max,
           isSalaryNegotiable,
-          deadline: new Date(deadline).toISOString(),
+          deadline: deadlineDate.toISOString(),
           description: description.trim(),
-          benefits: benefits.trim() || undefined,
+          benefits: benefits.trim() || null,
           skills: skillsArray,
         };
         await createEmployerJob(createPayload);
@@ -237,6 +251,8 @@ export default function EmployerJobsPage() {
     jobId: string,
     action: 'submit' | 'pause' | 'resume' | 'close',
   ) => {
+    if (action === 'close' && !window.confirm(`Đóng tin “${jobs.find((job) => job.id === jobId)?.title ?? ''}”?`)) return;
+
     try {
       setActionInProgress(`${action}-${jobId}`);
       setError(null);
@@ -269,7 +285,7 @@ export default function EmployerJobsPage() {
         title="Quản lý tin tuyển dụng"
         description="Đăng tin mới, theo dõi trạng thái kiểm duyệt, số liệu lượt xem/lưu và chuyển đổi trạng thái tin tuyển dụng."
         action={
-          <Button variant="primary" onClick={openCreateModal} className="gap-2">
+          <Button variant="primary" onClick={openCreateModal} disabled={authLoading || !isAuthenticated || loading || branches.length === 0} className="gap-2">
             <Plus className="w-4 h-4" />
             <span>Tạo tin tuyển dụng</span>
           </Button>
@@ -278,20 +294,29 @@ export default function EmployerJobsPage() {
 
       {error && <Alert variant="destructive">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}
+      {!authLoading && !isAuthenticated && (
+        <Alert variant="destructive">Vui lòng đăng nhập bằng tài khoản nhà tuyển dụng.</Alert>
+      )}
+      {!loading && isAuthenticated && branches.length === 0 && !error && (
+        <Alert>
+          Bạn cần tạo chi nhánh trước khi đăng tin.{' '}
+          <Link href="/employer/branches" className="text-primary underline">Đi đến Chi nhánh</Link>.
+        </Alert>
+      )}
 
-      {loading && (
+      {loading && isAuthenticated && (
         <div className="py-16 flex flex-col items-center justify-center gap-3">
           <Spinner className="w-8 h-8 text-primary" />
           <p className="text-sm text-muted-foreground">Đang tải danh sách tin tuyển dụng...</p>
         </div>
       )}
 
-      {!loading && jobs.length === 0 && (
+      {!authLoading && isAuthenticated && !loading && !error && jobs.length === 0 && (
         <EmptyState
           title="Chưa có tin tuyển dụng nào"
           description="Doanh nghiệp của bạn chưa đăng tin tuyển dụng nào. Hãy tạo tin tuyển dụng đầu tiên để tìm kiếm ứng viên tiềm năng!"
           actionLabel="Tạo tin tuyển dụng ngay"
-          onAction={openCreateModal}
+          onAction={branches.length > 0 ? openCreateModal : undefined}
         />
       )}
 
@@ -412,7 +437,7 @@ export default function EmployerJobsPage() {
                       )}
 
                       {/* Resubmit action if rejected / pending */}
-                      {job.rejectionReason && job.status === JobStatus.PENDING_APPROVAL && (
+                      {job.status === JobStatus.PENDING_APPROVAL && (
                         <Button
                           variant="primary"
                           size="sm"
@@ -421,7 +446,7 @@ export default function EmployerJobsPage() {
                           className="gap-1.5 text-xs"
                         >
                           <Send className="w-3.5 h-3.5" />
-                          <span>{isActionLoading('submit') ? 'Đang gửi...' : 'Nộp duyệt lại'}</span>
+                          <span>{isActionLoading('submit') ? 'Đang gửi...' : job.rejectionReason ? 'Nộp duyệt lại' : 'Gửi kiểm duyệt'}</span>
                         </Button>
                       )}
 
@@ -458,8 +483,8 @@ export default function EmployerJobsPage() {
                         </Button>
                       )}
 
-                      {/* Close action (Available for OPEN and PAUSED) */}
-                      {(job.status === JobStatus.OPEN || job.status === JobStatus.PAUSED) && (
+                      {/* Close action (Available unless already closed) */}
+                      {job.status !== JobStatus.CLOSED && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -552,6 +577,12 @@ export default function EmployerJobsPage() {
               onChange={(e) => setQuantity(Number(e.target.value) || 1)}
             />
           </div>
+
+          <Input
+            label="Mức lương / trợ cấp"
+            value={salary}
+            onChange={(e) => setSalary(e.target.value)}
+          />
 
           {/* Salary Settings */}
           <div className="p-3 bg-secondary/30 rounded-lg border border-border space-y-3">

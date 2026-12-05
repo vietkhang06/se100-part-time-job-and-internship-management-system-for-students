@@ -236,6 +236,7 @@ export class FileAssetService implements OnApplicationBootstrap {
         where: { id: fileAssetId },
         include: {
           cv: true,
+          studentAvatarProfile: { select: { id: true } },
           companyVerificationDocuments: true,
         },
       });
@@ -249,11 +250,12 @@ export class FileAssetService implements OnApplicationBootstrap {
       }
 
       const hasCv = !!asset.cv;
+      const hasAvatar = !!asset.studentAvatarProfile;
       const hasDoc =
         asset.companyVerificationDocuments && asset.companyVerificationDocuments.length > 0;
       const hasAppSnapshot = await this.isReferencedByApplicationSnapshot(tx, fileAssetId);
 
-      if (hasCv || hasDoc || hasAppSnapshot) {
+      if (hasCv || hasAvatar || hasDoc || hasAppSnapshot) {
         if (asset.status !== FileAssetStatus.PERMANENT) {
           await tx.fileAsset.update({
             where: { id: fileAssetId },
@@ -314,7 +316,7 @@ export class FileAssetService implements OnApplicationBootstrap {
         assetStatus: FileAssetStatus.PERMANENT,
         status: 'IN_USE',
         reason:
-          'FileAsset is still referenced by domain entities (Cv, Application.cvSnapshot, or CompanyVerificationDocument)',
+          'FileAsset is still referenced by domain entities (Cv, StudentProfile.avatar, Application.cvSnapshot, or CompanyVerificationDocument)',
       };
     }
 
@@ -363,6 +365,7 @@ export class FileAssetService implements OnApplicationBootstrap {
         status: FileAssetStatus.PENDING_UPLOAD,
         uploadedAt: { lt: cutoffDate },
         cv: null,
+        studentAvatarProfile: null,
         companyVerificationDocuments: { none: {} },
       },
     });
@@ -391,6 +394,7 @@ export class FileAssetService implements OnApplicationBootstrap {
       where: { status: FileAssetStatus.PENDING_DELETION },
       include: {
         cv: true,
+        studentAvatarProfile: { select: { id: true } },
         companyVerificationDocuments: true,
       },
     });
@@ -402,6 +406,7 @@ export class FileAssetService implements OnApplicationBootstrap {
       const hasAppSnapshot = await this.isReferencedByApplicationSnapshot(this.prisma, asset.id);
       const isReferenced =
         !!asset.cv ||
+        !!asset.studentAvatarProfile ||
         (asset.companyVerificationDocuments && asset.companyVerificationDocuments.length > 0) ||
         hasAppSnapshot;
 
@@ -424,7 +429,11 @@ export class FileAssetService implements OnApplicationBootstrap {
 
           const current = await tx.fileAsset.findUnique({
             where: { id: asset.id },
-            include: { cv: true, companyVerificationDocuments: true },
+            include: {
+              cv: true,
+              studentAvatarProfile: { select: { id: true } },
+              companyVerificationDocuments: true,
+            },
           });
 
           if (!current) {
@@ -434,6 +443,7 @@ export class FileAssetService implements OnApplicationBootstrap {
           const currentHasAppSnapshot = await this.isReferencedByApplicationSnapshot(tx, asset.id);
           if (
             current.cv ||
+            current.studentAvatarProfile ||
             (current.companyVerificationDocuments && current.companyVerificationDocuments.length > 0) ||
             currentHasAppSnapshot
           ) {

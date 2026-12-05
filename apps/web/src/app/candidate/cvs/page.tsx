@@ -1,925 +1,972 @@
 'use client';
 
 /**
- * CandidateCvsPage – Quản lý CV sinh viên (UC31–UC35 / OOAD CV01–CV05)
- *
- * Vertical Slice S2-M02-04:
- *  - UC31: Xem danh sách CV và xác định CV mặc định
- *  - UC32: Xem chi tiết nội dung CV để xem trước hoặc in
- *  - UC33: Tạo CV mới (mục tiêu, học vấn, kinh nghiệm, kỹ năng)
- *  - UC34: Cập nhật CV / Đặt nhanh làm CV mặc định
- *  - UC35: Xóa CV (kiểm tra điều kiện không xóa CV đang ứng tuyển)
+ * CandidateCvsPage – Personal CV Studio (UC31–UC35 / OOAD CV01–CV05)
+ *  - Bảo vệ quyền truy cập bằng RoleGate trước khi gọi API.
+ *  - Kết nối 100% API thật (list, detail, create, update, setDefault, delete, upload, download).
+ *  - Bảo đảm bất biến chỉ có 1 CV mặc định, bảo vệ FileAsset & CV Snapshot ứng tuyển.
  */
 
-import { useState, useEffect } from 'react';
-import { PageHeader } from '@/components/layout/page-header';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
-import { Spinner } from '@/components/ui/spinner';
-import { EmptyState } from '@/components/ui/empty-state';
-import { apiClient, ApiClientError } from '@/lib/api-client';
+import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/layout/page-header';
+import { useToast } from '@/components/ui/toast';
+import { RoleGate } from '@/components/m05/role-gate';
+import type { CvBusyActionType } from '@/components/students/cv-action-menu';
+import { CvFeaturedShowcase } from '@/components/students/cv-featured-showcase';
+import { CvFormModal } from '@/components/students/cv-form-modal';
+import type { AttachedFileMeta } from '@/components/students/cv-file-dropzone';
+import {
+  CvEmptyState,
+  CvLibrary,
+  CvLibraryViewMode,
+  CvStudioSkeleton,
+} from '@/components/students/cv-library';
+import { CvPreviewModal } from '@/components/students/cv-preview-modal';
+import { CvStudioHeader, MAX_CVS_LIMIT } from '@/components/students/cv-studio-header';
 import { useAuth } from '@/lib/auth-context';
-import type {
-  CvListItemDto,
-  CvListResponseDto,
-  CvDetailResponseDto,
+import { m02Api } from '@/lib/m02-api';
+import {
+  CvFormValues,
+  formatM02ErrorMessage,
+  isCvInUseDeleteError,
+  isTransientRetryableError,
+  validateCvForm,
+  validateCvUploadFile,
+} from '@/lib/m02-validation';
+import { invalidateCvPdfCache } from '@/lib/pdf-preview';
+import {
+  CertificationItemDto,
   CreateCvRequestDto,
-  UpdateCvRequestDto,
   CvDto,
+  CvFileAssetSummaryDto,
+  CvListItemDto,
+  EducationItemDto,
   ExperienceItemDto,
+  FileAssetDto,
+  ProjectItemDto,
+  StudentProfileDto,
+  UpdateCvRequestDto,
+  UserRole,
 } from '@campusjob/contracts';
 
-export default function CandidateCvsPage() {
+const EMPTY_CV_FORM: CvFormValues = {
+  title: '',
+  summary: '',
+  isDefault: false,
+  fileUrl: '',
+  fileAssetId: null,
+  skills: [],
+  educations: [],
+  experiences: [],
+  projects: [],
+  certifications: [],
+};
+
+function buildDownloadFallbackName(
+  title: string,
+  originalName?: string | null,
+  mimeType?: string | null,
+): string {
+  if (originalName?.trim()) {
+    return originalName.trim();
+  }
+  const safeSlug = title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-|-$/g, '');
+  let ext = 'pdf';
+  if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    ext = 'docx';
+  } else if (mimeType === 'application/msword') {
+    ext = 'doc';
+  }
+  return `${safeSlug || 'cv'}.${ext}`;
+}
+
+function CandidateCvsContent() {
   const { user } = useAuth();
+  const { showToast, clearToasts } = useToast();
+  const createCvButtonRef = useRef<HTMLButtonElement | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [cvs, setCvs] = useState<CvListItemDto[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [detailsById, setDetailsById] = useState<Record<string, CvDto>>({});
+  const [studentProfile, setStudentProfile] = useState<StudentProfileDto | null>(null);
+  const [viewMode, setViewMode] = useState<CvLibraryViewMode>('gallery');
 
-  // Modal Create CV
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [createForm, setCreateForm] = useState({
-    title: '',
-    summary: '',
-    skills: '',
-    school: '',
-    major: '',
-    startDate: '',
-    endDate: '',
-    company: '',
-    position: '',
-    expStartDate: '',
-    isDefault: false,
-  });
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{
+    title: string;
+    message: string;
+    canRetryReload?: boolean;
+  } | null>(null);
+  const [busyAction, setBusyAction] = useState<{
+    cvId: string;
+    action: CvBusyActionType;
+  } | null>(null);
 
-  // Modal View CV Detail (UC32)
+  // Modal Create / Edit CV
+  const [editorMode, setEditorMode] = useState<'create' | 'edit' | null>(null);
+  const [editingCvId, setEditingCvId] = useState<string | null>(null);
+  const [editingCvWasDefault, setEditingCvWasDefault] = useState(false);
+  const [editorLoading, setEditorLoading] = useState(false);
+  const [editorLoadError, setEditorLoadError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState<CvFormValues>(EMPTY_CV_FORM);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Upload FileAsset state inside Create/Edit modal
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const lastFailedFileRef = useRef<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [canRetryUpload, setCanRetryUpload] = useState(false);
+  const [uploadedAsset, setUploadedAsset] = useState<FileAssetDto | null>(null);
+  const [existingFileAsset, setExistingFileAsset] = useState<CvFileAssetSummaryDto | null>(null);
+
+  // Modal View CV Detail
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [detailTargetId, setDetailTargetId] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [detailLoadError, setDetailLoadError] = useState<string | null>(null);
   const [selectedCv, setSelectedCv] = useState<CvDto | null>(null);
+  const [detailDownloadError, setDetailDownloadError] = useState<string | null>(null);
 
-  // Modal Edit CV (UC34) - Bám sát 100% các trường của form Tạo CV
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editExperiences, setEditExperiences] = useState<ExperienceItemDto[]>([]);
-  const [editForm, setEditForm] = useState({
-    title: '',
-    summary: '',
-    skills: '',
-    school: '',
-    major: '',
-    startDate: '',
-    endDate: '',
-    isDefault: false,
-  });
-
-  // Modal Delete Confirm (UC35)
+  // Modal Delete Confirm / Blocked
   const [deleteTarget, setDeleteTarget] = useState<CvListItemDto | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteErrorKind, setDeleteErrorKind] = useState<'in_use' | 'transient' | 'other' | null>(
+    null,
+  );
 
-  // Load danh sách CV (UC31)
-  const loadCvs = async () => {
+  const hydrateMissingDetails = useCallback((items: CvListItemDto[]) => {
+    const ordered = [...items].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+    ordered.forEach((item) => {
+      m02Api
+        .getCvDetail(item.id)
+        .then((res) => {
+          setDetailsById((prev) => {
+            const existing = prev[item.id];
+            if (existing && existing.updatedAt === res.cv.updatedAt) {
+              return prev;
+            }
+            return { ...prev, [item.id]: res.cv };
+          });
+        })
+        .catch(() => {
+          // Soft failure: card/gallery previews still render real list metadata cleanly
+        });
+    });
+  }, []);
+
+  const loadCvs = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    setActionError(null);
     try {
-      setLoading(true);
-      setError(null);
-      const res = await apiClient<CvListResponseDto>('/students/cvs');
+      const res = await m02Api.listCvs();
       setCvs(res.data);
+      hydrateMissingDetails(res.data);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể tải danh sách CV. Vui lòng thử lại.',
+      setLoadError(
+        formatM02ErrorMessage(err, 'Không thể tải danh sách CV. Vui lòng thử lại.'),
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, [hydrateMissingDetails]);
+
+  const refreshCvsAfterMutation = useCallback(
+    async (completedSummary: string) => {
+      try {
+        const res = await m02Api.listCvs();
+        setCvs(res.data);
+        hydrateMissingDetails(res.data);
+      } catch (err) {
+        setActionError({
+          title: 'Chưa đồng bộ được danh sách CV mới nhất',
+          message: `${completedSummary}, nhưng chưa tải lại được danh sách từ máy chủ. ${formatM02ErrorMessage(
+            err,
+            'Kiểm tra kết nối rồi thử tải lại.',
+          )}`,
+          canRetryReload: true,
+        });
+      }
+    },
+    [hydrateMissingDetails],
+  );
 
   useEffect(() => {
-    loadCvs();
+    void loadCvs();
+    m02Api
+      .getProfile()
+      .then((res) => setStudentProfile(res.profile))
+      .catch(() => {
+        // Non-blocking enrichment for structured CV paper header
+      });
+  }, [loadCvs]);
+
+  const defaultCv = useMemo(() => cvs.find((item) => item.isDefault) ?? null, [cvs]);
+  const remainingCvs = useMemo(() => cvs.filter((item) => !item.isDefault), [cvs]);
+
+  const attachedFileMeta = useMemo<AttachedFileMeta | null>(() => {
+    if (uploadedAsset) {
+      return {
+        originalName: uploadedAsset.originalName || 'Tệp CV mới đã tải lên',
+        mimeType: uploadedAsset.mimeType,
+        sizeBytes: uploadedAsset.sizeBytes,
+        isPendingUpload: true,
+      };
+    }
+    if (existingFileAsset) {
+      return {
+        originalName: existingFileAsset.originalName || 'Tệp tài liệu CV đã đính kèm',
+        mimeType: existingFileAsset.mimeType,
+        sizeBytes: existingFileAsset.sizeBytes,
+        isPendingUpload: false,
+      };
+    }
+    if (form.fileAssetId) {
+      return {
+        originalName: 'Tệp tài liệu CV đã lưu trên hệ thống',
+        isPendingUpload: false,
+      };
+    }
+    return null;
+  }, [uploadedAsset, existingFileAsset, form.fileAssetId]);
+
+  const clearFieldError = useCallback((field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
   }, []);
 
-  // Xử lý tạo CV mới (UC33)
-  const handleCreateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!createForm.title.trim()) {
-      setError('Tiêu đề CV không được để trống.');
+  const openCreateModal = () => {
+    if (cvs.length >= MAX_CVS_LIMIT) return;
+    clearToasts();
+    setActionError(null);
+    setEditorMode('create');
+    setEditingCvId(null);
+    setEditingCvWasDefault(false);
+    setEditorLoadError(null);
+    setForm({
+      ...EMPTY_CV_FORM,
+      isDefault: cvs.length === 0,
+    });
+    setFieldErrors({});
+    setFormError(null);
+    setUploadError(null);
+    setCanRetryUpload(false);
+    lastFailedFileRef.current = null;
+    setUploadedAsset(null);
+    setExistingFileAsset(null);
+  };
+
+  const openEditModal = useCallback(
+    async (cvId: string) => {
+      clearToasts();
+      setActionError(null);
+      setIsDetailOpen(false);
+      setEditorMode('edit');
+      setEditingCvId(cvId);
+      setEditingCvWasDefault(Boolean(cvs.find((item) => item.id === cvId)?.isDefault));
+      setEditorLoading(true);
+      setEditorLoadError(null);
+      setBusyAction({ cvId, action: 'edit' });
+      setFieldErrors({});
+      setFormError(null);
+      setUploadError(null);
+      setCanRetryUpload(false);
+      lastFailedFileRef.current = null;
+      setUploadedAsset(null);
+      setExistingFileAsset(null);
+
+      try {
+        const res = await m02Api.getCvDetail(cvId);
+        const cv = res.cv;
+        setDetailsById((prev) => ({ ...prev, [cvId]: cv }));
+        setEditingCvWasDefault(Boolean(cv.isDefault));
+        setExistingFileAsset(cv.fileAsset ?? null);
+        setForm({
+          title: cv.title || '',
+          summary: cv.summary || '',
+          isDefault: cv.isDefault ?? false,
+          fileUrl: cv.fileUrl || '',
+          fileAssetId: cv.fileAssetId ?? null,
+          skills: Array.isArray(cv.skills) ? [...cv.skills] : [],
+          educations: Array.isArray(cv.educations)
+            ? cv.educations.map((e) => ({ ...e }))
+            : [],
+          experiences: Array.isArray(cv.experiences)
+            ? cv.experiences.map((e) => ({ ...e }))
+            : [],
+          projects: Array.isArray(cv.projects)
+            ? cv.projects.map((p) => ({ ...p }))
+            : [],
+          certifications: Array.isArray(cv.certifications)
+            ? cv.certifications.map((c) => ({ ...c }))
+            : [],
+        });
+      } catch (err) {
+        setEditorLoadError(
+          formatM02ErrorMessage(err, 'Không thể tải thông tin CV để chỉnh sửa.'),
+        );
+      } finally {
+        setEditorLoading(false);
+        setBusyAction(null);
+      }
+    },
+    [clearToasts],
+  );
+
+  const closeEditorModal = () => {
+    if (submitting || uploadingFile) return;
+    setEditorMode(null);
+    setEditingCvId(null);
+    setEditingCvWasDefault(false);
+    setEditorLoadError(null);
+    setFormError(null);
+    setUploadError(null);
+    setCanRetryUpload(false);
+    lastFailedFileRef.current = null;
+  };
+
+  const uploadSelectedFile = useCallback(async (file: File) => {
+    setUploadError(null);
+    setCanRetryUpload(false);
+
+    const clientFileError = validateCvUploadFile(file);
+    if (clientFileError) {
+      lastFailedFileRef.current = null;
+      setUploadError(clientFileError);
       return;
     }
 
+    lastFailedFileRef.current = file;
+    setUploadingFile(true);
     try {
-      setCreating(false);
-      setError(null);
-      const skillsArray = createForm.skills
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-      const payload: CreateCvRequestDto = {
-        title: createForm.title.trim(),
-        summary: createForm.summary.trim() || undefined,
-        isDefault: createForm.isDefault,
-        skills: skillsArray.length > 0 ? skillsArray : undefined,
-        educations: createForm.school.trim()
-          ? [
-              {
-                school: createForm.school.trim(),
-                major: createForm.major.trim() || 'Chuyên ngành chính',
-                startDate: createForm.startDate.trim() || '2021-09',
-                endDate: createForm.endDate.trim() || undefined,
-              },
-            ]
-          : undefined,
-        experiences: createForm.company.trim()
-          ? [
-              {
-                company: createForm.company.trim(),
-                position: createForm.position.trim() || 'Thực tập sinh',
-                startDate: createForm.expStartDate.trim() || '2024-06',
-              },
-            ]
-          : undefined,
-      };
-
-      await apiClient('/students/cvs', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-
-      setIsCreateOpen(false);
-      setCreateForm({
-        title: '',
-        summary: '',
-        skills: '',
-        school: '',
-        major: '',
-        startDate: '',
-        endDate: '',
-        company: '',
-        position: '',
-        expStartDate: '',
-        isDefault: false,
-      });
-      setSuccessMessage('Tạo CV mới thành công.');
-      await loadCvs();
+      const asset = await m02Api.uploadCvFile(file);
+      lastFailedFileRef.current = null;
+      setUploadedAsset(asset);
+      setExistingFileAsset(null);
+      setForm((prev) => ({
+        ...prev,
+        fileAssetId: asset.id,
+      }));
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể tạo CV. Vui lòng kiểm tra lại thông tin.',
+      const retryable = isTransientRetryableError(err);
+      setCanRetryUpload(retryable);
+      if (!retryable) {
+        lastFailedFileRef.current = null;
+      }
+      setUploadError(
+        formatM02ErrorMessage(
+          err,
+          'Chưa tải được tệp CV lên. Kiểm tra định dạng PDF/DOCX và dung lượng tối đa 10MB.',
+        ),
       );
     } finally {
-      setCreating(false);
+      setUploadingFile(false);
     }
+  }, []);
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    await uploadSelectedFile(file);
   };
 
-  // Xem chi tiết CV (UC32)
-  const handleOpenDetail = async (cvId: string) => {
-    try {
-      setIsDetailOpen(true);
-      setDetailLoading(true);
-      const res = await apiClient<CvDetailResponseDto>(`/students/cvs/${cvId}`);
-      setSelectedCv(res.cv);
-    } catch (err) {
-      setError(
-        err instanceof ApiClientError ? err.message : 'Không thể tải chi tiết CV.',
-      );
-      setIsDetailOpen(false);
-    } finally {
-      setDetailLoading(false);
-    }
+  const handleFileDrop = (file: File) => {
+    void uploadSelectedFile(file);
   };
 
-  // Đặt làm CV mặc định (UC34)
-  const handleSetDefault = async (cvId: string) => {
-    try {
-      setError(null);
-      await apiClient(`/students/cvs/${cvId}/default`, {
-        method: 'PATCH',
-      });
-      setSuccessMessage('Đã đổi CV mặc định thành công.');
-      await loadCvs();
-    } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể đặt làm CV mặc định.',
-      );
-    }
+  const handleSetStepErrors = useCallback(
+    (errors: Record<string, string>, message?: string | null) => {
+      setFieldErrors(errors);
+      setFormError(message ?? null);
+    },
+    [],
+  );
+
+  const handleRetryUpload = () => {
+    const file = lastFailedFileRef.current;
+    if (!file || uploadingFile) return;
+    void uploadSelectedFile(file);
   };
 
-  // Mở modal sửa CV (UC34)
-  const handleOpenEdit = async (cvId: string) => {
-    try {
-      setEditId(cvId);
-      const res = await apiClient<CvDetailResponseDto>(`/students/cvs/${cvId}`);
-      const edu = res.cv.educations?.[0];
-      setEditExperiences(res.cv.experiences || []);
-      setEditForm({
-        title: res.cv.title || '',
-        summary: res.cv.summary || '',
-        skills: res.cv.skills ? res.cv.skills.join(', ') : '',
-        school: edu?.school || '',
-        major: edu?.major || '',
-        startDate: edu?.startDate || '',
-        endDate: edu?.endDate || '',
-        isDefault: res.cv.isDefault ?? false,
-      });
-      setIsEditOpen(true);
-    } catch {
-      setError('Không thể mở thông tin chỉnh sửa CV.');
-    }
+  const handleRemoveAttachment = () => {
+    setUploadedAsset(null);
+    setExistingFileAsset(null);
+    setUploadError(null);
+    setCanRetryUpload(false);
+    lastFailedFileRef.current = null;
+    setForm((prev) => ({
+      ...prev,
+      fileAssetId: null,
+    }));
   };
 
-  // Xử lý cập nhật CV (UC34)
-  const handleEditSubmit = async (e: React.FormEvent) => {
+  const handleEditorSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editId) return;
+    clearToasts();
+    setFormError(null);
+
+    const validationErrors = validateCvForm(form);
+    const invalidCount = Object.keys(validationErrors).length;
+    if (invalidCount > 0) {
+      setFieldErrors(validationErrors);
+      setFormError(
+        invalidCount > 1
+          ? `Cần kiểm tra ${invalidCount} mục bên dưới trước khi lưu.`
+          : null,
+      );
+      return;
+    }
+
+    setFieldErrors({});
+    setSubmitting(true);
+
+    const cleanedEducations: EducationItemDto[] = form.educations.map((edu) => ({
+      ...(edu.id ? { id: edu.id } : {}),
+      school: edu.school.trim(),
+      major: edu.major.trim(),
+      startDate: edu.startDate.trim(),
+      endDate: edu.isCurrent ? null : edu.endDate?.trim() || null,
+      isCurrent: Boolean(edu.isCurrent),
+      ...(edu.gpa?.trim() ? { gpa: edu.gpa.trim() } : {}),
+      ...(edu.description?.trim() ? { description: edu.description.trim() } : {}),
+    }));
+
+    const cleanedExperiences: ExperienceItemDto[] = form.experiences.map((exp) => ({
+      ...(exp.id ? { id: exp.id } : {}),
+      company: exp.company.trim(),
+      position: exp.position.trim(),
+      startDate: exp.startDate.trim(),
+      endDate: exp.isCurrent ? null : exp.endDate?.trim() || null,
+      isCurrent: Boolean(exp.isCurrent),
+      ...(exp.description?.trim() ? { description: exp.description.trim() } : {}),
+    }));
+
+    const cleanedProjects: ProjectItemDto[] = form.projects.map((proj) => ({
+      ...(proj.id ? { id: proj.id } : {}),
+      name: proj.name.trim(),
+      ...(proj.role?.trim() ? { role: proj.role.trim() } : {}),
+      ...(proj.startDate?.trim() ? { startDate: proj.startDate.trim() } : {}),
+      ...(proj.endDate?.trim() ? { endDate: proj.endDate.trim() } : {}),
+      ...(proj.url?.trim() ? { url: proj.url.trim() } : {}),
+      ...(proj.description?.trim() ? { description: proj.description.trim() } : {}),
+    }));
+
+    const cleanedCertifications: CertificationItemDto[] = form.certifications.map((cert) => ({
+      ...(cert.id ? { id: cert.id } : {}),
+      name: cert.name.trim(),
+      issuer: cert.issuer.trim(),
+      ...(cert.issueDate?.trim() ? { issueDate: cert.issueDate.trim() } : {}),
+      ...(cert.url?.trim() ? { url: cert.url.trim() } : {}),
+    }));
+
+    const cvTitle = form.title.trim();
 
     try {
-      setEditing(true);
-      setError(null);
-      const skillsArray = editForm.skills
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
+      let actionDoneText = '';
+      if (editorMode === 'create') {
+        const createPayload: CreateCvRequestDto = {
+          title: cvTitle,
+          summary: form.summary.trim() || undefined,
+          isDefault: form.isDefault,
+          fileUrl: form.fileUrl?.trim() || undefined,
+          fileAssetId: form.fileAssetId || undefined,
+          skills: form.skills,
+          educations: cleanedEducations,
+          experiences: cleanedExperiences,
+          projects: cleanedProjects,
+          certifications: cleanedCertifications,
+        };
+        const created = await m02Api.createCv(createPayload);
+        setDetailsById((prev) => ({ ...prev, [created.cv.id]: created.cv }));
+        actionDoneText = `Đã tạo ‘${cvTitle}’`;
+      } else if (editorMode === 'edit' && editingCvId) {
+        const updatePayload: UpdateCvRequestDto = {
+          title: cvTitle,
+          summary: form.summary.trim(),
+          isDefault: form.isDefault,
+          fileUrl: form.fileUrl?.trim() ? form.fileUrl.trim() : null,
+          fileAssetId: form.fileAssetId ?? null,
+          skills: form.skills,
+          educations: cleanedEducations,
+          experiences: cleanedExperiences,
+          projects: cleanedProjects,
+          certifications: cleanedCertifications,
+        };
+        const updated = await m02Api.updateCv(editingCvId, updatePayload);
+        invalidateCvPdfCache(editingCvId);
+        setDetailsById((prev) => ({ ...prev, [editingCvId]: updated.cv }));
+        actionDoneText = `Đã lưu ‘${cvTitle}’`;
+      }
 
-      const educations = editForm.school.trim()
-        ? [
-            {
-              school: editForm.school.trim(),
-              major: editForm.major.trim() || 'Chuyên ngành chính',
-              startDate: editForm.startDate.trim() || '2021-09',
-              endDate: editForm.endDate.trim() || undefined,
-            },
-          ]
-        : [];
-
-      const payload: UpdateCvRequestDto = {
-        title: editForm.title.trim(),
-        summary: editForm.summary.trim() || undefined,
-        skills: skillsArray,
-        educations,
-        isDefault: editForm.isDefault,
-        experiences: editExperiences.length > 0 ? editExperiences : undefined,
-      };
-
-      await apiClient(`/students/cvs/${editId}`, {
-        method: 'PATCH',
-        body: JSON.stringify(payload),
-      });
-
-      setIsEditOpen(false);
-      setSuccessMessage('Cập nhật thông tin CV thành công.');
-      await loadCvs();
+      setEditorMode(null);
+      setEditingCvId(null);
+      setEditingCvWasDefault(false);
+      setUploadedAsset(null);
+      setExistingFileAsset(null);
+      if (actionDoneText) {
+        showToast(actionDoneText);
+        await refreshCvsAfterMutation(actionDoneText);
+      }
     } catch (err) {
-      setError(
-        err instanceof ApiClientError ? err.message : 'Không thể cập nhật CV.',
+      setFormError(
+        formatM02ErrorMessage(
+          err,
+          editorMode === 'create'
+            ? 'Chưa tạo được CV mới. Vui lòng kiểm tra lại thông tin.'
+            : 'Chưa lưu được thay đổi CV. Vui lòng kiểm tra lại thông tin.',
+        ),
       );
     } finally {
-      setEditing(false);
+      setSubmitting(false);
     }
   };
 
-  // Xóa CV (UC35)
-  const handleDeleteConfirm = async () => {
-    if (!deleteTarget) return;
+  const handleOpenDetail = useCallback(
+    async (cvId: string) => {
+      clearToasts();
+      setActionError(null);
+      setDetailDownloadError(null);
+      setDetailLoadError(null);
+      const cachedDetail = detailsById[cvId] ?? null;
+      setSelectedCv(cachedDetail);
+      setDetailTargetId(cvId);
+      setIsDetailOpen(true);
+      setDetailLoading(!cachedDetail);
+      setBusyAction({ cvId, action: 'view' });
+
+      try {
+        const res = await m02Api.getCvDetail(cvId);
+        setSelectedCv(res.cv);
+        setDetailsById((prev) => ({ ...prev, [cvId]: res.cv }));
+      } catch (err) {
+        if (!cachedDetail) {
+          setDetailLoadError(
+            formatM02ErrorMessage(err, 'Không thể tải chi tiết CV. Vui lòng thử lại.'),
+          );
+        }
+      } finally {
+        setDetailLoading(false);
+        setBusyAction(null);
+      }
+    },
+    [clearToasts, detailsById],
+  );
+
+  const handleSetDefault = async (cvId: string) => {
+    clearToasts();
+    const targetTitle = cvs.find((item) => item.id === cvId)?.title;
+    setBusyAction({ cvId, action: 'default' });
+    setActionError(null);
+    try {
+      await m02Api.setDefaultCv(cvId);
+      setCvs((prev) =>
+        prev.map((item) => ({
+          ...item,
+          isDefault: item.id === cvId,
+        })),
+      );
+      const doneText = targetTitle
+        ? `Đã đặt ‘${targetTitle}’ làm CV mặc định`
+        : 'Đã đặt CV mặc định';
+      showToast(doneText);
+      await refreshCvsAfterMutation(doneText);
+    } catch (err) {
+      setActionError({
+        title: 'Chưa đặt được CV mặc định',
+        message: formatM02ErrorMessage(err, 'Chưa thể đổi CV mặc định lúc này. Vui lòng thử lại.'),
+        canRetryReload: isTransientRetryableError(err),
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDownloadFile = async (
+    cvId: string,
+    title: string,
+    originalName?: string | null,
+    mimeType?: string | null,
+    fromModal = false,
+  ) => {
+    clearToasts();
+    setBusyAction({ cvId, action: 'download' });
+    setActionError(null);
+    if (fromModal) setDetailDownloadError(null);
 
     try {
-      setDeleting(true);
-      setError(null);
-      await apiClient(`/students/cvs/${deleteTarget.id}`, {
-        method: 'DELETE',
+      const fallbackName = buildDownloadFallbackName(title, originalName, mimeType);
+      await m02Api.downloadCvFile(cvId, fallbackName);
+    } catch (err) {
+      const msg = formatM02ErrorMessage(
+        err,
+        'Chưa tải xuống được tệp đính kèm của CV này.',
+      );
+      if (fromModal) {
+        setDetailDownloadError(msg);
+      } else {
+        setActionError({
+          title: 'Chưa tải xuống được tệp CV',
+          message: msg,
+          canRetryReload: false,
+        });
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget || deleting) return;
+    clearToasts();
+    const target = deleteTarget;
+    setDeleting(true);
+    setDeleteError(null);
+    setDeleteErrorKind(null);
+    setActionError(null);
+    setBusyAction({ cvId: target.id, action: 'delete' });
+
+    try {
+      await m02Api.deleteCv(target.id);
+      invalidateCvPdfCache(target.id);
+      setCvs((prev) => prev.filter((item) => item.id !== target.id));
+      setDetailsById((prev) => {
+        if (!prev[target.id]) return prev;
+        const next = { ...prev };
+        delete next[target.id];
+        return next;
       });
       setDeleteTarget(null);
-      setSuccessMessage('Đã xóa CV thành công.');
-      await loadCvs();
+      setDeleteError(null);
+      setDeleteErrorKind(null);
+      const doneText = `Đã xóa ‘${target.title}’`;
+      showToast(doneText);
+      window.requestAnimationFrame(() => {
+        createCvButtonRef.current?.focus();
+      });
+      await refreshCvsAfterMutation(doneText);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể xóa CV này. Vui lòng kiểm tra lại.',
+      const isInUse = isCvInUseDeleteError(err);
+      const isTransient = !isInUse && isTransientRetryableError(err);
+      setDeleteErrorKind(isInUse ? 'in_use' : isTransient ? 'transient' : 'other');
+      setDeleteError(
+        formatM02ErrorMessage(
+          err,
+          'Chưa xóa được CV này. Kiểm tra kết nối rồi thử lại.',
+        ),
       );
     } finally {
       setDeleting(false);
+      setBusyAction(null);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-6 no-print">
-        <PageHeader
-          title="Quản lý CV"
-          description="Tạo và quản lý các phiên bản CV để sẵn sàng nộp hồ sơ ứng tuyển."
-          action={
-            <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
-              + Tạo CV mới
-            </Button>
-          }
+    <div className="mx-auto w-full max-w-[1120px] space-y-8">
+      <div className="space-y-8 no-print">
+        <CvStudioHeader
+          cvCount={cvs.length}
+          loading={loading}
+          onRefresh={() => void loadCvs()}
+          onCreate={openCreateModal}
+          createButtonRef={createCvButtonRef}
         />
 
-      {error && (
-        <Alert variant="destructive">
-          <p>{error}</p>
-        </Alert>
-      )}
+        {actionError && (
+          <Alert variant="destructive" title={actionError.title}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>{actionError.message}</span>
+              {actionError.canRetryReload && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void loadCvs()}
+                >
+                  Tải lại danh sách
+                </Button>
+              )}
+            </div>
+          </Alert>
+        )}
 
-      {successMessage && (
-        <Alert variant="success">
-          <p>{successMessage}</p>
-        </Alert>
-      )}
+        {loading ? (
+          <CvStudioSkeleton />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={() => void loadCvs()} />
+        ) : cvs.length === 0 ? (
+          <CvEmptyState onCreate={openCreateModal} />
+        ) : (
+          <div className="space-y-8">
+            {cvs.length >= MAX_CVS_LIMIT && (
+              <Alert variant="info" title="Đã đạt giới hạn 10 CV">
+                Mỗi tài khoản sinh viên lưu trữ tối đa 10 phiên bản CV. Hãy chỉnh sửa hoặc xóa bớt
+                CV không còn dùng trước khi tạo thêm.
+              </Alert>
+            )}
 
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <Spinner />
-        </div>
-      ) : cvs.length === 0 ? (
-        <EmptyState
-          title="Bạn chưa có CV nào"
-          description="Hãy tạo CV mới để bắt đầu ứng tuyển vào các cơ hội thực tập và việc làm phù hợp."
-          actionLabel="Tạo CV đầu tiên"
-          onAction={() => setIsCreateOpen(true)}
-        />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {cvs.map((cv) => (
-            <Card
-              key={cv.id}
-              className={`flex flex-col justify-between transition-all ${
-                cv.isDefault
-                  ? 'border-primary ring-1 ring-primary/30 shadow-md bg-card'
-                  : 'hover:border-border/80'
-              }`}
-            >
-              <CardHeader>
-                <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-base line-clamp-2">
-                    {cv.title}
-                  </CardTitle>
-                  {cv.isDefault && (
-                    <Badge variant="success" className="shrink-0">
-                      Mặc định
-                    </Badge>
-                  )}
-                </div>
-                <CardDescription className="text-xs">
-                  Cập nhật: {new Date(cv.updatedAt).toLocaleDateString('vi-VN')}
-                </CardDescription>
-              </CardHeader>
+            <CvFeaturedShowcase
+              defaultCv={defaultCv}
+              hasAnyCvs={cvs.length > 0}
+              detail={defaultCv ? detailsById[defaultCv.id] : undefined}
+              studentName={studentProfile?.fullName || user?.fullName}
+              studentEmail={studentProfile?.email || user?.email}
+              busyAction={busyAction}
+              onView={(id) => void handleOpenDetail(id)}
+              onEdit={(id) => void openEditModal(id)}
+              onDownload={(item) =>
+                void handleDownloadFile(
+                  item.id,
+                  item.title,
+                  item.fileAsset?.originalName,
+                  item.fileAsset?.mimeType,
+                )
+              }
+              onSetDefault={(id) => void handleSetDefault(id)}
+              onDelete={(item) => {
+                clearToasts();
+                setDeleteError(null);
+                setDeleteErrorKind(null);
+                setDeleteTarget(item);
+              }}
+            />
 
-              <CardContent className="space-y-4 flex-1">
-                {cv.skills && cv.skills.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {cv.skills.slice(0, 5).map((skill, index) => (
-                      <span
-                        key={index}
-                        className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-muted text-muted-foreground"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                    {cv.skills.length > 5 && (
-                      <span className="text-xs text-muted-foreground self-center">
-                        +{cv.skills.length - 5}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </CardContent>
-
-              <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleOpenDetail(cv.id)}
-                  >
-                    Xem
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleOpenEdit(cv.id)}
-                  >
-                    Sửa
-                  </Button>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {!cv.isDefault && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleSetDefault(cv.id)}
-                    >
-                      Đặt mặc định
-                    </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive hover:bg-destructive/10"
-                    onClick={() => setDeleteTarget(cv)}
-                  >
-                    Xóa
-                  </Button>
-                </div>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
-      )}
+            <CvLibrary
+              remainingCvs={remainingCvs}
+              totalCvs={cvs.length}
+              hasDefaultCv={Boolean(defaultCv)}
+              detailsById={detailsById}
+              studentName={studentProfile?.fullName || user?.fullName}
+              studentEmail={studentProfile?.email || user?.email}
+              viewMode={viewMode}
+              onChangeViewMode={setViewMode}
+              busyAction={busyAction}
+              onView={(id) => void handleOpenDetail(id)}
+              onEdit={(id) => void openEditModal(id)}
+              onDownload={(item) =>
+                void handleDownloadFile(
+                  item.id,
+                  item.title,
+                  item.fileAsset?.originalName,
+                  item.fileAsset?.mimeType,
+                )
+              }
+              onSetDefault={(id) => void handleSetDefault(id)}
+              onDelete={(item) => {
+                clearToasts();
+                setDeleteError(null);
+                setDeleteErrorKind(null);
+                setDeleteTarget(item);
+              }}
+              onCreate={openCreateModal}
+            />
+          </div>
+        )}
       </div>
 
-      {/* MODAL TẠO CV MỚI (UC33) */}
-      <Dialog
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        title="Tạo CV mới"
-        description="Điền thông tin kỹ năng, học vấn và mục tiêu nghề nghiệp của bạn."
-      >
-        <form onSubmit={handleCreateSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Tiêu đề CV <span className="text-destructive">*</span>
-            </label>
-            <Input
-              required
-              placeholder="VD: CV Lập trình viên Backend NestJS"
-              value={createForm.title}
-              onChange={(e) =>
-                setCreateForm({ ...createForm, title: e.target.value })
-              }
-            />
-          </div>
+      {/* MODAL TẠO / SỬA CV */}
+      <CvFormModal
+        mode={editorMode}
+        loading={editorLoading}
+        loadError={editorLoadError}
+        onRetryLoad={() => editingCvId && void openEditModal(editingCvId)}
+        submitting={submitting}
+        form={form}
+        lockDefaultChecked={
+          editorMode === 'create' ? cvs.length === 0 : editingCvWasDefault
+        }
+        lockDefaultReason={
+          editorMode === 'create' && cvs.length === 0
+            ? 'CV đầu tiên luôn là CV mặc định khi ứng tuyển.'
+            : editingCvWasDefault
+              ? 'CV này đang là mặc định. Hãy đặt CV khác làm mặc định từ danh sách để thay thế.'
+              : undefined
+        }
+        fieldErrors={fieldErrors}
+        formError={formError}
+        fileInputRef={fileInputRef}
+        uploadingFile={uploadingFile}
+        uploadError={uploadError}
+        canRetryUpload={canRetryUpload}
+        attachedFileMeta={attachedFileMeta}
+        editingCvId={editingCvId}
+        downloadingCurrent={
+          Boolean(editingCvId) &&
+          busyAction?.cvId === editingCvId &&
+          busyAction?.action === 'download'
+        }
+        onClose={closeEditorModal}
+        onChangeForm={setForm}
+        onClearFieldError={clearFieldError}
+        onSetStepErrors={handleSetStepErrors}
+        onFileSelect={(e) => void handleFileSelect(e)}
+        onFileDrop={handleFileDrop}
+        onRetryUpload={handleRetryUpload}
+        onRemoveAttachment={handleRemoveAttachment}
+        onDownloadCurrent={() => {
+          if (!editingCvId) return;
+          void handleDownloadFile(
+            editingCvId,
+            form.title || 'cv',
+            existingFileAsset?.originalName,
+            existingFileAsset?.mimeType,
+          );
+        }}
+        onSubmit={handleEditorSubmit}
+      />
 
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Tóm tắt mục tiêu nghề nghiệp
-            </label>
-            <Textarea
-              rows={3}
-              placeholder="Giới thiệu bản thân và định hướng nghề nghiệp..."
-              value={createForm.summary}
-              onChange={(e) =>
-                setCreateForm({ ...createForm, summary: e.target.value })
-              }
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Kỹ năng (phân tách bằng dấu phẩy)
-            </label>
-            <Input
-              placeholder="VD: TypeScript, React, NestJS, PostgreSQL"
-              value={createForm.skills}
-              onChange={(e) =>
-                setCreateForm({ ...createForm, skills: e.target.value })
-              }
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium mb-1">Trường học</label>
-              <Input
-                placeholder="VD: ĐH Công nghệ Thông tin"
-                value={createForm.school}
-                onChange={(e) =>
-                  setCreateForm({ ...createForm, school: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Chuyên ngành</label>
-              <Input
-                placeholder="VD: Kỹ thuật Phần mềm"
-                value={createForm.major}
-                onChange={(e) =>
-                  setCreateForm({ ...createForm, major: e.target.value })
-                }
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium mb-1">Bắt đầu học (YYYY-MM)</label>
-              <Input
-                placeholder="2021-09"
-                value={createForm.startDate}
-                onChange={(e) =>
-                  setCreateForm({ ...createForm, startDate: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Tốt nghiệp (YYYY-MM)</label>
-              <Input
-                placeholder="2025-06"
-                value={createForm.endDate}
-                onChange={(e) =>
-                  setCreateForm({ ...createForm, endDate: e.target.value })
-                }
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 pt-2">
-            <input
-              type="checkbox"
-              id="isDefaultCheckbox"
-              className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-              checked={createForm.isDefault}
-              onChange={(e) =>
-                setCreateForm({ ...createForm, isDefault: e.target.checked })
-              }
-            />
-            <label htmlFor="isDefaultCheckbox" className="text-sm">
-              Đặt làm CV mặc định
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsCreateOpen(false)}
-            >
-              Hủy
-            </Button>
-            <Button type="submit" variant="primary" disabled={creating}>
-              {creating ? 'Đang tạo...' : 'Tạo CV'}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
-
-      {/* MODAL XEM CHI TIẾT CV (UC32) */}
-      <Dialog
+      {/* MODAL XEM CHI TIẾT CV */}
+      <CvPreviewModal
         isOpen={isDetailOpen}
-        onClose={() => setIsDetailOpen(false)}
-        title="Xem trước hồ sơ CV"
-        description="Định dạng hồ sơ CV chuẩn dành cho xem trước và in ấn (khổ A4)."
-        className="max-w-3xl"
-      >
-        {detailLoading ? (
-          <div className="flex justify-center py-8">
-            <Spinner />
-          </div>
-        ) : selectedCv ? (
-          <div className="space-y-4">
-            <div className="max-h-[70vh] overflow-y-auto pr-1">
-              {/* TÀI LIỆU CV IN CHUẨN A4 */}
-              <div
-                id="cv-printable-document"
-                className="bg-card text-card-foreground p-6 sm:p-8 rounded-lg border border-border print:border-none print:p-0 print:m-0 print:bg-white print:text-gray-900 font-sans"
-              >
-                {/* Header CV: Tên ứng viên, Chức danh & Liên hệ */}
-                <div className="border-b-2 border-gray-800 pb-5 mb-6">
-                  <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
-                    <div>
-                      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground uppercase">
-                        {user?.fullName || 'Sinh viên CampusJob'}
-                      </h1>
-                      <h2 className="text-base sm:text-lg font-semibold text-primary mt-1">
-                        {selectedCv.title}
-                      </h2>
-                    </div>
-                    {selectedCv.isDefault && (
-                      <span className="no-print self-start sm:self-auto px-2.5 py-1 text-xs font-medium rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                        CV Mặc định
-                      </span>
-                    )}
-                  </div>
+        loading={detailLoading}
+        loadError={detailLoadError}
+        onRetryLoad={() => detailTargetId && void handleOpenDetail(detailTargetId)}
+        cv={selectedCv}
+        userFullName={studentProfile?.fullName || user?.fullName}
+        userEmail={studentProfile?.email || user?.email}
+        userPhone={studentProfile?.phone}
+        userUniversity={studentProfile?.university}
+        userMajor={studentProfile?.major}
+        downloading={
+          Boolean(selectedCv) &&
+          busyAction?.cvId === selectedCv?.id &&
+          busyAction?.action === 'download'
+        }
+        downloadError={detailDownloadError}
+        onDownload={(cv) =>
+          void handleDownloadFile(
+            cv.id,
+            cv.title,
+            cv.fileAsset?.originalName,
+            cv.fileAsset?.mimeType,
+            true,
+          )
+        }
+        onEdit={(cvId) => {
+          setIsDetailOpen(false);
+          window.setTimeout(() => {
+            void openEditModal(cvId);
+          }, 20);
+        }}
+        onClose={() => {
+          setIsDetailOpen(false);
+          setDetailLoadError(null);
+          setDetailDownloadError(null);
+        }}
+      />
 
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-muted-foreground">
-                    {user?.email && (
-                      <span className="flex items-center gap-1.5">
-                        <span className="font-medium text-foreground">Email:</span> {user.email}
-                      </span>
-                    )}
-                    <span className="flex items-center gap-1.5">
-                      <span className="font-medium text-foreground">Cập nhật:</span>{' '}
-                      {new Date(selectedCv.updatedAt).toLocaleDateString('vi-VN')}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <span className="font-medium text-foreground">Nền tảng:</span> Hồ sơ ứng viên CampusJob
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-6">
-                  {/* 1. MỤC TIÊU NGHỀ NGHIỆP */}
-                  {selectedCv.summary && (
-                    <section>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-2">
-                        Mục tiêu nghề nghiệp
-                      </h3>
-                      <p className="text-sm text-foreground leading-relaxed whitespace-pre-line bg-muted/30 p-3 rounded-md print:bg-transparent print:p-0">
-                        {selectedCv.summary}
-                      </p>
-                    </section>
-                  )}
-
-                  {/* 2. KỸ NĂNG CHUYÊN MÔN */}
-                  {selectedCv.skills.length > 0 && (
-                    <section>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-2.5">
-                        Kỹ năng chuyên môn
-                      </h3>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedCv.skills.map((skill, idx) => (
-                          <span
-                            key={idx}
-                            className="px-2.5 py-1 text-xs font-medium rounded bg-muted text-foreground border border-border print:bg-white print:border-gray-300"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {/* 3. HỌC VẤN */}
-                  {selectedCv.educations.length > 0 && (
-                    <section>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-3">
-                        Học vấn & Bằng cấp
-                      </h3>
-                      <div className="space-y-3">
-                        {selectedCv.educations.map((edu, idx) => (
-                          <div key={idx} className="text-sm border-l-2 border-primary/60 pl-3">
-                            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between font-semibold text-foreground">
-                              <span>{edu.school}</span>
-                              <span className="text-xs font-normal text-muted-foreground sm:text-right">
-                                {edu.startDate} — {edu.endDate || 'Hiện tại'}
-                              </span>
-                            </div>
-                            <div className="text-muted-foreground text-xs sm:text-sm mt-0.5">
-                              Chuyên ngành: <span className="font-medium text-foreground">{edu.major}</span>
-                              {edu.gpa && <span className="ml-2 text-muted-foreground">(GPA: {edu.gpa})</span>}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {/* 4. KINH NGHIỆM LÀM VIỆC */}
-                  {selectedCv.experiences.length > 0 && (
-                    <section>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-3">
-                        Kinh nghiệm làm việc & Thực tập
-                      </h3>
-                      <div className="space-y-3.5">
-                        {selectedCv.experiences.map((exp, idx) => (
-                          <div key={idx} className="text-sm border-l-2 border-primary/60 pl-3">
-                            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between font-semibold text-foreground">
-                              <span>{exp.position}</span>
-                              <span className="text-xs font-normal text-muted-foreground sm:text-right">
-                                {exp.startDate} — {exp.endDate || 'Hiện tại'}
-                              </span>
-                            </div>
-                            <div className="text-primary font-medium text-xs sm:text-sm mt-0.5">
-                              {exp.company}
-                            </div>
-                            {exp.description && (
-                              <p className="text-xs sm:text-sm text-foreground mt-1 leading-relaxed whitespace-pre-line">
-                                {exp.description}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {/* 5. DỰ ÁN TIÊU BIỂU */}
-                  {selectedCv.projects && selectedCv.projects.length > 0 && (
-                    <section>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-3">
-                        Dự án tiêu biểu
-                      </h3>
-                      <div className="space-y-3">
-                        {selectedCv.projects.map((proj, idx) => (
-                          <div key={idx} className="text-sm border-l-2 border-primary/60 pl-3">
-                            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between font-semibold text-foreground">
-                              <span>{proj.name}</span>
-                              {(proj.startDate || proj.endDate) && (
-                                <span className="text-xs font-normal text-muted-foreground sm:text-right">
-                                  {proj.startDate || ''} {proj.endDate ? `— ${proj.endDate}` : ''}
-                                </span>
-                              )}
-                            </div>
-                            {proj.role && (
-                              <div className="text-xs text-muted-foreground font-medium">Vai trò: {proj.role}</div>
-                            )}
-                            {proj.description && (
-                              <p className="text-xs sm:text-sm text-foreground mt-1 leading-relaxed">
-                                {proj.description}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {/* 6. CHỨNG CHỈ */}
-                  {selectedCv.certifications && selectedCv.certifications.length > 0 && (
-                    <section>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1 mb-3">
-                        Chứng chỉ & Giải thưởng
-                      </h3>
-                      <div className="space-y-2">
-                        {selectedCv.certifications.map((cert, idx) => (
-                          <div key={idx} className="text-sm border-l-2 border-primary/60 pl-3">
-                            <div className="font-semibold text-foreground">{cert.name}</div>
-                            <div className="text-xs text-muted-foreground">
-                              {cert.issuer} {cert.issueDate && `• ${cert.issueDate}`}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-4 border-t border-border no-print">
-              <Button variant="outline" onClick={() => window.print()}>
-                In CV (A4)
-              </Button>
-              <Button variant="primary" onClick={() => setIsDetailOpen(false)}>
-                Đóng
-              </Button>
-            </div>
-          </div>
-        ) : null}
-      </Dialog>
-
-      {/* MODAL SỬA CV (UC34) */}
+      {/* DIALOG XÁC NHẬN XÓA CV */}
       <Dialog
-        isOpen={isEditOpen}
-        onClose={() => setIsEditOpen(false)}
-        title="Chỉnh sửa CV"
-        description="Cập nhật thông tin kỹ năng, học vấn và mục tiêu nghề nghiệp của bạn."
+        isOpen={deleteTarget !== null}
+        onClose={() => {
+          if (deleting) return;
+          setDeleteError(null);
+          setDeleteErrorKind(null);
+          setDeleteTarget(null);
+        }}
+        title={
+          deleteErrorKind === 'in_use'
+            ? 'Chưa thể xóa CV này'
+            : deleteError
+              ? 'Chưa xóa được CV'
+              : 'Xóa CV?'
+        }
+        description={
+          deleteError
+            ? undefined
+            : `Bạn muốn xóa “${deleteTarget?.title}”? Nội dung và tệp CV sẽ bị gỡ khỏi danh sách cá nhân.`
+        }
       >
-        <form onSubmit={handleEditSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Tiêu đề CV <span className="text-destructive">*</span>
-            </label>
-            <Input
-              required
-              placeholder="VD: CV Lập trình viên Backend NestJS"
-              value={editForm.title}
-              onChange={(e) =>
-                setEditForm({ ...editForm, title: e.target.value })
-              }
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Tóm tắt mục tiêu nghề nghiệp
-            </label>
-            <Textarea
-              rows={3}
-              placeholder="Giới thiệu bản thân và định hướng nghề nghiệp..."
-              value={editForm.summary}
-              onChange={(e) =>
-                setEditForm({ ...editForm, summary: e.target.value })
-              }
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Kỹ năng (phân tách bằng dấu phẩy)
-            </label>
-            <Input
-              placeholder="VD: TypeScript, React, NestJS, PostgreSQL"
-              value={editForm.skills}
-              onChange={(e) =>
-                setEditForm({ ...editForm, skills: e.target.value })
-              }
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium mb-1">Trường học</label>
-              <Input
-                placeholder="VD: ĐH Công nghệ Thông tin"
-                value={editForm.school}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, school: e.target.value })
+        <div className="space-y-4">
+          {deleteError && (
+            <div className="space-y-2.5">
+              <Alert
+                variant="destructive"
+                title={
+                  deleteErrorKind === 'in_use'
+                    ? `Không thể xóa ‘${deleteTarget?.title}’`
+                    : `Chưa thể xóa ‘${deleteTarget?.title}’`
                 }
-              />
+              >
+                {deleteError}
+              </Alert>
+              {deleteErrorKind === 'in_use' && (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Các bản sao CV đã nộp trong đơn ứng tuyển vẫn được giữ nguyên. Bạn có thể tạo CV khác và đặt làm mặc định cho các lần ứng tuyển mới.
+                </p>
+              )}
             </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Chuyên ngành</label>
-              <Input
-                placeholder="VD: Kỹ thuật Phần mềm"
-                value={editForm.major}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, major: e.target.value })
-                }
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium mb-1">Bắt đầu học (YYYY-MM)</label>
-              <Input
-                placeholder="2021-09"
-                value={editForm.startDate}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, startDate: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Tốt nghiệp (YYYY-MM)</label>
-              <Input
-                placeholder="2025-06"
-                value={editForm.endDate}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, endDate: e.target.value })
-                }
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 pt-2">
-            <input
-              type="checkbox"
-              id="editIsDefaultCheckbox"
-              className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-              checked={editForm.isDefault}
-              onChange={(e) =>
-                setEditForm({ ...editForm, isDefault: e.target.checked })
-              }
-            />
-            <label htmlFor="editIsDefaultCheckbox" className="text-sm">
-              Đặt làm CV mặc định
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-4">
+          )}
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button
               type="button"
-              variant="outline"
-              onClick={() => setIsEditOpen(false)}
+              variant={deleteErrorKind === 'in_use' ? 'primary' : 'outline'}
+              disabled={deleting}
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteErrorKind(null);
+                setDeleteTarget(null);
+              }}
             >
-              Hủy
+              {deleteError ? 'Đóng' : 'Hủy'}
             </Button>
-            <Button type="submit" variant="primary" disabled={editing}>
-              {editing ? 'Đang lưu...' : 'Lưu thay đổi'}
-            </Button>
+            {!deleteError && (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => void handleDeleteConfirm()}
+                isLoading={deleting}
+              >
+                {deleting ? 'Đang xóa…' : 'Xóa CV'}
+              </Button>
+            )}
+            {deleteError && deleteErrorKind === 'transient' && (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => void handleDeleteConfirm()}
+                isLoading={deleting}
+              >
+                {deleting ? 'Đang xóa…' : 'Thử xóa lại'}
+              </Button>
+            )}
           </div>
-        </form>
-      </Dialog>
-
-      {/* DIALOG XÁC NHẬN XÓA CV (UC35) */}
-      <Dialog
-        isOpen={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        title="Xác nhận xóa CV"
-        description={`Bạn có chắc chắn muốn xóa "${deleteTarget?.title}" không? Thao tác này không thể hoàn tác.`}
-      >
-        <div className="flex justify-end gap-2 pt-4">
-          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-            Hủy
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={handleDeleteConfirm}
-            disabled={deleting}
-          >
-            {deleting ? 'Đang xóa...' : 'Xóa CV'}
-          </Button>
         </div>
       </Dialog>
     </div>
+  );
+}
+
+export default function CandidateCvsPage() {
+  return (
+    <RoleGate
+      roles={[UserRole.STUDENT]}
+      header={
+        <div className="mx-auto w-full max-w-[1120px]">
+          <PageHeader
+            title="Quản lý CV"
+            description="Lưu trữ, xem trước và chuẩn bị các phiên bản CV phù hợp cho từng vị trí ứng tuyển."
+          />
+        </div>
+      }
+    >
+      <CandidateCvsContent />
+    </RoleGate>
   );
 }

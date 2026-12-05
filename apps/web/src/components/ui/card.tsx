@@ -6,7 +6,10 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={twMerge(
-        clsx('rounded-xl border border-border bg-card text-card-foreground shadow-sm p-6', className),
+        clsx(
+          'rounded-xl border border-slate-200/90 bg-card text-card-foreground shadow-[0_2px_8px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.04)] dark:border-border p-6',
+          className,
+        ),
       )}
       {...props}
     />
