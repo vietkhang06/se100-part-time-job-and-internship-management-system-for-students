@@ -279,6 +279,9 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
 
   it('W-M02-03: provides only approved Admin report 08 fields keyed by M04 studentId', async () => {
     const source = app.get<AdminReportStudentProfileSource>(ADMIN_REPORT_STUDENT_PROFILE_SOURCE);
+    // The profile has its own primary key; M04's studentId is the User ID.
+    expect(accounts.studentA.profileId).toBeDefined();
+    expect(accounts.studentA.profileId).not.toBe(accounts.studentA.id);
     const profiles = await source.findByUserIds([
       accounts.studentB.id,
       accounts.employer.id,
@@ -302,21 +305,6 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     ]);
     for (const profile of profiles) {
       expect(Object.keys(profile)).toEqual(['userId', 'fullName', 'university', 'major']);
-    }
-
-    await prisma.user.update({
-      where: { id: accounts.studentA.id },
-      data: { role: UserRole.MODERATOR, roleBeforeModeration: UserRole.STUDENT },
-    });
-    try {
-      await expect(source.findByUserIds([accounts.studentA.id])).resolves.toEqual([
-        profiles[1],
-      ]);
-    } finally {
-      await prisma.user.update({
-        where: { id: accounts.studentA.id },
-        data: { role: UserRole.STUDENT, roleBeforeModeration: null },
-      });
     }
   });
 
@@ -803,6 +791,33 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         university: 'Đại học Bách Khoa TP.HCM',
         major: 'Khoa học Máy tính',
       }]);
+      expect(Object.keys(reportProfiles[0])).toEqual(['userId', 'fullName', 'university', 'major']);
+
+      // The application exists before this account gains Moderator privileges.
+      const persistedApplication = await prisma.application.findUniqueOrThrow({
+        where: { id: application.id },
+        select: { studentId: true },
+      });
+      expect(persistedApplication.studentId).toBe(accounts.studentA.id);
+      expect(accounts.studentA.profileId).not.toBe(persistedApplication.studentId);
+      await prisma.user.update({
+        where: { id: accounts.studentA.id },
+        data: { role: UserRole.MODERATOR, roleBeforeModeration: UserRole.STUDENT },
+      });
+      try {
+        const profilesAfterPromotion = await app
+          .get<AdminReportStudentProfileSource>(ADMIN_REPORT_STUDENT_PROFILE_SOURCE)
+          .findByUserIds([persistedApplication.studentId]);
+        expect(profilesAfterPromotion).toEqual(reportProfiles);
+        expect(Object.keys(profilesAfterPromotion[0])).toEqual([
+          'userId', 'fullName', 'university', 'major',
+        ]);
+      } finally {
+        await prisma.user.update({
+          where: { id: accounts.studentA.id },
+          data: { role: UserRole.STUDENT, roleBeforeModeration: null },
+        });
+      }
     });
 
     it('INT-18: M04 từ chối và trả đúng mã lỗi Contract khi nộp CV người khác, CV không tồn tại hoặc thiếu StudentProfile', async () => {
