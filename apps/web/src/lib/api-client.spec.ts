@@ -151,6 +151,19 @@ describe('apiClient refresh after access token expires', () => {
     expect((fetchMock.mock.calls[2][1]?.headers as Record<string, string>).Authorization).toBe('Bearer new-token');
   });
 
+  it('does not force application/json Content-Type when sending FormData', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true, json: async () => ({ id: 'asset-1' }),
+    } as Response);
+
+    const formData = new FormData();
+    formData.append('file', new Blob(['pdf'], { type: 'application/pdf' }), 'doc.pdf');
+
+    await apiClient('/companies/verification/documents', { method: 'POST', body: formData });
+    const sentHeaders = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+    expect(sentHeaders['Content-Type']).toBeUndefined();
+  });
+
   it('does not retry unauthorized authentication requests', async () => {
     const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: false, status: 401, json: async () => ({ message: 'Unauthorized' }),

@@ -57,12 +57,13 @@ export async function apiClient<T>(
 async function request<T>(endpoint: string, options: RequestInit, retried: boolean): Promise<T> {
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
   };
 
   // Only set Content-Type: application/json when request body is present and not FormData
-  if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) {
+  if (options.body && !isFormData && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
 

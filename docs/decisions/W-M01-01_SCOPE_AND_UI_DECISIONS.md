@@ -1,0 +1,45 @@
+# W-M01-01 — Biên bản Rà soát Phạm vi, Hợp đồng & Quy tắc UI
+
+- **Task:** `W-M01-01` (Hạn: 30/11 · Owner: Đoàn Việt Khang · Reviewer: Gia Khang)
+- **Mục tiêu:** Tổng hợp các quyết định còn mở từ `SCOPE.md`, `UC55_REPORT_DATA_CONTRACT.md`, `ADMIN_OVERVIEW_API_CONTRACT.md`, `M05_SANCTION_POLICY_DECISION.md`, `DECISION_LOG.md`, `M04_MATCHING_SCORE_PROPOSAL.md` và `R-M04-03` để Owner/PM phê duyệt trước khi cập nhật `DECISION_LOG.md` chính thức; đồng thời chốt quy tắc UI dùng chung cho M01/M03/M04/M05.
+- **Nguyên tắc:** Không tự ý đánh dấu `Chấp thuận` trong `DECISION_LOG.md` khi chưa có bằng chứng phê duyệt của Owner/PM và các module owner liên quan.
+
+---
+
+## 1. Bảng Quyết định Cần Phê duyệt
+
+| ID / Chủ đề | Nguồn | Đề xuất hiện tại | Trạng thái | Người duyệt | Hạn | Tác động | Task bị chặn |
+|---|---|---|---|---|---|---|---|
+| **UC55 · DEC-01** (Mẫu số funnel `RPT-06` & tiêu chí `RPT-08`) | `docs/api/UC55_REPORT_DATA_CONTRACT.md` | `RPT-06`: 4 bước funnel (`JobViewLog`, `DISTINCT Application.id`, `DISTINCT Interview.applicationId`, `ACCEPTED`); mẫu số chuyển đổi theo từng bước liền kề (`app/view`, `int/app`, `hire/int`). `RPT-08`: cần chốt tiêu chí "sinh viên tích cực" (ví dụ tổng `Application` + `Interview` trong kỳ, `isCampusVerified`, loại trừ bị sanction `ACTIVE`). | `PENDING APPROVAL` (`RPT-08` đang `BLOCKED`) | Việt Khang (Owner/PM), Ngọc Huyền (M02), Gia Khang (M04), Vạn Khải (M05 BE) | 02/12 | Xác định công thức SQL/Prisma và cột hiển thị ở `RPT-06`, `RPT-08`. Một hồ sơ có nhiều lịch phỏng vấn chỉ đếm 1 lần (`DISTINCT applicationId`) theo application. | `W-M05-07`, `W-DB-02`, `W-M02-03`, `W-M04-03` |
+| **UC55 · DEC-02** (Nguồn & mốc thời gian `RPT-01..08`) | `UC55_REPORT_DATA_CONTRACT.md` | **Option A (Khuyến nghị):** Tái sử dụng schema hiện tại (`RPT-01`: `JobPosting.createdAt`; `RPT-04`: `JobViewLog.createdAt` & `Application.createdAt`; `RPT-05`: `ApplicationStatusHistory.createdAt` khi `toStatus = 'ACCEPTED'`). Không thêm cột `publishedAt` (không migration). | `PROPOSED` | Việt Khang, Vạn Khải (M03), Gia Khang (M04) | 02/12 | Tránh migration mới sát hạn; chốt nhất quán nguồn M01 (`AuditLog`/`User`) cho `RPT-03`, M03 cho `RPT-01/02/04/06`, M04 cho `RPT-04/05/06/08`, M05 cho `RPT-03/07`. | `W-M05-07`, `W-DB-02`, `W-M03-04`, `W-M04-03` |
+| **UC55 · DEC-03** (Kỳ mặc định, timezone & tie-breaker `RPT-04`) | `UC55_REPORT_DATA_CONTRACT.md` | **Option A (Khuyến nghị):** Mặc định 30 ngày gần nhất (`toDate = today`, `fromDate = today - 29d`, trừ `RPT-02` snapshot); timezone lọc `Asia/Ho_Chi_Minh` (`UTC+7`) với khoảng nửa mở `[startInclusive, endExclusive)`; tie-breaker `RPT-04`: `applicationCount DESC, viewCount DESC, companyName ASC, companyId ASC`. | `PROPOSED` | Việt Khang, Gia Khang, Vạn Khải | 02/12 | Bảo đảm dữ liệu hiển thị/export khớp cùng bộ lọc và deterministic khi phân trang/Top 10. | `W-M05-07`, `W-DB-02` |
+| **UC55 · DEC-04** (Định dạng xuất) | `UC55_REPORT_DATA_CONTRACT.md` | **Option A (Khuyến nghị):** `CSV` (UTF-8 kèm BOM `\uFEFF`, `Content-Disposition: attachment`, giữ đúng kỳ/filter của màn hình đang xem, ẩn PII nhạy cảm). Chưa làm XLSX/PDF ở baseline trừ khi duyệt thêm. | `PROPOSED` | Việt Khang, Minh Phương (M05), Vạn Khải | 02/12 | Mở tiếng Việt đúng trên Excel; dùng chung query với API màn hình để số liệu export = số liệu màn hình. | `W-M05-07` |
+| **UC55 · DEC-05** (4 trạng thái dữ liệu & quyền) | `UC55_REPORT_DATA_CONTRACT.md`, `ADMIN_OVERVIEW_API_CONTRACT.md` | Phân biệt `AVAILABLE` / `ZERO` (`0` / `[]` khi nguồn hoạt động nhưng kỳ lọc rỗng) / `UNAVAILABLE` (`data: null`, không trả `0` giả) / `ERROR` (`500` + mã lỗi). Với UC54 (`ADMIN_OVERVIEW_API_CONTRACT.md`): nhóm sẵn sàng trả `AVAILABLE` (số thật kể cả `0`), nhóm chưa nối nguồn trả `UNAVAILABLE` (`total: null`). Cả hai chỉ cho `ADMIN` (`401`/`403`). | `PROPOSED` | Việt Khang, Minh Phương, Vạn Khải | 02/12 | Ngăn tuyệt đối việc giả lập số `0` khi module nguồn chưa nối (`UNAVAILABLE`), đồng thời vẫn cho phép số `0` thật khi nguồn sẵn sàng (`ZERO`/`AVAILABLE`). | `W-M05-07`, `S8-M05-02` |
+| **UC30 · Gợi ý việc làm** | `docs/requirements/SCOPE.md` (§3: "Lưu và gợi ý việc làm") | `SCOPE.md` liệt kê gợi ý việc làm trong phạm vi cốt lõi, trong khi `SCOPE_AND_REQUIREMENTS.md` chỉ loại *AI Recommendation nâng cao (vector embedding)* sang Phase 2. **Cần quyết định:** (A) Triển khai gợi ý rule-based đơn giản (trùng kỹ năng/ngành từ hồ sơ sinh viên), hoặc (B) Dời toàn bộ UC30 sang Phase 2 với lý do phụ thuộc canonical skill mapping & hạn bàn giao 06/12. | `PENDING APPROVAL` | Việt Khang (Owner/PM), Vạn Khải (M03), Ngọc Huyền (M02) | 02/12 | Quyết định có phải bổ sung endpoint/UI gợi ý việc làm trước 06/12 hay ghi nhận dời Phase 2 chính thức. | `W-M03-*`, `W-M01-05` |
+| **ADR-015 · Chính sách chế tài M05 (§8)** | `docs/api/M05_SANCTION_POLICY_DECISION.md`, `DECISION_LOG.md` | Rà 7 câu hỏi §8:<br>1) Lần 1 (`N=1`, gồm báo cáo đang xét) chỉ đóng ghi nhận, không `WARNING`/`LOCK`?<br>2) Đóng không xử phạt sau `SUBSTANTIATED` vẫn tính là 1 lần vi phạm trong 180 ngày?<br>3) Chế tài đã `LIFTED` loại khỏi `N`?<br>4) Thời hạn khóa: chọn **(A)** Admin nhập `30–90` ngày (không thêm cột `severity`) hay **(B)** thêm `severity`?<br>5) Ghi `SanctionEvent(EXPIRED)`: giữ **lazy-on-read** + bảo đảm idempotency exactly-once hay job nền (UC61/68)?<br>6) Chỉ chặn nộp hồ sơ qua `ISanctionQuery.getApplicationLock` ở M04, không đổi `UserStatus` M01?<br>7) `COMPANY_SUSPENSION` do M05 quyết định và gọi `ICompanySanctionHandler` sang M03? | `PROPOSED` (Code S4-M05-01 đang chạy theo phương án đề xuất 1–7) | Việt Khang (Owner/PM), Gia Khang (Reviewer M05/M04), Minh Phương (M05) | 02/12 | Khóa policy `sanction-rules.policy.ts`, quyền khóa ứng tuyển của M04 (`W-M04-02` / M04 calling `ISanctionQuery`) và hành vi `RPT-03`. | `W-M04-02`, `W-M05-07`, `S8-M05-02` |
+| **Matching Score · R-M04-03** | `docs/decisions/M04_MATCHING_SCORE_PROPOSAL.md`, `docs/testing/R-M04-03_IMPLEMENTATION_AND_ACCEPTANCE_PROMPT.md` | Cần Owner/PM + M02 + M03 + M04 duyệt: (1) Nguồn canonical skill ID từ M02 (CV snapshot) & M03 (Job required/preferred + job revision); (2) Công thức (80/20 khi có preferred, 100% required khi preferred rỗng hợp lệ, half-up 1 decimal); (3) Phân biệt `missing` vs `confirmed empty` -> `UNAVAILABLE` (không bịa `0`); (4) Tie-breaker `submittedAt DESC, applicationId ASC`, `UNAVAILABLE` xếp sau `AVAILABLE`. **Hiện tại:** giữ `UNAVAILABLE` trên API & UI. | `BLOCKED_BY_DECISION` | Việt Khang (Owner/PM), Ngọc Huyền (M02), Vạn Khải (M03), Gia Khang (M04) | 03/12 | Không bật số điểm hay sort theo Matching Score cho đến khi có phê duyệt liên module. | `R-M04-03`, `S8-M04-01`, `W-M04-06` |
+| **Nhãn đối tác (Partner Badge)** | Yêu cầu tích hợp M01/M03 | Chưa có trường/hợp đồng nhãn đối tác trên `Company` hoặc `JobPosting` trong `schema.prisma` và `SCOPE.md`. **Đề xuất:** Không thuộc phạm vi cốt lõi baseline; không thêm trường hoặc badge giả nếu chưa có duyệt scope + migration từ M03/DB. | `PENDING APPROVAL` | Việt Khang (Owner/PM), Vạn Khải (M03) | 02/12 | Tránh phát sinh schema/UI ngoài scope. | `W-M03-08` |
+
+---
+
+## 2. Quy tắc UI Chuẩn hóa (Độc lập với quyết định nghiệp vụ)
+
+Áp dụng cho toàn bộ `apps/web` (M01, M02, M03, M04, M05):
+
+1. **Ba viewport bắt buộc:**
+   - **Mobile:** `360px` (`360x740`, không tràn ngang `scrollWidth <= clientWidth`, nút/link bấm chạm tối thiểu `36–40px`, bảng chuyển sang card hoặc cuộn ngang có kiểm soát, sidebar thu gọn thành menu dropdown có `Esc` trả focus về nút mở).
+   - **Tablet:** `768px` (`768x1024`, lưới 2 cột hợp lý, header không vỡ dòng).
+   - **Desktop:** `1440px` (`1440x900`, sidebar cố định `w-64`, vùng nội dung `min-w-0 flex-1`).
+2. **Design Tokens (`apps/web/src/app/globals.css`):**
+   - Dùng biến CSS ngữ nghĩa: `--background`, `--foreground`, `--card`, `--primary`, `--secondary`, `--muted`, `--accent`, `--border`, `--ring`, `--destructive`, `--radius`. Không hardcode màu rời rạc trái hệ token.
+3. **Bố cục trang (`PageHeader`):**
+   - Mọi trang dashboard sử dụng `PageHeader` (`title`, `description`, `action` wrap trên mobile) nằm trong vùng nội dung chính của layout theo vai trò.
+4. **Form, Table, Dialog & Accessibility:**
+   - Form: luôn có `<label>` / `aria-label` rõ ràng, hiển thị lỗi theo từng trường (`error`) và lỗi tổng (`role="alert"`), disable nút submit khi đang gửi để tránh double-submit.
+   - Table / List: có tiêu đề cột rõ, định dạng ngày giờ theo `Asia/Ho_Chi_Minh` (`vi-VN`), phân trang rõ ràng.
+   - Dialog: hỗ trợ đóng bằng `Esc`, có nút đóng rõ, khóa/trả focus hợp lý, không bị cắt mất nội dung trên viewport `360px`.
+5. **5 trạng thái UI bắt buộc:**
+   - `loading`: dùng `Spinner` / skeleton, không nhấp nháy dữ liệu cũ sai vai trò.
+   - `empty`: dùng `EmptyState` với thông điệp tiếng Việt rõ ràng và CTA nếu có.
+   - `error` + `retry`: dùng `ErrorState` hoặc `Alert variant="destructive"` kèm nút **Thử lại**, giữ nguyên ngữ cảnh lọc hiện tại.
+   - `success`: phản hồi rõ sau thao tác ghi (lưu, gửi duyệt, đổi trạng thái, lên lịch) và đồng bộ lại dữ liệu thật từ API (không chỉ optimistic giả).
