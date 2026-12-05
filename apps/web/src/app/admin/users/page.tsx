@@ -94,6 +94,19 @@ function AdminUsersContent() {
     'Không thể tải danh sách tài khoản người dùng.',
   );
 
+  // Clamp page when a mutation shrinks total pages (Finding #4), avoiding reload loops.
+  React.useEffect(() => {
+    if (!data || isLoading) return;
+    if (data.total === 0) {
+      if (page !== 1) setPage(1);
+      return;
+    }
+    const lastValidPage = Math.max(1, Math.ceil(data.total / data.pageSize));
+    if (page > lastValidPage) {
+      setPage(lastValidPage);
+    }
+  }, [data, isLoading, page]);
+
   const openDetail = async (id: string) => {
     setActionError(null);
     setBusyId(id);
@@ -209,11 +222,29 @@ function AdminUsersContent() {
         </div>
       ) : error ? (
         <ErrorState title="Không thể tải danh sách người dùng" message={error} onRetry={() => void reload()} />
-      ) : !data || data.items.length === 0 ? (
+      ) : !data || (data.items.length === 0 && data.total === 0) ? (
         <EmptyState
           title="Không tìm thấy tài khoản phù hợp"
           description="Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc vai trò, trạng thái."
         />
+      ) : data.items.length === 0 && data.total > 0 ? (
+        <Card className="p-6 space-y-4">
+          <EmptyState
+            title="Trang hiện tại không còn dữ liệu"
+            description="Đang chuyển về trang hợp lệ gần nhất..."
+          />
+          <Pager
+            meta={{
+              page: data.page,
+              totalPages,
+              totalItems: data.total,
+              hasNextPage: data.page < totalPages,
+              hasPrevPage: data.page > 1,
+            }}
+            isLoading={isLoading}
+            onPage={setPage}
+          />
+        </Card>
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
