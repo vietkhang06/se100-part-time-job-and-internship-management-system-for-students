@@ -11,7 +11,7 @@
 | `accountId` | UUID (optional) | Lọc mọi bản ghi mà tài khoản là tác nhân (`actorId`) hoặc đối tượng (`entityType = 'USER' AND entityId = accountId`) |
 | `actorId` | UUID (optional) | Lọc theo tác nhân thực hiện |
 | `action` | string ≤ 100 (optional) | Lọc chính xác theo mã hành động (`USER_STATUS_CHANGED`, `MODERATOR_ROLE_GRANTED`, ...) |
-| `entityType` | string ≤ 50 (optional) | Lọc theo loại đối tượng (`USER`, `SANCTION`, `VIOLATION_REPORT`, ...) |
+| `entityType` | string ≤ 50 (optional) | Lọc theo loại đối tượng (`USER`, `SANCTION`, `MODERATION`, `ViolationReport`, ...) |
 | `entityId` | string ≤ 100 (optional) | Lọc theo ID đối tượng |
 | `fromDate` | `YYYY-MM-DD` (optional) | Ngày bắt đầu theo `Asia/Ho_Chi_Minh` (`UTC+7`), inclusive (`>= 00:00:00+07:00`) |
 | `toDate` | `YYYY-MM-DD` (optional) | Ngày kết thúc theo `Asia/Ho_Chi_Minh` (`UTC+7`), inclusive cả ngày (`< (toDate + 1d) 00:00:00+07:00`) |
@@ -21,30 +21,17 @@
 - `fromDate > toDate` hoặc ngày không hợp lệ trả `400 Bad Request`.
 - Thứ tự sắp xếp cố định: `createdAt DESC, id DESC` (ổn định khi đồng timestamp, tận dụng index `AuditLog(createdAt)`).
 
-## Response DTO (Allowlist)
+## Response DTO & Chính sách Summary theo từng Event
 
-```json
-{
-  "items": [
-    {
-      "id": "uuid",
-      "actorId": "uuid | null",
-      "actorName": "string | null",
-      "actorRole": "ADMIN | MODERATOR | EMPLOYER | STUDENT | null",
-      "action": "USER_STATUS_CHANGED",
-      "entityType": "USER",
-      "entityId": "uuid | null",
-      "summary": {
-        "previousStatus": "ACTIVE",
-        "nextStatus": "SUSPENDED"
-      },
-      "createdAt": "2026-12-01T10:00:00.000Z"
-    }
-  ],
-  "total": 1,
-  "page": 1,
-  "pageSize": 20
-}
-```
+- **Redaction / Allowlist theo Event:** `ipAddress`, `email`, `campusEmail`, mật khẩu, token, object lồng và mọi **free-text `reason` / `note`** tuyệt đối không đi ra DTO. Nếu sự kiện có lý do nhập tay, chỉ xuất `hasReason: true`.
+- **Chuẩn hóa vai trò / trạng thái (ưu tiên key writer hiện tại, hỗ trợ dữ liệu legacy):**
 
-- **Redaction / Allowlist:** `ipAddress`, `email`, mật khẩu, token và raw `metadata` không bao giờ đi ra DTO. Trường `summary` chỉ trích xuất giá trị nguyên thủy thuộc danh sách allowlist (`previousStatus`, `nextStatus`, `fromStatus`, `toStatus`, `previousRole`, `nextRole`, `sanctionType`, `durationDays`, `decision`, `targetType`, `reason`, `action`, `mode`).
+| Action | Trường `summary` được phép | Kiểm tra giá trị |
+|---|---|---|
+| `USER_STATUS_CHANGED` | `fromStatus`, `toStatus` | Ưu tiên `fromStatus`/`toStatus`, fallback `previousStatus`/`nextStatus`; thuộc `UserStatus` |
+| `MODERATOR_ROLE_GRANTED` / `MODERATOR_ROLE_REVOKED` | `fromRole`, `toRole` | Ưu tiên `fromRole`/`toRole`, fallback `previousRole`/`nextRole`; thuộc `UserRole` |
+| `USER_REGISTERED` | `role` | Thuộc `UserRole` |
+| `REPORT_CLOSED_WITHOUT_SANCTION` / `SANCTION_LIFTED` / `COMPANY_SUSPENDED` | `hasReason` (`true`) | Chỉ xuất boolean khi có lý do, không xuất nội dung tự do |
+| `SANCTION_APPLIED` | `sanctionType`, `durationDays`, `hasReason` | `sanctionType` thuộc tập hợp lệ; `durationDays` số nguyên dương |
+| `MODERATION_*` | `targetType`, `hasReason` | `targetType` thuộc `COMPANY\|JOB\|REVIEW\|REPORT` |
+| Event khác / metadata sai cấu trúc | `{}` | Trả object rỗng an toàn |

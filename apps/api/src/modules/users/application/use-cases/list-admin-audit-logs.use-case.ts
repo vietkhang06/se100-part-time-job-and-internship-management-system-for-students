@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, UserRole, UserStatus } from '@prisma/client';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   AdminAuditLogItemDto,
@@ -8,23 +8,18 @@ import {
   ListAdminAuditLogsResponseDto,
 } from '../dto/admin-audit-logs.dto';
 
-const ALLOWED_SUMMARY_KEYS = new Set([
-  'previousStatus',
-  'nextStatus',
-  'fromStatus',
-  'toStatus',
-  'previousRole',
-  'nextRole',
-  'sanctionType',
-  'durationDays',
-  'decision',
-  'targetType',
-  'reason',
-  'action',
-  'mode',
-]);
+const VALID_USER_ROLES = new Set<string>(Object.values(UserRole));
+const VALID_USER_STATUSES = new Set<string>(Object.values(UserStatus));
+const VALID_TARGET_TYPES = new Set(['COMPANY', 'JOB', 'REVIEW', 'REPORT']);
+const VALID_SANCTION_TYPES = new Set(['WARNING', 'APPLICATION_LOCK', 'COMPANY_SUSPENSION']);
 
-const MAX_SUMMARY_STR_LEN = 200;
+function asValidEnum(value: unknown, allowed: Set<string>): string | null {
+  return typeof value === 'string' && allowed.has(value) ? value : null;
+}
+
+function hasNonEmptyString(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().length > 0;
+}
 
 function parseVietnamDayStartUtc(dateStr: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -36,27 +31,93 @@ function parseVietnamDayStartUtc(dateStr: string): Date {
   ) {
     throw new BadRequestException(`Invalid calendar date: ${dateStr}`);
   }
-  // 00:00:00 Asia/Ho_Chi_Minh (UTC+7) === previous day 17:00:00.000Z
   return new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - 7 * 60 * 60 * 1000);
 }
 
-function sanitizeSummary(metadata: unknown): Record<string, AuditSummaryValue> {
+/**
+ * Per-action summary allowlist (Findings #2 & #3).
+ * Free-text fields (e.g. `reason`, `note`, `campusEmail`) are never emitted verbatim;
+ * only finite enum/numeric values or boolean presence flags (`hasReason`) are returned.
+ */
+function sanitizeSummaryByAction(
+  action: string,
+  metadata: unknown,
+): Record<string, AuditSummaryValue> {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
     return {};
   }
-  const out: Record<string, AuditSummaryValue> = {};
-  for (const [key, value] of Object.entries(metadata as Record<string, unknown>)) {
-    if (!ALLOWED_SUMMARY_KEYS.has(key)) continue;
-    if (value === null) {
-      out[key] = null;
-    } else if (typeof value === 'string') {
-      out[key] =
-        value.length > MAX_SUMMARY_STR_LEN ? `${value.slice(0, MAX_SUMMARY_STR_LEN)}…` : value;
-    } else if (typeof value === 'number' || typeof value === 'boolean') {
-      out[key] = value;
+  const meta = metadata as Record<string, unknown>;
+
+  switch (action) {
+    case 'USER_STATUS_CHANGED': {
+      // Prefer current writer keys (`fromStatus`/`toStatus`), fallback to legacy (`previousStatus`/`nextStatus`).
+      const fromStatus =
+        asValidEnum(meta.fromStatus, VALID_USER_STATUSES) ??
+        asValidEnum(meta.previousStatus, VALID_USER_STATUSES);
+      const toStatus =
+        asValidEnum(meta.toStatus, VALID_USER_STATUSES) ??
+        asValidEnum(meta.nextStatus, VALID_USER_STATUSES);
+      const out: Record<string, AuditSummaryValue> = {};
+      if (fromStatus) out.fromStatus = fromStatus;
+      if (toStatus) out.toStatus = toStatus;
+      return out;
     }
+
+    case 'MODERATOR_ROLE_GRANTED':
+    case 'MODERATOR_ROLE_REVOKED': {
+      // Prefer current writer keys (`fromRole`/`toRole`), fallback to legacy (`previousRole`/`nextRole`).
+      const fromRole =
+        asValidEnum(meta.fromRole, VALID_USER_ROLES) ??
+        asValidEnum(meta.previousRole, VALID_USER_ROLES);
+      const toRole =
+        asValidEnum(meta.toRole, VALID_USER_ROLES) ??
+        asValidEnum(meta.nextRole, VALID_USER_ROLES);
+      const out: Record<string, AuditSummaryValue> = {};
+      if (fromRole) out.fromRole = fromRole;
+      if (toRole) out.toRole = toRole;
+      return out;
+    }
+
+    case 'USER_REGISTERED': {
+      const role = asValidEnum(meta.role, VALID_USER_ROLES);
+      return role ? { role } : {};
+    }
+
+    case 'REPORT_CLOSED_WITHOUT_SANCTION':
+    case 'SANCTION_LIFTED':
+    case 'COMPANY_SUSPENDED': {
+      return hasNonEmptyString(meta.reason) ? { hasReason: true } : {};
+    }
+
+    case 'SANCTION_APPLIED': {
+      const sanctionType =
+        asValidEnum(meta.type, VALID_SANCTION_TYPES) ??
+        asValidEnum(meta.sanctionType, VALID_SANCTION_TYPES);
+      const out: Record<string, AuditSummaryValue> = {};
+      if (sanctionType) out.sanctionType = sanctionType;
+      if (typeof meta.durationDays === 'number' && Number.isSafeInteger(meta.durationDays) && meta.durationDays > 0) {
+        out.durationDays = meta.durationDays;
+      }
+      if (hasNonEmptyString(meta.reason)) out.hasReason = true;
+      return out;
+    }
+
+    case 'MODERATION_APPROVE':
+    case 'MODERATION_REJECT':
+    case 'MODERATION_HIDE':
+    case 'MODERATION_RESTORE':
+    case 'MODERATION_SUBSTANTIATE':
+    case 'MODERATION_DISMISS': {
+      const targetType = asValidEnum(meta.targetType, VALID_TARGET_TYPES);
+      const out: Record<string, AuditSummaryValue> = {};
+      if (targetType) out.targetType = targetType;
+      if (hasNonEmptyString(meta.reason)) out.hasReason = true;
+      return out;
+    }
+
+    default:
+      return {};
   }
-  return out;
 }
 
 @Injectable()
@@ -142,7 +203,7 @@ export class ListAdminAuditLogsUseCase {
       action: row.action,
       entityType: row.entityType,
       entityId: row.entityId,
-      summary: sanitizeSummary(row.metadata),
+      summary: sanitizeSummaryByAction(row.action, row.metadata),
       createdAt: row.createdAt.toISOString(),
     }));
 

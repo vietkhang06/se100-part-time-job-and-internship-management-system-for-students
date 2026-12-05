@@ -72,7 +72,8 @@ describe('Admin AuditLog read API through AppModule (W-M01-04)', () => {
           ipAddress: '192.168.1.99',
           metadata: {
             previousStatus: 'ACTIVE',
-            nextStatus: 'SUSPENDED',
+            toStatus: 'SUSPENDED',
+            reason: 'pii.leak@example.test 0901112223',
             rawSecret: 'should-never-leak',
           },
           createdAt: oldTime,
@@ -160,8 +161,8 @@ describe('Admin AuditLog read API through AppModule (W-M01-04)', () => {
     expect(page1.body.items).toHaveLength(1);
     expect(page1.body.items[0].id).toBe(ids.logTieB);
     expect(page1.body.items[0].summary).toEqual({
-      previousStatus: 'ACTIVE',
-      nextStatus: 'LOCKED',
+      fromStatus: 'ACTIVE',
+      toStatus: 'LOCKED',
     });
 
     const serialized = JSON.stringify(page1.body);
@@ -197,5 +198,87 @@ describe('Admin AuditLog read API through AppModule (W-M01-04)', () => {
       page: 1,
       pageSize: 20,
     });
+  });
+
+  it('records and reads fromRole/toRole on real grant/revoke Moderator API calls and normalizes legacy role metadata', async () => {
+    const adminAuth = auth((await login('admin')).body.accessToken);
+    const legacyId = randomUUID();
+
+    // 1. Real grant MODERATOR via AdminUsersController
+    await http()
+      .patch(`/api/v1/admin/users/${ids.student}/moderator`)
+      .set(adminAuth)
+      .send({ enabled: true })
+      .expect(200);
+
+    const grantLogs = await http()
+      .get(endpoint)
+      .set(adminAuth)
+      .query({ accountId: ids.student, action: 'MODERATOR_ROLE_GRANTED' })
+      .expect(200);
+    expect(grantLogs.body.items[0]).toMatchObject({
+      action: 'MODERATOR_ROLE_GRANTED',
+      entityType: 'USER',
+      entityId: ids.student,
+      summary: { fromRole: 'STUDENT', toRole: 'MODERATOR' },
+    });
+
+    // 2. Real revoke MODERATOR via AdminUsersController
+    await http()
+      .patch(`/api/v1/admin/users/${ids.student}/moderator`)
+      .set(adminAuth)
+      .send({ enabled: false })
+      .expect(200);
+
+    const revokeLogs = await http()
+      .get(endpoint)
+      .set(adminAuth)
+      .query({ accountId: ids.student, action: 'MODERATOR_ROLE_REVOKED' })
+      .expect(200);
+    expect(revokeLogs.body.items[0]).toMatchObject({
+      action: 'MODERATOR_ROLE_REVOKED',
+      entityType: 'USER',
+      entityId: ids.student,
+      summary: { fromRole: 'MODERATOR', toRole: 'STUDENT' },
+    });
+
+    // 3. Legacy metadata compatibility + free-text reason redaction
+    await prisma.auditLog.create({
+      data: {
+        id: legacyId,
+        actorId: ids.admin,
+        action: 'MODERATOR_ROLE_GRANTED',
+        entityType: 'USER',
+        entityId: ids.employer,
+        metadata: {
+          previousRole: 'EMPLOYER',
+          nextRole: 'MODERATOR',
+          reason: 'legacy.pii@example.test 0912345678',
+        },
+      },
+    });
+
+    try {
+      const legacyLogs = await http()
+        .get(endpoint)
+        .set(adminAuth)
+        .query({ accountId: ids.employer, action: 'MODERATOR_ROLE_GRANTED' })
+        .expect(200);
+      expect(legacyLogs.body.items[0].summary).toEqual({
+        fromRole: 'EMPLOYER',
+        toRole: 'MODERATOR',
+      });
+      expect(JSON.stringify(legacyLogs.body)).not.toContain('legacy.pii@example.test');
+      expect(JSON.stringify(legacyLogs.body)).not.toContain('0912345678');
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: {
+          OR: [
+            { id: legacyId },
+            { entityId: ids.student, action: { in: ['MODERATOR_ROLE_GRANTED', 'MODERATOR_ROLE_REVOKED'] } },
+          ],
+        },
+      });
+    }
   });
 });
