@@ -30,3 +30,7 @@ export interface MatchingResultDto {
     algorithmVersion: string; aliasVersion: string; embeddingModel: string | null;
     modelDigest: string | null; dimension: number | null; semanticMethod: string } | null;
 }
+export interface MatchingRetryResponseDto {
+  queued: boolean;
+  workerEnabled: boolean;
+}

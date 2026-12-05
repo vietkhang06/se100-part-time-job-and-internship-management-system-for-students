@@ -52,6 +52,37 @@ describe('UC55 production HTTP and real guarded PostgreSQL', () => {
     expect((await get('08').expect(200)).body).toMatchObject({ status: 'UNAVAILABLE', data: null, unavailableReason: 'METRIC_UNAPPROVED' });
     await request(app.getHttpServer()).get(endpoint('08') + '/export').set(admin).query(period).expect(503).expect('Content-Type', /json/);
   });
+
+  it.each([
+    ['unsent', false, null, []],
+    ['queued', true, null, ['PENDING']],
+    ['rejected', false, new Date(), ['REJECTED']],
+    ['resubmitted', true, null, ['REJECTED', 'PENDING']],
+  ] as const)('RPT-02 consistently counts %s jobs in JSON, totals and CSV', async (state, included, rejectedAt, rounds) => {
+    const jobId = randomUUID(), title = `RC02-${state}-${jobId}`;
+    const original = await db.jobPosting.findUniqueOrThrow({ where: { id: id(100) } });
+    const baseline = await get('02').expect(200);
+    try {
+      await db.jobPosting.create({ data: { ...original, id: jobId, title, status: 'PENDING_APPROVAL',
+        rejectedAt, rejectionReason: rejectedAt ? 'Private rejection details' : null } });
+      for (const [index, status] of rounds.entries()) await db.moderationItem.create({
+        data: { targetType: 'JOB', targetId: jobId, round: index + 1, status, submitterId: id(2) },
+      });
+      const result = await get('02').expect(200);
+      expect(result.body.data.items.some((row: { entityId: string }) => row.entityId === jobId)).toBe(included);
+      expect(result.body.data.total).toBe(baseline.body.data.total + Number(included));
+      expect(result.body.data.summary.pendingJobCount).toBe(baseline.body.data.summary.pendingJobCount + Number(included));
+      const csv = await request(app.getHttpServer()).get(endpoint('02') + '/export').set(admin).query(period).expect(200);
+      expect(csv.text.includes(title)).toBe(included);
+      if (rejectedAt) {
+        await db.moderationItem.create({ data: { targetType: 'JOB', targetId: jobId, round: 2, status: 'PENDING' } });
+        expect((await get('02').expect(200)).body.data.summary.pendingJobCount).toBe(baseline.body.data.summary.pendingJobCount);
+      }
+    } finally {
+      await db.moderationItem.deleteMany({ where: { targetType: 'JOB', targetId: jobId } });
+      await db.jobPosting.delete({ where: { id: jobId } });
+    }
+  });
   it.each([
     ['01', { toDate: '2026-02-30' }], ['01', { fromDate: '2026-12-05', toDate: '2026-12-04' }],
     ['09', {}], ['__proto__', {}], ['01', { jobType: 'BAD' }], ['07', { companyId: 'bad' }],
@@ -96,13 +127,19 @@ describe('UC55 production HTTP and real guarded PostgreSQL', () => {
     const base = await db.jobPosting.findUniqueOrThrow({ where: { id: id(100) } });
     const jobs = [randomUUID(), randomUUID()];
     try {
-      for (const jobId of jobs) await db.jobPosting.create({ data: { ...base, id: jobId, status: 'PENDING_APPROVAL', title: '=SUM(1,2)' } });
+      for (const jobId of jobs) {
+        await db.jobPosting.create({ data: { ...base, id: jobId, status: 'PENDING_APPROVAL', title: '=SUM(1,2)' } });
+        await db.moderationItem.create({ data: { targetType: 'JOB', targetId: jobId, status: 'PENDING' } });
+      }
       const page = await get('02', { ...period, page: 2, limit: 1 }).expect(200);
       expect(page.body.data.total).toBe(2); expect(page.body.data.items).toHaveLength(1);
       const csv = await request(app.getHttpServer()).get(endpoint('02') + '/export').set(admin).query({ ...period, page: 2, limit: 1 }).expect(200);
       expect(csv.text.split('\r\n')).toHaveLength(4);
       expect(csv.text).toContain('"\'=SUM(1,2)"');
-    } finally { await db.jobPosting.deleteMany({ where: { id: { in: jobs } } }); }
+    } finally {
+      await db.moderationItem.deleteMany({ where: { targetType: 'JOB', targetId: { in: jobs } } });
+      await db.jobPosting.deleteMany({ where: { id: { in: jobs } } });
+    }
   });
   it('ranks merged top10 by applications, views, name, then ID without join multiplication', async () => {
     const industry = 'UC55-' + randomUUID(), companies = Array.from({ length: 12 }, () => randomUUID()).sort();
@@ -136,15 +173,25 @@ describe('UC55 production HTTP and real guarded PostgreSQL', () => {
   it('reports sanction events in period even when sanction starts earlier, and safe account audit', async () => {
     const sanctionId = randomUUID(), auditId = randomUUID();
     try {
-      await db.sanction.create({ data: { id: sanctionId, reportId: randomUUID(), targetType: 'STUDENT', targetId: id(1), type: 'WARNING', reason: 'test', imposedBy: id(4), startsAt: new Date('2027-01-01Z'), status: 'LIFTED', liftedAt: new Date('2027-02-01Z') } });
+      await db.sanction.create({ data: { id: sanctionId, reportId: randomUUID(), targetType: 'STUDENT', targetId: id(1), type: 'WARNING', reason: 'private-person@example.test 0901234567', imposedBy: id(4), startsAt: new Date('2027-01-01Z'), status: 'LIFTED', liftedAt: new Date('2027-02-01Z') } });
       await db.sanctionEvent.create({ data: { sanctionId, action: 'LIFTED', actorId: id(4), createdAt: new Date('2027-02-01Z'), note: 'private-note' } });
       await db.auditLog.create({ data: { id: auditId, actorId: id(4), entityType: 'USER', entityId: id(1), action: 'USER_STATUS_CHANGED', metadata: { fromStatus: 'ACTIVE', toStatus: 'LOCKED', private: 'hidden' }, ipAddress: '127.0.0.99', createdAt: new Date('2027-02-01Z') } });
       const result = await get('03', { fromDate: '2027-02-01', toDate: '2027-02-01' }).expect(200);
       expect(result.body.data.items).toHaveLength(2);
-      expect(result.body.data.items).toContainEqual(expect.objectContaining({ sanctionId, action: 'LIFTED', userId: id(1), role: 'STUDENT' }));
+      expect(result.body.data.items).toContainEqual(expect.objectContaining({ sanctionId, action: 'LIFTED', userId: id(1), role: 'STUDENT', reasonStatus: 'PROVIDED' }));
       expect(result.body.data.summary.historyCount).toBe(2);
       expect(result.body.data.items).toContainEqual(expect.objectContaining({ source: 'ACCOUNT', actorId: id(4), fromStatus: 'ACTIVE', toStatus: 'LOCKED' }));
-      expect(JSON.stringify(result.body)).not.toMatch(/private-note|127\.0\.0\.99|hidden/);
+      expect(JSON.stringify(result.body)).not.toMatch(/private-note|private-person|0901234567|127\.0\.0\.99|hidden|"reason":/);
+      const csv = await request(app.getHttpServer()).get(endpoint('03') + '/export').set(admin)
+        .query({ fromDate: '2027-02-01', toDate: '2027-02-01' }).expect(200);
+      expect(csv.text).toContain('PROVIDED');
+      expect(csv.text).not.toMatch(/private-note|private-person|0901234567|127\.0\.0\.99|hidden/);
+      await db.sanction.update({ where: { id: sanctionId }, data: { reason: '   ' } });
+      expect((await get('03', { fromDate: '2027-02-01', toDate: '2027-02-01' }).expect(200)).body.data.items)
+        .toContainEqual(expect.objectContaining({ sanctionId, reasonStatus: 'NOT_PROVIDED' }));
+      const blankCsv = await request(app.getHttpServer()).get(endpoint('03') + '/export').set(admin)
+        .query({ fromDate: '2027-02-01', toDate: '2027-02-01' }).expect(200);
+      expect(blankCsv.text).toContain('NOT_PROVIDED');
     } finally { await db.sanction.deleteMany({ where: { id: sanctionId } }); await db.auditLog.deleteMany({ where: { id: auditId } }); }
   });
   it('uses visible reviews only, rounds the mean and groups the Vietnam month', async () => {

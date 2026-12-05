@@ -200,10 +200,28 @@ describe('Matching Core — real AppModule, PostgreSQL pgvector and bge-m3', () 
     await request(app.getHttpServer()).post(`/api/v1/applications/me/${applicationId}/matching-retry`).set(alienAuth).expect(404);
     expect((await stored()).attempts).toBe(5);
     const retry = await request(app.getHttpServer()).post(`/api/v1/employer/applications/${applicationId}/matching-retry`).set(hrAuth).expect(201);
-    expect(retry.body.queued).toBe(true); expect((await stored()).input).toEqual(captured);
+    expect(retry.body).toEqual({ queued: true, workerEnabled: true }); expect((await stored()).input).toEqual(captured);
     await worker.tick(); expect((await stored()).state).toBe('PGVECTOR_READY');
     const ready = await request(app.getHttpServer()).post(`/api/v1/applications/me/${applicationId}/matching-retry`).set(studentAuth).expect(201);
     expect(ready.body.queued).toBe(false);
+  });
+
+  it('reports disabled workers while retaining pending retry work until configuration is restored', async () => {
+    await resetQueue();
+    await db.applicationMatch.update({ where: { applicationId }, data: { attempts: 5 } });
+    const endpoint = process.env.MATCHING_EMBEDDING_URL;
+    try {
+      process.env.MATCHING_EMBEDDING_URL = '';
+      const retry = await request(app.getHttpServer()).post(`/api/v1/employer/applications/${applicationId}/matching-retry`)
+        .set(hrAuth).expect(201);
+      expect(retry.body).toEqual({ queued: true, workerEnabled: false });
+      expect((await stored()).attempts).toBe(0);
+      await worker.tick();
+      expect((await stored()).state).toBe('PENDING_VECTOR');
+      expect((await stored()).attempts).toBe(0);
+    } finally { process.env.MATCHING_EMBEDDING_URL = endpoint; }
+    await worker.tick();
+    expect((await stored()).state).toBe('PGVECTOR_READY');
   });
 
   it('ranks the full authorized set before pagination and retains pending/legacy/withdrawn rows', async () => {

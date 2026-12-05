@@ -184,15 +184,18 @@ describe('Database/M04 acceptance: real PostgreSQL and production AppModule', ()
   });
 
   it('distinguishes the current pending backlog from an empty historical reporting period', async () => {
+    const queueId = randomUUID();
     const company = await prisma.company.findUniqueOrThrow({ where: { id: id(20) } });
     const job = await prisma.jobPosting.findUniqueOrThrow({ where: { id: id(106) } });
     try {
       await prisma.company.update({ where: { id: company.id }, data: { verificationStatus: 'PENDING_REVIEW' } });
       await prisma.jobPosting.update({ where: { id: job.id }, data: { status: 'PENDING_APPROVAL' } });
+      await prisma.moderationItem.create({ data: { id: queueId, targetType: 'JOB', targetId: job.id, status: 'PENDING' } });
       const reports = await queries.collect(new Date('2000-01-01Z'), new Date('2000-02-01Z'));
       expect(rows(reports['01'])).toEqual([]);
       expect(rows(reports['02'])).toEqual([{ source: 'COMPANY', count: 1 }, { source: 'JOB', count: 1 }]);
     } finally {
+      await prisma.moderationItem.deleteMany({ where: { id: queueId } });
       await prisma.company.update({ where: { id: company.id }, data: { verificationStatus: company.verificationStatus } });
       await prisma.jobPosting.update({ where: { id: job.id }, data: { status: job.status } });
     }

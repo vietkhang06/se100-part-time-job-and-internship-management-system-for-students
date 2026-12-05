@@ -28,6 +28,7 @@ const labels: Record<string, string> = {
   USER_STATUS_CHANGED: 'Đổi trạng thái tài khoản', RECORDED: 'Ghi nhận chế tài',
   ADMIN: 'Quản trị viên', EMPLOYER: 'Nhà tuyển dụng', MODERATOR: 'Kiểm duyệt viên',
   LOCKED: 'Đã khóa', SUSPENDED: 'Đã đình chỉ', INACTIVE: 'Chưa hoạt động',
+  PROVIDED: 'Có ghi lý do', NOT_PROVIDED: 'Chưa ghi lý do',
 };
 
 const formatDateTime = (value: string) => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });

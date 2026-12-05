@@ -2,6 +2,10 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../shared/database/prisma.service';
 
+export const pendingJobApprovalCondition = Prisma.sql`j.status='PENDING_APPROVAL' AND j."rejectedAt" IS NULL
+  AND EXISTS (SELECT 1 FROM "ModerationItem" m
+    WHERE m."targetId"=j.id AND m."targetType"='JOB' AND m.status='PENDING')`;
+
 export type ReportRow = Record<string, string | number | Date | null>;
 export type ReportData =
   | { state: 'AVAILABLE'; rows: ReportRow[] }
@@ -25,7 +29,7 @@ export class SystemReportQueries {
       '02': Prisma.sql`
         SELECT 'COMPANY' AS source, count(*)::int AS count FROM "Company" WHERE "verificationStatus" = 'PENDING_REVIEW'
         UNION ALL
-        SELECT 'JOB', count(*)::int FROM "JobPosting" WHERE status = 'PENDING_APPROVAL'`,
+        SELECT 'JOB', count(*)::int FROM "JobPosting" j WHERE ${pendingJobApprovalCondition}`,
       '03': Prisma.sql`
         SELECT s.id AS "sanctionId", s."targetType"::text AS "targetType", s."targetId", s.type::text AS type,
           s.status::text AS status, s."startsAt", s."endsAt", s."liftedAt",

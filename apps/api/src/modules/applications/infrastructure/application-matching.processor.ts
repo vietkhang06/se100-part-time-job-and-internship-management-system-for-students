@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../shared/database/prisma.service';
 import { calculateMatching, CapturedMatchingInput } from '../domain/cv-jd-matching';
+import type { MatchingRetryResponseDto } from '@campusjob/contracts';
 
 const json = (value: unknown) => value as Prisma.InputJsonValue;
 const pending = ['PENDING_VECTOR', 'FALLBACK_USED'];
@@ -16,25 +17,25 @@ export class ApplicationMatchingProcessor implements OnModuleInit, OnModuleDestr
   constructor(private readonly prisma: PrismaService) {}
 
   onModuleInit() {
-    if (process.env.MATCHING_EMBEDDING_URL) {
+    if (process.env.MATCHING_EMBEDDING_URL?.trim()) {
       this.timer = setInterval(() => { void this.tick().catch(() => undefined); }, 5000);
       this.timer.unref();
     }
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
-  async retry(applicationId: string) {
+  async retry(applicationId: string): Promise<MatchingRetryResponseDto> {
     const changed = await this.prisma.applicationMatch.updateMany({
       where: { applicationId, state: { in: pending }, application: { status: { not: 'WITHDRAWN' } },
         OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] },
       data: { attempts: 0, nextAttemptAt: new Date(), leaseOwner: null, leaseUntil: null },
     });
-    return { queued: changed.count === 1 };
+    return { queued: changed.count === 1, workerEnabled: !!process.env.MATCHING_EMBEDDING_URL?.trim() };
   }
 
   // shortcut: One item per poll; move to dedicated workers if measured backlog exceeds the review SLA.
   async tick(): Promise<void> {
-    if (this.running || !process.env.MATCHING_EMBEDDING_URL) return;
+    if (this.running || !process.env.MATCHING_EMBEDDING_URL?.trim()) return;
     this.running = true;
     try {
       const now = new Date();

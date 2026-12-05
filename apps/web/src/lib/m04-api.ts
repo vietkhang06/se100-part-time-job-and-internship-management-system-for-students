@@ -1,4 +1,4 @@
-import type { MatchingResultDto, CvListResponseDto, CvSnapshotDto, JobPostingListResponseDto, PublicJobPostingListResponseDto } from '@campusjob/contracts';
+import type { MatchingRetryResponseDto, MatchingResultDto, CvListResponseDto, CvSnapshotDto, JobPostingListResponseDto, PublicJobPostingListResponseDto } from '@campusjob/contracts';
 import { request } from './m05-request';
 
 export type ApplicationStatus = 'SUBMITTED' | 'REVIEWING' | 'INTERVIEW_SCHEDULED' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
@@ -100,7 +100,7 @@ export function interviewActions(item: InterviewView, now = new Date()) {
 }
 
 export const m04Api = {
-  retryMatching: (id: string, employer = false) => request<{ queued: boolean }>(`/${employer ? 'employer/applications' : 'applications/me'}/${id}/matching-retry`, { method: 'POST' }),
+  retryMatching: (id: string, employer = false) => request<MatchingRetryResponseDto>(`/${employer ? 'employer/applications' : 'applications/me'}/${id}/matching-retry`, { method: 'POST' }),
   mine: () => request<ApplicationItem[]>('/applications/me'),
   mineDetail: (id: string) => request<ApplicationItem>(`/applications/me/${id}`),
   withdraw: (id: string) => request<ApplicationItem>(`/applications/me/${id}/withdraw`, { method: 'PATCH' }),

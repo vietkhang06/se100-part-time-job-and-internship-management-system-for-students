@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ANALYTICS_REPORTS, AnalyticsFilters, AnalyticsReport, AnalyticsReportId, AnalyticsRow } from '@campusjob/contracts';
 import { PrismaService } from '../../../shared/database/prisma.service';
+import { pendingJobApprovalCondition } from '../infrastructure/system-report-queries';
 
 const DAY = 86400000;
 const VN_OFFSET = 7 * 3600000;
@@ -81,9 +82,9 @@ export class AnalyticsService {
           FROM "Company" c WHERE c."verificationStatus"='PENDING_REVIEW'
           UNION ALL SELECT 'JOB', j.id, j.title, j.status::text,
           (SELECT max(m."enqueuedAt") FROM "ModerationItem" m WHERE m."targetId"=j.id AND m."targetType"='JOB' AND m.status='PENDING')
-          FROM "JobPosting" j WHERE j.status='PENDING_APPROVAL'`;
+          FROM "JobPosting" j WHERE ${pendingJobApprovalCondition}`;
         summarySql = Prisma.sql`SELECT (SELECT count(*)::int FROM "Company" WHERE "verificationStatus"='PENDING_REVIEW') AS "pendingCompanyCount",
-          (SELECT count(*)::int FROM "JobPosting" WHERE status='PENDING_APPROVAL') AS "pendingJobCount"`;
+          (SELECT count(*)::int FROM "JobPosting" j WHERE ${pendingJobApprovalCondition}) AS "pendingJobCount"`;
         break;
       case 'RPT-03':
         // Sanction events are the history; current account status is labelled separately, never reconstructed.
@@ -91,7 +92,8 @@ export class AnalyticsService {
           s."targetType"::text AS "targetType", s."targetId", u.id AS "userId", u.role::text AS role,
           s.type::text AS "sanctionType", s.status::text AS status, coalesce(e.action,'RECORDED') AS action,
           coalesce(e."actorId",s."imposedBy") AS "actorId", NULL::text AS "fromStatus", NULL::text AS "toStatus",
-          s.reason, coalesce(e."createdAt",s."startsAt") AS "occurredAt", s."startsAt", s."endsAt"
+          CASE WHEN nullif(btrim(s.reason),'') IS NULL THEN 'NOT_PROVIDED' ELSE 'PROVIDED' END AS "reasonStatus",
+          coalesce(e."createdAt",s."startsAt") AS "occurredAt", s."startsAt", s."endsAt"
           FROM "Sanction" s LEFT JOIN "SanctionEvent" e ON e."sanctionId"=s.id
           LEFT JOIN "User" u ON s."targetType"='STUDENT' AND u.id=s."targetId"
           WHERE coalesce(e."createdAt",s."startsAt") >= ${from} AND coalesce(e."createdAt",s."startsAt") < ${to}

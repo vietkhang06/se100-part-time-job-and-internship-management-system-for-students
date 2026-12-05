@@ -74,3 +74,14 @@ Các thay đổi liên module M02/M03 phục vụ snapshot, ngôn ngữ/bằng c
 Cấu hình Docker sử dụng volume `postgres_data_pgvector`. Máy đã có dữ liệu ở volume cũ cần chuyển dữ liệu có kiểm soát trước khi dùng cấu hình này. Lượt rà soát dùng DB test trong container hiện có, giữ nguyên các dịch vụ FE/API đang chạy trên cổng 13000/8090.
 
 Lượt chạy lại cuối cùng đạt 891 API unit, 72 web unit, 406 E2E qua 22 suite với một TODO có sẵn, 127 ca DB thực, 14 Matching native và 18 guard DB. Bốn self-check helper PowerShell, parse script, typecheck, lint và build đều thành công. Đối soát fixture trên DB test có 6 hồ sơ, 3 có lịch phỏng vấn, 1 trúng tuyển, 0 hồ sơ mồ côi và 0 sự kiện outbox chưa phát. Migration/checksum và schema drift được kiểm tra lại trên DB test đã dựng ở lượt trước. Log của lượt này có tiền tố `final-scope-` trong thư mục local nêu trên. Minh chứng trình duyệt ba vai trò thuộc lượt nghiệm thu bản ghép trước đó.
+
+## Sửa REQUEST CHANGES trên commit 3d49e7e
+
+- Employer Applications kiểm tra phiên chọn tin ở mọi callback xem CV, xem xét, từ chối, mời phỏng vấn và retry. Đổi tin xóa dialog/dữ liệu cũ. Callback hợp lệ tải lại trang/sort hiện tại. Kết quả của phiên A cũ bị bỏ qua cả khi đã chuyển A → B → A.
+- RPT-03 trả `reasonStatus=PROVIDED/NOT_PROVIDED` cho chế tài và null cho dòng tài khoản. JSON/CSV cùng loại nội dung lý do tự do. Contract ghi rõ trường được xuất.
+- RPT-02 dùng chung điều kiện PENDING_APPROVAL, rejectedAt null và có JOB/PENDING trong ModerationItem cho danh sách, tổng, CSV và nguồn đối soát. Fixture kiểm tra tin chưa gửi, đang chờ, bị từ chối và gửi lại.
+- Retry trả `{ queued, workerEnabled }`. Yêu cầu hợp lệ vẫn được giữ khi thiếu cấu hình; FE thông báo đang chờ quản trị viên cấu hình Matching. Có cấu hình thì báo đã xếp hàng.
+
+Kết quả local của lượt RC gồm 11 unit tập trung, 72 web unit, 57 ca HTTP/DB báo cáo và 410 E2E qua 22 suite, còn một TODO có sẵn. Typecheck, lint và build đều đạt. Matching native đạt 15/15 với Ollama bge-m3 và PostgreSQL pgvector thật. Playwright đạt 39/39 trên Chromium với viewport desktop/tablet/mobile. Bộ Playwright dùng Next dev và mock API có điều khiển phản hồi trễ để tái hiện race condition, gồm thành công/lỗi của năm thao tác, A → B → A và thông báo retry.
+
+Matching native và Playwright chạy riêng với workflow CI hiện tại. Chạy lại bằng `scripts/matching-acceptance.ps1 -Action test` và `pnpm exec playwright test apps/web/tests/smoke/m04-review.smoke.spec.ts`. Có thể đặt PLAYWRIGHT_TEST_BASE_URL/PLAYWRIGHT_SKIP_SERVER để dùng web test riêng. Log và kết quả browser lưu ngoài repository với tiền tố `rc-`.

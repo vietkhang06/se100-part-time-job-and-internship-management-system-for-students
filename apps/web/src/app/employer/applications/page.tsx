@@ -31,11 +31,15 @@ export default function EmployerApplicationsPage() {
   const [sortBy, setSortBy] = useState<'submittedAt' | 'matchingScore'>('submittedAt');
   const [meta, setMeta] = useState<CandidatePage['meta'] | null>(null);
   const requestVersion = useRef(0);
+  const selectionVersion = useRef(0);
+  const activeJobId = useRef(jobId);
+  activeJobId.current = jobId;
   const [detail, setDetail] = useState<ApplicationItem | null>(null);
   const [action, setAction] = useState<Action>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [mode, setMode] = useState<'ONLINE' | 'ONSITE'>('ONLINE');
@@ -50,49 +54,84 @@ export default function EmployerApplicationsPage() {
   }, []);
 
   const load = useCallback(async () => {
+    if (jobId !== activeJobId.current) return;
+    const selection = selectionVersion.current;
     const version = ++requestVersion.current;
-    if (!jobId) { setItems([]); setMeta(null); return; }
+    if (!jobId) { setItems([]); setMeta(null); setLoading(false); return; }
+    const isCurrent = () => selection === selectionVersion.current && version === requestVersion.current && jobId === activeJobId.current;
     setLoading(true); setError(null);
     try {
       const result = await m04Api.candidates(jobId, page, 'desc', sortBy);
-      if (version === requestVersion.current) { setItems(result.data); setMeta(result.meta); }
+      if (isCurrent()) { setItems(result.data); setMeta(result.meta); }
     }
-    catch (e) { if (version === requestVersion.current) setError(e instanceof ApiClientError ? e.message : 'Không thể tải ứng viên.'); }
-    finally { if (version === requestVersion.current) setLoading(false); }
+    catch (e) { if (isCurrent()) setError(e instanceof ApiClientError ? e.message : 'Không thể tải ứng viên.'); }
+    finally { if (isCurrent()) setLoading(false); }
   }, [jobId, page, sortBy]);
+  const reload = useRef(load);
+  reload.current = load;
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => () => { selectionVersion.current++; requestVersion.current++; }, []);
 
   const openDetail = async (item: ApplicationItem) => {
+    const selection = selectionVersion.current;
+    const isCurrent = () => selection === selectionVersion.current && item.jobId === activeJobId.current;
     setBusy(true); setError(null);
     try {
       const current = item.status === 'SUBMITTED' ? await m04Api.markViewed(item.id) : null;
+      if (!isCurrent()) return;
       const loaded = await m04Api.candidate(item.id);
+      if (!isCurrent()) return;
       setDetail({ ...loaded, status: current ? 'REVIEWING' : loaded.status });
-      if (current) await load();
-    } catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể tải hồ sơ.'); }
-    finally { setBusy(false); }
+      if (current) await reload.current();
+    } catch (e) { if (isCurrent()) setError(e instanceof ApiClientError ? e.message : 'Không thể tải hồ sơ.'); }
+    finally { if (isCurrent()) setBusy(false); }
   };
 
   const submitAction = async (event: React.FormEvent) => {
     event.preventDefault(); if (!action) return;
+    const selection = selectionVersion.current;
+    const isCurrent = () => selection === selectionVersion.current && action.item.jobId === activeJobId.current;
     setBusy(true); setError(null);
     try {
       if (action.kind === 'reject') await m04Api.reject(action.item.id, reason);
       else await m04Api.invite(action.item.id, {
         scheduledAt: vietnamInputToIso(scheduledAt), mode, locationOrLink: location, message: message || undefined,
       });
-      setAction(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage(''); await load();
-    } catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể hoàn tất thao tác.'); }
-    finally { setBusy(false); }
+      if (!isCurrent()) return;
+      setAction(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage(''); await reload.current();
+    } catch (e) { if (isCurrent()) setError(e instanceof ApiClientError ? e.message : 'Không thể hoàn tất thao tác.'); }
+    finally { if (isCurrent()) setBusy(false); }
+  };
+
+  const retryMatching = async (item: ApplicationItem) => {
+    const selection = selectionVersion.current;
+    const isCurrent = () => selection === selectionVersion.current && item.jobId === activeJobId.current;
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      const result = await m04Api.retryMatching(item.id, true);
+      if (!isCurrent()) return;
+      setNotice(result.queued
+        ? result.workerEnabled ? 'Đã xếp hàng xử lý điểm.' : 'Đã lưu yêu cầu. Đang chờ quản trị viên cấu hình dịch vụ Matching.'
+        : 'Hồ sơ hiện không cần hoặc chưa thể xếp hàng tính lại.');
+      await reload.current();
+    } catch (e) { if (isCurrent()) setError(e instanceof ApiClientError ? e.message : 'Không thể yêu cầu tính lại.'); }
+    finally { if (isCurrent()) setBusy(false); }
   };
 
   const selectedJob = jobs.find((job) => job.id === jobId) ?? null;
 
   return <div className="space-y-6">
     <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp." />
-    <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => { setJobId(e.target.value); setPage(1); }} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
+    <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => {
+      selectionVersion.current++; requestVersion.current++;
+      activeJobId.current = e.target.value;
+      setDetail(null); setAction(null); setItems([]); setMeta(null); setBusy(false);
+      setError(null); setNotice(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage('');
+      setLoading(true); setJobId(e.target.value); setPage(1);
+    }} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
     <Select label="Sắp xếp hồ sơ" value={sortBy} onChange={e => { setSortBy(e.target.value as typeof sortBy); setPage(1); }} options={[{ value: 'submittedAt', label: 'Mới nộp trước' }, { value: 'matchingScore', label: 'Điểm phù hợp (hoàn tất trước)' }]} />
     {error && <ErrorState message={error} onRetry={load} />}
+    {notice && <Alert>{notice}</Alert>}
     {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && !jobId ?
       <EmptyState title="Chưa có tin tuyển dụng" description="Tạo tin trước khi quản lý hồ sơ." /> :
       !error && items.length === 0 ? <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Ứng viên của tin đã chọn sẽ xuất hiện tại đây." /> :
@@ -106,12 +145,7 @@ export default function EmployerApplicationsPage() {
           {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}</p>}
           <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.matchingScore)}</p>
           <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
-            {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && <Button size="sm" variant="outline" disabled={busy} onClick={async () => {
-              setBusy(true); setError(null);
-              try { await m04Api.retryMatching(item.id, true); await load(); }
-              catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể yêu cầu tính lại.'); }
-              finally { setBusy(false); }
-            }}>Thử xử lý điểm lại</Button>}
+            {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && <Button size="sm" variant="outline" disabled={busy} onClick={() => retryMatching(item)}>Thử xử lý điểm lại</Button>}
             {item.status === 'REVIEWING'  && <><Button size="sm" onClick={() => setAction({ kind: 'invite', item })}>Mời phỏng vấn</Button><Button size="sm" variant="ghost" onClick={() => setAction({ kind: 'reject', item })}>Từ chối</Button></>}
           </div>
         </CardContent>

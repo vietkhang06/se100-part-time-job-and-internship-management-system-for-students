@@ -11,7 +11,7 @@ Người dùng đã xác nhận trong phiên làm việc: **“Chốt bộ quy t
 | Báo cáo | Quy tắc thực hiện | Bộ lọc ngoài ngày |
 |---|---|---|
 | RPT-01 | Tin theo `JobPosting.createdAt`; nhóm tháng Việt Nam, ngành của tin, loại; bao gồm mọi trạng thái | industry khớp chính xác, jobType |
-| RPT-02 | Snapshot đang chờ duyệt: Company PENDING_REVIEW / Job PENDING_APPROVAL. Không lọc theo ngày. submittedAt lấy hồ sơ xác thực / hàng đợi kiểm duyệt PENDING; không có ghi nhận thì null | page mặc định 1, limit 20, tối đa 100 |
+| RPT-02 | Snapshot đang chờ duyệt. Company PENDING_REVIEW. Job phải đồng thời PENDING_APPROVAL, rejectedAt null và có ModerationItem JOB/PENDING. Tin mới chưa gửi và tin đã từ chối bị loại. Tin gửi lại được tính khi M03 xóa dấu từ chối và M05 có vòng PENDING mới. Danh sách, tổng và CSV dùng cùng điều kiện. Không lọc theo ngày. submittedAt lấy hồ sơ xác thực / hàng đợi PENDING | page mặc định 1, limit 20, tối đa 100 |
 | RPT-03 | Lịch sử SanctionEvent trong kỳ (kể cả chế tài bắt đầu trước kỳ) và AuditLog USER_STATUS_CHANGED. Chế tài không có event được hiển thị từ startsAt. Số chế tài hiện còn hiệu lực tính ở generatedAt, không phải cuối kỳ. Trạng thái và vai trò tài khoản là hiện tại. Đối tượng chế tài STUDENT là User.id; COMPANY là Company.id | page, limit như RPT-02 |
 | RPT-04 | Gộp lượt ứng tuyển Application.createdAt và lượt xem JobViewLog.createdAt độc lập trước khi join; không nhân chéo. Top 10 doanh nghiệp có ít nhất một hoạt động. applications giảm → views giảm → tên theo PostgreSQL collation C tăng → ID tăng, hạng liên tiếp | industry lọc ngành của tin trước khi tổng hợp; cột lĩnh vực hiển thị là của doanh nghiệp |
 | RPT-05 | Một hồ sơ tính một lần theo thời điểm lịch sử ACCEPTED đầu tiên trong kỳ, không suy từ updatedAt hay trạng thái hiện tại | industry của tin |
@@ -24,6 +24,10 @@ Người dùng đã xác nhận trong phiên làm việc: **“Chốt bộ quy t
 `GET /api/v1/admin/analytics/reports/RPT-01` và `GET /api/v1/admin/analytics/reports/RPT-01/export`; thay ID để dùng các báo cáo còn lại. Query: `fromDate`, `toDate`, và các bộ lọc áp dụng trong bảng. `format=csv` là định dạng duy nhất được chấp nhận. Bộ lọc lạ, trùng lặp hoặc không áp dụng cho báo cáo bị từ chối 400. page nguyên 1..1.000.000; limit nguyên 1..100.
 
 Envelope chung: `reportId, title, status, generatedAt, filters, data, unavailableReason, error`. `data` gồm `items`, `total` (tổng số dòng kết quả, không nhất thiết tổng metric), `summary`. Funnel cung cấp bốn số đếm trong `items[0]` và `summary`, conversionRates null trong summary. Backlog có pendingCompanyCount/pendingJobCount; lịch sử có activeSanctionCount/historyCount. Trang ngoài phạm vi có items rỗng nhưng AVAILABLE nếu tổng tập lọc vẫn lớn hơn 0.
+
+Theo review PR #86 ngày 05/12, RPT-03 giới hạn trường lý do trong JSON và CSV thành `reasonStatus`. Giá trị `PROVIDED` cho biết có nội dung sau khi trim, `NOT_PROVIDED` cho biết thiếu/trống, và null cho dòng AuditLog tài khoản. Nội dung tự do `Sanction.reason`, note sự kiện, IP và metadata tùy ý được loại khỏi báo cáo. Chi tiết chế tài tiếp tục dùng luồng M05 có quyền tương ứng.
+
+Điều kiện backlog dựa trên `SubmitJobPostingUseCase`, `JobModerationTargetHandler` của M03 và hàng đợi `ModerationItem` của M05. UC54 vẫn đếm tất cả tin theo trạng thái lưu trong DB. RPT-02 đếm hàng đợi cần xử lý.
 
 FE: `/admin/analytics`. Chọn báo cáo/ngày/bộ lọc rồi bấm **Xem báo cáo**. Chỉ xuất sau khi áp dụng bộ lọc; thay bộ lọc làm nút xuất tạm khóa, tránh tải nhầm kết quả cũ. Trang có trạng thái tải, lỗi/thử lại, không có dữ liệu, chưa khả dụng và phân trang backlog/lịch sử.
 

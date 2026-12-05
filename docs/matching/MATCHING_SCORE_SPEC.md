@@ -87,7 +87,7 @@ Browser: nhập preferred skills và dữ liệu CV mới; preview không tạo 
 
 ## 8. Vận hành local và API retry
 
-`POST /applications/me/:id/matching-retry` và `POST /employer/applications/:id/matching-retry` chỉ cho chủ hồ sơ/người quản lý đúng tin; chỉ requeue pending/fallback chưa có lease đang chạy. Không chấm lại final, không đổi input/policy/vector; trả queued=true/false. Sau 5 lần lỗi, lý do RETRY_EXHAUSTED và dừng tự retry. Sửa nguồn CV/JD không phải retry của hồ sơ cũ.
+`POST /applications/me/:id/matching-retry` và `POST /employer/applications/:id/matching-retry` chỉ cho chủ hồ sơ/người quản lý đúng tin; chỉ requeue pending/fallback chưa có lease đang chạy. Không chấm lại final, không đổi input/policy/vector; trả `{ queued, workerEnabled }`. `workerEnabled` phản ánh URL embedding được cấu hình, không kiểm tra sức khỏe provider. Khi thiếu URL, yêu cầu hợp lệ vẫn được lưu và FE báo đang chờ quản trị viên cấu hình dịch vụ Matching. Khi đã cấu hình, FE báo đã xếp hàng. queued=false có thông báo chưa thể/không cần xếp hàng. Sau 5 lần lỗi, lý do RETRY_EXHAUSTED và dừng tự retry. Sửa nguồn CV/JD không phải retry của hồ sơ cũ.
 
 Từ PowerShell ở gốc repo: chạy `pnpm dev` cho FE/BE và dữ liệu chính `campusjob`. Chỉ dùng Docker project `campusjob-official`, PostgreSQL16 + pgvector ở localhost5435. Kiểm thử dùng `scripts/matching-acceptance.ps1 -Action prepare` (dừng API trước) rồi `-Action test`, trên DB `campusjob_m04_test` cùng container. Cần Ollama với bge-m3:latest tại loopback11434; không tự tải model hoặc gọi dịch vụ trả phí. Cấu hình chính đọc root .env; bí mật fixture nằm ngoài repo. URL embedding rỗng làm kết quả mới tạm tính/chưa khả dụng. Extension vector được quản trị/init script cài, backend không tự tạo.
 
