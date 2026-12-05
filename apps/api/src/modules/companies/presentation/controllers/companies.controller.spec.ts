@@ -1,4 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import {
   CompanyVerificationStatus,
   CompanyMemberRole,
@@ -19,8 +22,29 @@ import { COMPANY_REPOSITORY_TOKEN } from '../../domain/repositories/company.repo
 import { COMPANY_MEMBER_REPOSITORY_TOKEN } from '../../domain/repositories/company-member.repository.interface';
 import { COMPANY_VERIFICATION_REPOSITORY_TOKEN } from '../../domain/repositories/company-verification.repository.interface';
 import { FileAssetService } from '../../../../shared/storage/file-asset.service';
+import { JwtAuthGuard } from '../../../../shared/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../../shared/guards/roles.guard';
 
 describe('CompaniesController', () => {
+  it('guards verification history with JWT and permits only Employer/Admin roles', () => {
+    expect(Reflect.getMetadata(GUARDS_METADATA, CompaniesController)).toEqual([
+      JwtAuthGuard,
+      RolesGuard,
+    ]);
+    expect(Reflect.getMetadata(
+      'roles',
+      CompaniesController.prototype.getVerificationHistory,
+    )).toEqual([UserRole.EMPLOYER, UserRole.ADMIN]);
+
+    const guard = new RolesGuard(new Reflector());
+    const context = {
+      getHandler: () => CompaniesController.prototype.getVerificationHistory,
+      getClass: () => CompaniesController,
+      switchToHttp: () => ({ getRequest: () => ({ user: { role: UserRole.STUDENT } }) }),
+    } as any;
+    expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
+  });
+
   let controller: CompaniesController;
   let companyRepo: InMemoryCompanyRepository;
   let memberRepo: InMemoryCompanyMemberRepository;
@@ -157,6 +181,71 @@ describe('CompaniesController', () => {
       UserRole.EMPLOYER,
     );
     expect(historyRes.data.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('lets Admin select a company history while ignoring Employer-supplied company ids', async () => {
+    const otherCompany = await companyRepo.create({
+      name: 'Other Controller Corp',
+      taxId: '0123456790',
+      representativeName: 'Other Representative',
+      verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+    });
+    await verificationRepo.createVerification({
+      companyId: otherCompany.id,
+      status: CompanyVerificationStatus.PENDING_REVIEW,
+      documents: [{ fileAssetId: 'other-license-1' }],
+    });
+
+    const adminHistory = await controller.getVerificationHistory(
+      adminUserId,
+      UserRole.ADMIN,
+      otherCompany.id,
+    );
+    expect(adminHistory.data).toHaveLength(1);
+    expect(adminHistory.data[0].companyId).toBe(otherCompany.id);
+
+    const employerHistory = await controller.getVerificationHistory(
+      employerUserId,
+      UserRole.EMPLOYER,
+      otherCompany.id,
+    );
+    expect(employerHistory.data.every((record) => record.companyId === companyId)).toBe(true);
+  });
+
+  it('selects the same latest verification for history and decisions when submission times tie', async () => {
+    const first = (await verificationRepo.findLatestByCompanyId(companyId))!;
+    verificationRepo.verifications.clear();
+    const older = { ...first, id: 'verification-a' };
+    const latest = { ...first, id: 'verification-z' };
+    verificationRepo.verifications.set(older.id, older);
+    verificationRepo.verifications.set(latest.id, latest);
+
+    const history = await controller.getVerificationHistory(
+      adminUserId, UserRole.ADMIN, undefined, companyId,
+    );
+    expect(history.data.map((record) => record.id)).toEqual([latest.id, older.id]);
+
+    await controller.updateVerificationStatus(adminUserId, companyId, {
+      status: CompanyVerificationStatus.REJECTED,
+      rejectionReason: 'The license is unreadable.',
+    });
+    expect(latest.status).toBe(CompanyVerificationStatus.REJECTED);
+    expect(latest.rejectionReason).toBe('The license is unreadable.');
+    expect(latest.reviewerId).toBe(adminUserId);
+    expect(latest.reviewedAt).toBeInstanceOf(Date);
+    expect(older.status).toBe(CompanyVerificationStatus.PENDING_REVIEW);
+  });
+
+  it.each([undefined, '   '])('requires a rejection reason (%s) without changing the company', async (rejectionReason) => {
+    await expect(controller.updateVerificationStatus(adminUserId, companyId, {
+      status: CompanyVerificationStatus.REJECTED,
+      rejectionReason,
+    })).rejects.toMatchObject({
+      response: { code: 'REJECTION_REASON_REQUIRED' },
+      status: 400,
+    });
+    expect((await companyRepo.findById(companyId))?.verificationStatus)
+      .toBe(CompanyVerificationStatus.PENDING_REVIEW);
   });
 
   it('should allow Employer to upload legal verification document (S7-M03-02)', async () => {

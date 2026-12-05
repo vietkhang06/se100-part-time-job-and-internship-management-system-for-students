@@ -122,7 +122,7 @@ export class ApplySanctionUseCase {
 
     if (input.type === SanctionType.COMPANY_SUSPENSION) {
       try {
-        await this.companyHandlers.get()!.suspend(report.targetId, sanctionId, reason);
+        await this.companyHandlers.get()!.suspend(report.targetId, sanctionId, reason, admin.id);
       } catch (err: unknown) {
         this.logger.error(`Suspend company ${report.targetId} failed: ${err instanceof Error ? err.message : String(err)}`);
         throw new BadGatewayException({

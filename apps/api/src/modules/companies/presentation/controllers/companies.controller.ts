@@ -303,17 +303,24 @@ export class CompaniesController {
    * S4-M03-02: Xem lịch sử xác thực doanh nghiệp
    * GET /api/v1/companies/verification-history
    */
-  @Get('verification-history')
+  @Get(['verification-history', 'verification-history/:companyId'])
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.EMPLOYER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Xem lịch sử các lần xác thực doanh nghiệp' })
   async getVerificationHistory(
     @CurrentUser('id') userId: string,
     @CurrentUser('role') role: UserRole,
+    @Query('companyId') companyId?: string,
+    @Param('companyId') companyIdParam?: string,
   ) {
+    // Employers are always resolved by the use case from their active
+    // membership. Only an Admin may select a company explicitly.
+    const requestedCompanyId =
+      role === UserRole.ADMIN ? companyId ?? companyIdParam : undefined;
     return this.getVerificationHistoryUseCase.execute(
       userId,
       role === UserRole.ADMIN,
+      requestedCompanyId,
     );
   }
 

@@ -281,7 +281,7 @@ describe('ApplySanctionUseCase', () => {
       handlers.register(handler);
       await useCase.execute(admin, input({ type: S.COMPANY_SUSPENSION }), now);
 
-      expect(handler.suspend).toHaveBeenCalledWith('comp1', expect.any(String), 'Gian lận');
+      expect(handler.suspend).toHaveBeenCalledWith('comp1', expect.any(String), 'Gian lận', admin.id);
       const sanctionId = handler.suspend.mock.calls[0][1];
       expect(repo.create).toHaveBeenCalledWith(
         expect.objectContaining({ id: sanctionId, targetType: SanctionTargetType.COMPANY, type: S.COMPANY_SUSPENSION }),

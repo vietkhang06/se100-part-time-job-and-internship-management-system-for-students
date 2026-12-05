@@ -28,6 +28,7 @@ import {
 } from '@campusjob/contracts';
 import { Public } from '../../../../shared/decorators/public.decorator';
 import { JwtAuthGuard } from '../../../../shared/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../../../../shared/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../shared/decorators/roles.decorator';
 import { CurrentUser } from '../../../../shared/decorators/current-user.decorator';
@@ -71,6 +72,7 @@ export class PublicJobsController {
 
   @Get(':id')
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'UC23 — Chi tiết tin tuyển dụng công khai',
@@ -85,28 +87,10 @@ export class PublicJobsController {
     @Req() req: Request = {} as Request,
   ): Promise<PublicJobPostingResponseDto> {
     // S6-M03-01: Xác định viewerKey (authenticated vs anonymous SHA-256 IP+UA hash + secret salt)
-    let viewerUserId: string | undefined = (req as any).user?.id;
-
-    if (!viewerUserId) {
-      const authHeader = req.headers?.authorization;
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        const token = authHeader.substring(7);
-        try {
-          // Trích xuất payload JWT unverified cho public route
-          const parts = token.split('.');
-          if (parts.length === 3) {
-            const payload = JSON.parse(
-              Buffer.from(parts[1], 'base64').toString('utf8'),
-            );
-            if (payload && payload.sub) {
-              viewerUserId = payload.sub;
-            }
-          }
-        } catch {
-          // Bỏ qua lỗi token trên route công khai
-        }
-      }
-    }
+    // Only the optional Passport guard may establish an authenticated identity.
+    const viewerUserId: string | undefined = (req as Request & {
+      user?: { id: string };
+    }).user?.id;
 
     let viewerKey: string;
     if (viewerUserId) {

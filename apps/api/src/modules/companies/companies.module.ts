@@ -16,6 +16,7 @@ import { JobExpiryEmailNotifierAdapter } from './infrastructure/adapters/job-exp
 import { Module, OnModuleInit, Optional, forwardRef, Inject } from '@nestjs/common';
 import { ModerationTargetType, ViolationTargetType } from '@campusjob/contracts';
 import { DatabaseModule } from '../../shared/database/database.module';
+import { AuthModule } from '../auth/auth.module';
 import { StorageModule } from '../../shared/storage/storage.module';
 import { ModerationModule } from '../moderation/moderation.module';
 import { ModerationTargetHandlerRegistry } from '../moderation/application/ports/moderation-target-handler.port';
@@ -34,6 +35,8 @@ import { CompanyBranchesController } from './presentation/controllers/company-br
 import { JobsController } from './presentation/controllers/jobs.controller';
 import { PublicJobsController } from './presentation/controllers/public-jobs.controller';
 import { PublicCompaniesController } from './presentation/controllers/public-companies.controller';
+import { VerificationWorkspaceController } from './presentation/controllers/verification-workspace.controller';
+import { AdminCompaniesController } from './presentation/controllers/admin-companies.controller';
 
 import { GetCompanyProfileUseCase } from './application/use-cases/get-company-profile.use-case';
 import { UpdateCompanyProfileUseCase } from './application/use-cases/update-company-profile.use-case';
@@ -83,6 +86,7 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
 @Module({
   imports: [
     DatabaseModule,
+    AuthModule,
     StorageModule,
     ModerationModule,
     MailModule,
@@ -98,6 +102,8 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
     PublicCompaniesController,
     SavedJobsController,
     AdminJobsController,
+    VerificationWorkspaceController,
+    AdminCompaniesController,
   ],
   providers: [
     GetCompanyProfileUseCase,

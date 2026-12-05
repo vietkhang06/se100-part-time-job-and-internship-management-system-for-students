@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -7,6 +9,7 @@ import {
   Optional,
   forwardRef,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import {
   CompanyErrorCode,
   CompanyMemberRole,
@@ -28,26 +31,8 @@ import {
   COMPANY_MEMBER_REPOSITORY_TOKEN,
   ICompanyMemberRepository,
 } from '../../domain/repositories/company-member.repository.interface';
-import {
-  COMPANY_VERIFICATION_REPOSITORY_TOKEN,
-  ICompanyVerificationRepository,
-} from '../../domain/repositories/company-verification.repository.interface';
-import {
-  IJobPostingRepository,
-  JOB_POSTING_REPOSITORY_TOKEN,
-} from '../../domain/repositories/job-posting.repository.interface';
 
-/**
- * CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)
- *
- * Triển khai ICompanySanctionHandler từ M05:
- * - Cung cấp thông tin doanh nghiệp (describe) để gửi thông báo chế tài cho chủ sở hữu
- * - Đình chỉ doanh nghiệp (suspend): chuyển trạng thái xác thực sang REJECTED, ghi nhận quyết định,
- *   và ẩn/ngừng công khai các tin tuyển dụng đang hoạt động (OPEN -> PAUSED, hiddenByModeration=true)
- * - Gỡ đình chỉ doanh nghiệp (unsuspend): khôi phục trạng thái xác thực sang VERIFIED và
- *   gỡ cờ ẩn cho các tin tuyển dụng còn hạn nộp hồ sơ
- * - Đảm bảo tính idempotent theo sanctionId
- */
+/** Company-owned sanction effects are atomic and idempotent per sanctionId. */
 @Injectable()
 export class CompanySanctionAdapter
   implements ICompanySanctionHandler, OnModuleInit
@@ -57,37 +42,24 @@ export class CompanySanctionAdapter
   constructor(
     @Inject(COMPANY_REPOSITORY_TOKEN)
     private readonly companyRepo: ICompanyRepository,
-    @Inject(COMPANY_VERIFICATION_REPOSITORY_TOKEN)
-    private readonly verificationRepo: ICompanyVerificationRepository,
-    @Inject(JOB_POSTING_REPOSITORY_TOKEN)
-    private readonly jobRepo: IJobPostingRepository,
     @Inject(COMPANY_MEMBER_REPOSITORY_TOKEN)
     private readonly memberRepo: ICompanyMemberRepository,
+    private readonly prisma: PrismaService,
     @Optional()
     @Inject(forwardRef(() => CompanySanctionHandlerRegistry))
     private readonly registry?: CompanySanctionHandlerRegistry,
-    @Optional()
-    private readonly prisma?: PrismaService,
   ) {}
 
   onModuleInit() {
-    if (this.registry) {
-      this.registry.register(this);
-      this.logger.log(
-        'CompanySanctionAdapter registered into CompanySanctionHandlerRegistry',
-      );
-    }
+    this.registry?.register(this);
   }
 
   async describe(companyId: string): Promise<SanctionedCompanyInfo | null> {
     const company = await this.companyRepo.findById(companyId);
-    if (!company) {
-      return null;
-    }
+    if (!company) return null;
 
-    const ownerUserId = await this.resolveOwnerUserId(company.id);
     return {
-      ownerUserId,
+      ownerUserId: await this.resolveOwnerUserId(company.id),
       name: company.name,
     };
   }
@@ -96,8 +68,182 @@ export class CompanySanctionAdapter
     companyId: string,
     sanctionId: string,
     reason: string,
+    actorUserId: string,
   ): Promise<void> {
-    const company = await this.companyRepo.findById(companyId);
+    this.requireActor(actorUserId);
+    await this.prisma.$transaction(async (tx) => {
+      const company = await this.lockCompany(tx, companyId);
+      const existing = await tx.companySuspension.findUnique({
+        where: { sanctionId },
+      });
+      if (existing) {
+        this.assertOwner(existing.companyId, companyId);
+        // A retry after lift must not apply the same sanction again.
+        return;
+      }
+      const active = await tx.companySuspension.findFirst({
+        where: { companyId, liftedAt: null },
+      });
+      if (active) {
+        throw new ConflictException({
+          message: 'Doanh nghiệp đang bị đình chỉ bởi chế tài khác.',
+          code: 'COMPANY_SUSPENSION_ALREADY_ACTIVE',
+        });
+      }
+
+      const suspendedAt = new Date();
+      const reasonTag = `[COMPANY_SUSPENSION:${sanctionId}] ${reason}`;
+      // Create a decision rather than overwrite the company's earlier review.
+      const verification = await tx.companyVerification.create({
+        data: {
+          companyId,
+          reviewerId: actorUserId,
+          status: CompanyVerificationStatus.REJECTED,
+          rejectionReason: reasonTag,
+          submittedAt: suspendedAt,
+          reviewedAt: suspendedAt,
+        },
+      });
+      await tx.companySuspension.create({
+        data: {
+          sanctionId,
+          companyId,
+          verificationId: verification.id,
+          previousVerificationStatus: company.verificationStatus,
+          reason: reasonTag,
+          suspendedAt,
+        },
+      });
+      await tx.company.update({
+        where: { id: companyId },
+        data: { verificationStatus: CompanyVerificationStatus.REJECTED },
+      });
+      // One bulk operation cannot skip rows as the OPEN result set shrinks.
+      // Do not take ownership of jobs already hidden by another moderation action.
+      await tx.jobPosting.updateMany({
+        where: { companyId, status: JobStatus.OPEN, hiddenByModeration: false },
+        data: {
+          status: JobStatus.PAUSED,
+          hiddenByModeration: true,
+          rejectionReason: reasonTag,
+          updatedAt: suspendedAt,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: actorUserId,
+          action: 'COMPANY_SUSPENDED',
+          entityType: 'Company',
+          entityId: companyId,
+          metadata: { sanctionId, reason },
+        },
+      });
+    });
+    this.logger.log(`Suspended company ${companyId} (sanctionId: ${sanctionId})`);
+  }
+
+  async unsuspend(
+    companyId: string,
+    sanctionId: string,
+    actorUserId: string,
+  ): Promise<void> {
+    this.requireActor(actorUserId);
+    await this.prisma.$transaction(async (tx) => {
+      const company = await this.lockCompany(tx, companyId);
+      const suspension = await tx.companySuspension.findUnique({
+        where: { sanctionId },
+      });
+      if (!suspension) {
+        // Legacy/unknown sanctions lack a trustworthy prior status. Never approve
+        // an unverified company or unhide jobs by guessing from a reason string.
+        throw new ConflictException({
+          message: 'Không tìm thấy trạng thái đình chỉ của chế tài.',
+          code: 'COMPANY_SUSPENSION_STATE_NOT_FOUND',
+        });
+      }
+      this.assertOwner(suspension.companyId, companyId);
+      if (suspension.liftedAt) return;
+
+      const decision = await tx.companyVerification.findUnique({
+        where: { id: suspension.verificationId },
+      });
+      // A subsequent verification decision owns the company status. Leave that
+      // status alone, including an independent rejection during suspension.
+      const laterDecision = await tx.companyVerification.findFirst({
+        where: {
+          companyId,
+          id: { not: suspension.verificationId },
+          submittedAt: { gt: suspension.suspendedAt },
+        },
+      });
+      if (
+        company.verificationStatus === CompanyVerificationStatus.REJECTED &&
+        !laterDecision &&
+        decision?.status === CompanyVerificationStatus.REJECTED &&
+        decision.rejectionReason === suspension.reason &&
+        decision.reviewedAt?.getTime() === suspension.suspendedAt.getTime()
+      ) {
+        await tx.company.update({
+          where: { id: companyId },
+          data: { verificationStatus: suspension.previousVerificationStatus },
+        });
+        await tx.companyVerification.create({
+          data: {
+            companyId,
+            reviewerId: actorUserId,
+            status: suspension.previousVerificationStatus,
+            reviewedAt: new Date(),
+          },
+        });
+      }
+
+      const now = new Date();
+      const ownedJobs: Prisma.JobPostingWhereInput = {
+        companyId,
+        status: JobStatus.PAUSED,
+        hiddenByModeration: true,
+        rejectionReason: suspension.reason,
+        // HIDE can retain the old reason tag. Any later job write revokes our
+        // ownership, so lifting must also match the version we suspended.
+        updatedAt: suspension.suspendedAt,
+      };
+      await tx.jobPosting.updateMany({
+        where: { ...ownedJobs, deadline: { lt: now } },
+        data: {
+          status: JobStatus.CLOSED,
+          hiddenByModeration: false,
+          rejectionReason: null,
+        },
+      });
+      await tx.jobPosting.updateMany({
+        where: { ...ownedJobs, deadline: { gte: now } },
+        data: {
+          status: JobStatus.OPEN,
+          hiddenByModeration: false,
+          rejectionReason: null,
+        },
+      });
+      await tx.companySuspension.update({
+        where: { sanctionId },
+        data: { liftedAt: now },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: actorUserId,
+          action: 'COMPANY_UNSUSPENDED',
+          entityType: 'Company',
+          entityId: companyId,
+          metadata: { sanctionId },
+        },
+      });
+    });
+    this.logger.log(`Lifted suspension of company ${companyId} (${sanctionId})`);
+  }
+
+  private async lockCompany(tx: Prisma.TransactionClient, companyId: string) {
+    // Serialize company sanction transitions, including concurrent apply/lift.
+    await tx.$queryRaw`SELECT "id" FROM "Company" WHERE "id" = ${companyId} FOR UPDATE`;
+    const company = await tx.company.findUnique({ where: { id: companyId } });
     if (!company) {
       throw new NotFoundException({
         statusCode: 404,
@@ -106,202 +252,36 @@ export class CompanySanctionAdapter
         code: CompanyErrorCode.COMPANY_NOT_FOUND,
       });
     }
+    return company;
+  }
 
-    this.logger.log(
-      `Applying suspension on company ${companyId} (sanctionId: ${sanctionId})`,
-    );
-
-    // 1. Cập nhật trạng thái xác thực doanh nghiệp
-    // Chuyển sang REJECTED để doanh nghiệp không còn VERIFIED, ngăn công khai tin tuyển dụng
-    if (company.verificationStatus !== CompanyVerificationStatus.REJECTED) {
-      company.setVerificationStatus(CompanyVerificationStatus.REJECTED);
-      await this.companyRepo.save(company);
-    }
-
-    // 2. Ghi nhận quyết định đình chỉ vào lịch sử xác thực doanh nghiệp
-    const reasonTag = `[COMPANY_SUSPENSION:${sanctionId}] ${reason}`;
-    const latestVerification =
-      await this.verificationRepo.findLatestByCompanyId(companyId);
-    if (latestVerification) {
-      await this.verificationRepo.recordDecision({
-        verificationId: latestVerification.id,
-        reviewerId: 'system:sanction',
-        status: CompanyVerificationStatus.REJECTED,
-        rejectionReason: reasonTag,
+  private requireActor(actorUserId: string): void {
+    if (!actorUserId?.trim()) {
+      throw new BadRequestException({
+        message: 'Cần có người thực hiện quyết định đình chỉ.',
+        code: 'COMPANY_SUSPENSION_ACTOR_REQUIRED',
       });
-    } else {
-      const created = await this.verificationRepo.createVerification({
-        companyId: company.id,
-        status: CompanyVerificationStatus.REJECTED,
-      });
-      await this.verificationRepo.recordDecision({
-        verificationId: created.id,
-        reviewerId: 'system:sanction',
-        status: CompanyVerificationStatus.REJECTED,
-        rejectionReason: reasonTag,
-      });
-    }
-
-    // 3. Xử lý các tin tuyển dụng đang hoạt động (OPEN) của doanh nghiệp:
-    // Chuyển OPEN -> PAUSED kèm hiddenByModeration = true để ẩn khỏi tìm kiếm công khai
-    // và ngăn nhận hồ sơ ứng tuyển theo Shared Visibility Predicate
-    let page = 1;
-    const limit = 100;
-    let hasMore = true;
-    while (hasMore) {
-      const { jobs, total } = await this.jobRepo.findByCompanyId(companyId, {
-        status: JobStatus.OPEN,
-        page,
-        limit,
-      });
-
-      for (const job of jobs) {
-        if (job.status === JobStatus.OPEN) {
-          await this.jobRepo.update(job.id, {
-            status: JobStatus.PAUSED,
-            hiddenByModeration: true,
-            rejectionReason: reasonTag,
-          });
-          this.logger.log(
-            `Job ${job.id} of company ${companyId} suspended (moved to PAUSED, hiddenByModeration=true)`,
-          );
-        }
-      }
-
-      if (page * limit >= total || jobs.length === 0) {
-        hasMore = false;
-      } else {
-        page++;
-      }
-    }
-
-    // 4. Ghi AuditLog nếu có PrismaService
-    if (this.prisma) {
-      try {
-        await this.prisma.auditLog.create({
-          data: {
-            action: 'COMPANY_SUSPENDED',
-            entityType: 'Company',
-            entityId: companyId,
-            metadata: {
-              sanctionId,
-              reason,
-            },
-          },
-        });
-      } catch (err: unknown) {
-        this.logger.warn(
-          `Failed to record audit log for company suspension: ${err instanceof Error ? err.message : String(err)}`,
-        );
-      }
     }
   }
 
-  async unsuspend(companyId: string, sanctionId: string): Promise<void> {
-    const company = await this.companyRepo.findById(companyId);
-    if (!company) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Không tìm thấy doanh nghiệp ID: ${companyId}`,
-        error: 'Not Found',
-        code: CompanyErrorCode.COMPANY_NOT_FOUND,
+  private assertOwner(actualCompanyId: string, companyId: string): void {
+    if (actualCompanyId !== companyId) {
+      throw new ConflictException({
+        message: 'Chế tài không thuộc doanh nghiệp này.',
+        code: 'COMPANY_SUSPENSION_TARGET_MISMATCH',
       });
-    }
-
-    this.logger.log(
-      `Lifting suspension on company ${companyId} (sanctionId: ${sanctionId})`,
-    );
-
-    // 1. Khôi phục trạng thái xác thực của doanh nghiệp
-    if (company.verificationStatus === CompanyVerificationStatus.REJECTED) {
-      company.setVerificationStatus(CompanyVerificationStatus.VERIFIED);
-      await this.companyRepo.save(company);
-
-      const latestVerification =
-        await this.verificationRepo.findLatestByCompanyId(companyId);
-      if (latestVerification) {
-        await this.verificationRepo.recordDecision({
-          verificationId: latestVerification.id,
-          reviewerId: 'system:sanction',
-          status: CompanyVerificationStatus.VERIFIED,
-          rejectionReason: null,
-        });
-      }
-      this.logger.log(`Company ${companyId} restored to VERIFIED`);
-    }
-
-    // 2. Khôi phục các tin tuyển dụng đã bị đình chỉ bởi sanction này
-    const reasonTagPrefix = `[COMPANY_SUSPENSION:${sanctionId}]`;
-    let page = 1;
-    const limit = 100;
-    let hasMore = true;
-    while (hasMore) {
-      const { jobs, total } = await this.jobRepo.findByCompanyId(companyId, {
-        status: JobStatus.PAUSED,
-        page,
-        limit,
-      });
-
-      for (const job of jobs) {
-        if (
-          job.hiddenByModeration &&
-          job.rejectionReason?.includes(reasonTagPrefix)
-        ) {
-          const isExpired = job.isExpired();
-          await this.jobRepo.update(job.id, {
-            status: isExpired ? JobStatus.CLOSED : JobStatus.OPEN,
-            hiddenByModeration: false,
-            rejectionReason: null,
-          });
-          this.logger.log(
-            `Job ${job.id} of company ${companyId} unhidden (new status: ${isExpired ? 'CLOSED (expired)' : 'OPEN'})`,
-          );
-        }
-      }
-
-      if (page * limit >= total || jobs.length === 0) {
-        hasMore = false;
-      } else {
-        page++;
-      }
-    }
-
-    // 3. Ghi AuditLog nếu có PrismaService
-    if (this.prisma) {
-      try {
-        await this.prisma.auditLog.create({
-          data: {
-            action: 'COMPANY_UNSUSPENDED',
-            entityType: 'Company',
-            entityId: companyId,
-            metadata: {
-              sanctionId,
-            },
-          },
-        });
-      } catch (err: unknown) {
-        this.logger.warn(
-          `Failed to record audit log for company unsuspension: ${err instanceof Error ? err.message : String(err)}`,
-        );
-      }
     }
   }
 
   private async resolveOwnerUserId(companyId: string): Promise<string> {
-    const members =
-      await this.memberRepo.findActiveMembersByCompanyId(companyId);
+    const members = await this.memberRepo.findActiveMembersByCompanyId(companyId);
     const owner = members.find(
       ({ member }) =>
         member.role === CompanyMemberRole.OWNER &&
         member.status === CompanyMemberStatus.ACTIVE,
     );
     if (owner) return owner.member.userId;
-
-    if (members.length > 0 && members[0]?.member?.userId) {
-      return members[0].member.userId;
-    }
-
-    return companyId;
+    return members[0]?.member?.userId ?? companyId;
   }
 }
 

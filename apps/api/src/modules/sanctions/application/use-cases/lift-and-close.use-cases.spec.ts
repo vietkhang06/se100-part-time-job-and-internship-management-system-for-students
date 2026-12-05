@@ -87,7 +87,7 @@ describe('LiftSanctionUseCase', () => {
       const handler = { describe: jest.fn(), suspend: jest.fn(), unsuspend: jest.fn().mockResolvedValue(undefined) };
       handlers.register(handler);
       await useCase.execute(admin, 's1', 'ok', now);
-      expect(handler.unsuspend).toHaveBeenCalledWith('c1', 's1');
+      expect(handler.unsuspend).toHaveBeenCalledWith('c1', 's1', admin.id);
     });
 
     it('keeps the sanction active when the handler fails', async () => {

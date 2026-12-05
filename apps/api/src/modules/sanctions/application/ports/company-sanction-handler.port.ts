@@ -11,8 +11,13 @@ export interface SanctionedCompanyInfo {
  */
 export interface ICompanySanctionHandler {
   describe(companyId: string): Promise<SanctionedCompanyInfo | null>;
-  suspend(companyId: string, sanctionId: string, reason: string): Promise<void>;
-  unsuspend(companyId: string, sanctionId: string): Promise<void>;
+  suspend(
+    companyId: string,
+    sanctionId: string,
+    reason: string,
+    actorUserId: string,
+  ): Promise<void>;
+  unsuspend(companyId: string, sanctionId: string, actorUserId: string): Promise<void>;
 }
 
 @Injectable()
