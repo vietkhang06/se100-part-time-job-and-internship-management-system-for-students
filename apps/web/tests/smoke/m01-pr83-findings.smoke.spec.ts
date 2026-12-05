@@ -291,11 +291,13 @@ test.describe('PR #83 Findings Regression (Chromium UI)', () => {
       updatedAt: '2026-12-01T00:00:00.000Z',
     }));
     let listRequests = 0;
+    const requestedPages: number[] = [];
 
     await page.route('**/api/v1/admin/users?**', async (route) => {
       listRequests += 1;
       const url = new URL(route.request().url());
       const p = Number(url.searchParams.get('page') || '1');
+      requestedPages.push(p);
       const ps = Number(url.searchParams.get('pageSize') || '20');
       const status = url.searchParams.get('status') || '';
       const filtered = status ? activeUsers.filter((u) => u.status === status) : activeUsers;
@@ -325,6 +327,7 @@ test.describe('PR #83 Findings Regression (Chromium UI)', () => {
     // Should automatically clamp back to page 1 showing User 1..20 without getting stuck on empty page 2
     await expect(page.getByText('User 1', { exact: true })).toBeVisible();
     await expect(page.getByText('Trang hiện tại không còn dữ liệu')).toHaveCount(0);
+    expect(requestedPages[requestedPages.length - 1]).toBe(1);
 
     // Total = 0 case must stop cleanly without infinite reload loops
     activeUsers = [];
@@ -332,6 +335,86 @@ test.describe('PR #83 Findings Regression (Chromium UI)', () => {
     await page.getByLabel('Tìm theo tên hoặc email').fill('no-such-user');
     await expect(page.getByText('Không tìm thấy tài khoản phù hợp')).toBeVisible();
     expect(listRequests - beforeEmptyCount).toBeLessThanOrEqual(2);
+  });
+
+  test('Finding #4b: Admin Users clamps page 3 to page 2 on Moderator revoke and handles total=0 from page 2', async ({
+    page,
+  }) => {
+    await mockAuth(page, ADMIN_USER);
+
+    let moderators = Array.from({ length: 41 }, (_, idx) => ({
+      id: `mod-${idx + 1}`,
+      email: `mod${idx + 1}@test.local`,
+      fullName: `Mod ${idx + 1}`,
+      role: 'MODERATOR',
+      status: 'ACTIVE',
+      emailVerifiedAt: '2026-12-01T00:00:00.000Z',
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    }));
+    let listRequests = 0;
+    const requestedPages: number[] = [];
+
+    await page.route('**/api/v1/admin/users?**', async (route) => {
+      listRequests += 1;
+      const url = new URL(route.request().url());
+      const p = Number(url.searchParams.get('page') || '1');
+      const ps = Number(url.searchParams.get('pageSize') || '20');
+      const role = url.searchParams.get('role') || '';
+      requestedPages.push(p);
+      const filtered = role ? moderators.filter((u) => u.role === role) : moderators;
+      const slice = filtered.slice((p - 1) * ps, p * ps);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: slice, total: filtered.length, page: p, pageSize: ps }),
+      });
+    });
+
+    await page.route('**/api/v1/admin/users/*/moderator', async (route) => {
+      const url = route.request().url();
+      const targetId = url.split('/').slice(-2)[0];
+      if (targetId === 'mod-41') {
+        moderators = moderators.map((u) => (u.id === 'mod-41' ? { ...u, role: 'STUDENT' } : u));
+      } else {
+        // Simulate shrinking all remaining filtered moderators to 0 while user is on page 2
+        moderators = [];
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: targetId,
+          email: `${targetId}@test.local`,
+          fullName: targetId,
+          role: 'STUDENT',
+          status: 'ACTIVE',
+          emailVerifiedAt: '2026-12-01T00:00:00.000Z',
+          createdAt: '2026-12-01T00:00:00.000Z',
+          updatedAt: '2026-12-01T00:00:00.000Z',
+        }),
+      });
+    });
+
+    await page.goto('/admin/users');
+    await page.getByLabel('Vai trò').selectOption('MODERATOR');
+    await page.getByRole('button', { name: 'Sau' }).click();
+    await expect(page.getByText('Mod 21', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Sau' }).click();
+    await expect(page.getByText('Mod 41', { exact: true })).toBeVisible();
+
+    // Revoking last moderator on page 3 shrinks total 41 -> 40, clamping to page 2 (not page 1)
+    await page.getByRole('button', { name: 'Gỡ Moderator' }).click();
+    await expect(page.getByText('Mod 21', { exact: true })).toBeVisible();
+    await expect(page.getByText('Trang hiện tại không còn dữ liệu')).toHaveCount(0);
+    expect(requestedPages[requestedPages.length - 1]).toBe(2);
+
+    // Mutation on page 2 causing total = 0 must clamp page -> 1 and stop without reload loop
+    const beforeZeroCount = listRequests;
+    await page.getByRole('button', { name: 'Gỡ Moderator' }).first().click();
+    await expect(page.getByText('Không tìm thấy tài khoản phù hợp')).toBeVisible();
+    await expect.poll(() => requestedPages[requestedPages.length - 1]).toBe(1);
+    expect(listRequests - beforeZeroCount).toBeLessThanOrEqual(3);
   });
 
   test('Finding #5: Verification History distinguishes empty, error/retry and preserves REJECTED reason and form input', async ({
@@ -415,6 +498,7 @@ test.describe('PR #83 Findings Regression (Chromium UI)', () => {
     historyMode = 'err500';
     await page.getByRole('button', { name: 'Tải lại lịch sử' }).click();
     await expect(page.getByText('Không tải được lịch sử xác minh')).toBeVisible();
+    await expect(page.getByText('Lỗi máy chủ lịch sử 500')).toBeVisible();
     await expect(page.getByText('Thiếu dấu mộc đỏ trên giấy phép', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Tên công ty')).toHaveValue('Công ty Test Đang Sửa');
 
@@ -422,12 +506,16 @@ test.describe('PR #83 Findings Regression (Chromium UI)', () => {
     historyMode = 'err403';
     await page.goto('/employer/company');
     await expect(page.getByText('Không tải được lịch sử xác minh')).toBeVisible();
+    await expect(page.getByText('Không có quyền xem lịch sử 403')).toBeVisible();
     await expect(page.getByText('Chưa có lịch sử gửi xác minh.')).toHaveCount(0);
     await expect(page.getByText('Chưa tải được lý do từ chối')).toBeVisible();
 
-    // 4. Retry succeeds -> shows REJECTED reason
+    // 4. Retry succeeds -> clears error/warning banners and renders REJECTED history & reason
     historyMode = 'rejected';
     await page.getByRole('button', { name: 'Thử lại' }).last().click();
+    await expect(page.getByText('Không tải được lịch sử xác minh')).toHaveCount(0);
+    await expect(page.getByText('Chưa tải được lý do từ chối')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Lịch sử gửi xác minh' })).toBeVisible();
     await expect(page.getByText('Thiếu dấu mộc đỏ trên giấy phép', { exact: true })).toBeVisible();
 
     // 5. Empty success shows empty text
