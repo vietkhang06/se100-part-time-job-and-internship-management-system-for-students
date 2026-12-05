@@ -19,7 +19,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiClientError } from '@/lib/api-client';
 import { analyzeCvSkillGap } from '@/lib/cv-skill-match';
-import { ApplicationItem, CandidatePage, applicationJobTitle, applicationStatusLabels, formatDateTime, m04Api, vietnamInputToIso } from '@/lib/m04-api';
+import { ApplicationItem, CandidatePage, applicationJobTitle, applicationStatusLabels, formatDateTime, m04Api } from '@/lib/m04-api';
+import { parseVietnamDateTimeLocal } from '@/lib/vietnam-time';
 
 type Action = { kind: 'reject' | 'invite'; item: ApplicationItem } | null;
 
@@ -31,6 +32,7 @@ export default function EmployerApplicationsPage() {
   const [sortBy, setSortBy] = useState<'submittedAt' | 'matchingScore'>('submittedAt');
   const [meta, setMeta] = useState<CandidatePage['meta'] | null>(null);
   const requestVersion = useRef(0);
+  const listController = useRef<AbortController | null>(null);
   const selectionVersion = useRef(0);
   const activeJobId = useRef(jobId);
   activeJobId.current = jobId;
@@ -39,6 +41,7 @@ export default function EmployerApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
@@ -57,19 +60,22 @@ export default function EmployerApplicationsPage() {
     if (jobId !== activeJobId.current) return;
     const selection = selectionVersion.current;
     const version = ++requestVersion.current;
+    listController.current?.abort();
+    const controller = new AbortController();
+    listController.current = controller;
     if (!jobId) { setItems([]); setMeta(null); setLoading(false); return; }
     const isCurrent = () => selection === selectionVersion.current && version === requestVersion.current && jobId === activeJobId.current;
     setLoading(true); setError(null);
     try {
-      const result = await m04Api.candidates(jobId, page, 'desc', sortBy);
+      const result = await m04Api.candidates(jobId, page, 'desc', { sortBy, signal: controller.signal });
       if (isCurrent()) { setItems(result.data); setMeta(result.meta); }
     }
-    catch (e) { if (isCurrent()) setError(e instanceof ApiClientError ? e.message : 'Không thể tải ứng viên.'); }
+    catch (e) { if (isCurrent() && !controller.signal.aborted) setError(e instanceof ApiClientError ? e.message : 'Không thể tải ứng viên.'); }
     finally { if (isCurrent()) setLoading(false); }
   }, [jobId, page, sortBy]);
   const reload = useRef(load);
   reload.current = load;
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); return () => listController.current?.abort(); }, [load]);
   useEffect(() => () => { selectionVersion.current++; requestVersion.current++; }, []);
 
   const openDetail = async (item: ApplicationItem) => {
@@ -91,15 +97,25 @@ export default function EmployerApplicationsPage() {
     event.preventDefault(); if (!action) return;
     const selection = selectionVersion.current;
     const isCurrent = () => selection === selectionVersion.current && action.item.jobId === activeJobId.current;
-    setBusy(true); setError(null);
+    let interviewTime: string | undefined;
+    setActionError(null);
+    if (action.kind === 'invite') {
+      const parsed = parseVietnamDateTimeLocal(scheduledAt);
+      if (!parsed.ok) { setActionError(parsed.error); return; }
+      if (parsed.date.getTime() <= Date.now()) {
+        setActionError('Thời gian phỏng vấn phải là thời điểm trong tương lai.'); return;
+      }
+      interviewTime = parsed.iso;
+    }
+    setBusy(true);
     try {
       if (action.kind === 'reject') await m04Api.reject(action.item.id, reason);
       else await m04Api.invite(action.item.id, {
-        scheduledAt: vietnamInputToIso(scheduledAt), mode, locationOrLink: location, message: message || undefined,
+        scheduledAt: interviewTime!, mode, locationOrLink: location, message: message || undefined,
       });
       if (!isCurrent()) return;
       setAction(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage(''); await reload.current();
-    } catch (e) { if (isCurrent()) setError(e instanceof ApiClientError ? e.message : 'Không thể hoàn tất thao tác.'); }
+    } catch (e) { if (isCurrent()) setActionError(e instanceof ApiClientError ? e.message : 'Không thể hoàn tất thao tác.'); }
     finally { if (isCurrent()) setBusy(false); }
   };
 
@@ -124,9 +140,10 @@ export default function EmployerApplicationsPage() {
     <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp." />
     <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => {
       selectionVersion.current++; requestVersion.current++;
+      listController.current?.abort();
       activeJobId.current = e.target.value;
       setDetail(null); setAction(null); setItems([]); setMeta(null); setBusy(false);
-      setError(null); setNotice(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage('');
+      setError(null); setActionError(null); setNotice(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage('');
       setLoading(true); setJobId(e.target.value); setPage(1);
     }} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
     <Select label="Sắp xếp hồ sơ" value={sortBy} onChange={e => { setSortBy(e.target.value as typeof sortBy); setPage(1); }} options={[{ value: 'submittedAt', label: 'Mới nộp trước' }, { value: 'matchingScore', label: 'Điểm phù hợp (hoàn tất trước)' }]} />
@@ -146,7 +163,7 @@ export default function EmployerApplicationsPage() {
           <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.matchingScore)}</p>
           <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
             {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && <Button size="sm" variant="outline" disabled={busy} onClick={() => retryMatching(item)}>Thử xử lý điểm lại</Button>}
-            {item.status === 'REVIEWING'  && <><Button size="sm" onClick={() => setAction({ kind: 'invite', item })}>Mời phỏng vấn</Button><Button size="sm" variant="ghost" onClick={() => setAction({ kind: 'reject', item })}>Từ chối</Button></>}
+            {item.status === 'REVIEWING'  && <><Button size="sm" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'invite', item }); }}>Mời phỏng vấn</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'reject', item }); }}>Từ chối</Button></>}
           </div>
         </CardContent>
       </Card>;
@@ -158,7 +175,7 @@ export default function EmployerApplicationsPage() {
     </Dialog>
     <Dialog isOpen={action !== null} onClose={() => setAction(null)} title={action?.kind === 'reject' ? 'Từ chối hồ sơ' : 'Mời phỏng vấn'} description={action ? `${action.item.cvSnapshot.fullName} · ${applicationJobTitle(action.item)}` : undefined}>
       <form onSubmit={submitAction} className="space-y-4">
-        {error && <Alert variant="destructive">{error}</Alert>}
+        {actionError && <Alert variant="destructive">{actionError}</Alert>}
         {action?.kind === 'reject' ? <label className="block text-sm font-medium">Lý do<Textarea required value={reason} onChange={(e) => setReason(e.target.value)} /></label> : <>
           <label className="block text-sm font-medium">Thời gian (UTC+7)<Input required type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></label>
           <Select label="Hình thức" value={mode} onChange={(e) => setMode(e.target.value as 'ONLINE' | 'ONSITE')} options={[{ value: 'ONLINE', label: 'Trực tuyến' }, { value: 'ONSITE', label: 'Trực tiếp' }]} />

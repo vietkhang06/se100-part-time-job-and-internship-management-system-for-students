@@ -1,5 +1,6 @@
 import type { MatchingRetryResponseDto, MatchingResultDto, CvListResponseDto, CvSnapshotDto, JobPostingListResponseDto, PublicJobPostingListResponseDto } from '@campusjob/contracts';
 import { request } from './m05-request';
+import { parseVietnamDateTimeLocal } from './vietnam-time';
 
 export type ApplicationStatus = 'SUBMITTED' | 'REVIEWING' | 'INTERVIEW_SCHEDULED' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
 
@@ -78,12 +79,9 @@ export const formatDateTime = (value: string) => new Intl.DateTimeFormat('vi-VN'
 }).format(new Date(value));
 
 export function vietnamInputToIso(value: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw new Error('Thời gian không hợp lệ.');
-  const date = new Date(`${value}:00+07:00`);
-  if (!Number.isFinite(date.getTime()) || new Date(date.getTime() + 7 * 3600000).toISOString().slice(0, 16) !== value) {
-    throw new Error('Thời gian không hợp lệ.');
-  }
-  return date.toISOString();
+  const parsed = parseVietnamDateTimeLocal(value);
+  if (!parsed.ok) throw new Error(parsed.error);
+  return parsed.iso;
 }
 
 export function interviewActions(item: InterviewView, now = new Date()) {
@@ -110,9 +108,9 @@ export const m04Api = {
     method: 'POST', body: JSON.stringify({ proposedAt, message: message || undefined }),
   }),
   employerJobs: () => request<JobPostingListResponseDto>('/employer/jobs?limit=100'),
-  candidates: (jobId: string, page = 1, sort: 'asc' | 'desc' = 'desc', sortBy: 'submittedAt' | 'matchingScore' = 'submittedAt') =>
-    request<CandidatePage>(`/employer/jobs/${jobId}/applications?page=${page}&pageSize=20&sort=${sort}&sortBy=${sortBy}`),
-  candidate: (id: string) => request<ApplicationItem>(`/employer/applications/${id}`),
+  candidates: (jobId: string, page = 1, sort: 'asc' | 'desc' = 'desc', options?: { signal?: AbortSignal; sortBy?: 'submittedAt' | 'matchingScore' }) =>
+    request<CandidatePage>(`/employer/jobs/${jobId}/applications?page=${page}&pageSize=20&sort=${sort}&sortBy=${options?.sortBy ?? 'submittedAt'}`, { signal: options?.signal }),
+  candidate: (id: string, options?: { signal?: AbortSignal }) => request<ApplicationItem>(`/employer/applications/${id}`, { signal: options?.signal }),
   markViewed: (id: string) => request(`/employer/applications/${id}/viewed`, { method: 'PATCH' }),
   reject: (id: string, reason: string) => request(`/employer/applications/${id}/reject`, {
     method: 'PATCH', body: JSON.stringify({ reason }),

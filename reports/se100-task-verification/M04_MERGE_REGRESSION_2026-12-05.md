@@ -85,3 +85,14 @@ Lượt chạy lại cuối cùng đạt 891 API unit, 72 web unit, 406 E2E qua 
 Kết quả local của lượt RC gồm 11 unit tập trung, 72 web unit, 57 ca HTTP/DB báo cáo và 410 E2E qua 22 suite, còn một TODO có sẵn. Typecheck, lint và build đều đạt. Matching native đạt 15/15 với Ollama bge-m3 và PostgreSQL pgvector thật. Playwright đạt 39/39 trên Chromium với viewport desktop/tablet/mobile. Bộ Playwright dùng Next dev và mock API có điều khiển phản hồi trễ để tái hiện race condition, gồm thành công/lỗi của năm thao tác, A → B → A và thông báo retry.
 
 Matching native và Playwright chạy riêng với workflow CI hiện tại. Chạy lại bằng `scripts/matching-acceptance.ps1 -Action test` và `pnpm exec playwright test apps/web/tests/smoke/m04-review.smoke.spec.ts`. Có thể đặt PLAYWRIGHT_TEST_BASE_URL/PLAYWRIGHT_SKIP_SERVER để dùng web test riêng. Log và kết quả browser lưu ngoài repository với tiền tố `rc-`.
+
+## Ghép PR #83 từ main ngày 06/12/2026
+
+Ghép `main` tại `bb9badf` vào đầu nhánh `572f746`. Hai conflict thuộc trang Employer Applications và client M04. Giữ AbortSignal của owner, phân trang/sắp xếp Matching, phiên chọn tin chống A → B → A và thông báo retry. Hai luồng phỏng vấn dùng chung bộ parse giờ Việt Nam của owner; lỗi thao tác nằm riêng trong dialog. Đối chiếu 18 file chỉ owner thay đổi cho kết quả khớp hoàn toàn `main`, gồm Users, AuditLog và xác thực doanh nghiệp.
+
+- Typecheck, lint, build API/web và 78 web unit đạt; web tạo đủ 37 trang, guard DB đạt 18/18. Còn hai cảnh báo ESLint có sẵn ở Candidate Settings và cảnh báo cấu hình Next ESLint.
+- E2E đạt 413 ca qua 23 suite, còn một TODO đã có về access token sau logout. Có hồi quy CV mặc định, snapshot/download/FileAsset, M04 và analytics.
+- Matching native đạt 15/15 với bge-m3 và pgvector thật, mã thoát 0.
+- Playwright đạt 66/66 trên Chromium ở ba viewport desktop/tablet/mobile, gồm 45 ca M04 và 21 ca có sẵn của owner PR #83. Bổ sung hai kịch bản danh sách A trả muộn thành công/lỗi sau B, kiểm tra cả ứng viên, phân trang và kỹ năng thiếu của B. Runner local chỉ đổi browser của project tablet sang Chromium, giữ nguyên bộ test của owner. Web dùng Next dev và mock API có điều khiển độ trễ; chưa xác nhận WebKit/Firefox.
+
+Orca khởi động lại đã ngắt test và Docker. Sau khi bật lại Docker với container/volume cũ, E2E được chạy lại đầy đủ trên DB test riêng. Một lượt Matching vướng hồ sơ test từ phiên bị ngắt lúc 00:18; worker đã xử lý hàng đợi đó và lượt cuối đạt đủ 15 ca. Các lượt bị ngắt hoặc lỗi hạ tầng không được tính là đạt. Không reset/drop DB hay áp migration lên DB chính. Log, runner và browser artifacts nằm ngoài repo với tiền tố `merge-main-`; PR chỉ bổ sung test hồi quy và cập nhật báo cáo này.

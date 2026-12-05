@@ -9,8 +9,9 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Select } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { Alert } from '@/components/ui/alert';
+import { apiClient } from '@/lib/api-client';
 import { RoleGate } from '@/components/m05/role-gate';
 import { Pager } from '@/components/m05/pager';
 import { ModerationItemDialog } from '@/components/moderation/moderation-item-dialog';
@@ -296,33 +297,181 @@ function AwaitingVerdictTab() {
   );
 }
 
+interface AuditLogItem {
+  id: string;
+  actorId: string | null;
+  actorName: string | null;
+  actorRole: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  summary: Record<string, string | number | boolean | null>;
+  createdAt: string;
+}
+
+interface AuditLogListResponse {
+  items: AuditLogItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+const AUDIT_ENTITY_OPTIONS = [
+  { label: 'Tất cả đối tượng', value: '' },
+  { label: 'USER', value: 'USER' },
+  { label: 'SANCTION', value: 'SANCTION' },
+  { label: 'MODERATION', value: 'MODERATION' },
+  { label: 'VIOLATION_REPORT', value: 'VIOLATION_REPORT' },
+];
+
 function AuditLogTab() {
+  const [action, setAction] = React.useState('');
+  const [entityType, setEntityType] = React.useState('');
+  const [fromDate, setFromDate] = React.useState('');
+  const [toDate, setToDate] = React.useState('');
+  const [page, setPage] = React.useState(1);
+  const pageSize = 20;
+
+  const fetcher = React.useCallback(async () => {
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
+    if (action.trim()) params.set('action', action.trim());
+    if (entityType) params.set('entityType', entityType);
+    if (fromDate) params.set('fromDate', fromDate);
+    if (toDate) params.set('toDate', toDate);
+    return apiClient<AuditLogListResponse>(`/admin/audit-logs?${params.toString()}`);
+  }, [action, entityType, fromDate, toDate, page]);
+
+  const { data, isLoading, error, reload } = useAsyncResource(
+    fetcher,
+    true,
+    'Không thể tải nhật ký kiểm toán.',
+  );
+
   return (
     <div className="space-y-4">
-      <Card className="p-6">
-        <h3 className="text-base font-semibold text-foreground">
-          Trạng thái Nhật ký Kiểm toán (Audit Log)
-        </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Hệ thống CampusJob tự động ghi vết mọi hành vi bảo mật, thay đổi vai trò, xét duyệt và
-          áp dụng chế tài vào bảng cơ sở dữ liệu <code className="font-mono">AuditLog</code> (S7-M01-01 / C-02).
-        </p>
-
-        <div className="mt-4 space-y-3">
-          <Alert variant="info" title="Thông tin phụ thuộc">
-            Hiện tại backend chưa cung cấp REST API endpoint công khai để truy vấn nhật ký kiểm toán.
-            Theo tiêu chí AC-03, giao diện tuyệt đối không sử dụng dữ liệu giả (mock data) để hiển thị.
-          </Alert>
-
-          <div className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-            <h4 className="font-medium text-foreground">Truy vết qua cơ sở dữ liệu:</h4>
-            <p className="mt-1 font-mono text-xs">
-              Mọi thay đổi từ Quản trị viên tại các module Kiểm duyệt (M05) và Tài khoản (M01)
-              đều được lưu trữ đầy đủ kèm actorId, action, entityType, entityId, metadata và ipAddress.
-            </p>
-          </div>
+      <Card className="p-4 sm:p-6">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Input
+            label="Hành động (Action)"
+            placeholder="VD: USER_STATUS_CHANGED"
+            value={action}
+            onChange={(e) => {
+              setAction(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Select
+            label="Loại đối tượng"
+            value={entityType}
+            options={AUDIT_ENTITY_OPTIONS}
+            onChange={(e) => {
+              setEntityType(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Input
+            label="Từ ngày"
+            type="date"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Input
+            label="Đến ngày"
+            type="date"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setPage(1);
+            }}
+          />
         </div>
       </Card>
+
+      {isLoading ? (
+        <div className="flex justify-center py-12">
+          <Spinner />
+        </div>
+      ) : error ? (
+        <ErrorState
+          title="Không thể tải nhật ký kiểm toán"
+          message={error}
+          onRetry={() => void reload()}
+        />
+      ) : !data || data.items.length === 0 ? (
+        <EmptyState
+          title="Không có bản ghi kiểm toán phù hợp"
+          description="Thử thay đổi bộ lọc thời gian hoặc hành động rồi tải lại."
+        />
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border bg-secondary/40 text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Thời gian</th>
+                  <th className="px-4 py-3">Tác nhân</th>
+                  <th className="px-4 py-3">Hành động</th>
+                  <th className="px-4 py-3">Đối tượng</th>
+                  <th className="px-4 py-3">Tóm tắt</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {data.items.map((item) => (
+                  <tr key={item.id} className="hover:bg-secondary/20">
+                    <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                      {formatDateTime(item.createdAt)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-foreground">{item.actorName ?? 'Hệ thống'}</div>
+                      {item.actorRole && (
+                        <div className="text-xs text-muted-foreground">{item.actorRole}</div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant="secondary">{item.action}</Badge>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      {item.entityType}
+                      {item.entityId ? ` · ${item.entityId.slice(0, 8)}…` : ''}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      {Object.keys(item.summary).length > 0
+                        ? Object.entries(item.summary)
+                            .map(([k, v]) => `${k}: ${String(v)}`)
+                            .join(', ')
+                        : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="border-t border-border p-4">
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+              return (
+                <Pager
+                  meta={{
+                    page: data.page,
+                    totalPages,
+                    totalItems: data.total,
+                    hasNextPage: data.page < totalPages,
+                    hasPrevPage: data.page > 1,
+                  }}
+                  isLoading={isLoading}
+                  onPage={setPage}
+                />
+              );
+            })()}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

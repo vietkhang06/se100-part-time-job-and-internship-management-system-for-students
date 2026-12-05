@@ -107,6 +107,38 @@ test('switching A to B to A invalidates an earlier CV request for A', async ({ p
   expect(state.lists).toEqual(['A', 'B', 'A']);
 });
 
+for (const failure of [false, true]) {
+  test(`late candidate list ${failure ? 'failure' : 'success'} for A preserves B and its pagination and skills`, async ({ page }) => {
+    await setup(page);
+    const started = deferred(), finish = deferred(), completed = deferred();
+    await page.route('**/employer/jobs/A/applications?**', async route => {
+      started.release();
+      await finish.promise;
+      try {
+        await route.fulfill(failure
+          ? { status: 500, json: { message: 'List A failed' } }
+          : { json: { data: [application('A')], meta: { page: 1, total: 41, totalPages: 3 } } });
+      } finally { completed.release(); }
+    });
+    await page.route('**/employer/jobs/B/applications?**', route => route.fulfill({ json: {
+      data: [application('B')], meta: { page: 1, total: 21, totalPages: 2 },
+    } }));
+    await page.getByLabel('Sắp xếp hồ sơ', { exact: true }).selectOption('matchingScore');
+    await started.promise;
+    await page.getByLabel('Tin tuyển dụng', { exact: true }).selectOption('B');
+    await expect(page.getByRole('heading', { name: 'Candidate B', exact: true })).toBeVisible();
+    finish.release();
+    await completed.promise;
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(page.getByRole('heading', { name: 'Candidate B', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Candidate A', exact: true })).toHaveCount(0);
+    await expect(page.getByText('Trang 1/2 · 21 mục', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sau', exact: true })).toBeEnabled();
+    await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): Python', { exact: true })).toBeVisible();
+    await expect(page.getByText('List A failed', { exact: true })).toHaveCount(0);
+  });
+}
+
 for (const workerEnabled of [false, true]) {
   test(`retry explains worker configuration ${workerEnabled}`, async ({ page }) => {
     await setup(page, undefined, false, workerEnabled);
