@@ -1,10 +1,9 @@
-param([ValidateSet('prepare', 'test', 'api', 'inspect', 'pagination-prepare', 'pagination-cleanup')][string]$Action = 'test')
+param([ValidateSet('prepare', 'test', 'api', 'pagination-prepare', 'pagination-cleanup')][string]$Action = 'test')
 . (Join-Path $PSScriptRoot 'campusjob-local.ps1')
 
-if ($Action -in @('api', 'inspect')) {
+if ($Action -eq 'api') {
     Set-CampusJobEnvironment
-    if ($Action -eq 'api') { Invoke-CampusJob pnpm @('infra:up'); Invoke-CampusJob pnpm @('dev:api') }
-    else { Invoke-CampusJob pnpm @('--filter', '@campusjob/api', 'exec', 'ts-node', '--transpile-only', 'test/database-demo-inspect.ts') }
+    Invoke-CampusJob pnpm @('infra:up'); Invoke-CampusJob pnpm @('dev:api')
     exit
 }
 

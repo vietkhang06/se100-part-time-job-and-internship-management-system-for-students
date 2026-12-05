@@ -53,3 +53,24 @@ Lệnh gộp build và khởi động Next production bị môi trường chặn
 Các log gốc, snapshot trình duyệt, bản chụp ba phía của conflict và kết quả đối chiếu owner nằm trong thư mục local `%LOCALAPPDATA%/CampusJob/integration-m04-20261205`.
 
 Đợt thu gọn PR ngày 05/12 đã chuyển 306 tệp log, ảnh, snapshot, báo cáo cũ và prompt sang bản lưu local `pr86-qa-archive-before-trim.zip` trong thư mục trên. PR giữ báo cáo tổng hợp này, hướng dẫn kiểm thử tái lập, contract/đặc tả kỹ thuật và bộ test tự động. Đã kiểm tra ZIP, liên kết đến tệp bị loại và xác nhận code, test, migration, script cùng cấu hình có nội dung khớp commit nghiệm thu `327edd3`. Các kết quả thực thi ở trên thuộc bản code đó. Đợt thu gọn chỉ cập nhật tài liệu và minh chứng.
+
+## Rà soát phạm vi cuối cùng
+
+Đã đối chiếu toàn bộ tệp của diff với tám task. Gỡ thêm handoff UC55 trước quyết định triển khai và helper đọc dữ liệu demo có kỳ/ID cố định. Gỡ lệnh `inspect` gọi helper đó, trường input Matching dư, lời gọi state lặp và fragment JSX thừa. Bản lưu hai tệp nằm tại `final-scope-removed` ngoài repository.
+
+| Task | Chức năng đối chiếu với code và kiểm thử |
+| --- | --- |
+| W-M03-05 | Migration/checksum, schema không drift, fixture lặp, DB test cô lập và guard chặn DB chính |
+| W-M04-01 | Nộp/rút, xem xét/từ chối, quyền sở hữu, snapshot, quota và nộp đồng thời |
+| W-M04-02 | Mời/xác nhận, yêu cầu đổi lịch một lần, duyệt/từ chối đổi lịch, kết quả sau giờ hẹn và ghi đồng thời |
+| W-M04-03 | Nguồn Applications cùng các nguồn UC54, số trúng tuyển theo lịch sử và funnel cohort |
+| W-M04-04 | Sáu tiêu chí, preview, input bất biến, bge-m3/pgvector, lease/retry, quyền đọc và ranking trước phân trang |
+| W-DB-01 | Schema/index, uniqueness CV/hồ sơ, FK chi nhánh/minh chứng, transaction và truy vấn AuditLog |
+| W-DB-02 | Fixture và đối soát UC55, biên ngày Việt Nam, bộ lọc, CSV BOM, quyền Admin và báo cáo 08 chưa khả dụng |
+| W-QA-04 | Unit, E2E/DB thực, Matching native, typecheck/lint/build và báo cáo tổng hợp này |
+
+Các thay đổi liên module M02/M03 phục vụ snapshot, ngôn ngữ/bằng cấp, preferred skills và nguồn dashboard. Thay đổi auth/M05 trong test, hướng dẫn và script phục vụ cổng local đã chốt hoặc guard DB. Diff nghiệp vụ Users, Auth, Moderation, Reviews và các trang quản lý người dùng/xác thực doanh nghiệp/duyệt tin khớp `main`.
+
+Cấu hình Docker sử dụng volume `postgres_data_pgvector`. Máy đã có dữ liệu ở volume cũ cần chuyển dữ liệu có kiểm soát trước khi dùng cấu hình này. Lượt rà soát dùng DB test trong container hiện có, giữ nguyên các dịch vụ FE/API đang chạy trên cổng 13000/8090.
+
+Lượt chạy lại cuối cùng đạt 891 API unit, 72 web unit, 406 E2E qua 22 suite với một TODO có sẵn, 127 ca DB thực, 14 Matching native và 18 guard DB. Bốn self-check helper PowerShell, parse script, typecheck, lint và build đều thành công. Đối soát fixture trên DB test có 6 hồ sơ, 3 có lịch phỏng vấn, 1 trúng tuyển, 0 hồ sơ mồ côi và 0 sự kiện outbox chưa phát. Migration/checksum và schema drift được kiểm tra lại trên DB test đã dựng ở lượt trước. Log của lượt này có tiền tố `final-scope-` trong thư mục local nêu trên. Minh chứng trình duyệt ba vai trò thuộc lượt nghiệm thu bản ghép trước đó.

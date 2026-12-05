@@ -587,8 +587,8 @@ export function CvFormModal({
                   </Button>
                 </div>
 
-                {showOptionalSkills && (<>
-                                    <SkillEditor
+                {showOptionalSkills && (
+                  <SkillEditor
                     label="Kỹ năng trên CV (Tối đa 30 kỹ năng)"
                     inputId="cv-quick-skill-input"
                     skills={form.skills}
@@ -601,7 +601,7 @@ export function CvFormModal({
                     error={fieldErrors.skills}
                     disabled={submitting}
                   />
-                </>)}
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">

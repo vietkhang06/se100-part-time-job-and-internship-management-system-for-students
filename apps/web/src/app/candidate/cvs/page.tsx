@@ -263,7 +263,6 @@ function CandidateCvsContent() {
     clearToasts();
     setActionError(null);
     setEditorMode('create');
-    setEditingCvWasDefault(false);
     setEditingCvId(null);
     setEditingCvWasDefault(false);
     setEditorLoadError(null);

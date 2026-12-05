@@ -45,7 +45,7 @@ Trọng số nguyên theo đơn vị 1/10000: R=3200, P=800, E=2500, D=1000, J=1
 
 Phân bổ lại: chỉ bỏ NOT_APPLICABLE. W là tổng trọng số các tiêu chí áp dụng; effectiveWeight=w/W, HALF_UP 4 số; S cân bằng phần dư để tổng đúng 1.0000. W=0 hoặc phần dư âm → UNAVAILABLE/INVALID_POLICY, không chia 0 hoặc trả điểm 0 giả. Điểm thành phần và contribution HALF_UP 2 số; Core là tổng contribution đã làm tròn, clamp [0,100]. Trọng số lưu đủ 4 số thập phân (JSON theo đơn vị nguyên hoặc giá trị chính xác), không lặp lỗi cột 2 số của MidCV.
 
-Không có GitHub xác minh: Overall=Core, GitHub=null. Khi có nguồn GitHub được chốt riêng: công thức/điều kiện theo mục 6 handoff; không tự tin URL hoặc payload từ client. Bản Core không được tự thêm OAuth/gói dịch vụ ngoài phạm vi đã chốt.
+Không có GitHub xác minh: Overall=Core, GitHub=null. Việc bổ sung nguồn GitHub cần chốt công thức, xác minh ownership và bằng chứng đầu vào trong một thay đổi riêng.
 
 ## 4. Trạng thái, null và dữ liệu lưu
 

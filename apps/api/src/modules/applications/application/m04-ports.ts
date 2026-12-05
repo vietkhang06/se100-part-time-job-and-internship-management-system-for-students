@@ -94,7 +94,6 @@ export interface M04Repository {
     jobId: string;
     cvId: string;
     cvSnapshot: CvSnapshotDto;
-  matchingScore?: MatchingResultDto;
     coverLetter: string | null;
     matchingInput?: CapturedMatchingInput;
   }, events?: readonly M04EventDraft[], assertAllowed?: (transaction: Prisma.TransactionClient) => Promise<void>): Promise<ApplicationRecord>;
