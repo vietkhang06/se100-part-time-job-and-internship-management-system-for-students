@@ -24,8 +24,11 @@ export default function EmployerApplicationsPage() {
   const [jobs, setJobs] = useState<JobPostingDto[]>([]);
   const [jobId, setJobId] = useState('');
   const [items, setItems] = useState<ApplicationItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [detail, setDetail] = useState<ApplicationItem | null>(null);
   const [action, setAction] = useState<Action>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,12 +46,16 @@ export default function EmployerApplicationsPage() {
   }, []);
 
   const load = useCallback(async () => {
-    if (!jobId) { setItems([]); return; }
+    if (!jobId) { setItems([]); setTotalPages(1); return; }
     setLoading(true); setError(null);
-    try { setItems((await m04Api.candidates(jobId)).data); }
+    try {
+      const res = await m04Api.candidates(jobId, page);
+      setItems(res.data);
+      setTotalPages(Math.max(1, res.meta?.totalPages ?? 1));
+    }
     catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể tải ứng viên.'); }
     finally { setLoading(false); }
-  }, [jobId]);
+  }, [jobId, page]);
   useEffect(() => { void load(); }, [load]);
 
   const openDetail = async (item: ApplicationItem) => {
@@ -64,14 +71,22 @@ export default function EmployerApplicationsPage() {
 
   const submitAction = async (event: React.FormEvent) => {
     event.preventDefault(); if (!action) return;
+    setActionError(null);
+    if (action.kind === 'invite') {
+      const parsed = new Date(scheduledAt);
+      if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+        setActionError('Thời gian phỏng vấn phải là thời điểm trong tương lai.');
+        return;
+      }
+    }
     setBusy(true); setError(null);
     try {
       if (action.kind === 'reject') await m04Api.reject(action.item.id, reason);
       else await m04Api.invite(action.item.id, {
         scheduledAt: new Date(scheduledAt).toISOString(), mode, locationOrLink: location, message: message || undefined,
       });
-      setAction(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage(''); await load();
-    } catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể hoàn tất thao tác.'); }
+      setAction(null); setActionError(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage(''); await load();
+    } catch (e) { setActionError(e instanceof ApiClientError ? e.message : 'Không thể hoàn tất thao tác.'); }
     finally { setBusy(false); }
   };
 
@@ -79,7 +94,7 @@ export default function EmployerApplicationsPage() {
 
   return <div className="space-y-6">
     <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp." />
-    <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => setJobId(e.target.value)} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
+    <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => { setJobId(e.target.value); setPage(1); }} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
     {error && <ErrorState message={error} onRetry={load} />}
     {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && !jobId ?
       <EmptyState title="Chưa có tin tuyển dụng" description="Tạo tin trước khi quản lý hồ sơ." /> :
@@ -109,6 +124,13 @@ export default function EmployerApplicationsPage() {
         </CardContent>
       </Card>;
       })}</div>}
+    {totalPages > 1 && (
+      <div className="flex items-center justify-between gap-2 pt-2">
+        <Button size="sm" variant="outline" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>Trang trước</Button>
+        <span className="text-xs text-muted-foreground">Trang {page} / {totalPages}</span>
+        <Button size="sm" variant="outline" disabled={page >= totalPages || loading} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Trang sau</Button>
+      </div>
+    )}
     <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="CV snapshot ứng viên" className="max-w-3xl">
       {detail && <div className="max-h-[75vh] overflow-y-auto pr-1">
         <CvSnapshotViewer
@@ -120,8 +142,9 @@ export default function EmployerApplicationsPage() {
         />
       </div>}
     </Dialog>
-    <Dialog isOpen={action !== null} onClose={() => setAction(null)} title={action?.kind === 'reject' ? 'Từ chối hồ sơ' : 'Mời phỏng vấn'}>
+    <Dialog isOpen={action !== null} onClose={() => { setAction(null); setActionError(null); }} title={action?.kind === 'reject' ? 'Từ chối hồ sơ' : 'Mời phỏng vấn'}>
       <form onSubmit={submitAction} className="space-y-4">
+        {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
         {action?.kind === 'reject' ? <label className="block text-sm font-medium">Lý do<Textarea required value={reason} onChange={(e) => setReason(e.target.value)} /></label> : <>
           <label className="block text-sm font-medium">Thời gian (UTC+7)<Input required type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></label>
           <Select label="Hình thức" value={mode} onChange={(e) => setMode(e.target.value as 'ONLINE' | 'ONSITE')} options={[{ value: 'ONLINE', label: 'Trực tuyến' }, { value: 'ONSITE', label: 'Trực tiếp' }]} />
