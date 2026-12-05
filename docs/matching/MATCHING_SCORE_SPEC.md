@@ -1,6 +1,6 @@
 # CampusJob — Đặc tả chuẩn Matching Score 1.0
 
-Ngày chốt: 03/12/2026. Nguồn: [SE100_MATCHING_SCORE_HANDOFF.txt](SE100_MATCHING_SCORE_HANDOFF.txt), MidCV `e29244246ac272919e62cf93de2cef2736825e91`. Người dùng yêu cầu bổ sung và dùng tài liệu này làm chuẩn triển khai. Văn bản này thay trạng thái PENDING của đề xuất M04 cũ trong phạm vi dưới đây.
+Ngày chốt: 03/12/2026. Nguồn tham chiếu MidCV `e29244246ac272919e62cf93de2cef2736825e91`. Người dùng yêu cầu bổ sung và dùng tài liệu này làm chuẩn triển khai. Văn bản này thay trạng thái PENDING của đề xuất M04 cũ trong phạm vi dưới đây.
 
 ## 1. Phạm vi và các quyết định bổ sung
 

@@ -1,9 +1,0 @@
-PASS src/modules/companies/infrastructure/persistence/prisma-public-read.integration.spec.ts (13.044 s)
-PASS src/modules/companies/infrastructure/persistence/prisma-saved-jobs-and-scheduler.integration.spec.ts
-PASS src/modules/companies/infrastructure/persistence/prisma-repositories.integration.spec.ts
-
-Test Suites: 3 passed, 3 total
-Tests:       42 passed, 42 total
-Snapshots:   0 total
-Time:        19.867 s, estimated 40 s
-Ran all test suites matching /prisma-(public-read|repositories|saved-jobs-and-scheduler).integration.spec.ts/i.

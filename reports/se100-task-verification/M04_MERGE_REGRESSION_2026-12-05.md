@@ -51,3 +51,5 @@ API nghiệm thu chạy cổng 8091, web chạy Next dev cổng 13001 và dùng 
 Lệnh gộp build và khởi động Next production bị môi trường chặn. Kiểm thử qua trình duyệt dùng Next dev. Phần kiểm thử còn ngoài lượt nghiệm thu gồm tải cao và nhiều thiết bị thật.
 
 Các log gốc, snapshot trình duyệt, bản chụp ba phía của conflict và kết quả đối chiếu owner nằm trong thư mục local `%LOCALAPPDATA%/CampusJob/integration-m04-20261205`.
+
+Đợt thu gọn PR ngày 05/12 đã chuyển 306 tệp log, ảnh, snapshot, báo cáo cũ và prompt sang bản lưu local `pr86-qa-archive-before-trim.zip` trong thư mục trên. PR giữ báo cáo tổng hợp này, hướng dẫn kiểm thử tái lập, contract/đặc tả kỹ thuật và bộ test tự động. Đã kiểm tra ZIP, liên kết đến tệp bị loại và xác nhận code, test, migration, script cùng cấu hình có nội dung khớp commit nghiệm thu `327edd3`. Các kết quả thực thi ở trên thuộc bản code đó. Đợt thu gọn chỉ cập nhật tài liệu và minh chứng.
