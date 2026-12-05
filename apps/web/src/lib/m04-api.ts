@@ -77,9 +77,12 @@ export const m04Api = {
     method: 'POST', body: JSON.stringify({ proposedAt, message: message || undefined }),
   }),
   employerJobs: () => request<JobPostingListResponseDto>('/employer/jobs?limit=100'),
-  candidates: (jobId: string, page = 1, sort: 'asc' | 'desc' = 'desc') =>
-    request<CandidatePage>(`/employer/jobs/${jobId}/applications?page=${page}&pageSize=20&sort=${sort}`),
-  candidate: (id: string) => request<ApplicationItem>(`/employer/applications/${id}`),
+  candidates: (jobId: string, page = 1, sort: 'asc' | 'desc' = 'desc', options?: { signal?: AbortSignal }) =>
+    request<CandidatePage>(`/employer/jobs/${jobId}/applications?page=${page}&pageSize=20&sort=${sort}`, {
+      signal: options?.signal,
+    }),
+  candidate: (id: string, options?: { signal?: AbortSignal }) =>
+    request<ApplicationItem>(`/employer/applications/${id}`, { signal: options?.signal }),
   markViewed: (id: string) => request(`/employer/applications/${id}/viewed`, { method: 'PATCH' }),
   reject: (id: string, reason: string) => request(`/employer/applications/${id}/reject`, {
     method: 'PATCH', body: JSON.stringify({ reason }),
