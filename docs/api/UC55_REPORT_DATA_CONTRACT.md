@@ -6,7 +6,7 @@
 - **Người chủ trì hợp đồng:** Minh Phương (M05 Owner)
 - **Người phối hợp xác nhận:** Vạn Khải (`W-M05-07` — Backend/API), Gia Khang (`W-DB-02` — Truy vấn & đối soát DB)
 - **Trạng thái tài liệu:** `DRAFT — PENDING CROSS-MODULE & OWNER/PM APPROVAL`
-- **Ngày cập nhật:** 2026-12-02
+- **Ngày cập nhật:** 2026-12-06 (W-M03-04 internal adapter handoff; DEC approvals unchanged)
 - **Phạm vi PR #80:** Tài liệu contract và dọn một import trùng (`docs/api/UC55_REPORT_DATA_CONTRACT.md` và loại bỏ import trùng `EmailRetrySchedulerService` trong `apps/api/src/modules/notifications/notifications.module.ts`; không thay đổi runtime business logic, không thêm feature, không migration).
 
 ---
@@ -69,9 +69,9 @@ Bằng chứng kiểm tra từ `apps/api/prisma/schema.prisma` và `apps/api/src
 
 | Nhóm dữ liệu | Module sở hữu | Model / Nguồn thực tế trong DB (`schema.prisma`) | Contract / Port hiện có | Trạng thái |
 |---|---|---|---|---|
-| **Company** | M03 (`companies`) | `Company` (`id`, `name`, `industry`, `verificationStatus`, `createdAt`, `updatedAt`) | Chưa có port/adapter báo cáo UC55 | `PARTIAL` (Schema có, adapter báo cáo chưa có — `W-M03-04`) |
-| **Job** | M03 (`companies`) | `JobPosting` (`id`, `companyId`, `industry`, `type`, `status`, `viewCount`, `hiddenByModeration`, `deadline`, `createdAt`) | [JOB_METRICS_SPECIFICATION.md](file:///d:/campusjob/docs/api/JOB_METRICS_SPECIFICATION.md) | `PARTIAL` (Schema có, adapter báo cáo chưa có — `W-M03-04`) |
-| **Job Metrics** | M03 (`companies`) | `JobViewLog` (`jobId`, `viewerKey`, `viewDate`, `createdAt`), `JobPosting.viewCount`, `SavedJob` | [JOB_METRICS_SPECIFICATION.md](file:///d:/campusjob/docs/api/JOB_METRICS_SPECIFICATION.md) (S6-M03-01) | `PARTIAL` (Quy tắc view đã chốt, endpoint `/admin/jobs/metrics` chưa có trong code) |
+| **Company** | M03 (`companies`) | `Company` (`id`, `name`, `industry`, `verificationStatus`, `createdAt`, `updatedAt`) | `RecruitmentReportQueryService` / `RecruitmentReportRepository` ([§16](#16-w-m03-04--internal-m03-adapter-handoff-batch-2)) | `ADAPTER READY / DEC PENDING` — pending snapshot, company view slice and directory; full RPT-04 awaits M04 |
+| **Job** | M03 (`companies`) | `JobPosting` (`id`, `companyId`, `industry`, `type`, `status`, `viewCount`, `hiddenByModeration`, `deadline`, `createdAt`) | `getJobsByMonth`, `getPendingApprovals` ([§16](#16-w-m03-04--internal-m03-adapter-handoff-batch-2)) | `ADAPTER READY / DEC PENDING` — no UC55 HTTP/export endpoint enabled |
+| **Job Metrics** | M03 (`companies`) | `JobViewLog` (`jobId`, `viewerKey`, `viewDate`, `createdAt`), `JobPosting.viewCount`, `SavedJob` | [JOB_METRICS_SPECIFICATION.md](JOB_METRICS_SPECIFICATION.md), `getJobViewCounts`, `getCompanyViewCounts` ([§16](#16-w-m03-04--internal-m03-adapter-handoff-batch-2)) | `ADAPTER READY / DEC PENDING` — period views from event logs; existing `/admin/jobs/metrics` is a separate lifetime metric |
 | **Application** | M04 (`applications`) | `Application` (`id`, `studentId`, `jobId`, `status`, `createdAt`, `updatedAt`), `ApplicationStatusHistory` | [M04_APPLICATION_INTERVIEW_CONTRACT.md](file:///d:/campusjob/docs/api/M04_APPLICATION_INTERVIEW_CONTRACT.md) | `PARTIAL` (Schema có, adapter báo cáo/funnel chưa có — `W-M04-03`) |
 | **Interview** | M04 (`interviews`) | `Interview` (`id`, `applicationId`, `scheduledAt`, `confirmedAt`, `result`, `resultAt`, `createdAt`) | [M04_APPLICATION_INTERVIEW_CONTRACT.md](file:///d:/campusjob/docs/api/M04_APPLICATION_INTERVIEW_CONTRACT.md) | `PARTIAL` (Schema có, adapter funnel chưa có — `W-M04-03`) |
 | **Student & Activity** | M02 (`students`) + M04 | `StudentProfile` (`id`, `userId`, `studentCode`, `university`, `major`, `graduationYear`, `jobSeekingStatus`, `isCampusVerified`) + `Application`, `Interview` | Chưa có hợp đồng tiêu chí "tích cực" | `BLOCKED` (Chưa chốt tiêu chí xếp hạng & `W-M02-03` / `W-M04-03`) |
@@ -339,7 +339,7 @@ Endpoint: `GET /api/v1/admin/analytics/reports/:reportId/export`
 | `W-M01-01` | M01 / PM | `Chưa làm` | Phê duyệt `DEC-01` đến `DEC-05` |
 | `W-M01-04` | M01 | `Chưa làm` | API `AuditLog` & lịch sử tài khoản cho `RPT-03` |
 | `W-M02-03` | M02 | `Chưa làm` | Nguồn hồ sơ sinh viên tối thiểu & tiêu chí `RPT-08` |
-| `W-M03-04` | M03 | `Chưa làm` | Adapter `Company`, `JobPosting`, `JobViewLog` cho `RPT-01`, `02`, `04`, `06` |
+| `W-M03-04` | M03 | `Internal adapters + fixture tests ready; DEC pending` | Adapter `Company`, `JobPosting`, `JobViewLog` cho `RPT-01`, `02`, `04`, `06`; full Top 10 explicitly `UNAVAILABLE` until the M04 count source is supplied (see §16) |
 | `W-M04-03` | M04 | `Chưa làm` | Adapter `Application`, `Interview`, `ACCEPTED` cho `RPT-04`, `05`, `06`, `08` |
 | `W-DB-02` | DB | `Chưa làm` | Truy vấn & fixture đối soát 8 báo cáo |
 | `W-M05-07` | BE (M03) | `Chưa làm` | Triển khai API & Export theo hợp đồng này |
@@ -370,3 +370,48 @@ Endpoint: `GET /api/v1/admin/analytics/reports/:reportId/export`
 | Phiên bản | Ngày | Người phê duyệt | Kết quả | Ghi chú |
 |---|---|---|---|---|
 | `v0.1-draft` | 2026-12-01 | *(Chưa phê duyệt)* | `PENDING APPROVAL` | Minh Phương soạn thảo & đề xuất `DEC-01`..`DEC-05` |
+
+---
+
+## 16. W-M03-04 — Internal M03 Adapter Handoff (Batch 2)
+
+**Implementation record, 2026-12-06; not an Owner/PM approval.** The proposals in §§1–15, including all empty approval records in `DEC-01`..`DEC-05`, remain pending. Batch 2 supplies internal M03 read adapters and fixture tests only. It does not implement `W-M05-07`, any of the eight-report HTTP/export routes, a conversion formula, Trust Score/badges or UC30 recommendations. Governance blockers are recorded in the [canonical decision log](../decisions/DECISION_LOG.md).
+
+Entry point: [`RecruitmentReportQueryService`](../../apps/api/src/modules/companies/application/services/recruitment-report-query.service.ts), exported by `CompaniesModule`. Persistence is isolated behind [`RecruitmentReportRepository`](../../apps/api/src/modules/companies/domain/repositories/recruitment-report.repository.interface.ts), implemented by [`PrismaRecruitmentReportRepository`](../../apps/api/src/modules/companies/infrastructure/persistence/prisma-recruitment-report.repository.ts). No M04 persistence is read directly.
+
+| Method / consumer | Implemented data | Timestamp, boundary and approval caveat |
+|---|---|---|
+| `getJobsByMonth(period, { industry?, jobType? })` / RPT-01 | `{ total, items: [{ month, industry: { code: null, label }, jobType: { code, label }, jobCount }] }`; each job counted once, grouped by month + exact stored industry + enum type; optional exact filters | `JobPosting.createdAt`, **all entity states**, not publication time (`DEC-02` pending). `industry` is free text with no canonical taxonomy: `code: null` is intentional, never an invented code. `jobType.code` is `PART_TIME` / `INTERNSHIP` / `FULL_TIME`; labels mirror the existing M03 FE labels. Month uses the caller's explicit timezone. No synthetic empty-month buckets. |
+| `getPendingApprovals()` / RPT-02 M03 slice | `{ pendingCompanyCount, pendingJobCount }` from `Company.verificationStatus=PENDING_REVIEW` and `JobPosting.status=PENDING_APPROVAL`, in one repeatable-read transaction | **Current status snapshot**, no period filter or fabricated historical `submittedAt`. The job schema has no `DRAFT`/`REJECTED` state, so this status count includes unsubmitted/rejected jobs still marked `PENDING_APPROVAL`. It is **not moderation queue depth**. Owner/PM must approve this status proxy or request a distinct queue metric (`DEC-02`). |
+| `getCompanyViewCounts(period)` / RPT-04 M03 slice | `{ total, items: [{ companyId, viewCount }] }` | Count `JobViewLog.id` using **`JobViewLog.createdAt`**, provisionally per `DEC-02`; not UTC string `viewDate`, not lifetime `JobPosting.viewCount`. Sparse successful results omit companies without events. |
+| `getTopCompanies(period)` / RPT-04 composition seam | Top 10 `{ rank, companyId, companyName, industry: { code: null, label }, viewCount, applicationCount }` after combining M03 views and a supplied M04 application-count source | Uses proposed `DEC-03` Option A exactly: **`applicationCount DESC, viewCount DESC, companyName ASC, companyId ASC`**. Text ties use deterministic ordinal comparison, ranks are sequential `1..10`. Only companies with at least one view/application in the period are candidates; zero-activity padding and collation/rank conventions remain **pending Owner/PM approval**. Application time basis is `Application.createdAt` (`DEC-02` pending). |
+| `getJobViewCounts(period, jobIds?)` / RPT-06 M04 funnel source | `{ total, items: [{ jobId, viewCount }] }`, sorted by job ID, optional exact job-set filter (`[]` means no jobs) | Same view-event boundary as RPT-04; no application/interview/hire counts or conversion rates are fabricated. Successful sparse absence means real zero for the absent job. |
+
+All period methods require `{ startInclusive: Date, endExclusive: Date, timeZone: 'UTC' | 'Asia/Ho_Chi_Minh' }`. They reject invalid or empty/reversed ranges with `RangeError` before querying. The internal boundary is always **`timestamp >= startInclusive AND timestamp < endExclusive`**. There is no default window, parsing of date-only strings, or implicit timezone conversion. `timeZone` selects the RPT-01 calendar month and is echoed for reconciliation; it does not shift the supplied instants. For November 2026 Vietnam calendar dates, pass `2026-10-31T17:00:00.000Z` and `2026-11-30T17:00:00.000Z` as in §6. Approval of reporting timezone/defaults remains `DEC-03` pending.
+
+View logs already enforce the public visibility predicate, member exclusion and daily UTC viewer deduplication when written ([job metrics specification](JOB_METRICS_SPECIFICATION.md)). The adapters count stored events once and do **not** deduplicate them again or reapply today's job/company visibility, which would erase historical activity for subsequently closed/hidden jobs. They do not return `viewerKey`, IP data or owner PII. If a view group loses its job/company relation during reading, the adapter returns `ERROR` rather than silently dropping the count; no cross-module transactional snapshot is claimed.
+
+### Availability and the M04 handoff
+
+Every method returns `{ status, data, unavailableReason, error, metadata }`. `metadata` explicitly names this contract, `PROPOSED_PENDING_OWNER_PM_APPROVAL`, decision references, timestamp/counting basis, supplied period and assumptions.
+
+- `AVAILABLE`: successful nonempty source data.
+- `ZERO`: successful empty query only (`0` / `[]`); this internal UC55 choice follows §8 and remains subject to `DEC-05`. UC54 separately keeps real empty totals as `AVAILABLE`.
+- `UNAVAILABLE`: missing/unavailable upstream source, `data: null`; never substitute zero application counts.
+- `ERROR`: a failed query, inconsistent relation or invalid upstream data, `data: null`, safe `{ code: 'SOURCE_QUERY_FAILED', message: 'Không thể truy xuất dữ liệu.' }`; database details do not enter the result.
+
+[`RecruitmentApplicationCountsSource`](../../apps/api/src/modules/companies/application/ports/recruitment-report-query.port.ts) is a narrow M04-owned seam: `countByCompany(period)` must count distinct `Application.id` by `Application.createdAt` for the **entire exact period**, grouped once per company, returning its source state and the same period metadata. A successful sparse result allows absent company counts to mean real zero. Missing, thrown, `ERROR`, or `UNAVAILABLE` results never do. Duplicate company rows, invalid counts, mismatched periods and incomplete company directory data fail closed as `ERROR`.
+
+No M04 provider is registered in Batch 2. Therefore `getTopCompanies` deliberately returns `UNAVAILABLE / M04_APPLICATION_COUNTS_SOURCE_NOT_INTEGRATED` in the production module; the independent M03 company-view slice remains available. Top 10 composition and deterministic cutoff are fully exercised with a fixture M04 source. When M04 supplies its adapter, inject it through `RECRUITMENT_APPLICATION_COUNTS_SOURCE` in a module visible to the service, or compose `new RecruitmentReportQueryService(m03Repository, m04Source)` in a downstream provider factory using the exported `RECRUITMENT_REPORT_REPOSITORY`. A provider declared only in an arbitrary parent module is not visible inside `CompaniesModule`. No missing M04 data or completeness is inferred from `JobPosting.viewCount`.
+
+### Reproducible verification without database access
+
+Run from the repository root:
+
+```powershell
+$env:RUN_M03_POSTGRES_TESTS = '0'
+$env:DATABASE_URL = 'postgresql://fixture:fixture@127.0.0.1:1/disabled?schema=public'
+pnpm --filter @campusjob/api exec jest --config jest.config.js --runInBand src/modules/admin-overview/ src/modules/companies/
+```
+
+New reconciliation suites cover actual query arguments plus fixed datasets: period start/end inclusion, timezone month boundaries, industry/type labels and filters, pending status counts, sparse job/company view reconciliation, Top 10 application/view/name/ID ties and truncation, and real zero vs missing/error states. Three existing company PostgreSQL integration suites are now explicitly skipped by default. They require **both** `RUN_M03_POSTGRES_TESTS=1` and an explicit disposable `SCRATCH_DATABASE_URL` to run; they no longer fall back to the developer's persistent `DATABASE_URL` or port 5435. Do not enable them against the persistent local container. No DB E2E, migration, reset or seed is part of this unit verification.

@@ -34,13 +34,14 @@ import { JobAccessSource, M04WorkflowError } from '../../../applications/applica
 import { JobAccessSourceAdapter } from '../adapters/job-access-source.adapter';
 import { M04_JOB_SOURCE } from '../../../applications/m04.module';
 
-const databaseUrl =
-  process.env.SCRATCH_DATABASE_URL ||
-  'postgresql://campusjob:campusjob_dev@localhost:5435/campusjob_m03_scratch?schema=public';
+// Real DB suites are opt-in; the default unit gate must never contact local PostgreSQL.
+const runPostgres = process.env.RUN_M03_POSTGRES_TESTS === '1';
+const databaseUrl = process.env.SCRATCH_DATABASE_URL;
+if (runPostgres && !databaseUrl) throw new Error('Explicit SCRATCH_DATABASE_URL is required for M03 PostgreSQL integration tests.');
+if (runPostgres && databaseUrl) process.env.DATABASE_URL = databaseUrl;
+const describePostgres = runPostgres ? describe : describe.skip;
 
-process.env.DATABASE_URL = databaseUrl;
-
-describe('Prisma Public Read & JobAccessSource (Real PostgreSQL Scratch DB)', () => {
+describePostgres('Prisma Public Read & JobAccessSource (Real PostgreSQL Scratch DB)', () => {
   let prisma: PrismaClient;
   let moduleFixture: TestingModule;
   let isDbAvailable = false;

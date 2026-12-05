@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { OverviewGroupKey as K, OverviewGroupStatus as S } from '@campusjob/contracts';
 import { GetAdminOverviewUseCase } from './get-admin-overview.use-case';
 import { IOverviewSource, OverviewSourceRegistry } from '../ports/overview-source.port';
@@ -8,8 +9,8 @@ const source = (key: K, total: number): IOverviewSource => ({
     total,
     breakdownLabel: 'Theo trạng thái',
     breakdown: [
-      { key: 'A', label: 'A', count: total - 1 },
-      { key: 'B', label: 'B', count: 1 },
+      { key: 'A', label: 'A', count: total },
+      { key: 'B', label: 'B', count: 0 },
     ],
   }),
 });
@@ -21,6 +22,11 @@ describe('GetAdminOverviewUseCase', () => {
   beforeEach(() => {
     registry = new OverviewSourceRegistry();
     useCase = new GetAdminOverviewUseCase(registry);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('always returns the five UC54 groups in a fixed order', async () => {
@@ -56,17 +62,51 @@ describe('GetAdminOverviewUseCase', () => {
     expect(users.unavailableReason).toBeNull();
   });
 
-  it('isolates a failing source: that group is UNAVAILABLE and the others still work', async () => {
+  it('distinguishes a real empty source from an unregistered source and an isolated query ERROR', async () => {
+    registry.register(source(K.COMPANIES, 0));
     registry.register(source(K.USERS, 10));
-    registry.register({ key: K.REPORTS, collect: jest.fn().mockRejectedValue(new Error('db down')) });
+    registry.register({
+      key: K.JOBS,
+      collect: jest.fn().mockRejectedValue(new Error('postgres://secret:password@internal/jobs')),
+    });
 
     const result = await useCase.execute();
+    const companies = result.groups.find((g) => g.key === K.COMPANIES)!;
+    const jobs = result.groups.find((g) => g.key === K.JOBS)!;
+    const applications = result.groups.find((g) => g.key === K.APPLICATIONS)!;
 
-    expect(result.groups.find((g) => g.key === K.USERS)!.status).toBe(S.AVAILABLE);
-    const reports = result.groups.find((g) => g.key === K.REPORTS)!;
-    expect(reports.status).toBe(S.UNAVAILABLE);
-    expect(reports.total).toBeNull();
-    expect(reports.unavailableReason).toContain('Không truy vấn được');
+    expect(companies).toMatchObject({ status: S.AVAILABLE, total: 0, unavailableReason: null });
+    expect(companies.breakdown.every((item) => item.count === 0)).toBe(true);
+    expect(jobs).toMatchObject({
+      status: S.ERROR,
+      total: null,
+      breakdownLabel: null,
+      breakdown: [],
+      unavailableReason: 'Không truy vấn được nguồn dữ liệu lúc này.',
+    });
+    expect(applications).toMatchObject({ status: S.UNAVAILABLE, total: null, breakdown: [] });
+    expect(result.groups.find((g) => g.key === K.USERS)!).toMatchObject({ status: S.AVAILABLE, total: 10 });
+    expect(JSON.stringify(result)).not.toContain('secret');
+    expect(Object.keys(jobs).sort()).toEqual([
+      'key', 'label', 'status', 'total', 'breakdownLabel', 'breakdown', 'unavailableReason',
+    ].sort());
+  });
+
+  it('isolates non-Error rejections and retries the registered source on the next request', async () => {
+    const collect = jest.fn().mockRejectedValueOnce('query failed').mockResolvedValueOnce({
+      total: 2,
+      breakdownLabel: 'Theo trạng thái',
+      breakdown: [{ key: 'OPEN', label: 'Đang tuyển', count: 2 }],
+    });
+    registry.register({ key: K.JOBS, collect });
+
+    expect((await useCase.execute()).groups.find((g) => g.key === K.JOBS)!.status).toBe(S.ERROR);
+    expect((await useCase.execute()).groups.find((g) => g.key === K.JOBS)!).toMatchObject({
+      status: S.AVAILABLE,
+      total: 2,
+      unavailableReason: null,
+    });
+    expect(collect).toHaveBeenCalledTimes(2);
   });
 
   it('lets a module register its source later (M03/M04 adapters)', async () => {
