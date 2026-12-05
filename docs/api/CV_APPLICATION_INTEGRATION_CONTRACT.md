@@ -1,3 +1,6 @@
+> Bổ sung Matching Core 03/12/2026: CV có `languages?: { language, proficiency? }[]` (tối đa 10; tên 1–80, trình độ tối đa 100 ký tự), Education có `degree?: string` tối đa 100 ký tự. Backend nhận/ghi/trả hai trường này; C-03 snapshot đóng băng `languages` cùng các nhóm hiện có (17 trường cấp đầu). CV cũ không có languages được đọc thành []. Xem [đặc tả chuẩn](../matching/MATCHING_SCORE_SPEC.md).
+
+
 # HỢP ĐỒNG TÍCH HỢP LIÊN MODULE: M02 (CV) → M04 (APPLICATION)
 ## Contract ID: C-03 · CV Snapshot Integration for Applications
 

@@ -10,13 +10,34 @@ import {
   RejectApplicationDto, RequestRescheduleDto, SubmitApplicationDto,
 } from './m04.dto';
 import { M04ExceptionFilter } from './m04-exception.filter';
+import { ApplicationMatchingProcessor } from '../infrastructure/application-matching.processor';
 
 /** Production route surface backed by M02/M03 adapters registered in AppModule. */
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @UseFilters(M04ExceptionFilter)
 export class M04Controller {
-  constructor(private readonly workflow: M04Workflow) {}
+  constructor(private readonly workflow: M04Workflow, private readonly matching: ApplicationMatchingProcessor) {}
+
+  @Post('applications/me/:id/matching-retry')
+  @Roles(UserRole.STUDENT)
+  async retryMine(@CurrentUser('id') studentId: string, @Param('id') id: string) {
+    await this.workflow.getMine(studentId, id);
+    return this.matching.retry(id);
+  }
+
+  @Post('employer/applications/:id/matching-retry')
+  @Roles(UserRole.EMPLOYER)
+  async retryCandidate(@CurrentUser('id') employerId: string, @Param('id') id: string) {
+    await this.workflow.getCandidate(employerId, id);
+    return this.matching.retry(id);
+  }
+
+  @Post('jobs/:jobId/matching-preview')
+  @Roles(UserRole.STUDENT)
+  preview(@CurrentUser('id') studentId: string, @Param('jobId') jobId: string, @Body() dto: SubmitApplicationDto) {
+    return this.workflow.previewMatching(studentId, jobId, dto.cvId);
+  }
 
   @Post('jobs/:jobId/apply')
   @Roles(UserRole.STUDENT)

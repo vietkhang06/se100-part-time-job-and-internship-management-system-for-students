@@ -2,6 +2,7 @@ import { Injectable, BadRequestException, ForbiddenException, NotFoundException,
 import { Prisma } from '@prisma/client';
 import {
   CertificationItemDto,
+  LanguageItemDto,
   CvErrorCode,
   CvFileAssetSummaryDto,
   EducationItemDto,
@@ -88,6 +89,7 @@ export class PrismaCvRepository implements ICvRepository {
       raw.updatedAt,
       raw.fileAssetId ?? null,
       fileAsset,
+      (raw.languages as unknown as LanguageItemDto[]) ?? [],
     );
   }
 
@@ -227,6 +229,7 @@ export class PrismaCvRepository implements ICvRepository {
           experiences: serializeJson(data.experiences ?? []),
           projects: serializeJson(data.projects ?? []),
           certifications: serializeJson(data.certifications ?? []),
+          languages: serializeJson(data.languages ?? []),
         },
         include: CV_INCLUDE,
       });
@@ -281,6 +284,7 @@ export class PrismaCvRepository implements ICvRepository {
       if (data.experiences !== undefined) updatePayload.experiences = serializeJson(data.experiences);
       if (data.projects !== undefined) updatePayload.projects = serializeJson(data.projects);
       if (data.certifications !== undefined) updatePayload.certifications = serializeJson(data.certifications);
+      if (data.languages !== undefined) updatePayload.languages = serializeJson(data.languages);
 
       const updated = await tx.cv.update({
         where: { id },

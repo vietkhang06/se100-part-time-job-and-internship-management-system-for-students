@@ -1,6 +1,8 @@
 # S3-M05-01 — Regression Suite cho nhóm Trust (M05). Chạy từ thư mục gốc repo:  .\scripts\m05-regression.ps1
 # Cần Postgres đang chạy (pnpm infra:up). Không cần Mailpit: email được thay bằng bộ gửi giả trong test.
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'campusjob-local.ps1')
+Set-CampusJobTestEnvironment
 
 function Run-Step($title, [scriptblock]$command) {
   Write-Host "`n== $title" -ForegroundColor Cyan

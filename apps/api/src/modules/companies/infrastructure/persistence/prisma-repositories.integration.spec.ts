@@ -51,6 +51,8 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
       await prisma.$executeRaw`SELECT 1`;
       isDbAvailable = true;
     } catch {
+      await prisma.$disconnect();
+      if (process.env.REQUIRE_SCRATCH_DATABASE === 'true') throw new Error('Required local scratch database is unavailable.');
       isDbAvailable = false;
       return;
     }

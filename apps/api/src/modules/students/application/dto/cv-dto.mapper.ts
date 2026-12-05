@@ -22,6 +22,7 @@ export function mapCvToDto(
     skills: cv.skills,
     projects: cv.projects,
     certifications: cv.certifications,
+    languages: cv.languages,
     createdAt: cv.createdAt.toISOString(),
     updatedAt: cv.updatedAt.toISOString(),
   };

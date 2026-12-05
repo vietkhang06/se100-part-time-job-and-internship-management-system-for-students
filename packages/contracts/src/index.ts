@@ -386,6 +386,7 @@ export interface ConfirmCampusVerificationResponseDto {
 // ==========================================
 
 export interface EducationItemDto {
+  degree?: string | null;
   id?: string;
   school: string;
   major: string;
@@ -432,7 +433,10 @@ export interface CvFileAssetSummaryDto {
   status: FileAssetStatus;
 }
 
+export interface LanguageItemDto { language: string; proficiency?: string | null }
+
 export interface CvDto {
+  languages?: LanguageItemDto[];
   id: string;
   studentId: string;
   userId: string;
@@ -464,6 +468,7 @@ export interface CvListItemDto {
 }
 
 export interface CreateCvRequestDto {
+  languages?: LanguageItemDto[];
   title: string;
   summary?: string;
   isDefault?: boolean;
@@ -477,6 +482,7 @@ export interface CreateCvRequestDto {
 }
 
 export interface UpdateCvRequestDto {
+  languages?: LanguageItemDto[];
   title?: string;
   summary?: string;
   isDefault?: boolean;
@@ -519,6 +525,7 @@ export interface DeleteCvResponseDto {
  * Lưu bản chụp CV tại thời điểm nộp đơn để bảo toàn tính bất biến
  */
 export interface CvSnapshotDto {
+  languages?: LanguageItemDto[];
   snapshotId: string;
   originalCvId: string;
   studentId: string;
@@ -802,6 +809,7 @@ export enum JobStatus {
 }
 
 export interface JobPostingDto {
+  preferredSkills?: string[];
   id: string;
   companyId: string;
   branchId: string;
@@ -830,6 +838,9 @@ export interface JobPostingDto {
 
 /** C-07 view published by M03 for M04; consumers never query M03 tables. */
 export interface ApplicationJobContextDto {
+  description?: string;
+  industry?: string;
+  preferredSkills?: readonly string[];
   id: string;
   title: string;
   companyId: string;
@@ -922,6 +933,7 @@ export interface AdminJobMetricsResponseDto {
 }
 
 export interface CreateJobPostingRequestDto {
+  preferredSkills?: string[];
   branchId: string;
   title: string;
   description: string;
@@ -939,6 +951,7 @@ export interface CreateJobPostingRequestDto {
 }
 
 export interface UpdateJobPostingRequestDto {
+  preferredSkills?: string[];
   branchId?: string;
   title?: string;
   description?: string;
@@ -1214,6 +1227,7 @@ export interface PublicCompanyBranchDto {
 }
 
 export interface PublicJobPostingDto {
+  preferredSkills?: string[];
   id: string;
   companyId: string;
   branchId: string;
@@ -1322,3 +1336,6 @@ export interface AdminOverviewDto {
   generatedAt: string;
   groups: OverviewGroupDto[];
 }
+
+export * from './matching';
+export * from './analytics';

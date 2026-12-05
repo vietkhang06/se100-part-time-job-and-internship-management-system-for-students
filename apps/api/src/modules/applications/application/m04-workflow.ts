@@ -8,7 +8,7 @@ import {
 import { ApplicationStatus, nextApplicationStatus } from '../domain/application-state';
 import { ApplicationSubmissionPolicyError, assertCanSubmitApplication } from '../domain/application-submission-policy';
 import { InterviewMode, assertCanDecideReschedule, assertCanRecordInterviewResult, assertCanRequestReschedule, assertValidInterviewSchedule } from '../../interviews/domain/interview-rules';
-import { assessMatchingScore } from '../domain/matching-score';
+import { calculateMatching, captureMatchingInput, unavailableMatching } from '../domain/cv-jd-matching';
 import { ISanctionQuery } from '../../sanctions/application/ports/sanction-query.port';
 
 /** M04 workflow. CV and Job decisions stay with the owning modules via ports. */
@@ -51,6 +51,7 @@ export class M04Workflow {
     }
     const application = await this.repository.createApplication({
       studentId, jobId, cvId, cvSnapshot, coverLetter: coverLetter?.trim() || null,
+      matchingInput: captureMatchingInput(cvSnapshot, job),
     }, job.managerUserIds.map((recipientId) => this.event(
       NotificationEventType.APPLICATION_SUBMITTED, 'APPLICATION', studentId, recipientId,
       { jobId, jobTitle: job.title, companyId: job.companyId, companyName: job.companyName, studentName: cvSnapshot.fullName },
@@ -95,25 +96,21 @@ export class M04Workflow {
   async listCandidates(
     employerId: string,
     jobId: string,
-    query: { sort?: 'asc' | 'desc'; page?: number; pageSize?: number } = {},
+    query: { sort?: 'asc' | 'desc'; sortBy?: 'submittedAt' | 'matchingScore'; page?: number; pageSize?: number } = {},
   ) {
     await this.jobs.assertManagedBy(jobId, employerId);
-    const job = await this.jobs.getApplicationContext(jobId);
     const applications = await this.repository.listJobApplications(jobId);
     const sort = query.sort ?? 'asc';
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
     const ordered = applications.sort((a, b) => {
+      if (query.sortBy === 'matchingScore') return compareMatchingApplications(a, b);
       const time = a.createdAt.getTime() - b.createdAt.getTime();
       const stable = time === 0 ? a.id.localeCompare(b.id) : time;
       return sort === 'asc' ? stable : -stable;
     });
-    const data = ordered.slice((page - 1) * pageSize, page * pageSize).map((application) => ({
-      ...application,
-      matchingScore: assessMatchingScore({
-        cvSkills: application.cvSnapshot.skills,
-        requiredSkills: job.requiredSkills,
-      }),
+    const data = ordered.slice((page - 1) * pageSize, page * pageSize).map(application => ({
+      ...application, matchingScore: application.matchingScore ?? unavailableMatching('INPUT_NOT_CAPTURED'),
     }));
     return { data, meta: { page, pageSize, total: ordered.length, totalPages: Math.ceil(ordered.length / pageSize) } };
   }
@@ -126,15 +123,17 @@ export class M04Workflow {
 
   async getCandidateDetail(employerId: string, id: string) {
     const application = await this.getCandidate(employerId, id);
-    const job = await this.jobs.getApplicationContext(application.jobId);
-    return {
-      ...application,
-      history: await this.repository.getApplicationHistory(id),
-      matchingScore: assessMatchingScore({
-        cvSkills: application.cvSnapshot.skills,
-        requiredSkills: job.requiredSkills,
-      }),
-    };
+    return { ...application, history: await this.repository.getApplicationHistory(id),
+      matchingScore: application.matchingScore ?? unavailableMatching('INPUT_NOT_CAPTURED') };
+  }
+
+  async previewMatching(studentId: string, jobId: string, cvId: string) {
+    await this.jobs.assertAcceptingApplications(jobId);
+    const job = await this.jobs.getApplicationContext(jobId);
+    const cv = await this.cvs.getOwnedSnapshot(studentId, cvId);
+    if (cv.studentId !== studentId || cv.originalCvId !== cvId) throw new M04WorkflowError('FORBIDDEN');
+    const input = captureMatchingInput(cv, job);
+    return input ? calculateMatching(input) : unavailableMatching('INPUT_NOT_CAPTURED');
   }
 
   async markViewed(employerId: string, id: string): Promise<ApplicationRecord> {
@@ -192,7 +191,7 @@ export class M04Workflow {
 
   async confirmInterview(studentId: string, interviewId: string): Promise<InterviewRecord> {
     const { interview, application } = await this.getMyInterview(studentId, interviewId);
-    if (interview.confirmedAt || interview.result || interview.scheduledAt.getTime() <= this.now().getTime()) {
+    if (application.status !== ApplicationStatus.INTERVIEW_SCHEDULED || interview.confirmedAt || interview.result || interview.scheduledAt.getTime() <= this.now().getTime()) {
       throw new M04WorkflowError('INVALID_STATE');
     }
     const job = await this.jobs.getApplicationContext(application.jobId);
@@ -330,4 +329,19 @@ export class M04Workflow {
     if (!application) throw new M04WorkflowError('NOT_FOUND');
     return application;
   }
+}
+
+/** Only final, active results rank as candidates; never hide pending/legacy applications. */
+export function compareMatchingApplications(a: ApplicationRecord, b: ApplicationRecord): number {
+  const rank = (x: ApplicationRecord) => x.status === 'WITHDRAWN' ? 3 :
+    x.matchingScore?.state === 'AVAILABLE' ? 0 : x.matchingScore?.state === 'PROVISIONAL' ? 1 : 2;
+  const state = rank(a) - rank(b);
+  if (state) return state;
+  if (rank(a) === 0) {
+    const x = a.matchingScore!, y = b.matchingScore!;
+    const score = x.required.missing.length - y.required.missing.length ||
+      (y.overallScore ?? 0) - (x.overallScore ?? 0) || (y.coreScore ?? 0) - (x.coreScore ?? 0);
+    if (score) return score;
+  }
+  return a.studentId.localeCompare(b.studentId) || a.id.localeCompare(b.id);
 }

@@ -1,3 +1,4 @@
+/** @deprecated Historical proposal only. Production uses cv-jd-matching.ts and MATCHING_SCORE_SPEC.md. */
 /** M04-04: GL-18 defines the concept, but no approved numeric formula exists. */
 export type MatchingScore =
   | Readonly<{ state: 'UNAVAILABLE'; reason: 'SKILLS_MISSING' | 'FORMULA_UNAPPROVED' }>

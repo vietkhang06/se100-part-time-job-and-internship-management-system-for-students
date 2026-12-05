@@ -19,6 +19,7 @@ import {
   ExperienceItemDtoClass,
   ProjectItemDtoClass,
   CertificationItemDtoClass,
+  LanguageItemDtoClass,
 } from './cv-item.dto';
 
 export class CreateCvDto implements CreateCvRequestDto {
@@ -125,4 +126,8 @@ export class CreateCvDto implements CreateCvRequestDto {
   @ValidateNested({ each: true })
   @Type(() => CertificationItemDtoClass)
   certifications?: CertificationItemDtoClass[];
+
+  @IsOptional() @IsArray() @ArrayMaxSize(10)
+  @ValidateNested({ each: true }) @Type(() => LanguageItemDtoClass)
+  languages?: LanguageItemDtoClass[];
 }

@@ -18,12 +18,12 @@ import { Button } from '@/components/ui/button';
 
 type JobForm = {
   branchId: string; title: string; description: string; industry: string;
-  type: JobType; skills: string; quantity: string; salary: string;
+  type: JobType; skills: string; preferredSkills: string; quantity: string; salary: string;
   schedule: string; benefits: string; deadline: string;
 };
 const emptyForm: JobForm = {
   branchId: '', title: '', description: '', industry: '', type: JobType.PART_TIME,
-  skills: '', quantity: '1', salary: '', schedule: '', benefits: '', deadline: '',
+  preferredSkills: '', skills: '', quantity: '1', salary: '', schedule: '', benefits: '', deadline: '',
 };
 const statuses: Record<string, string> = {
   PENDING_APPROVAL: 'Chờ duyệt', OPEN: 'Đang tuyển', PAUSED: 'Tạm dừng', CLOSED: 'Đã đóng',
@@ -63,14 +63,14 @@ export default function EmployerJobsPage() {
     else if (!authLoading) setLoading(false);
   }, [authLoading, isAuthenticated, load]);
 
-  function field(key: Exclude<keyof JobForm, 'type' | 'branchId' | 'description' | 'skills' | 'benefits' | 'schedule'>, label: string, type = 'text') {
+  function field(key: Exclude<keyof JobForm, 'type' | 'branchId' | 'description' | 'skills' | 'preferredSkills' | 'benefits' | 'schedule'>, label: string, type = 'text') {
     return <Input key={key} label={label} type={type} min={type === 'number' ? 1 : undefined}
       value={form[key]} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} />;
   }
 
   function edit(job: JobPostingDto) {
     setForm({ branchId: job.branchId, title: job.title, description: job.description,
-      industry: job.industry, type: job.type, skills: job.skills.join(', '),
+      industry: job.industry, type: job.type, skills: job.skills.join(', '), preferredSkills: (job.preferredSkills ?? []).join(', '),
       quantity: String(job.quantity), salary: job.salary ?? '', schedule: job.schedule ?? '',
       benefits: job.benefits ?? '', deadline: job.deadline.slice(0, 10) });
     setEditingId(job.id); setOpen(true); setError(''); setNotice('');
@@ -90,6 +90,7 @@ export default function EmployerJobsPage() {
     const payload: CreateJobPostingRequestDto = {
       branchId: form.branchId, title: form.title.trim(), description: form.description.trim(),
       industry: form.industry.trim(), type: form.type,
+      preferredSkills: form.preferredSkills.split(',').map(skill => skill.trim()).filter(Boolean),
       skills: form.skills.split(',').map((skill) => skill.trim()).filter(Boolean), quantity,
       salary: form.salary.trim() || null, schedule: form.schedule.trim() || null,
       benefits: form.benefits.trim() || null, deadline: deadline.toISOString(),
@@ -100,7 +101,7 @@ export default function EmployerJobsPage() {
         method: editingId ? 'PATCH' : 'POST', body: JSON.stringify(payload),
       });
       setOpen(false); setEditingId(null); setForm(emptyForm);
-      if (await load()) setNotice('Đã lưu tin tuyển dụng. Tin cần được kiểm duyệt trước khi công khai.');
+      if (await load()) setNotice(editingId ? 'Đã cập nhật tin tuyển dụng.' : 'Đã lưu tin tuyển dụng. Tin cần được kiểm duyệt trước khi công khai.');
     } catch (err) { setError(err instanceof Error ? err.message : 'Không lưu được tin tuyển dụng.'); }
     finally { setBusy(false); }
   }
@@ -134,7 +135,8 @@ export default function EmployerJobsPage() {
       {field('industry', 'Ngành nghề')}
       <Select label="Loại hình" value={form.type} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, type: event.target.value as JobType }))}
         options={[{ value: JobType.PART_TIME, label: 'Bán thời gian' }, { value: JobType.INTERNSHIP, label: 'Thực tập' }, { value: JobType.FULL_TIME, label: 'Toàn thời gian' }]} />
-      <Input label="Kỹ năng (phân cách bằng dấu phẩy)" value={form.skills} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, skills: event.target.value }))} />
+      <Input label="Kỹ năng ưu tiên (phân cách bằng dấu phẩy)" value={form.preferredSkills} disabled={busy} onChange={event => setForm(current => ({ ...current, preferredSkills: event.target.value }))} />
+      <Input label="Kỹ năng bắt buộc (phân cách bằng dấu phẩy)" value={form.skills} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, skills: event.target.value }))} />
       {field('quantity', 'Số lượng tuyển', 'number')}{field('salary', 'Mức lương / trợ cấp')}
       <Textarea label="Lịch làm việc" value={form.schedule} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, schedule: event.target.value }))} />
       <Textarea label="Quyền lợi" value={form.benefits} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, benefits: event.target.value }))} />

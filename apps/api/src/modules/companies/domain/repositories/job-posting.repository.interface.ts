@@ -11,6 +11,7 @@ export interface CreateJobPostingData {
   industry: string;
   type: JobType;
   skills: string[];
+  preferredSkills?: string[];
   quantity: number;
   salary?: string | null;
   salaryMin?: number | null;
@@ -32,6 +33,7 @@ export interface UpdateJobPostingData {
   industry?: string;
   type?: JobType;
   skills?: string[];
+  preferredSkills?: string[];
   quantity?: number;
   salary?: string | null;
   salaryMin?: number | null;

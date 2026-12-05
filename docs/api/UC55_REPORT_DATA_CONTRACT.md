@@ -1,3 +1,5 @@
+> Cập nhật 04/12/2026: Người dùng đã chốt bộ quy tắc triển khai RPT-01..07 và giữ RPT-08 UNAVAILABLE. Xem [quyết định và contract thực thi](UC55_APPROVED_IMPLEMENTATION.md). Nội dung DRAFT bên dưới được giữ làm lịch sử đề xuất; không dùng trạng thái PENDING cũ để kết luận phạm vi này chưa được duyệt.
+
 # UC55 — Hợp đồng Dữ liệu 8 Báo cáo Phân tích & Định dạng Xuất
 
 - **Mã tài liệu:** `UC55_REPORT_DATA_CONTRACT`

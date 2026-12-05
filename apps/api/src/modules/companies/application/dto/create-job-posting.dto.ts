@@ -3,6 +3,7 @@ import {
   IsString,
   IsEnum,
   IsArray,
+  ArrayMaxSize,
   IsInt,
   Min,
   IsOptional,
@@ -48,6 +49,9 @@ export class CreateJobPostingDto implements CreateJobPostingRequestDto {
   @IsArray({ message: 'Kỹ năng phải là danh sách chuỗi' })
   @IsString({ each: true, message: 'Mỗi kỹ năng phải là chuỗi' })
   skills: string[];
+
+  @IsOptional() @IsArray() @ArrayMaxSize(30) @IsString({ each: true }) @MinLength(1, { each: true }) @MaxLength(50, { each: true })
+  preferredSkills?: string[];
 
   @ApiProperty({ description: 'Số lượng tuyển (FR-08)' })
   @IsInt({ message: 'Số lượng tuyển phải là số nguyên' })

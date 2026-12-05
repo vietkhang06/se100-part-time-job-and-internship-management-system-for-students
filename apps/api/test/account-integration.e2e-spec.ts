@@ -17,6 +17,7 @@ import {
   UserStatus,
 } from '@campusjob/contracts';
 import { M04Controller } from '../src/modules/applications/presentation/m04.controller';
+import { ApplicationMatchingProcessor } from '../src/modules/applications/infrastructure/application-matching.processor';
 import { M04Workflow } from '../src/modules/applications/application/m04-workflow';
 import { PrismaM04Repository } from '../src/modules/applications/infrastructure/prisma-m04.repository';
 import {
@@ -391,6 +392,7 @@ describe('S2-M01-06: Account Integration (E2E & Contract-Boundary)', () => {
       controllers: [M04Controller],
       providers: [
         { provide: M04Workflow, useValue: m04Workflow },
+        { provide: ApplicationMatchingProcessor, useValue: app.get(ApplicationMatchingProcessor) },
         RolesGuard,
       ],
     }).compile();

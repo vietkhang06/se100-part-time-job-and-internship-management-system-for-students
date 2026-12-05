@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { PublicJobPostingDto } from '@campusjob/contracts';
+import { MatchingScoreDetails, matchingLabel } from '@/components/m04/matching-score';
 import { CvSnapshotViewer } from '@/components/students/cv-snapshot-viewer';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -14,12 +15,13 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
 import { ApiClientError } from '@/lib/api-client';
 import { analyzeCvSkillGap } from '@/lib/cv-skill-match';
-import { ApplicationItem, applicationStatusLabels, formatDateTime, m04Api } from '@/lib/m04-api';
+import { ApplicationItem, applicationJobTitle, applicationStatusLabels, formatDateTime, m04Api } from '@/lib/m04-api';
 
 export default function CandidateApplicationsPage() {
   const [items, setItems] = useState<ApplicationItem[]>([]);
   const [jobsById, setJobsById] = useState<Record<string, PublicJobPostingDto>>({});
   const [detail, setDetail] = useState<ApplicationItem | null>(null);
+  const [withdrawTarget, setWithdrawTarget] = useState<ApplicationItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +58,7 @@ export default function CandidateApplicationsPage() {
       await m04Api.withdraw(id);
       setNotice('Đã rút hồ sơ ứng tuyển.');
       setDetail(null);
+      setWithdrawTarget(null);
       await load();
     } catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể rút hồ sơ.'); }
     finally { setBusyId(null); }
@@ -73,34 +76,34 @@ export default function CandidateApplicationsPage() {
           const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, matchedJob?.skills);
           return <Card key={item.id} className="space-y-4">
           <CardHeader className="pb-0"><div className="flex items-start justify-between gap-3">
-            <div><CardTitle>{item.cvSnapshot.title}</CardTitle><p className="mt-2 text-sm text-muted-foreground">Nộp {formatDateTime(item.createdAt)}</p></div>
+            <div className="min-w-0 break-words"><CardTitle>{applicationJobTitle(item)}</CardTitle><p className="mt-1 text-sm">{item.companyName || 'Doanh nghiệp không còn khả dụng'}</p><p className="mt-2 text-sm text-muted-foreground">Nộp {formatDateTime(item.createdAt)}</p></div>
             <Badge variant={item.status === 'ACCEPTED' ? 'success' : item.status === 'REJECTED' ? 'destructive' : 'secondary'}>{applicationStatusLabels[item.status]}</Badge>
           </div></CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm"><span className="font-medium">Tin tuyển dụng:</span> {matchedJob?.title || item.jobId}</p>
+            <p className="text-sm"><span className="font-medium">CV đã nộp:</span> {item.cvSnapshot.title}</p>
             {!skillGap.cvHasSkills && <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}
-            {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && (
-              <p className="text-xs text-amber-800 dark:text-amber-300">
-                Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}
-              </p>
-            )}
+            {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}</p>}
             {item.rejectionReason && <p className="text-sm text-destructive">Lý do: {item.rejectionReason}</p>}
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" isLoading={busyId === item.id} onClick={() => openDetail(item.id)}>Xem chi tiết</Button>
-              {['SUBMITTED', 'REVIEWING'].includes(item.status) && <Button variant="ghost" size="sm" isLoading={busyId === item.id} onClick={() => withdraw(item.id)}>Rút hồ sơ</Button>}
+              {['SUBMITTED', 'REVIEWING'].includes(item.status) && <Button variant="ghost" size="sm" disabled={busyId !== null} onClick={() => { setError(null); setWithdrawTarget(item); }}>Rút hồ sơ</Button>}
             </div>
           </CardContent>
         </Card>;
         })}
       </div>}
-    <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="Chi tiết hồ sơ ứng tuyển" className="max-w-3xl">
-      {detail && <div className="max-h-[75vh] space-y-5 overflow-y-auto pr-1">
-        <CvSnapshotViewer
-          snapshot={detail.cvSnapshot}
-          applicationId={detail.id}
-          requiredSkills={jobsById[detail.jobId]?.skills}
-          coverLetter={detail.coverLetter}
-        />
+    <Dialog isOpen={withdrawTarget !== null} onClose={() => { if (!busyId) setWithdrawTarget(null); }} title="Xác nhận rút hồ sơ">
+      {withdrawTarget && <div className="space-y-4">
+        <p className="break-words font-semibold">{applicationJobTitle(withdrawTarget)} · {withdrawTarget.companyName || 'Doanh nghiệp không còn khả dụng'}</p>
+        <Alert variant="warning">Sau khi rút, bạn không thể ứng tuyển lại vào tin tuyển dụng này. Bạn có chắc muốn rút hồ sơ?</Alert>
+        {error && <Alert variant="destructive">{error}</Alert>}
+        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busyId !== null} onClick={() => setWithdrawTarget(null)}>Hủy</Button><Button isLoading={busyId === withdrawTarget.id} onClick={() => withdraw(withdrawTarget.id)}>Xác nhận rút hồ sơ</Button></div>
+      </div>}
+    </Dialog>
+    <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="Chi tiết hồ sơ ứng tuyển" description={detail ? `${applicationJobTitle(detail)} · ${detail.companyName || 'Doanh nghiệp không còn khả dụng'}` : undefined} className="max-w-3xl">
+      {detail && <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
+        <details><summary className="cursor-pointer font-semibold">Xem điểm phù hợp: {matchingLabel(detail.matchingScore)}</summary><div className="mt-3"><MatchingScoreDetails score={detail.matchingScore} /></div></details>
+        <CvSnapshotViewer key={detail.id} snapshot={detail.cvSnapshot} applicationId={detail.id} requiredSkills={jobsById[detail.jobId]?.skills} coverLetter={detail.coverLetter} />
         <section><h3 className="font-semibold">Lịch sử trạng thái</h3><ol className="mt-2 space-y-2">
           {detail.history?.map((history) => <li key={history.id} className="rounded-lg border p-3 text-sm">
             <div className="font-medium">{applicationStatusLabels[history.toStatus]}</div>

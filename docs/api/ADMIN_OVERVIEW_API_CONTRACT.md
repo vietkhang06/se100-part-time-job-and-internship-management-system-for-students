@@ -28,9 +28,9 @@
 |---|---|---|---|
 | USERS (theo vai trò) | M01 — bảng `User`, chỉ đếm | **Sẵn sàng** | Xác nhận cách đọc: trực tiếp bảng `User` (hiện tại) hay qua repository của M01 |
 | REPORTS (theo trạng thái) | M05 — bảng `ViolationReport` | **Sẵn sàng** | — |
-| COMPANIES | M03 Company (S2-M03-02 đã xong theo sheet) | **Chưa nối** | M03 cài `IOverviewSource` cho nhóm này (hoặc Lead cho phép M05 đọc bảng Company). Cần M03 chốt chiều phân tách (đề xuất: theo trạng thái xác minh) |
-| JOBS | M03 Job | **Blocker** | S2-M03-03/04 (Job Contract, Lifecycle) đang làm; chưa có bảng/repository để đếm. Đề xuất chiều: theo trạng thái tin |
-| APPLICATIONS | M04 Application | **Blocker** | S2-M04-02 đang làm; M04 cài `IOverviewSource`. Đề xuất chiều: theo trạng thái hồ sơ |
+| COMPANIES | M03 Company | **Đã nối (03-12-2026)** | `CompaniesOverviewSource` đăng ký từ CompaniesModule; đếm bảng Company theo cả bốn trạng thái xác thực, gồm cả nhóm có số0 |
+| JOBS | M03 JobPosting | **Đã nối (03-12-2026)** | `JobsOverviewSource` đăng ký từ CompaniesModule; đếm cả bốn trạng thái tin. Bao gồm tin ẩn/hết hạn vì đây là tổng quan quản trị, không phải số tin tìm kiếm công khai |
+| APPLICATIONS | M04 Application | **Sẵn sàng (W-M04-03, 03-12-2026)** | `ApplicationsOverviewSource` đăng ký khi M04 khởi tạo; đếm DB thật theo sáu trạng thái. Kiểm tra qua production AppModule trong `test/database-acceptance.e2e-spec.ts` |
 
 Giao diện hiển thị rõ "Chưa có dữ liệu" kèm lý do cho các nhóm chưa có nguồn, không hiển thị số 0.
 
@@ -54,3 +54,5 @@ Số liệu API được đối chiếu với truy vấn đếm trực tiếp v�
 số liệu đổi theo dữ liệu thật khi thêm/xóa bản ghi (OV-5); phân quyền (OV-1); thứ tự và số nhóm cố định (OV-2);
 bất biến "có số thật hoặc UNAVAILABLE kèm lý do" (OV-6); cơ chế đăng ký nguồn cho M03/M04 (OV-7).
 Khi M03/M04 nối nguồn thật, thêm test đối soát tương tự cho nhóm của họ (mẫu: OV-3/OV-4).
+
+Đã bổ sung kiểm thử AppModule thật trong `test/database-acceptance.e2e-spec.ts`: cả năm nguồn AVAILABLE, tổng và từng trạng thái M03 khớp DB, đổi trạng thái/ẩn tin rồi reload phản ánh dữ liệu mới, lỗi một adapter không làm hỏng các nhóm khác. Chạy cả suite này và OV-1..7 bằng `scripts/database-acceptance.ps1 verify` trên DB local riêng.

@@ -48,6 +48,6 @@ pnpm --filter @campusjob/api test:e2e
 
 Ba suite dùng AppModule liệt kê ở ma trận chạy route, guard và persistence thật. Các suite `m04-contract` và `m05-trust-integration` có adapter thử nghiệm cho một số phụ thuộc và là bằng chứng bổ sung.
 
-Có thể kiểm thử tay trong Swagger ở `http://localhost:8080/docs`. Đăng nhập bằng tài khoản ADMIN, dán access token qua Authorize rồi làm theo [hợp đồng Admin Users](../api/ADMIN_USERS_API_CONTRACT.md). Khi thử đình chỉ và mở lại, đăng nhập tài khoản thử nghiệm trước và lưu cả access token lẫn cookie. Sau khi mở lại, thử token cũ rồi đăng nhập mới để đối chiếu.
+Có thể kiểm thử tay trong Swagger ở `http://localhost:8090/docs`. Đăng nhập bằng tài khoản ADMIN, dán access token qua Authorize rồi làm theo [hợp đồng Admin Users](../api/ADMIN_USERS_API_CONTRACT.md). Khi thử đình chỉ và mở lại, đăng nhập tài khoản thử nghiệm trước và lưu cả access token lẫn cookie. Sau khi mở lại, thử token cũ rồi đăng nhập mới để đối chiếu.
 
 Frontend `/admin/users` hiện hiển thị trang khung. Trong bảng phân công, S6-M01-01 và S6-M01-02 có đầu ra là API. Nếu cần nghiệm thu UI, tạo task nối trang quản trị với các API sau khi merge.

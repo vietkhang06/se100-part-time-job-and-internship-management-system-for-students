@@ -13,7 +13,7 @@ pnpm db:deploy
 pnpm dev
 ```
 
-Web dùng http://localhost:3000 theo cấu hình mẫu. Mở ba phiên trình duyệt độc lập khi kiểm thử Sinh viên, Nhà tuyển dụng và Quản trị viên. Kiểm duyệt viên là quyền riêng nếu muốn phân công người duyệt. Nếu chưa có Admin, dùng email riêng với lệnh trong README mục tạo Admin.
+Web dùng http://localhost:13000 theo cấu hình mẫu. Mở ba phiên trình duyệt độc lập khi kiểm thử Sinh viên, Nhà tuyển dụng và Quản trị viên. Kiểm duyệt viên là quyền riêng nếu muốn phân công người duyệt. Nếu chưa có Admin, dùng email riêng với lệnh trong README mục tạo Admin.
 
 | Người thực hiện | Thao tác | Điều kiện nghiệm thu |
 | --- | --- | --- |

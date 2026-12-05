@@ -418,9 +418,9 @@ Content-Type: application/json
 - **Lưu ý cho Tester / Reviewer:** Khi kiểm tra trực tiếp PostgreSQL, không tìm kiếm chuỗi cookie thô trong cột `tokenHash`. Cần tra cứu theo `userId` hoặc so khớp với giá trị băm SHA-256.
 
 ### 3.2 Cấu hình Cổng Môi trường & Công cụ Kiểm thử
-- **Swagger UI:** `http://localhost:8080/docs` (phục vụ từ cổng `API_PORT=8080` theo đúng cấu hình hệ thống, không sử dụng cổng 4000).
-- **REST API Endpoint:** `http://localhost:8080/api/v1`.
-- **Web Client:** `http://localhost:3000`.
+- **Swagger UI:** `http://localhost:8090/docs` (phục vụ từ cổng `API_PORT=8090` theo đúng cấu hình hệ thống, không sử dụng cổng 4000).
+- **REST API Endpoint:** `http://localhost:8090/api/v1`.
+- **Web Client:** `http://localhost:13000`.
 - **Mailpit Web UI:** `http://localhost:8026`.
 - **PostgreSQL Dev Port:** `localhost:5435` (database `campusjob`, user `campusjob`).
 
@@ -433,7 +433,7 @@ Content-Type: application/json
 
 | Mã kịch bản | Luồng nghiệp vụ | Các bước thực hiện thủ công | Kết quả mong đợi | Trạng thái thủ công | Tham chiếu Test tự động |
 |---|---|---|---|---|---|
-| `TC-MAN-01` | Đăng ký tài khoản Sinh viên / Nhà tuyển dụng | 1. Mở Swagger UI tại `http://localhost:8080/docs`.<br>2. Gọi `POST /api/v1/auth/register` với payload hợp lệ.<br>3. Mở Mailpit tại `http://localhost:8026` kiểm tra email kích hoạt.<br>4. Tra cứu bảng `User` trong PostgreSQL (`port 5435`). | Trả về HTTP 201 `RegisterResponseDto`.<br>Trạng thái tài khoản là `PENDING_VERIFICATION`.<br>Email xác minh được gửi thành công đến Mailpit. | **NOT RUN** | `auth.e2e-spec.ts` (Lines 72-123) |
+| `TC-MAN-01` | Đăng ký tài khoản Sinh viên / Nhà tuyển dụng | 1. Mở Swagger UI tại `http://localhost:8090/docs`.<br>2. Gọi `POST /api/v1/auth/register` với payload hợp lệ.<br>3. Mở Mailpit tại `http://localhost:8026` kiểm tra email kích hoạt.<br>4. Tra cứu bảng `User` trong PostgreSQL (`port 5435`). | Trả về HTTP 201 `RegisterResponseDto`.<br>Trạng thái tài khoản là `PENDING_VERIFICATION`.<br>Email xác minh được gửi thành công đến Mailpit. | **NOT RUN** | `auth.e2e-spec.ts` (Lines 72-123) |
 | `TC-MAN-02` | Đăng nhập hệ thống | 1. Gọi `POST /api/v1/auth/login` với email đã kích hoạt và mật khẩu đúng.<br>2. Kiểm tra Response Body và Response Headers trong tab Network hoặc Postman. | HTTP 200 `LoginResponseDto` chứa `accessToken` JWT.<br>Header `Set-Cookie` chứa `campusjob_refresh_token` với cờ `HttpOnly`, `Path=/api/v1/auth`, `SameSite=Lax`. | **NOT RUN** | `auth.e2e-spec.ts` (Lines 487-510) |
 | `TC-MAN-03` | Kiểm tra tính bí mật & lưu trữ Refresh Token trong DB | 1. Lấy giá trị cookie thô `campusjob_refresh_token` (chuỗi hex 40 bytes) sau khi đăng nhập.<br>2. Thực hiện băm SHA-256 chuỗi cookie thô trên máy trạm tester.<br>3. Chạy câu lệnh SQL `SELECT id, "userId", "tokenHash", "revokedAt" FROM "AuthSession" WHERE "userId" = '...';`. | Cột `tokenHash` trong DB lưu chuỗi SHA-256 hex (64 ký tự), **hoàn toàn không** chứa raw token thô.<br>Chuỗi SHA-256 tính từ raw cookie khớp chính xác với `tokenHash`. | **NOT RUN** | `auth.e2e-spec.ts` (Lines 416-450, 640-701) |
 | `TC-MAN-04` | Xoay vòng Refresh Token (Token Rotation) | 1. Gọi `POST /api/v1/auth/refresh` kèm cookie `campusjob_refresh_token`.<br>2. Kiểm tra Response Body và `Set-Cookie`.<br>3. Kiểm tra bảng `AuthSession` trong PostgreSQL. | HTTP 200 trả về `accessToken` mới.<br>`Set-Cookie` cấp mới `campusjob_refresh_token`.<br>Session cũ có `revokedAt = now()`.<br>Session mới được tạo với cùng `tokenFamily`. | **NOT RUN** | `auth.e2e-spec.ts` (Lines 640-663) |
