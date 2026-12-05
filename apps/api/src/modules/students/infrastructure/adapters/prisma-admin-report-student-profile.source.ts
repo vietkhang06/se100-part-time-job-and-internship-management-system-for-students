@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { UserRole } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   AdminReportStudentProfile,
@@ -16,24 +15,25 @@ export class PrismaAdminReportStudentProfileSource
     const ids = [...new Set(userIds)];
     if (ids.length === 0) return [];
 
-    const users = await this.prisma.user.findMany({
-      where: { id: { in: ids }, role: UserRole.STUDENT },
+    const profiles = await this.prisma.studentProfile.findMany({
+      where: { userId: { in: ids } },
       select: {
-        id: true,
-        fullName: true,
-        studentProfile: { select: { university: true, major: true } },
+        userId: true,
+        university: true,
+        major: true,
+        user: { select: { fullName: true } },
       },
     });
-    const byId = new Map(users.map((user) => [user.id, user]));
+    const byId = new Map(profiles.map((profile) => [profile.userId, profile]));
 
     return ids.flatMap((id) => {
-      const user = byId.get(id);
-      if (!user) return [];
+      const profile = byId.get(id);
+      if (!profile) return [];
       return [{
-        userId: user.id,
-        fullName: user.fullName,
-        university: user.studentProfile?.university ?? null,
-        major: user.studentProfile?.major ?? null,
+        userId: profile.userId,
+        fullName: profile.user.fullName,
+        university: profile.university,
+        major: profile.major,
       }];
     });
   }

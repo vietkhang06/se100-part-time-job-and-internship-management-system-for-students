@@ -303,6 +303,21 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
     for (const profile of profiles) {
       expect(Object.keys(profile)).toEqual(['userId', 'fullName', 'university', 'major']);
     }
+
+    await prisma.user.update({
+      where: { id: accounts.studentA.id },
+      data: { role: UserRole.MODERATOR, roleBeforeModeration: UserRole.STUDENT },
+    });
+    try {
+      await expect(source.findByUserIds([accounts.studentA.id])).resolves.toEqual([
+        profiles[1],
+      ]);
+    } finally {
+      await prisma.user.update({
+        where: { id: accounts.studentA.id },
+        data: { role: UserRole.STUDENT, roleBeforeModeration: null },
+      });
+    }
   });
 
   // ==========================================================================
@@ -778,6 +793,16 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       expect(snap.certifications).toHaveLength(1);
       expect(snap.certifications[0].name).toBe('AWS Certified Developer');
       expect(snap.capturedAt).toBeDefined();
+
+      const reportProfiles = await app
+        .get<AdminReportStudentProfileSource>(ADMIN_REPORT_STUDENT_PROFILE_SOURCE)
+        .findByUserIds([application.studentId]);
+      expect(reportProfiles).toEqual([{
+        userId: application.studentId,
+        fullName: 'User studentA',
+        university: 'Đại học Bách Khoa TP.HCM',
+        major: 'Khoa học Máy tính',
+      }]);
     });
 
     it('INT-18: M04 từ chối và trả đúng mã lỗi Contract khi nộp CV người khác, CV không tồn tại hoặc thiếu StudentProfile', async () => {

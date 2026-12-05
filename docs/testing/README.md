@@ -8,5 +8,6 @@
 
 ## Danh mục Ma trận kiểm thử (Test Matrices)
 - [Ma trận kiểm thử tích hợp Phân hệ M02 (M02 Integration Test Matrix)](./M02_INTEGRATION_TEST_MATRIX.md)
+- [W-M02-03: Nguồn hồ sơ báo cáo 08 và review Candidate](./W_M02_03_REPORT08_CANDIDATE_HANDOFF.md)
 - [Ma trận kiểm thử bảo mật liên phân hệ (Security Test Matrix)](./SECURITY_TEST_MATRIX.md)
 

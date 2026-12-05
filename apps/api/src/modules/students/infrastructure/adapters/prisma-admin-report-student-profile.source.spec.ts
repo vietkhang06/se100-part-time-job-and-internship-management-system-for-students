@@ -5,20 +5,20 @@ describe('UC55 report 08 M02 profile projection', () => {
   it('reads only approved fields and preserves ID order without exposing private data', async () => {
     const findMany = jest.fn().mockResolvedValue([
       {
-        id: 'student-b',
-        fullName: 'Student B',
-        studentProfile: { university: 'UIT', major: 'Software Engineering' },
-        email: 'must-not-escape@example.org',
+        userId: 'student-b',
+        university: 'UIT',
+        major: 'Software Engineering',
+        user: { fullName: 'Student B', email: 'must-not-escape@example.org' },
       },
       {
-        id: 'student-a',
-        fullName: 'Student A',
-        studentProfile: null,
-        phone: 'must-not-escape',
+        userId: 'student-a',
+        university: null,
+        major: null,
+        user: { fullName: 'Student A', phone: 'must-not-escape' },
       },
     ]);
     const prisma = Object.assign(Object.create(PrismaService.prototype) as PrismaService, {
-      user: { findMany },
+      studentProfile: { findMany },
     });
     const source = new PrismaAdminReportStudentProfileSource(prisma);
 
@@ -27,11 +27,12 @@ describe('UC55 report 08 M02 profile projection', () => {
     ]);
 
     expect(findMany).toHaveBeenCalledWith({
-      where: { id: { in: ['student-a', 'missing', 'student-b'] }, role: 'STUDENT' },
+      where: { userId: { in: ['student-a', 'missing', 'student-b'] } },
       select: {
-        id: true,
-        fullName: true,
-        studentProfile: { select: { university: true, major: true } },
+        userId: true,
+        university: true,
+        major: true,
+        user: { select: { fullName: true } },
       },
     });
     expect(result).toEqual([
@@ -44,7 +45,7 @@ describe('UC55 report 08 M02 profile projection', () => {
   it('returns an empty result without querying the database for an empty ID list', async () => {
     const findMany = jest.fn();
     const prisma = Object.assign(Object.create(PrismaService.prototype) as PrismaService, {
-      user: { findMany },
+      studentProfile: { findMany },
     });
     const source = new PrismaAdminReportStudentProfileSource(prisma);
 

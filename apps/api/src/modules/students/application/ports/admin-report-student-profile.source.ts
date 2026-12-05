@@ -7,7 +7,7 @@ export interface AdminReportStudentProfile {
 }
 
 export interface AdminReportStudentProfileSource {
-  /** Missing or non-student IDs are omitted. Results follow the requested ID order. */
+  /** Missing profile IDs are omitted. Results follow the requested User ID order. */
   findByUserIds(userIds: readonly string[]): Promise<AdminReportStudentProfile[]>;
 }
 
