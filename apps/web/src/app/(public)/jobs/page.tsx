@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { MatchingResultDto, CvListItemDto, PublicJobPostingDto } from '@campusjob/contracts';
 import { MatchingScoreDetails } from '@/components/m04/matching-score';
 import { AppHeader } from '@/components/layout/app-header';
+import { SkillGapNotice } from '@/components/students/cv-snapshot-viewer';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -92,6 +93,11 @@ function JobsContent() {
     finally { setSubmitting(false); }
   };
 
+  const selectedCv = useMemo(
+    () => cvs.find((cv) => cv.id === cvId) ?? null,
+    [cvs, cvId],
+  );
+
   return <div className="min-h-screen flex flex-col"><AppHeader /><PageContainer className="flex-1 space-y-6">
     <PageHeader title="Tìm kiếm việc làm & thực tập" description="Chọn CV thật và nộp hồ sơ trực tiếp vào tin đang tuyển." />
     {notice && <Alert variant="success">{notice}</Alert>}
@@ -120,6 +126,7 @@ function JobsContent() {
           {preview && <MatchingScoreDetails score={preview} />}
           <Select label="CV" disabled={previewBusy} required value={cvId} onChange={(e) => { setCvId(e.target.value); setPreview(null); }} options={cvs.map((cv) => ({ value: cv.id, label: `${cv.title}${cv.isDefault ? ' (mặc định)' : ''}` }))} />
           <Button type="button" variant="outline" disabled={previewBusy || submitting} onClick={manageCvs}>Tải lên hoặc tạo CV khác</Button>
+          <SkillGapNotice cvSkills={selectedCv?.skills} requiredSkills={target?.skills} />
           <label className="block text-sm font-medium">Thư giới thiệu<Textarea value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} /></label>
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setTarget(null)}>Hủy</Button><Button type="submit" disabled={previewBusy} isLoading={submitting}>Nộp hồ sơ</Button></div>
         </>}

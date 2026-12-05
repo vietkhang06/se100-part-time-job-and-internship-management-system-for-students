@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ReviewVisibility } from '@campusjob/contracts';
 import { ReplyToReviewUseCase } from './reply-to-review.use-case';
 import { ReviewSourcesRegistry } from '../ports/review-sources.port';
@@ -69,5 +69,38 @@ describe('ReplyToReviewUseCase', () => {
     await expect(useCase.execute('emp1', 'r1', 'hi')).rejects.toBeInstanceOf(NotFoundException);
     useCase = new ReplyToReviewUseCase(repo, new ReviewSourcesRegistry());
     await expect(useCase.execute('emp1', 'r1', 'hi')).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('rejects whitespace-only reply content with 400', async () => {
+    await expect(useCase.execute('emp1', 'r1', '   ')).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.createReply).not.toHaveBeenCalled();
+  });
+
+  it('allows only one reply when two requests race concurrently via Promise.allSettled', async () => {
+    let storedReply: { employerId: string; content: string; createdAt: Date } | null = null;
+
+    repo.findById.mockImplementation(async () => make({ reply: storedReply }));
+    repo.createReply.mockImplementation(async ({ employerId, content }) => {
+      // Simulate DB unique constraint on reviewId: first writer wins, second gets P2002 -> created: false.
+      if (storedReply !== null) {
+        return { created: false };
+      }
+      storedReply = { employerId, content, createdAt: new Date() };
+      return { created: true };
+    });
+
+    const results = await Promise.allSettled([
+      useCase.execute('emp1', 'r1', 'Response A'),
+      useCase.execute('emp1', 'r1', 'Response B'),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r) => r.status === 'rejected');
+
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
+    expect(storedReply).not.toBeNull();
+    expect(['Response A', 'Response B']).toContain(storedReply!.content);
   });
 });

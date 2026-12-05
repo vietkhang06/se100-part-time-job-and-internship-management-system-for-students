@@ -341,5 +341,33 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     expect(list.data[0].fileAsset?.originalName).toBe('cv-backend.pdf');
     expect(list.data[0].fileAsset?.sizeBytes).toBe(102400);
   });
+
+  it('fetches authenticated CV binary Blob via download endpoint for preview rendering', async () => {
+    const fakePdfBlob = new Blob(['%PDF-1.7\n'], { type: 'application/pdf' });
+    const mockFetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: {
+        get: (headerName: string) =>
+          headerName.toLowerCase() === 'content-disposition'
+            ? 'attachment; filename="cv-backend.pdf"'
+            : 'application/pdf',
+      },
+      blob: async () => fakePdfBlob,
+    });
+
+    global.fetch = mockFetch as unknown as typeof fetch;
+
+    const result = await m02Api.fetchCvFileBlob('cv-1', 'fallback.pdf');
+    expect(result.blob).toBe(fakePdfBlob);
+    expect(result.fileName).toBe('cv-backend.pdf');
+    expect(result.mimeType).toBe('application/pdf');
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      'http://localhost:8090/api/v1/students/cvs/cv-1/download',
+    );
+    expect(mockFetch.mock.calls[0][1].headers['Authorization']).toBe(
+      'Bearer initial-access-token',
+    );
+  });
 });
 

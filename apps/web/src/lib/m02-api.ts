@@ -15,11 +15,8 @@ import type {
   UpdateCvRequestDto,
   UpdateStudentProfileRequestDto,
 } from '@campusjob/contracts';
-import { ApiClientError, getAccessToken, refreshSession } from './api-client';
+import { API_BASE_URL, ApiClientError, getAccessToken, refreshSession } from './api-client';
 import { request } from './m05-request';
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8090/api/v1';
 
 function resolveStudentApiEndpoint(pathOrUrl?: string | null): string {
   if (!pathOrUrl) return '/students/profile/avatar';
@@ -212,13 +209,15 @@ export const m02Api = {
     return (await response.json()) as FileAssetDto;
   },
 
-  /** UC32b: Tải xuống tệp CV đính kèm */
-  downloadCvFile: async (
+  /** UC32b: Đọc luồng nhị phân tệp CV đính kèm qua API bảo mật JWT phục vụ xem trước hoặc tải xuống */
+  fetchCvFileBlob: async (
     cvId: string,
     fallbackFileName = 'cv-campusjob.pdf',
     applicationId?: string,
-  ): Promise<void> => {
-    const query = applicationId ? `?applicationId=${encodeURIComponent(applicationId)}` : '';
+  ): Promise<{ blob: Blob; fileName: string; mimeType: string }> => {
+    const query = applicationId?.trim()
+      ? `?applicationId=${encodeURIComponent(applicationId.trim())}`
+      : '';
     const endpoint = `/students/cvs/${cvId}/download${query}`;
     const response = await fetchWithAuthRetry(endpoint, (token) => {
       const headers: Record<string, string> = {};
@@ -242,12 +241,32 @@ export const m02Api = {
     const resolvedName = match?.[1]
       ? decodeURIComponent(match[1])
       : fallbackFileName;
-
     const blob = await response.blob();
+    const mimeType =
+      blob.type || response.headers.get('Content-Type') || 'application/octet-stream';
+
+    return {
+      blob,
+      fileName: resolvedName,
+      mimeType,
+    };
+  },
+
+  /** UC32b: Tải xuống tệp CV đính kèm */
+  downloadCvFile: async (
+    cvId: string,
+    fallbackFileName = 'cv-campusjob.pdf',
+    applicationId?: string,
+  ): Promise<void> => {
+    const { blob, fileName } = await m02Api.fetchCvFileBlob(
+      cvId,
+      fallbackFileName,
+      applicationId,
+    );
     const blobUrl = window.URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = blobUrl;
-    anchor.download = resolvedName;
+    anchor.download = fileName;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();

@@ -1,5 +1,5 @@
 import { NotFoundException, ForbiddenException } from '@nestjs/common';
-import { JobSeekingStatus, UserRole } from '@campusjob/contracts';
+import { CvErrorCode, JobSeekingStatus, UserRole } from '@campusjob/contracts';
 import { DownloadCvFileUseCase } from './download-cv-file.use-case';
 import { CvEntity } from '../../domain/entities/cv.entity';
 import { StudentProfileEntity } from '../../domain/entities/student-profile.entity';
@@ -354,6 +354,36 @@ describe('DownloadCvFileUseCase (S3-M02-02 & S4-M02-02 CV/FileAsset Lifecycle & 
           }),
         }),
       );
+      expect(getFile).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [UserRole.STUDENT, 'user-owner-id'],
+      [UserRole.EMPLOYER, 'employer-user-id'],
+      [UserRole.ADMIN, 'admin-user-id'],
+      [UserRole.MODERATOR, 'moderator-user-id'],
+    ])('Từ chối snapshot legacy thiếu fileAssetId dù CV gốc đã có tệp mới (%s)', async (role, userId) => {
+      mockCvRepo.findById.mockResolvedValue(sampleCvWithFile);
+      mockProfileRepo.findByUserId.mockResolvedValue(sampleStudentProfile);
+      findManagedJobs.mockResolvedValue([{ id: 'job-999' } as never]);
+      findApplication.mockResolvedValue({
+        id: 'app-legacy',
+        cvId: 'cv-1-id',
+        studentId: 'user-owner-id',
+        jobId: 'job-999',
+        cvSnapshot: { snapshotId: 'snap-legacy', title: 'CV cũ' },
+        status: ApplicationStatus.SUBMITTED,
+        coverLetter: null,
+        rejectionReason: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      await expect(
+        useCase.execute(userId, 'cv-1-id', role, 'app-legacy'),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ statusCode: 404, code: CvErrorCode.CV_NOT_FOUND }),
+      });
       expect(getFile).not.toHaveBeenCalled();
     });
 

@@ -268,17 +268,14 @@ describe('CV Management Use Cases (S2-M02-04 Vertical Slice)', () => {
       expect(result.isDefault).toBe(true);
     });
 
-    it('UC35 – Xóa CV mặc định: tự động chuyển quyền mặc định sang CV còn lại gần nhất', async () => {
+    it('UC35 – Xóa CV mặc định: giao việc chọn CV thay thế cho repository transaction', async () => {
       mockProfileRepo.findByUserId.mockResolvedValue(studentAProfile);
       mockCvRepo.findById.mockResolvedValue(cvA1); // Xóa CV default cvA1
       mockCvRepo.isCvInUse.mockResolvedValue(false); // Không bị ràng buộc đơn ứng tuyển
-      mockCvRepo.findLatestByStudentProfileId.mockResolvedValue(cvA2); // CV còn lại cvA2
-
       const useCase = new DeleteCvUseCase(mockCvRepo, mockProfileRepo);
       await useCase.execute('user-a-id', 'cv-a1-id');
 
-      // Tự động gán CV cvA2 làm mặc định
-      expect(mockCvRepo.setDefault).toHaveBeenCalledWith('profile-a-id', 'cv-a2-id');
+      expect(mockCvRepo.setDefault).not.toHaveBeenCalled();
       expect(mockCvRepo.delete).toHaveBeenCalledWith('cv-a1-id');
     });
   });

@@ -55,7 +55,8 @@ export class UpdateCvUseCase {
       });
     }
 
-    // Switch the default via another CV; clearing this flag directly can leave a profile without a default.
+    // Default Invariant: Khi có CV phải luôn tồn tại duy nhất 1 CV mặc định;
+    // không cho phép tự hủy cờ mặc định trực tiếp (kể cả khi có nhiều CV).
     if (dto.isDefault === false && existingCv.isDefault) {
       throw new BadRequestException({
         statusCode: 400,

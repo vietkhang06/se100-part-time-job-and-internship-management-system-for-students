@@ -18,6 +18,7 @@ import { Select } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiClientError } from '@/lib/api-client';
+import { analyzeCvSkillGap } from '@/lib/cv-skill-match';
 import { ApplicationItem, CandidatePage, applicationJobTitle, applicationStatusLabels, formatDateTime, m04Api, vietnamInputToIso } from '@/lib/m04-api';
 
 type Action = { kind: 'reject' | 'invite'; item: ApplicationItem } | null;
@@ -85,6 +86,8 @@ export default function EmployerApplicationsPage() {
     finally { setBusy(false); }
   };
 
+  const selectedJob = jobs.find((job) => job.id === jobId) ?? null;
+
   return <div className="space-y-6">
     <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp." />
     <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => { setJobId(e.target.value); setPage(1); }} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
@@ -93,11 +96,14 @@ export default function EmployerApplicationsPage() {
     {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && !jobId ?
       <EmptyState title="Chưa có tin tuyển dụng" description="Tạo tin trước khi quản lý hồ sơ." /> :
       !error && items.length === 0 ? <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Ứng viên của tin đã chọn sẽ xuất hiện tại đây." /> :
-      !error && <div className="grid gap-4 md:grid-cols-2">{items.map((item) => <Card key={item.id} className="space-y-4">
+      !error && <div className="grid gap-4 md:grid-cols-2">{items.map((item) => {
+        const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, selectedJob?.skills);
+        return <Card key={item.id} className="space-y-4">
         <CardHeader className="pb-0"><div className="flex items-start justify-between gap-3"><CardTitle>{item.cvSnapshot.fullName}</CardTitle><Badge variant="secondary">{applicationStatusLabels[item.status]}</Badge></div></CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p>{item.cvSnapshot.title} · {formatDateTime(item.createdAt)}</p>
-          <div className="flex flex-wrap gap-1">{item.cvSnapshot.skills.slice(0, 6).map((skill) => <Badge key={skill} variant="outline">{skill}</Badge>)}</div>
+          <div className="flex flex-wrap gap-1">{item.cvSnapshot.skills.length ? item.cvSnapshot.skills.slice(0, 6).map((skill) => <Badge key={skill} variant="outline">{skill}</Badge>) : <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}</div>
+          {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}</p>}
           <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.matchingScore)}</p>
           <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
             {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && <Button size="sm" variant="outline" disabled={busy} onClick={async () => {
@@ -109,11 +115,12 @@ export default function EmployerApplicationsPage() {
             {item.status === 'REVIEWING'  && <><Button size="sm" onClick={() => setAction({ kind: 'invite', item })}>Mời phỏng vấn</Button><Button size="sm" variant="ghost" onClick={() => setAction({ kind: 'reject', item })}>Từ chối</Button></>}
           </div>
         </CardContent>
-      </Card>)}</div>}
+      </Card>;
+      })}</div>}
     {!loading && !error && meta && <Pager meta={{ ...meta, totalItems: meta.total,
       hasPrevPage: meta.page > 1, hasNextPage: meta.page < meta.totalPages }} isLoading={busy} onPage={setPage} />}
     <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="CV snapshot ứng viên" description={detail ? `${detail.cvSnapshot.fullName} · ${applicationJobTitle(detail)}` : undefined} className="max-w-3xl">
-      {detail && <div className="max-h-[70vh] space-y-4 overflow-y-auto"><details><summary className="cursor-pointer font-semibold">Xem điểm phù hợp: {matchingLabel(detail.matchingScore)}</summary><div className="mt-3"><MatchingScoreDetails score={detail.matchingScore} /></div></details><CvSnapshotViewer key={detail.id} snapshot={detail.cvSnapshot} applicationId={detail.id} cvId={detail.cvId} />{detail.coverLetter && <Alert title="Thư giới thiệu">{detail.coverLetter}</Alert>}</div>}
+      {detail && <div className="max-h-[70vh] space-y-4 overflow-y-auto"><details><summary className="cursor-pointer font-semibold">Xem điểm phù hợp: {matchingLabel(detail.matchingScore)}</summary><div className="mt-3"><MatchingScoreDetails score={detail.matchingScore} /></div></details><CvSnapshotViewer key={detail.id} snapshot={detail.cvSnapshot} applicationId={detail.id} requiredSkills={selectedJob?.skills} coverLetter={detail.coverLetter} /></div>}
     </Dialog>
     <Dialog isOpen={action !== null} onClose={() => setAction(null)} title={action?.kind === 'reject' ? 'Từ chối hồ sơ' : 'Mời phỏng vấn'} description={action ? `${action.item.cvSnapshot.fullName} · ${applicationJobTitle(action.item)}` : undefined}>
       <form onSubmit={submitAction} className="space-y-4">

@@ -36,14 +36,12 @@ export class DownloadCvFileUseCase {
 
   private extractSnapshotMeta(cvSnapshot: unknown): {
     fileAssetId: string | null;
-    hasFileAssetField: boolean;
     title: string | null;
   } {
     if (!cvSnapshot || typeof cvSnapshot !== 'object' || Array.isArray(cvSnapshot)) {
-      return { fileAssetId: null, hasFileAssetField: false, title: null };
+      return { fileAssetId: null, title: null };
     }
     const record = cvSnapshot as Record<string, unknown>;
-    const hasFileAssetField = Object.prototype.hasOwnProperty.call(record, 'fileAssetId');
     const fileAssetId =
       typeof record.fileAssetId === 'string' && record.fileAssetId.trim().length > 0
         ? record.fileAssetId.trim()
@@ -52,17 +50,7 @@ export class DownloadCvFileUseCase {
       typeof record.title === 'string' && record.title.trim().length > 0
         ? record.title.trim()
         : null;
-    return { fileAssetId, hasFileAssetField, title };
-  }
-
-  private resolveTargetFileAssetId(
-    snap: { fileAssetId: string | null; hasFileAssetField: boolean },
-    fallbackCvFileAssetId?: string | null,
-  ): string | null {
-    if (snap.hasFileAssetField) {
-      return snap.fileAssetId;
-    }
-    return snap.fileAssetId ?? fallbackCvFileAssetId ?? null;
+    return { fileAssetId, title };
   }
 
   private async buildDownloadResult(
@@ -97,7 +85,7 @@ export class DownloadCvFileUseCase {
       let targetFileAssetId = cv?.fileAssetId ?? null;
       let fallbackTitle = cv?.title ?? 'cv';
 
-      if ((applicationId || !targetFileAssetId) && this.prisma.application?.findFirst) {
+      if (applicationId || !targetFileAssetId) {
         const appWithCv = await this.prisma.application.findFirst({
           where: {
             cvId,
@@ -115,7 +103,7 @@ export class DownloadCvFileUseCase {
         }
         const snap = this.extractSnapshotMeta(appWithCv?.cvSnapshot);
         if (applicationId) {
-          targetFileAssetId = this.resolveTargetFileAssetId(snap);
+          targetFileAssetId = snap.fileAssetId;
           if (snap.title) fallbackTitle = snap.title;
         } else if (snap.fileAssetId) {
           targetFileAssetId = snap.fileAssetId;
@@ -137,7 +125,7 @@ export class DownloadCvFileUseCase {
 
     // 2. Nhà tuyển dụng (EMPLOYER - Contract C-04 & C-03):
     // Chỉ được phép tải nếu sinh viên đã nộp đơn ứng tuyển với CV này vào tin tuyển dụng thuộc công ty của Employer.
-    // Ưu tiên lấy fileAssetId từ cvSnapshot bất biến để bảo toàn tham chiếu ngay cả khi sinh viên cập nhật/xóa CV gốc sau đó.
+    // Chỉ dùng fileAssetId từ cvSnapshot bất biến để bảo toàn tham chiếu khi sinh viên cập nhật/xóa CV gốc.
     if (userRole === UserRole.EMPLOYER) {
       const cv = await this.cvRepo.findById(cvId);
 
@@ -188,8 +176,7 @@ export class DownloadCvFileUseCase {
       }
 
       const snap = this.extractSnapshotMeta(application.cvSnapshot);
-      // An explicit application context cannot substitute a live CV for missing historical evidence.
-      const targetFileAssetId = this.resolveTargetFileAssetId(snap, applicationId ? undefined : cv?.fileAssetId);
+      const targetFileAssetId = snap.fileAssetId;
       const fallbackTitle = snap.title ?? cv?.title ?? 'cv';
 
       if (!targetFileAssetId) {
@@ -232,8 +219,8 @@ export class DownloadCvFileUseCase {
       let matchedApp = false;
 
       // Khi tải từ hồ sơ ứng tuyển (applicationId) hoặc khi CV gốc đã bị xóa,
-      // ưu tiên tệp ghi nhận trong Application.cvSnapshot của chính sinh viên sở hữu.
-      if ((applicationId || (!targetFileAssetId && !cv)) && this.prisma.application?.findFirst) {
+      // Chỉ dùng tệp ghi nhận trong Application.cvSnapshot của chính sinh viên sở hữu khi tìm thấy đơn.
+      if (applicationId || (!targetFileAssetId && !cv)) {
         const ownApp = await this.prisma.application.findFirst({
           where: {
             ...(applicationId ? { id: applicationId } : {}),
@@ -253,7 +240,7 @@ export class DownloadCvFileUseCase {
         if (ownApp) {
           matchedApp = true;
           const snap = this.extractSnapshotMeta(ownApp.cvSnapshot);
-          targetFileAssetId = this.resolveTargetFileAssetId(snap, applicationId ? undefined : cv?.fileAssetId);
+          targetFileAssetId = snap.fileAssetId;
           if (snap.title) fallbackTitle = snap.title;
         }
       }

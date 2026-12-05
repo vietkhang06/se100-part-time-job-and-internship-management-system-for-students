@@ -17,6 +17,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const mobileMenuId = React.useId();
+  const mobileToggleRef = React.useRef<HTMLButtonElement | null>(null);
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -27,6 +28,9 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMobileOpen(false);
+        window.requestAnimationFrame(() => {
+          mobileToggleRef.current?.focus();
+        });
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -50,11 +54,12 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
               )}
             </div>
             <button
+              ref={mobileToggleRef}
               type="button"
               aria-expanded={mobileOpen}
               aria-controls={mobileMenuId}
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
             >
               <Menu className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Danh mục</span>
@@ -81,7 +86,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                     onClick={() => setMobileOpen(false)}
                     className={twMerge(
                       clsx(
-                        'flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                        'flex min-h-[40px] items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1',
                         isActive
                           ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                           : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
@@ -112,7 +117,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                   href={item.href}
                   className={twMerge(
                     clsx(
-                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1',
                       isActive
                         ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                         : 'text-muted-foreground hover:bg-secondary hover:text-foreground',

@@ -295,8 +295,14 @@ export function CvFormModal({
 
   const handleNextStep = () => {
     const stepErrors = validateCvFields(form, STEP_FIELDS[builderStep]);
-    if (Object.keys(stepErrors).length > 0) {
-      onSetStepErrors(stepErrors, 'Vui lòng hoàn thiện các thông tin bắt buộc ở bước này trước khi tiếp tục.');
+    const stepErrorCount = Object.keys(stepErrors).length;
+    if (stepErrorCount > 0) {
+      onSetStepErrors(
+        stepErrors,
+        stepErrorCount > 1
+          ? `Cần kiểm tra ${stepErrorCount} mục ở bước này trước khi tiếp tục.`
+          : null,
+      );
       return;
     }
     onSetStepErrors({}, null);
@@ -318,23 +324,30 @@ export function CvFormModal({
 
   const pinnedFooter = showFormControls ? (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <label
-        htmlFor="cv-is-default-checkbox"
-        className="inline-flex items-center gap-2 text-xs sm:text-sm text-foreground select-none cursor-pointer"
-      >
-        <input
-          type="checkbox"
-          id="cv-is-default-checkbox"
-          className="rounded border-border text-primary focus:ring-primary h-4 w-4 shrink-0"
-          checked={lockDefaultChecked || form.isDefault}
-          disabled={submitting || lockDefaultChecked}
-          onChange={(e) =>
-            onChangeForm((prev) => ({ ...prev, isDefault: e.target.checked }))
-          }
-        />
-        <span>Đặt làm CV mặc định khi ứng tuyển</span>
-        {lockDefaultChecked && <span className="text-xs text-muted-foreground">{lockDefaultReason}</span>}
-      </label>
+      <div className="space-y-1">
+        <label
+          htmlFor="cv-is-default-checkbox"
+          className={`inline-flex items-center gap-2 text-xs sm:text-sm text-foreground select-none ${
+            lockDefaultChecked ? 'cursor-not-allowed opacity-85' : 'cursor-pointer'
+          }`}
+        >
+          <input
+            type="checkbox"
+            id="cv-is-default-checkbox"
+            className="rounded border-border text-primary focus:ring-primary h-4 w-4 shrink-0 disabled:cursor-not-allowed"
+            checked={lockDefaultChecked ? true : form.isDefault}
+            disabled={submitting || lockDefaultChecked}
+            onChange={(e) => {
+              if (lockDefaultChecked) return;
+              onChangeForm((prev) => ({ ...prev, isDefault: e.target.checked }));
+            }}
+          />
+          <span>Đặt làm CV mặc định khi ứng tuyển</span>
+        </label>
+        {lockDefaultChecked && lockDefaultReason && (
+          <p className="text-[11px] text-[#626976]">{lockDefaultReason}</p>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
         <Button
@@ -384,7 +397,13 @@ export function CvFormModal({
             isLoading={submitting}
             disabled={uploadingFile}
           >
-            {mode === 'create' ? 'Tạo CV' : 'Lưu thay đổi'}
+            {submitting
+              ? mode === 'create'
+                ? 'Đang tạo…'
+                : 'Đang lưu…'
+              : mode === 'create'
+                ? 'Tạo CV'
+                : 'Lưu thay đổi'}
           </Button>
         )}
       </div>
@@ -715,7 +734,7 @@ export function CvFormModal({
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="cv-summary-input"
-                        className="text-xs font-semibold text-foreground/80"
+                        className="text-[13px] font-medium leading-snug text-foreground"
                       >
                         Tóm tắt mục tiêu nghề nghiệp (Tùy chọn)
                       </label>

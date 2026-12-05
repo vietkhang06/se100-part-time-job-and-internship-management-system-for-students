@@ -1,37 +1,46 @@
 'use client';
 
 /**
- * CandidateCvsPage – Quản lý CV sinh viên (UC31–UC35 / OOAD CV01–CV05)
- * Task R-M02-01:
+ * CandidateCvsPage – Personal CV Studio (UC31–UC35 / OOAD CV01–CV05)
  *  - Bảo vệ quyền truy cập bằng RoleGate trước khi gọi API.
  *  - Kết nối 100% API thật (list, detail, create, update, setDefault, delete, upload, download).
  *  - Bảo đảm bất biến chỉ có 1 CV mặc định, bảo vệ FileAsset & CV Snapshot ứng tuyển.
- *  - Xử lý đầy đủ pending/loading/empty/error/retry, responsive 360px/768px/1440px và A11y.
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { PageHeader } from '@/components/layout/page-header';
-import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
-import { Spinner } from '@/components/ui/spinner';
-import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { Spinner } from '@/components/ui/spinner';
+import { PageHeader } from '@/components/layout/page-header';
+import { useToast } from '@/components/ui/toast';
 import { RoleGate } from '@/components/m05/role-gate';
-import { CvCard, CvCardBusyActionType } from '@/components/students/cv-card';
+import type { CvBusyActionType } from '@/components/students/cv-action-menu';
+import { CvFeaturedShowcase } from '@/components/students/cv-featured-showcase';
 import { CvFormModal } from '@/components/students/cv-form-modal';
 import type { AttachedFileMeta } from '@/components/students/cv-file-dropzone';
+import {
+  CvEmptyState,
+  CvLibrary,
+  CvLibraryViewMode,
+  CvStudioSkeleton,
+} from '@/components/students/cv-library';
 import { CvPreviewModal } from '@/components/students/cv-preview-modal';
+import { CvStudioHeader, MAX_CVS_LIMIT } from '@/components/students/cv-studio-header';
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
 import { applicationCvContext, resumeApplicationHref } from '@/lib/application-cv-navigation';
 import {
   CvFormValues,
   formatM02ErrorMessage,
+  isCvInUseDeleteError,
+  isTransientRetryableError,
   validateCvForm,
   validateCvUploadFile,
 } from '@/lib/m02-validation';
+import { invalidateCvPdfCache } from '@/lib/pdf-preview';
 import {
   CertificationItemDto,
   CreateCvRequestDto,
@@ -42,6 +51,7 @@ import {
   ExperienceItemDto,
   FileAssetDto,
   ProjectItemDto,
+  StudentProfileDto,
   UpdateCvRequestDto,
   UserRole,
 } from '@campusjob/contracts';
@@ -87,14 +97,24 @@ function CandidateCvsContent() {
   const params = useSearchParams();
   const { jobId: applicationJobId } = applicationCvContext(params);
   const { user } = useAuth();
+  const { showToast, clearToasts } = useToast();
+  const createCvButtonRef = useRef<HTMLButtonElement | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [cvs, setCvs] = useState<CvListItemDto[]>([]);
+  const [detailsById, setDetailsById] = useState<Record<string, CvDto>>({});
+  const [studentProfile, setStudentProfile] = useState<StudentProfileDto | null>(null);
+  const [viewMode, setViewMode] = useState<CvLibraryViewMode>('gallery');
+
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{
+    title: string;
+    message: string;
+    canRetryReload?: boolean;
+  } | null>(null);
   const [busyAction, setBusyAction] = useState<{
     cvId: string;
-    action: CvCardBusyActionType;
+    action: CvBusyActionType;
   } | null>(null);
 
   // Modal Create / Edit CV
@@ -125,17 +145,42 @@ function CandidateCvsContent() {
   const [selectedCv, setSelectedCv] = useState<CvDto | null>(null);
   const [detailDownloadError, setDetailDownloadError] = useState<string | null>(null);
 
-  // Modal Delete Confirm
+  // Modal Delete Confirm / Blocked
   const [deleteTarget, setDeleteTarget] = useState<CvListItemDto | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteErrorKind, setDeleteErrorKind] = useState<'in_use' | 'transient' | 'other' | null>(
+    null,
+  );
+
+  const hydrateMissingDetails = useCallback((items: CvListItemDto[]) => {
+    const ordered = [...items].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+    ordered.forEach((item) => {
+      m02Api
+        .getCvDetail(item.id)
+        .then((res) => {
+          setDetailsById((prev) => {
+            const existing = prev[item.id];
+            if (existing && existing.updatedAt === res.cv.updatedAt) {
+              return prev;
+            }
+            return { ...prev, [item.id]: res.cv };
+          });
+        })
+        .catch(() => {
+          // Soft failure: card/gallery previews still render real list metadata cleanly
+        });
+    });
+  }, []);
 
   const loadCvs = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
+    setActionError(null);
     try {
       const res = await m02Api.listCvs();
       setCvs(res.data);
+      hydrateMissingDetails(res.data);
     } catch (err) {
       setLoadError(
         formatM02ErrorMessage(err, 'Không thể tải danh sách CV. Vui lòng thử lại.'),
@@ -143,11 +188,40 @@ function CandidateCvsContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [hydrateMissingDetails]);
+
+  const refreshCvsAfterMutation = useCallback(
+    async (completedSummary: string) => {
+      try {
+        const res = await m02Api.listCvs();
+        setCvs(res.data);
+        hydrateMissingDetails(res.data);
+      } catch (err) {
+        setActionError({
+          title: 'Chưa đồng bộ được danh sách CV mới nhất',
+          message: `${completedSummary}, nhưng chưa tải lại được danh sách từ máy chủ. ${formatM02ErrorMessage(
+            err,
+            'Kiểm tra kết nối rồi thử tải lại.',
+          )}`,
+          canRetryReload: true,
+        });
+      }
+    },
+    [hydrateMissingDetails],
+  );
 
   useEffect(() => {
     void loadCvs();
+    m02Api
+      .getProfile()
+      .then((res) => setStudentProfile(res.profile))
+      .catch(() => {
+        // Non-blocking enrichment for structured CV paper header
+      });
   }, [loadCvs]);
+
+  const defaultCv = useMemo(() => cvs.find((item) => item.isDefault) ?? null, [cvs]);
+  const remainingCvs = useMemo(() => cvs.filter((item) => !item.isDefault), [cvs]);
 
   const attachedFileMeta = useMemo<AttachedFileMeta | null>(() => {
     if (uploadedAsset) {
@@ -185,11 +259,13 @@ function CandidateCvsContent() {
   }, []);
 
   const openCreateModal = () => {
+    if (cvs.length >= MAX_CVS_LIMIT) return;
+    clearToasts();
     setActionError(null);
-    setSuccessMessage(null);
     setEditorMode('create');
     setEditingCvWasDefault(false);
     setEditingCvId(null);
+    setEditingCvWasDefault(false);
     setEditorLoadError(null);
     setForm({
       ...EMPTY_CV_FORM,
@@ -204,63 +280,69 @@ function CandidateCvsContent() {
     setExistingFileAsset(null);
   };
 
-  const openEditModal = useCallback(async (cvId: string) => {
-    setActionError(null);
-    setSuccessMessage(null);
-    setEditorMode('edit');
-    setEditingCvWasDefault(false);
-    setEditingCvId(cvId);
-    setEditorLoading(true);
-    setEditorLoadError(null);
-    setBusyAction({ cvId, action: 'edit' });
-    setFieldErrors({});
-    setFormError(null);
-    setUploadError(null);
-    setCanRetryUpload(false);
-    lastFailedFileRef.current = null;
-    setUploadedAsset(null);
-    setExistingFileAsset(null);
+  const openEditModal = useCallback(
+    async (cvId: string) => {
+      clearToasts();
+      setActionError(null);
+      setIsDetailOpen(false);
+      setEditorMode('edit');
+      setEditingCvId(cvId);
+      setEditingCvWasDefault(Boolean(cvs.find((item) => item.id === cvId)?.isDefault));
+      setEditorLoading(true);
+      setEditorLoadError(null);
+      setBusyAction({ cvId, action: 'edit' });
+      setFieldErrors({});
+      setFormError(null);
+      setUploadError(null);
+      setCanRetryUpload(false);
+      lastFailedFileRef.current = null;
+      setUploadedAsset(null);
+      setExistingFileAsset(null);
 
-    try {
-      const res = await m02Api.getCvDetail(cvId);
-      const cv = res.cv;
-      setExistingFileAsset(cv.fileAsset ?? null);
-      setEditingCvWasDefault(cv.isDefault);
-      setForm({
-        title: cv.title || '',
-        summary: cv.summary || '',
-        isDefault: cv.isDefault ?? false,
-        fileUrl: cv.fileUrl || '',
-        fileAssetId: cv.fileAssetId ?? null,
-        languages: (cv.languages ?? []).map(x => ({ ...x })),
-        skills: Array.isArray(cv.skills) ? [...cv.skills] : [],
-        educations: Array.isArray(cv.educations)
-          ? cv.educations.map((e) => ({ ...e }))
-          : [],
-        experiences: Array.isArray(cv.experiences)
-          ? cv.experiences.map((e) => ({ ...e }))
-          : [],
-        projects: Array.isArray(cv.projects)
-          ? cv.projects.map((p) => ({ ...p }))
-          : [],
-        certifications: Array.isArray(cv.certifications)
-          ? cv.certifications.map((c) => ({ ...c }))
-          : [],
-      });
-    } catch (err) {
-      setEditorLoadError(
-        formatM02ErrorMessage(err, 'Không thể tải thông tin CV để chỉnh sửa.'),
-      );
-    } finally {
-      setEditorLoading(false);
-      setBusyAction(null);
-    }
-  }, []);
+      try {
+        const res = await m02Api.getCvDetail(cvId);
+        const cv = res.cv;
+        setDetailsById((prev) => ({ ...prev, [cvId]: cv }));
+        setEditingCvWasDefault(Boolean(cv.isDefault));
+        setExistingFileAsset(cv.fileAsset ?? null);
+        setForm({
+          title: cv.title || '',
+          summary: cv.summary || '',
+          isDefault: cv.isDefault ?? false,
+          fileUrl: cv.fileUrl || '',
+          fileAssetId: cv.fileAssetId ?? null,
+          languages: (cv.languages ?? []).map(item => ({ ...item })),
+          skills: Array.isArray(cv.skills) ? [...cv.skills] : [],
+          educations: Array.isArray(cv.educations)
+            ? cv.educations.map((e) => ({ ...e }))
+            : [],
+          experiences: Array.isArray(cv.experiences)
+            ? cv.experiences.map((e) => ({ ...e }))
+            : [],
+          projects: Array.isArray(cv.projects)
+            ? cv.projects.map((p) => ({ ...p }))
+            : [],
+          certifications: Array.isArray(cv.certifications)
+            ? cv.certifications.map((c) => ({ ...c }))
+            : [],
+        });
+      } catch (err) {
+        setEditorLoadError(
+          formatM02ErrorMessage(err, 'Không thể tải thông tin CV để chỉnh sửa.'),
+        );
+      } finally {
+        setEditorLoading(false);
+        setBusyAction(null);
+      }
+    },
+    [clearToasts],
+  );
 
   const closeEditorModal = () => {
     if (submitting || uploadingFile) return;
     setEditorMode(null);
     setEditingCvId(null);
+    setEditingCvWasDefault(false);
     setEditorLoadError(null);
     setFormError(null);
     setUploadError(null);
@@ -291,11 +373,15 @@ function CandidateCvsContent() {
         fileAssetId: asset.id,
       }));
     } catch (err) {
-      setCanRetryUpload(true);
+      const retryable = isTransientRetryableError(err);
+      setCanRetryUpload(retryable);
+      if (!retryable) {
+        lastFailedFileRef.current = null;
+      }
       setUploadError(
         formatM02ErrorMessage(
           err,
-          'Không thể tải tệp CV lên máy chủ. Vui lòng kiểm tra định dạng PDF/DOCX và dung lượng <= 10MB.',
+          'Chưa tải được tệp CV lên. Kiểm tra định dạng PDF/DOCX và dung lượng tối đa 10MB.',
         ),
       );
     } finally {
@@ -342,12 +428,18 @@ function CandidateCvsContent() {
 
   const handleEditorSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    clearToasts();
     setFormError(null);
 
     const validationErrors = validateCvForm(form);
-    if (Object.keys(validationErrors).length > 0) {
+    const invalidCount = Object.keys(validationErrors).length;
+    if (invalidCount > 0) {
       setFieldErrors(validationErrors);
-      setFormError('Vui lòng kiểm tra và sửa các thông tin chưa hợp lệ bên dưới.');
+      setFormError(
+        invalidCount > 1
+          ? `Cần kiểm tra ${invalidCount} mục bên dưới trước khi lưu.`
+          : null,
+      );
       return;
     }
 
@@ -394,10 +486,13 @@ function CandidateCvsContent() {
       ...(cert.url?.trim() ? { url: cert.url.trim() } : {}),
     }));
 
+    const cvTitle = form.title.trim();
+
     try {
+      let actionDoneText = '';
       if (editorMode === 'create') {
         const createPayload: CreateCvRequestDto = {
-          title: form.title.trim(),
+          title: cvTitle,
           summary: form.summary.trim() || undefined,
           isDefault: form.isDefault,
           fileUrl: form.fileUrl?.trim() || undefined,
@@ -409,16 +504,17 @@ function CandidateCvsContent() {
           certifications: cleanedCertifications,
           languages: (form.languages ?? []).map(x => ({ language: x.language.trim(), proficiency: x.proficiency?.trim() || undefined })),
         };
-        const saved = await m02Api.createCv(createPayload);
+        const created = await m02Api.createCv(createPayload);
+        setDetailsById((prev) => ({ ...prev, [created.cv.id]: created.cv }));
         if (applicationJobId) {
           setEditorMode(null);
-          router.push(resumeApplicationHref(applicationJobId, saved.cv.id));
+          router.push(resumeApplicationHref(applicationJobId, created.cv.id));
           return;
         }
-        setSuccessMessage('Tạo CV mới thành công.');
+        actionDoneText = `Đã tạo ‘${cvTitle}’`;
       } else if (editorMode === 'edit' && editingCvId) {
         const updatePayload: UpdateCvRequestDto = {
-          title: form.title.trim(),
+          title: cvTitle,
           summary: form.summary.trim(),
           isDefault: form.isDefault,
           fileUrl: form.fileUrl?.trim() ? form.fileUrl.trim() : null,
@@ -430,27 +526,33 @@ function CandidateCvsContent() {
           certifications: cleanedCertifications,
           languages: (form.languages ?? []).map(x => ({ language: x.language.trim(), proficiency: x.proficiency?.trim() || undefined })),
         };
-        await m02Api.updateCv(editingCvId, updatePayload);
+        const updated = await m02Api.updateCv(editingCvId, updatePayload);
+        invalidateCvPdfCache(editingCvId);
+        setDetailsById((prev) => ({ ...prev, [editingCvId]: updated.cv }));
         if (applicationJobId) {
           setEditorMode(null);
           router.push(resumeApplicationHref(applicationJobId, editingCvId));
           return;
         }
-        setSuccessMessage('Cập nhật thông tin CV thành công.');
+        actionDoneText = `Đã lưu ‘${cvTitle}’`;
       }
 
       setEditorMode(null);
       setEditingCvId(null);
+      setEditingCvWasDefault(false);
       setUploadedAsset(null);
       setExistingFileAsset(null);
-      await loadCvs();
+      if (actionDoneText) {
+        showToast(actionDoneText);
+        await refreshCvsAfterMutation(actionDoneText);
+      }
     } catch (err) {
       setFormError(
         formatM02ErrorMessage(
           err,
           editorMode === 'create'
-            ? 'Không thể tạo CV mới. Vui lòng kiểm tra lại thông tin.'
-            : 'Không thể cập nhật CV. Vui lòng kiểm tra lại thông tin.',
+            ? 'Chưa tạo được CV mới. Vui lòng kiểm tra lại thông tin.'
+            : 'Chưa lưu được thay đổi CV. Vui lòng kiểm tra lại thông tin.',
         ),
       );
     } finally {
@@ -458,41 +560,61 @@ function CandidateCvsContent() {
     }
   };
 
-  const handleOpenDetail = useCallback(async (cvId: string) => {
-    setActionError(null);
-    setDetailDownloadError(null);
-    setDetailLoadError(null);
-    setSelectedCv(null);
-    setDetailTargetId(cvId);
-    setIsDetailOpen(true);
-    setDetailLoading(true);
-    setBusyAction({ cvId, action: 'view' });
+  const handleOpenDetail = useCallback(
+    async (cvId: string) => {
+      clearToasts();
+      setActionError(null);
+      setDetailDownloadError(null);
+      setDetailLoadError(null);
+      const cachedDetail = detailsById[cvId] ?? null;
+      setSelectedCv(cachedDetail);
+      setDetailTargetId(cvId);
+      setIsDetailOpen(true);
+      setDetailLoading(!cachedDetail);
+      setBusyAction({ cvId, action: 'view' });
 
-    try {
-      const res = await m02Api.getCvDetail(cvId);
-      setSelectedCv(res.cv);
-    } catch (err) {
-      setDetailLoadError(
-        formatM02ErrorMessage(err, 'Không thể tải chi tiết CV. Vui lòng thử lại.'),
-      );
-    } finally {
-      setDetailLoading(false);
-      setBusyAction(null);
-    }
-  }, []);
+      try {
+        const res = await m02Api.getCvDetail(cvId);
+        setSelectedCv(res.cv);
+        setDetailsById((prev) => ({ ...prev, [cvId]: res.cv }));
+      } catch (err) {
+        if (!cachedDetail) {
+          setDetailLoadError(
+            formatM02ErrorMessage(err, 'Không thể tải chi tiết CV. Vui lòng thử lại.'),
+          );
+        }
+      } finally {
+        setDetailLoading(false);
+        setBusyAction(null);
+      }
+    },
+    [clearToasts, detailsById],
+  );
 
   const handleSetDefault = async (cvId: string) => {
+    clearToasts();
+    const targetTitle = cvs.find((item) => item.id === cvId)?.title;
     setBusyAction({ cvId, action: 'default' });
     setActionError(null);
-    setSuccessMessage(null);
     try {
-      const res = await m02Api.setDefaultCv(cvId);
-      setSuccessMessage(res.message || 'Đã đặt làm CV mặc định thành công.');
-      await loadCvs();
-    } catch (err) {
-      setActionError(
-        formatM02ErrorMessage(err, 'Không thể đặt làm CV mặc định.'),
+      await m02Api.setDefaultCv(cvId);
+      setCvs((prev) =>
+        prev.map((item) => ({
+          ...item,
+          isDefault: item.id === cvId,
+        })),
       );
+      const doneText = targetTitle
+        ? `Đã đặt ‘${targetTitle}’ làm CV mặc định`
+        : 'Đã đặt CV mặc định';
+      showToast(doneText);
+      await refreshCvsAfterMutation(doneText);
+    } catch (err) {
+      setActionError({
+        title: 'Chưa đặt được CV mặc định',
+        message: formatM02ErrorMessage(err, 'Chưa thể đổi CV mặc định lúc này. Vui lòng thử lại.'),
+        canRetryReload: isTransientRetryableError(err),
+      });
     } finally {
       setBusyAction(null);
     }
@@ -505,6 +627,7 @@ function CandidateCvsContent() {
     mimeType?: string | null,
     fromModal = false,
   ) => {
+    clearToasts();
     setBusyAction({ cvId, action: 'download' });
     setActionError(null);
     if (fromModal) setDetailDownloadError(null);
@@ -515,12 +638,16 @@ function CandidateCvsContent() {
     } catch (err) {
       const msg = formatM02ErrorMessage(
         err,
-        'Không thể tải xuống tệp đính kèm của CV này.',
+        'Chưa tải xuống được tệp đính kèm của CV này.',
       );
       if (fromModal) {
         setDetailDownloadError(msg);
       } else {
-        setActionError(msg);
+        setActionError({
+          title: 'Chưa tải xuống được tệp CV',
+          message: msg,
+          canRetryReload: false,
+        });
       }
     } finally {
       setBusyAction(null);
@@ -528,23 +655,42 @@ function CandidateCvsContent() {
   };
 
   const handleDeleteConfirm = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleting) return;
+    clearToasts();
+    const target = deleteTarget;
     setDeleting(true);
     setDeleteError(null);
+    setDeleteErrorKind(null);
     setActionError(null);
-    setSuccessMessage(null);
-    setBusyAction({ cvId: deleteTarget.id, action: 'delete' });
+    setBusyAction({ cvId: target.id, action: 'delete' });
 
     try {
-      const res = await m02Api.deleteCv(deleteTarget.id);
+      await m02Api.deleteCv(target.id);
+      invalidateCvPdfCache(target.id);
+      setCvs((prev) => prev.filter((item) => item.id !== target.id));
+      setDetailsById((prev) => {
+        if (!prev[target.id]) return prev;
+        const next = { ...prev };
+        delete next[target.id];
+        return next;
+      });
       setDeleteTarget(null);
-      setSuccessMessage(res.message || 'Đã xóa CV thành công.');
-      await loadCvs();
+      setDeleteError(null);
+      setDeleteErrorKind(null);
+      const doneText = `Đã xóa ‘${target.title}’`;
+      showToast(doneText);
+      window.requestAnimationFrame(() => {
+        createCvButtonRef.current?.focus();
+      });
+      await refreshCvsAfterMutation(doneText);
     } catch (err) {
+      const isInUse = isCvInUseDeleteError(err);
+      const isTransient = !isInUse && isTransientRetryableError(err);
+      setDeleteErrorKind(isInUse ? 'in_use' : isTransient ? 'transient' : 'other');
       setDeleteError(
         formatM02ErrorMessage(
           err,
-          'Không thể xóa CV này. Vui lòng kiểm tra xem CV có đang dùng trong đơn ứng tuyển hay không.',
+          'Chưa xóa được CV này. Kiểm tra kết nối rồi thử lại.',
         ),
       );
     } finally {
@@ -554,32 +700,14 @@ function CandidateCvsContent() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-6 no-print">
-        <PageHeader
-          title="Quản lý CV"
-          description="Tạo, tải lên tệp PDF/DOCX và quản lý các phiên bản CV để sẵn sàng nộp hồ sơ ứng tuyển."
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={loading}
-                onClick={() => void loadCvs()}
-              >
-                Làm mới
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                disabled={loading || cvs.length >= 10}
-                onClick={openCreateModal}
-              >
-                + Tạo CV mới
-              </Button>
-            </div>
-          }
+    <div className="mx-auto w-full max-w-[1120px] space-y-8">
+      <div className="space-y-8 no-print">
+        <CvStudioHeader
+          cvCount={cvs.length}
+          loading={loading}
+          onRefresh={() => void loadCvs()}
+          onCreate={openCreateModal}
+          createButtonRef={createCvButtonRef}
         />
 
         {applicationJobId && (
@@ -592,98 +720,115 @@ function CandidateCvsContent() {
         )}
 
         {actionError && (
-          <Alert variant="destructive" title="Không thể thực hiện thao tác">
+          <Alert variant="destructive" title={actionError.title}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>{actionError}</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void loadCvs()}
-              >
-                Tải lại danh sách
-              </Button>
+              <span>{actionError.message}</span>
+              {actionError.canRetryReload && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void loadCvs()}
+                >
+                  Tải lại danh sách
+                </Button>
+              )}
             </div>
-          </Alert>
-        )}
-
-        {successMessage && (
-          <Alert variant="success" title="Thành công">
-            {successMessage}
           </Alert>
         )}
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16" role="status">
-            <Spinner />
-            <span className="text-sm text-muted-foreground">Đang tải danh sách CV...</span>
-          </div>
+          <CvStudioSkeleton />
         ) : loadError ? (
           <ErrorState message={loadError} onRetry={() => void loadCvs()} />
         ) : cvs.length === 0 ? (
-          <EmptyState
-            title="Bạn chưa có CV nào"
-            description="Hãy tạo CV đầu tiên và đính kèm tệp PDF/DOCX để bắt đầu ứng tuyển vào các cơ hội thực tập và việc làm bán thời gian."
-            actionLabel="Tạo CV đầu tiên"
-            onAction={openCreateModal}
-          />
+          <CvEmptyState onCreate={openCreateModal} />
         ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>
-                Đang hiển thị <strong className="text-foreground">{cvs.length}</strong>/10 CV cho phép
-              </span>
-              <span>
-                Khi nộp đơn ứng tuyển, hệ thống sẽ lưu bản sao cố định của CV tại thời điểm nộp để
-                nhà tuyển dụng đối chiếu chính xác.
-              </span>
-            </div>
-
-            {cvs.length >= 10 && (
+          <div className="space-y-8">
+            {cvs.length >= MAX_CVS_LIMIT && (
               <Alert variant="info" title="Đã đạt giới hạn 10 CV">
                 Mỗi tài khoản sinh viên lưu trữ tối đa 10 phiên bản CV. Hãy chỉnh sửa hoặc xóa bớt
-                CV cũ trước khi tạo thêm.
+                CV không còn dùng trước khi tạo thêm.
               </Alert>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {cvs.map((cv) => (
-                <CvCard
-                  key={cv.id}
-                  cv={cv}
-                  busyAction={busyAction}
-                  onView={(id) => void handleOpenDetail(id)}
-                  onEdit={(id) => void openEditModal(id)}
-                  onDownload={(item) =>
-                    void handleDownloadFile(
-                      item.id,
-                      item.title,
-                      item.fileAsset?.originalName,
-                      item.fileAsset?.mimeType,
-                    )
-                  }
-                  onSetDefault={(id) => void handleSetDefault(id)}
-                  onDelete={(item) => {
-                    setDeleteError(null);
-                    setDeleteTarget(item);
-                  }}
-                />
-              ))}
-            </div>
+            <CvFeaturedShowcase
+              defaultCv={defaultCv}
+              hasAnyCvs={cvs.length > 0}
+              detail={defaultCv ? detailsById[defaultCv.id] : undefined}
+              studentName={studentProfile?.fullName || user?.fullName}
+              studentEmail={studentProfile?.email || user?.email}
+              busyAction={busyAction}
+              onView={(id) => void handleOpenDetail(id)}
+              onEdit={(id) => void openEditModal(id)}
+              onDownload={(item) =>
+                void handleDownloadFile(
+                  item.id,
+                  item.title,
+                  item.fileAsset?.originalName,
+                  item.fileAsset?.mimeType,
+                )
+              }
+              onSetDefault={(id) => void handleSetDefault(id)}
+              onDelete={(item) => {
+                clearToasts();
+                setDeleteError(null);
+                setDeleteErrorKind(null);
+                setDeleteTarget(item);
+              }}
+            />
+
+            <CvLibrary
+              remainingCvs={remainingCvs}
+              totalCvs={cvs.length}
+              hasDefaultCv={Boolean(defaultCv)}
+              detailsById={detailsById}
+              studentName={studentProfile?.fullName || user?.fullName}
+              studentEmail={studentProfile?.email || user?.email}
+              viewMode={viewMode}
+              onChangeViewMode={setViewMode}
+              busyAction={busyAction}
+              onView={(id) => void handleOpenDetail(id)}
+              onEdit={(id) => void openEditModal(id)}
+              onDownload={(item) =>
+                void handleDownloadFile(
+                  item.id,
+                  item.title,
+                  item.fileAsset?.originalName,
+                  item.fileAsset?.mimeType,
+                )
+              }
+              onSetDefault={(id) => void handleSetDefault(id)}
+              onDelete={(item) => {
+                clearToasts();
+                setDeleteError(null);
+                setDeleteErrorKind(null);
+                setDeleteTarget(item);
+              }}
+              onCreate={openCreateModal}
+            />
           </div>
         )}
       </div>
 
       {/* MODAL TẠO / SỬA CV */}
       <CvFormModal
-        lockDefaultChecked={editorMode === 'create' ? cvs.length === 0 : editingCvWasDefault}
-        lockDefaultReason={editorMode === 'create' ? 'CV đầu tiên luôn là mặc định.' : 'Hãy đặt CV khác làm mặc định từ danh sách để thay thế.'}
         mode={editorMode}
         loading={editorLoading}
         loadError={editorLoadError}
         onRetryLoad={() => editingCvId && void openEditModal(editingCvId)}
         submitting={submitting}
         form={form}
+        lockDefaultChecked={
+          editorMode === 'create' ? cvs.length === 0 : editingCvWasDefault
+        }
+        lockDefaultReason={
+          editorMode === 'create' && cvs.length === 0
+            ? 'CV đầu tiên luôn là CV mặc định khi ứng tuyển.'
+            : editingCvWasDefault
+              ? 'CV này đang là mặc định. Hãy đặt CV khác làm mặc định từ danh sách để thay thế.'
+              : undefined
+        }
         fieldErrors={fieldErrors}
         formError={formError}
         fileInputRef={fileInputRef}
@@ -724,8 +869,11 @@ function CandidateCvsContent() {
         loadError={detailLoadError}
         onRetryLoad={() => detailTargetId && void handleOpenDetail(detailTargetId)}
         cv={selectedCv}
-        userFullName={user?.fullName}
-        userEmail={user?.email}
+        userFullName={studentProfile?.fullName || user?.fullName}
+        userEmail={studentProfile?.email || user?.email}
+        userPhone={studentProfile?.phone}
+        userUniversity={studentProfile?.university}
+        userMajor={studentProfile?.major}
         downloading={
           Boolean(selectedCv) &&
           busyAction?.cvId === selectedCv?.id &&
@@ -741,6 +889,12 @@ function CandidateCvsContent() {
             true,
           )
         }
+        onEdit={(cvId) => {
+          setIsDetailOpen(false);
+          window.setTimeout(() => {
+            void openEditModal(cvId);
+          }, 20);
+        }}
         onClose={() => {
           setIsDetailOpen(false);
           setDetailLoadError(null);
@@ -754,30 +908,50 @@ function CandidateCvsContent() {
         onClose={() => {
           if (deleting) return;
           setDeleteError(null);
+          setDeleteErrorKind(null);
           setDeleteTarget(null);
         }}
-        title="Xác nhận xóa CV"
-        description={`Bạn có chắc chắn muốn xóa "${deleteTarget?.title}" không? Nếu CV đang được sử dụng trong đơn ứng tuyển đang hoạt động, hệ thống sẽ từ chối xóa để bảo vệ hồ sơ ứng tuyển.`}
+        title={
+          deleteErrorKind === 'in_use'
+            ? 'Chưa thể xóa CV này'
+            : deleteError
+              ? 'Chưa xóa được CV'
+              : 'Xóa CV?'
+        }
+        description={
+          deleteError
+            ? undefined
+            : `Bạn muốn xóa “${deleteTarget?.title}”? Nội dung và tệp CV sẽ bị gỡ khỏi danh sách cá nhân.`
+        }
       >
         <div className="space-y-4">
           {deleteError && (
-            <Alert variant="destructive" title="Không thể xóa CV">
-              <div className="space-y-1.5">
-                <p>{deleteError}</p>
-                <p className="text-xs opacity-90">
-                  Các bản sao CV đã nộp trong đơn ứng tuyển vẫn được giữ nguyên. Nếu muốn thay thế
-                  cho lần nộp mới, bạn có thể tạo CV khác và đặt làm mặc định.
+            <div className="space-y-2.5">
+              <Alert
+                variant="destructive"
+                title={
+                  deleteErrorKind === 'in_use'
+                    ? `Không thể xóa ‘${deleteTarget?.title}’`
+                    : `Chưa thể xóa ‘${deleteTarget?.title}’`
+                }
+              >
+                {deleteError}
+              </Alert>
+              {deleteErrorKind === 'in_use' && (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Các bản sao CV đã nộp trong đơn ứng tuyển vẫn được giữ nguyên. Bạn có thể tạo CV khác và đặt làm mặc định cho các lần ứng tuyển mới.
                 </p>
-              </div>
-            </Alert>
+              )}
+            </div>
           )}
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button
               type="button"
-              variant="outline"
+              variant={deleteErrorKind === 'in_use' ? 'primary' : 'outline'}
               disabled={deleting}
               onClick={() => {
                 setDeleteError(null);
+                setDeleteErrorKind(null);
                 setDeleteTarget(null);
               }}
             >
@@ -790,7 +964,17 @@ function CandidateCvsContent() {
                 onClick={() => void handleDeleteConfirm()}
                 isLoading={deleting}
               >
-                {deleting ? 'Đang xóa...' : 'Xóa CV'}
+                {deleting ? 'Đang xóa…' : 'Xóa CV'}
+              </Button>
+            )}
+            {deleteError && deleteErrorKind === 'transient' && (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => void handleDeleteConfirm()}
+                isLoading={deleting}
+              >
+                {deleting ? 'Đang xóa…' : 'Thử xóa lại'}
               </Button>
             )}
           </div>
@@ -803,17 +987,19 @@ function CandidateCvsContent() {
 export default function CandidateCvsPage() {
   return (
     <Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}>
-      <RoleGate
-        roles={[UserRole.STUDENT]}
-        header={
+    <RoleGate
+      roles={[UserRole.STUDENT]}
+      header={
+        <div className="mx-auto w-full max-w-[1120px]">
           <PageHeader
             title="Quản lý CV"
-            description="Tạo, tải lên tệp PDF/DOCX và quản lý các phiên bản CV để sẵn sàng nộp hồ sơ ứng tuyển."
+            description="Lưu trữ, xem trước và chuẩn bị các phiên bản CV phù hợp cho từng vị trí ứng tuyển."
           />
-        }
-      >
-        <CandidateCvsContent />
-      </RoleGate>
+        </div>
+      }
+    >
+      <CandidateCvsContent />
+    </RoleGate>
     </Suspense>
   );
 }

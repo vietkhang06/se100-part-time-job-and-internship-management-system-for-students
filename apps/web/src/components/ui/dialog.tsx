@@ -54,7 +54,12 @@ export function Dialog({
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    const previousOverflow = document.body.style.overflow;
+    const lockCount = Number(document.body.dataset.scrollLockCount || '0');
+    if (lockCount === 0) {
+      document.body.dataset.prevBodyOverflow =
+        document.body.style.overflow === 'hidden' ? '' : document.body.style.overflow;
+    }
+    document.body.dataset.scrollLockCount = String(lockCount + 1);
     document.body.style.overflow = 'hidden';
 
     const focusTimer = window.requestAnimationFrame(() => {
@@ -107,7 +112,15 @@ export function Dialog({
     return () => {
       window.cancelAnimationFrame(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
+      const nextCount = Math.max(0, Number(document.body.dataset.scrollLockCount || '1') - 1);
+      if (nextCount === 0) {
+        const previousOverflow = document.body.dataset.prevBodyOverflow || '';
+        delete document.body.dataset.scrollLockCount;
+        delete document.body.dataset.prevBodyOverflow;
+        document.body.style.overflow = previousOverflow;
+      } else {
+        document.body.dataset.scrollLockCount = String(nextCount);
+      }
       const prev = previousFocusRef.current;
       if (prev && typeof prev.focus === 'function' && prev.isConnected) {
         prev.focus();

@@ -92,6 +92,13 @@ async function setupStatefulStudentRoutes(page: Page) {
     avatarBytes: null as { bytes: Buffer; mimeType: string } | null,
     cvs: [] as MockCvRecord[],
     failNextProfileLoad: false,
+    failNextProfileSave: false,
+    failNextAvatarUpload: false,
+    failNextAvatarDelete: false,
+    failNextCampusRequest: false,
+    failNextCampusConfirm: false,
+    pendingCampusEmail: null as string | null,
+    pendingCampusOtp: '123456',
     failNextCvListLoad: false,
     failNextUpload: false,
   };
@@ -135,6 +142,19 @@ async function setupStatefulStudentRoutes(page: Page) {
       }
 
       if (method === 'POST') {
+        if (state.failNextAvatarUpload) {
+          state.failNextAvatarUpload = false;
+          await route.fulfill({
+            status: 503,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              statusCode: 503,
+              message: 'Dịch vụ lưu trữ ảnh đang tạm gián đoạn.',
+              error: 'Service Unavailable',
+            }),
+          });
+          return;
+        }
         const postBuffer = route.request().postDataBuffer() || Buffer.from('');
         const isPng = postBuffer.includes(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
         const isJpeg = postBuffer.includes(Buffer.from([0xff, 0xd8, 0xff]));
@@ -177,6 +197,19 @@ async function setupStatefulStudentRoutes(page: Page) {
       }
 
       if (method === 'DELETE') {
+        if (state.failNextAvatarDelete) {
+          state.failNextAvatarDelete = false;
+          await route.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              statusCode: 500,
+              message: 'Không thể xóa ảnh đại diện lúc này.',
+              error: 'Internal Server Error',
+            }),
+          });
+          return;
+        }
         state.avatarBytes = null;
         state.profile = {
           ...state.profile,
@@ -219,6 +252,19 @@ async function setupStatefulStudentRoutes(page: Page) {
       }
 
       if (method === 'PATCH') {
+        if (state.failNextProfileSave) {
+          state.failNextProfileSave = false;
+          await route.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              statusCode: 500,
+              message: 'Hệ thống đang bận khi lưu hồ sơ.',
+              error: 'Internal Server Error',
+            }),
+          });
+          return;
+        }
         const body = route.request().postDataJSON() as Record<string, unknown>;
         state.profile = {
           ...state.profile,
@@ -269,6 +315,83 @@ async function setupStatefulStudentRoutes(page: Page) {
         });
         return;
       }
+    }
+
+    if (pathname.endsWith('/students/campus-verification/request') && method === 'POST') {
+      if (state.failNextCampusRequest) {
+        state.failNextCampusRequest = false;
+        await route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            statusCode: 503,
+            message: 'Dịch vụ gửi email trường tạm gián đoạn.',
+            error: 'Service Unavailable',
+          }),
+        });
+        return;
+      }
+      const body = route.request().postDataJSON() as { campusEmail?: string };
+      const campusEmail = String(body.campusEmail || '').trim().toLowerCase();
+      state.pendingCampusEmail = campusEmail;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'Đã gửi mã OTP 6 chữ số tới email trường.',
+          campusEmail,
+          expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+          resendCooldownSeconds: 60,
+        }),
+      });
+      return;
+    }
+
+    if (pathname.endsWith('/students/campus-verification/confirm') && method === 'POST') {
+      if (state.failNextCampusConfirm) {
+        state.failNextCampusConfirm = false;
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            statusCode: 500,
+            message: 'Máy chủ xác thực OTP tạm gián đoạn.',
+            error: 'Internal Server Error',
+          }),
+        });
+        return;
+      }
+      const body = route.request().postDataJSON() as { campusEmail?: string; otp?: string };
+      const campusEmail = String(body.campusEmail || '').trim().toLowerCase();
+      if (!state.pendingCampusEmail || campusEmail !== state.pendingCampusEmail || body.otp !== state.pendingCampusOtp) {
+        await route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            statusCode: 400,
+            message: 'Mã OTP không chính xác.',
+            error: 'Bad Request',
+            code: 'CAMPUS_OTP_INVALID',
+          }),
+        });
+        return;
+      }
+      state.pendingCampusEmail = null;
+      state.profile = {
+        ...state.profile,
+        isCampusVerified: true,
+        campusEmail,
+        updatedAt: new Date().toISOString(),
+      };
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'Xác thực email trường thành công.',
+          profile: state.profile,
+        }),
+      });
+      return;
     }
 
     if (pathname.endsWith('/students/cvs/upload') && method === 'POST') {
@@ -412,6 +535,20 @@ async function setupStatefulStudentRoutes(page: Page) {
 
       if (method === 'PATCH') {
         const body = route.request().postDataJSON() as Record<string, unknown>;
+        if (body.isDefault === false && state.cvs[idx].isDefault) {
+          await route.fulfill({
+            status: 400,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              statusCode: 400,
+              message:
+                'Hệ thống yêu cầu phải luôn có một CV mặc định. Vui lòng chọn một CV khác làm mặc định thay thế.',
+              error: 'Bad Request',
+              code: 'CANNOT_UNSET_ONLY_DEFAULT_CV',
+            }),
+          });
+          return;
+        }
         const nextFileAssetId =
           body.fileAssetId === null
             ? null
@@ -663,37 +800,40 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Thử lại' }).click();
-    await expect(page.getByLabel('Trường đại học (2 – 150 ký tự)')).toHaveValue(
+    await expect(page.getByLabel('Trường đại học')).toHaveValue(
       'Đại học Bách Khoa',
     );
 
     await assertNoHorizontalOverflow(page);
 
-    // Update profile fields, jobSeekingStatus and skills
-    await page.getByLabel('Chuyên ngành đào tạo (2 – 100 ký tự)').fill('Kỹ thuật Phần mềm');
+    // Update profile fields, jobSeekingStatus and skills (triggers unsaved bar & live preview)
+    await expect(page.getByText('Nhà tuyển dụng sẽ thấy')).toBeVisible();
+    await page.getByLabel('Chuyên ngành đào tạo').fill('Kỹ thuật Phần mềm');
     await page.getByLabel('Trạng thái tìm việc').selectOption('OPEN_FOR_OPPORTUNITIES');
     await page.locator('#profile-skill-input').fill('Docker, GraphQL');
     await page.locator('#profile-skill-input').press('Enter');
-    await expect(page.getByText('Docker')).toBeVisible();
+    await expect(page.getByText('Docker').first()).toBeVisible();
+    await expect(page.getByText('Bản xem trước thay đổi chưa lưu', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Xóa kỹ năng NestJS' }).click();
 
     // Clear university, graduationYear and bio to verify null-clearing persists across reload
-    await page.getByLabel('Trường đại học (2 – 150 ký tự)').fill('');
-    await page.getByLabel('Năm tốt nghiệp dự kiến (2000 – 2035)').fill('');
+    await page.getByLabel('Trường đại học').fill('');
+    await page.getByLabel('Năm tốt nghiệp dự kiến').fill('');
     await page.getByLabel('Giới thiệu bản thân').fill('');
 
-    await page.getByRole('button', { name: 'Cập nhật hồ sơ' }).click();
-    await expect(page.getByText('Cập nhật hồ sơ sinh viên thành công.')).toBeVisible();
+    await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
+    await expect(page.getByRole('status').getByText('Đã lưu hồ sơ')).toBeVisible();
+    await expect(page.getByText('Nhà tuyển dụng sẽ thấy')).toBeVisible();
 
     await page.reload();
-    await expect(page.getByLabel('Trường đại học (2 – 150 ký tự)')).toHaveValue('');
-    await expect(page.getByLabel('Chuyên ngành đào tạo (2 – 100 ký tự)')).toHaveValue(
+    await expect(page.getByLabel('Trường đại học')).toHaveValue('');
+    await expect(page.getByLabel('Chuyên ngành đào tạo')).toHaveValue(
       'Kỹ thuật Phần mềm',
     );
-    await expect(page.getByLabel('Năm tốt nghiệp dự kiến (2000 – 2035)')).toHaveValue('');
+    await expect(page.getByLabel('Năm tốt nghiệp dự kiến')).toHaveValue('');
     await expect(page.getByLabel('Trạng thái tìm việc')).toHaveValue('OPEN_FOR_OPPORTUNITIES');
     await expect(page.getByLabel('Giới thiệu bản thân')).toHaveValue('');
-    await expect(page.getByText('GraphQL')).toBeVisible();
+    await expect(page.getByText('GraphQL').first()).toBeVisible();
     await expect(page.getByText('NestJS')).not.toBeVisible();
   });
 
@@ -703,24 +843,24 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await setupStatefulStudentRoutes(page);
     await page.goto('/candidate/profile');
 
-    const studentCodeInput = page.getByLabel('Mã số sinh viên (MSSV — tùy chọn, 4 – 32 ký tự)');
+    const studentCodeInput = page.getByLabel('Mã số sinh viên (tùy chọn)');
     await expect(studentCodeInput).toHaveValue('');
 
-    // Validate invalid short studentCode
+    // Validate single invalid field directly on field without duplicating a summary Alert
     await studentCodeInput.fill('12');
-    await page.getByRole('button', { name: 'Cập nhật hồ sơ' }).click();
-    await expect(page.getByText(/Mã số sinh viên phải từ 4 đến 32 ký tự/)).toBeVisible();
+    await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
+    await expect(page.getByText(/Mã số sinh viên cần từ 4 đến 32 ký tự/)).toBeVisible();
 
     // Save normalized MSSV and verify F5 persistence
     await studentCodeInput.fill('  sv-21520099  ');
-    await page.getByRole('button', { name: 'Cập nhật hồ sơ' }).click();
+    await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
     await expect(page.getByText('SV-21520099')).toBeVisible();
     await page.reload();
     await expect(studentCodeInput).toHaveValue('SV-21520099');
 
     // Clear MSSV back to null and confirm reload persistence
     await studentCodeInput.fill('');
-    await page.getByRole('button', { name: 'Cập nhật hồ sơ' }).click();
+    await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
     await page.reload();
     await expect(studentCodeInput).toHaveValue('');
 
@@ -759,7 +899,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await page.goto('/candidate/cvs');
     await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
     await page.getByRole('button', { name: 'Thử lại' }).click();
-    await expect(page.getByText('Bạn chưa có CV nào')).toBeVisible();
+    await expect(page.getByText('Chưa có CV nào trong thư viện')).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
     // Ensure no internal contract jargon appears on UI
@@ -806,11 +946,11 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     // Advance Step 2 -> Step 3 and submit
     await dialog.getByRole('button', { name: /Tiếp tục/ }).click();
     await dialog.getByRole('button', { name: 'Tạo CV' }).click();
-    await expect(page.getByText('CV Thực tập Backend #1')).toBeVisible();
-    await expect(page.getByText('Mặc định', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'CV Thực tập Backend #1' })).toBeVisible();
+    await expect(page.getByText('CV mặc định', { exact: true })).toBeVisible();
 
     // Create CV #2 using Quick Upload (default) with upload validation, failed upload retry & download
-    await page.getByRole('button', { name: '+ Tạo CV mới' }).click();
+    await page.getByRole('button', { name: 'Tạo CV mới', exact: true }).click();
     const dialog2 = page.getByRole('dialog');
     await dialog2.getByLabel('Tiêu đề CV * (2 – 100 ký tự)').fill('CV Fullstack PDF #2');
 
@@ -835,38 +975,379 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(dialog2.getByText('cv-backend-real.pdf')).toBeVisible();
 
     await dialog2.getByRole('button', { name: 'Tạo CV' }).click();
-    await expect(page.getByText('CV Fullstack PDF #2')).toBeVisible();
+    await expect(page.getByText('CV Fullstack PDF #2', { exact: true }).first()).toBeVisible();
 
-    // Set CV #2 as default and verify persistence across reload
-    await page.getByRole('button', { name: 'Đặt CV Fullstack PDF #2 làm CV mặc định' }).click();
-    await expect(page.getByText('Đã đặt làm CV mặc định thành công.')).toBeVisible();
+    // Toggle Library List / Gallery views
+    await page.getByRole('button', { name: 'Hiển thị dạng danh sách' }).click();
+    await expect(page.getByRole('columnheader', { name: 'Tên CV' })).toBeVisible();
+    await page.getByRole('button', { name: 'Hiển thị dạng lưới tài liệu' }).click();
+
+    // Set CV #2 as default via overflow menu and verify toast + persistence across reload
+    await page.getByRole('button', { name: 'Thao tác cho CV CV Fullstack PDF #2' }).click();
+    await page.getByRole('menuitem', { name: 'Đặt làm mặc định' }).click();
+    await expect(
+      page.getByRole('status').getByText(/Đã đặt ‘CV Fullstack PDF #2’ làm CV mặc định/),
+    ).toBeVisible();
 
     await page.reload();
     await expect(page.getByText('cv-backend-real.pdf')).toBeVisible();
-    const defaultBadges = page.getByText('Mặc định', { exact: true });
+    const defaultBadges = page.getByText('CV mặc định', { exact: true });
     expect(await defaultBadges.count()).toBe(1);
 
     // View CV #2 preview & download attachment, verify Escape closes dialog
-    await page.getByRole('button', { name: 'Xem chi tiết CV CV Fullstack PDF #2' }).click();
+    await page.getByRole('button', { name: 'Xem CV CV Fullstack PDF #2' }).click();
     const previewDialog = page.getByRole('dialog');
     await expect(previewDialog).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
     const downloadPromise = page.waitForEvent('download');
-    await previewDialog.getByRole('button', { name: 'Tải tệp CV đính kèm' }).click();
+    await previewDialog.getByRole('button', { name: /Tải tệp PDF/ }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toContain('cv-backend-real.pdf');
 
     await page.keyboard.press('Escape');
     await expect(previewDialog).not.toBeVisible();
 
-    // Mark CV #2 as in-use and verify 409 delete block preserves CV & shows clear dialog alert
+    // Mark CV #2 as in-use and verify blocked delete removes HTTP 409/Conflict and Xóa CV button
     state.cvs[0].inUse = true;
-    await page.getByRole('button', { name: 'Xóa CV CV Fullstack PDF #2' }).click();
+    await page.getByRole('button', { name: 'Thao tác cho CV CV Fullstack PDF #2' }).click();
+    await page.getByRole('menuitem', { name: 'Xóa CV' }).click();
     const deleteDialog = page.getByRole('dialog');
     await deleteDialog.getByRole('button', { name: 'Xóa CV' }).click();
-    await expect(deleteDialog.getByText(/409/)).toBeVisible();
-    await deleteDialog.getByRole('button', { name: 'Đóng' }).click();
-    await expect(page.getByText('CV Fullstack PDF #2')).toBeVisible();
+    await expect(
+      deleteDialog.getByText('CV này đang được dùng trong đơn ứng tuyển nên chưa thể xóa.'),
+    ).toBeVisible();
+    expect(await deleteDialog.innerText()).not.toMatch(/\b409\b|Conflict/i);
+    await expect(deleteDialog.getByRole('button', { name: 'Xóa CV' })).toHaveCount(0);
+    await deleteDialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await expect(page.getByText('CV Fullstack PDF #2', { exact: true }).first()).toBeVisible();
+  });
+
+  test('W-M02-01: supports 360px keyboard-only flow, transient failure retry, and campus email OTP verification', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const state = await setupStatefulStudentRoutes(page);
+
+    await page.goto('/candidate/profile');
+    await expect(page.getByLabel('Mã số sinh viên (tùy chọn)')).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+
+    // Mobile drawer keyboard toggle + Escape focus recovery on 360px
+    const mobileToggle = page.getByRole('button', { name: 'Danh mục' });
+    await mobileToggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(mobileToggle).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(mobileToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(mobileToggle).toBeFocused();
+
+    // Avatar 503 upload retry & 500 delete retry + focus restoration
+    const avatarInput = page.locator('input[name="avatar"]');
+    state.failNextAvatarUpload = true;
+    await avatarInput.setInputFiles({
+      name: 'avatar.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        'base64',
+      ),
+    });
+    const avatarRetryUploadBtn = page.getByRole('button', { name: 'Thử lại' });
+    await expect(avatarRetryUploadBtn).toBeVisible();
+    await avatarRetryUploadBtn.focus();
+    await page.keyboard.press('Enter');
+    const avatarImg = page.locator('img[alt*="Ảnh đại diện của"]');
+    await expect(avatarImg).toBeVisible();
+
+    state.failNextAvatarDelete = true;
+    const deleteAvatarBtn = page.getByRole('button', { name: 'Xóa ảnh' });
+    await deleteAvatarBtn.focus();
+    await page.keyboard.press('Enter');
+    const retryDeleteAvatarBtn = page.getByRole('button', { name: 'Thử lại' });
+    await expect(retryDeleteAvatarBtn).toBeVisible();
+    await retryDeleteAvatarBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(avatarImg).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Đổi ảnh' })).toBeFocused();
+
+    // Skill keyboard add & delete without focus drop
+    const skillInput = page.locator('#profile-skill-input');
+    await skillInput.focus();
+    await skillInput.fill('React');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('React').first()).toBeVisible();
+    await expect(skillInput).toBeFocused();
+    const removeReactBtn = page.getByRole('button', { name: 'Xóa kỹ năng React' });
+    await removeReactBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('React')).not.toBeVisible();
+    await expect(page.evaluate(() => document.activeElement !== document.body)).resolves.toBe(true);
+
+    // Multi-field validation summary + single field error without retry button
+    const studentCodeInput = page.getByLabel('Mã số sinh viên (tùy chọn)');
+    const gradYearInput = page.getByLabel('Năm tốt nghiệp dự kiến');
+    await studentCodeInput.focus();
+    await studentCodeInput.fill('12');
+    await gradYearInput.fill('1990');
+    await gradYearInput.press('Enter');
+    await expect(page.getByText(/Cần kiểm tra 2 thông tin trước khi lưu/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sửa Mã số sinh viên' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Thử lưu lại' })).not.toBeVisible();
+
+    // Restore valid values and trigger transient 500 profile save -> "Thử lưu lại" -> Toast + reload
+    await studentCodeInput.fill('21520001');
+    await gradYearInput.fill('2026');
+    state.failNextProfileSave = true;
+    await gradYearInput.press('Enter');
+    const retrySaveBtn = page.getByRole('button', { name: 'Thử lưu lại' });
+    await expect(retrySaveBtn).toBeVisible();
+    await retrySaveBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status').getByText('Đã lưu hồ sơ')).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByLabel('Mã số sinh viên (tùy chọn)')).toHaveValue('21520001');
+
+    // Campus email OTP: inline domain validation vs 503 request retry vs 400 invalid OTP vs 500 confirm retry
+    const campusEmailInput = page.locator('#campus-email-input');
+    await campusEmailInput.focus();
+    await campusEmailInput.fill('student@gmail.com');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(/tên miền trường đại học/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Thử gửi lại OTP' })).not.toBeVisible();
+
+    state.failNextCampusRequest = true;
+    await campusEmailInput.fill('21520001@gm.uit.edu.vn');
+    await page.keyboard.press('Enter');
+    const retryCampusReqBtn = page.getByRole('button', { name: 'Thử gửi lại OTP' });
+    await expect(retryCampusReqBtn).toBeVisible();
+    await retryCampusReqBtn.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText('Chờ nhập OTP', { exact: true })).toBeVisible();
+    const campusOtpInput = page.locator('#campus-otp-input');
+    await expect(campusOtpInput).toBeFocused();
+    await campusOtpInput.fill('999999');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Mã OTP không chính xác.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Thử xác nhận lại' })).not.toBeVisible();
+
+    state.failNextCampusConfirm = true;
+    await campusOtpInput.fill('123456');
+    await page.keyboard.press('Enter');
+    const retryCampusConfirmBtn = page.getByRole('button', { name: 'Thử xác nhận lại' });
+    await expect(retryCampusConfirmBtn).toBeVisible();
+    await retryCampusConfirmBtn.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText('Email trường đã xác thực', { exact: true })).toHaveCount(1);
+    await expect(page.getByText('21520001@gm.uit.edu.vn').first()).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText('Email trường đã xác thực', { exact: true })).toHaveCount(1);
+    await assertNoHorizontalOverflow(page);
+
+    // Keyboard focus cycle on Change campus email -> Cancel
+    const changeCampusBtn = page.getByRole('button', { name: 'Đổi email trường' });
+    await changeCampusBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#campus-email-input')).toBeFocused();
+    const cancelChangeBtn = page.getByRole('button', { name: 'Hủy' });
+    await cancelChangeBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(changeCampusBtn).toBeFocused();
+  });
+
+  test('W-M02-02: locks default unset, highlights missing skills on apply/applications, and preserves CV snapshot', async ({
+    page,
+  }) => {
+    const state = await setupStatefulStudentRoutes(page);
+    state.cvs = [
+      {
+        id: 'cv-default-1',
+        title: 'CV Backend V1',
+        summary: 'Kinh nghiệm TypeScript & NestJS',
+        isDefault: true,
+        fileUrl: null,
+        fileAssetId: null,
+        fileAsset: null,
+        skills: ['TypeScript'],
+        educations: [],
+        experiences: [],
+        projects: [],
+        certifications: [],
+        createdAt: '2026-10-12T08:00:00.000Z',
+        updatedAt: '2026-10-12T08:00:00.000Z',
+      },
+      {
+        id: 'cv-empty-2',
+        title: 'CV Trống Kỹ Năng',
+        summary: 'Chưa khai báo kỹ năng',
+        isDefault: false,
+        fileUrl: null,
+        fileAssetId: null,
+        fileAsset: null,
+        skills: [],
+        educations: [],
+        experiences: [],
+        projects: [],
+        certifications: [],
+        createdAt: '2026-10-13T08:00:00.000Z',
+        updatedAt: '2026-10-13T08:00:00.000Z',
+      },
+    ];
+
+    const frozenSnapshotV1 = {
+      snapshotId: 'snap-v1-uuid',
+      originalCvId: 'cv-default-1',
+      studentId: STUDENT_USER.id,
+      fullName: STUDENT_USER.fullName,
+      email: STUDENT_USER.email,
+      phone: null,
+      title: 'CV Backend V1',
+      summary: 'Kinh nghiệm TypeScript & NestJS',
+      educations: [],
+      experiences: [],
+      skills: ['TypeScript'],
+      projects: [],
+      certifications: [],
+      fileUrl: null,
+      fileAssetId: null,
+      capturedAt: '2026-10-14T08:00:00.000Z',
+    };
+
+    await page.route('**/api/v1/jobs?*', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          jobs: [
+            {
+              id: 'job-1',
+              title: 'Backend Node.js Intern',
+              companyName: 'CampusJob Tech',
+              branchCity: 'TP.HCM',
+              industry: 'Software',
+              skills: ['TypeScript', 'PostgreSQL'],
+              deadline: '2035-12-31T00:00:00.000Z',
+            },
+          ],
+        }),
+      });
+    });
+
+    await page.route('**/api/v1/applications/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            id: 'app-1',
+            studentId: STUDENT_USER.id,
+            jobId: 'job-1',
+            cvId: 'cv-default-1',
+            cvSnapshot: frozenSnapshotV1,
+            coverLetter: null,
+            status: 'SUBMITTED',
+            rejectionReason: null,
+            createdAt: '2026-10-14T08:00:00.000Z',
+          },
+        ]),
+      });
+    });
+
+    await page.route('**/api/v1/applications/me/app-1', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'app-1',
+          studentId: STUDENT_USER.id,
+          jobId: 'job-1',
+          cvId: 'cv-default-1',
+          cvSnapshot: frozenSnapshotV1,
+          coverLetter: null,
+          status: 'SUBMITTED',
+          rejectionReason: null,
+          createdAt: '2026-10-14T08:00:00.000Z',
+          history: [],
+        }),
+      });
+    });
+
+    // 1. Default checkbox locked even when 2 CVs exist
+    await page.goto('/candidate/cvs');
+    await page.getByRole('button', { name: 'Chỉnh sửa CV CV Backend V1' }).click();
+    const defaultCheckbox = page.locator('#cv-is-default-checkbox');
+    await expect(defaultCheckbox).toBeChecked();
+    await expect(defaultCheckbox).toBeDisabled();
+    await page.getByRole('button', { name: 'Hủy' }).click();
+
+    // 2. Jobs apply modal clearly highlights missing skills on selected CV
+    await page.goto('/jobs');
+    await page.getByRole('button', { name: 'Ứng tuyển' }).click();
+    await expect(page.getByText('Thiếu: PostgreSQL')).toBeVisible();
+    await page.getByLabel('CV').selectOption('cv-empty-2');
+    await expect(page.getByText('CV chưa có danh sách kỹ năng')).toBeVisible();
+    await expect(page.getByText('Thiếu: TypeScript')).toBeVisible();
+
+    // 3. Edit live CV v1 -> candidate/applications still shows frozen v1 snapshot
+    state.cvs[0].title = 'CV Đã Đổi Sau Khi Nộp';
+    state.cvs[0].skills = ['Go', 'Kubernetes'];
+    await page.goto('/candidate/applications');
+    await expect(page.getByText('CV Backend V1')).toBeVisible();
+    await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
+    await page.getByRole('button', { name: 'Xem chi tiết' }).click();
+    await expect(page.getByText('Snapshot C-03 bất biến')).toBeVisible();
+    await expect(page.getByText('Kinh nghiệm TypeScript & NestJS')).toBeVisible();
+    for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await assertNoHorizontalOverflow(page);
+    }
+  });
+
+  test('W-M02-02: employer sees legacy snapshot without an unverified download', async ({ page }) => {
+    const snapshot = {
+      snapshotId: 'snap-legacy-1', originalCvId: 'cv-legacy-1', studentId: STUDENT_USER.id,
+      fullName: STUDENT_USER.fullName, email: STUDENT_USER.email, phone: null,
+      title: 'CV Backend Đã Nộp', summary: 'Snapshot tại thời điểm ứng tuyển',
+      educations: [], experiences: [], skills: ['TypeScript'], projects: [], certifications: [],
+      fileUrl: null, capturedAt: '2026-10-14T08:00:00.000Z',
+    };
+    const application = {
+      id: 'app-legacy-1', studentId: STUDENT_USER.id, jobId: 'job-1', cvId: 'cv-legacy-1',
+      cvSnapshot: snapshot, coverLetter: null, status: 'REVIEWING', rejectionReason: null,
+      createdAt: '2026-10-14T08:00:00.000Z',
+      matchingScore: { state: 'UNAVAILABLE', reason: 'FORMULA_UNAPPROVED' },
+      history: [],
+    };
+    await page.route('**/api/v1/auth/refresh', (route) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ accessToken: 'mock-employer-jwt', user: EMPLOYER_USER }),
+    }));
+    await page.route(/\/api\/v1\/employer\/jobs\?/, (route) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ jobs: [{ id: 'job-1', title: 'Backend Intern', skills: ['TypeScript', 'PostgreSQL'] }] }),
+    }));
+    await page.route(/\/api\/v1\/employer\/jobs\/job-1\/applications\?/, (route) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ data: [application], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
+    }));
+    await page.route('**/api/v1/employer/applications/app-legacy-1', (route) => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify(application),
+    }));
+
+    await page.goto('/employer/applications');
+    await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
+    await expect(page.getByText('Chưa khả dụng — công thức chưa được duyệt')).toBeVisible();
+    await page.getByRole('button', { name: 'Xem CV' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Snapshot cũ không ghi nhận tệp đính kèm; không thể xác minh tệp đã nộp để tải xuống.')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Tải tệp CV snapshot' })).toHaveCount(0);
+    for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await assertNoHorizontalOverflow(page);
+    }
   });
 });
