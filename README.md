@@ -52,6 +52,8 @@ CampusJob giải quyết bài toán tìm kiếm việc làm thêm và thực t�
 - Tuyển dụng tự động không qua con người.
 - Ứng dụng native mobile.
 
+Các hạng mục còn chờ quyết định được ghi tại [Governance Blocker Register](docs/decisions/DECISION_LOG.md#governance-blocker-register).
+
 ---
 
 ## 3. Tech Stack
@@ -226,11 +228,50 @@ postgresql://campusjob:campusjob_dev@localhost:5435/campusjob?schema=public
 
 ## 11. Kiểm tra Mailpit
 
-Mở trình duyệt truy cập:
+Mở [Mailpit Web UI](http://localhost:8026). UI truy cập được chỉ xác nhận hộp thư đang chạy; cần smoke test dưới đây để xác nhận email từ API đến Mailpit.
+
+### Verify Email Delivery (Mailpit Smoke Test)
+
+**Cold start — PowerShell, tại repository root:** cần Docker Desktop đang chạy, Node.js và pnpm theo mục 5. Dùng database development riêng; `db:deploy` áp dụng migrations đã có, không reset/seed. Nếu `.env` đã tồn tại, kiểm tra cấu hình trước khi chạy:
+
+- PostgreSQL: `POSTGRES_PORT=5435`, `DATABASE_URL=postgresql://campusjob:campusjob_dev@localhost:5435/campusjob?schema=public` (đổi credentials cùng nhau nếu đã tùy chỉnh).
+- Mailpit: `SMTP_HOST=localhost`, `SMTP_PORT=1026`, `MAILPIT_WEB_PORT=8026`, `SMTP_FROM=no-reply@campusjob.local`; `SMTP_USER`/`SMTP_PASS` để trống, `SMTP_SECURE=false`, `SMTP_IGNORE_TLS=true`.
+
+**Terminal 1:** secret tạm bên dưới chỉ áp dụng trong terminal này; không ghi đè secret trong `.env`.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+$env:JWT_ACCESS_SECRET = node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"
+pnpm install
+pnpm --filter @campusjob/contracts build
+docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
+pnpm infra:ps
+pnpm db:generate
+pnpm db:deploy
+pnpm dev:api
 ```
-http://localhost:8026
+
+Đợi API báo chạy ở cổng `8080`. **Terminal 2:** endpoint C-01 thực tế là `POST /api/v1/auth/register`, **public**, không cần Bearer token, cookie, tài khoản Admin hoặc fixture. Header bắt buộc: `Content-Type: application/json` (được đặt bởi `-ContentType`). Lệnh này cố ý tạo một tài khoản local mới cùng token xác minh; không chạy trên database dùng chung/production.
+
+```powershell
+$email = "mailpit-smoke-$([guid]::NewGuid().ToString('N'))@example.com"
+$payload = @{
+  email = $email
+  password = "MailpitSmoke123!"
+  fullName = "Mailpit Smoke Test"
+  role = "STUDENT"
+} | ConvertTo-Json
+$response = Invoke-WebRequest -UseBasicParsing -Method Post -Uri "http://localhost:8080/api/v1/auth/register" -ContentType "application/json" -Body $payload
+$response.StatusCode
+$response.Content
+$email
 ```
-Nếu giao diện hòm thư Mailpit mở ra bình thường là hạ tầng email đã sẵn sàng.
+
+**Bằng chứng đạt:** HTTP `201`, `user.status = PENDING_VERIFICATION`, `user.emailVerified = false`; mở [Mailpit Web UI](http://localhost:8026), tìm đúng địa chỉ `$email`, mở thư **CampusJob — Xác thực địa chỉ email tài khoản**, kiểm tra người gửi và liên kết `/verify-email?token=...&email=...` (hiệu lực 24 giờ). Không cần chạy frontend để kiểm tra giao nhận; nếu muốn mở liên kết xác minh, chạy thêm `pnpm dev:web` với `WEB_URL=http://localhost:3000`.
+
+HTTP `201` **chưa chứng minh giao nhận**: `NodemailerMailService.sendMail()` hiện log lỗi SMTP và không ném lại lỗi. Nếu không có thư, kiểm tra log API (`Failed to dispatch email`), `pnpm infra:ps`, cổng host `1026`/`8026` và cấu hình SMTP; dùng địa chỉ mới khi lặp lại (email trùng trả `409 EMAIL_ALREADY_EXISTS`). Nguồn đối chiếu: [Auth C-01](docs/api/AUTH_API_CONTRACT.md#21-đăng-ký-tài-khoản-user-registration), [AuthController](apps/api/src/modules/auth/presentation/controllers/auth.controller.ts), [RegisterUseCase](apps/api/src/modules/auth/application/use-cases/register.use-case.ts), [NodemailerMailService](apps/api/src/shared/mail/nodemailer-mail.service.ts).
+
+**Trạng thái kiểm chứng W-INF-01 ngày 2026-12-06:** cấu hình `.env.example` + Compose đã được resolve và khớp `5435:5432`, `1026:1025`, `8026:8025`. Kiểm tra runtime chỉ thấy PostgreSQL healthy tại `5435`; chưa có container Mailpit, không có listener `1026`/`8026`, UI không truy cập được. Smoke đăng ký/giao nhận **NOT RUN**; chưa có bằng chứng thư đến. Không tạo fixture, chạy migration/seed hoặc chạy test DB trong lần cập nhật này.
 
 ---
 

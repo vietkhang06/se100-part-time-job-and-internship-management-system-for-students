@@ -462,6 +462,7 @@ model Company {
   members             CompanyMember[]
   branches             CompanyBranch[]
   verifications        CompanyVerification[]
+  suspensions          CompanySuspension[]
   jobPostings          JobPosting[]
   representativeName   String?
 
@@ -528,10 +529,27 @@ model CompanyVerification {
   company         Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   reviewer        User?                     @relation("ReviewedCompanyVerifications", fields: [reviewerId], references: [id], onDelete: SetNull)
   documents       CompanyVerificationDocument[]
+  suspension      CompanySuspension?
 
   @@index([companyId])
   @@index([reviewerId])
   @@index([status])
+}
+
+// Durable ownership and prior status for idempotent company sanction effects.
+model CompanySuspension {
+  sanctionId                 String                    @id
+  companyId                  String
+  verificationId             String                    @unique
+  previousVerificationStatus CompanyVerificationStatus
+  reason                     String
+  suspendedAt                DateTime                  @default(now())
+  liftedAt                   DateTime?
+
+  company                    Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  verification               CompanyVerification       @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, liftedAt])
 }
 
 model CompanyVerificationDocument {

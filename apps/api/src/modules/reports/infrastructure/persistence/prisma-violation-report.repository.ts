@@ -146,8 +146,13 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
     return { items: rows.map((r) => this.toDomain(r)), total };
   }
 
-  async markResolved(id: string, at: Date): Promise<boolean> {
-    const result = await this.prisma.violationReport.updateMany({
+  async markResolved(
+    id: string,
+    at: Date,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    const db = tx ?? this.prisma;
+    const result = await db.violationReport.updateMany({
       where: { id, status: ViolationReportStatus.SUBSTANTIATED },
       data: { status: ViolationReportStatus.RESOLVED, resolvedAt: at, openKey: null },
     });

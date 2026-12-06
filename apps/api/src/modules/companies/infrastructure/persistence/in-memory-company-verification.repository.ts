@@ -60,7 +60,7 @@ export class InMemoryCompanyVerificationRepository
       }
     }
     matching.sort(
-      (a, b) => b.submittedAt.getTime() - a.submittedAt.getTime(),
+      (a, b) => b.submittedAt.getTime() - a.submittedAt.getTime() || b.id.localeCompare(a.id),
     );
     return matching[0] ?? null;
   }
@@ -73,7 +73,7 @@ export class InMemoryCompanyVerificationRepository
       }
     }
     return matching.sort(
-      (a, b) => b.submittedAt.getTime() - a.submittedAt.getTime(),
+      (a, b) => b.submittedAt.getTime() - a.submittedAt.getTime() || b.id.localeCompare(a.id),
     );
   }
 

@@ -88,6 +88,16 @@ export class JobAccessSourceAdapter implements JobAccessSource {
       throw new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS');
     }
 
+    if (this.prisma) {
+      const activeSuspension = await this.prisma.companySuspension.findFirst({
+        where: { companyId: job.companyId, liftedAt: null },
+        select: { sanctionId: true },
+      });
+      if (activeSuspension) {
+        throw new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS');
+      }
+    }
+
     const branch = await this.branchRepo.findById(job.branchId);
     if (!branch || branch.companyId !== job.companyId) {
       throw new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS');

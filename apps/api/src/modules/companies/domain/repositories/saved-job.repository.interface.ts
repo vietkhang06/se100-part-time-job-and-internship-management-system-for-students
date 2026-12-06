@@ -12,7 +12,8 @@ export interface SavedJobWithDetails {
 }
 
 export interface ISavedJobRepository {
-  save(studentId: string, jobId: string): Promise<SavedJobEntity>;
+  /** Atomically save an eligible public job, or return null when unavailable. */
+  save(studentId: string, jobId: string): Promise<SavedJobEntity | null>;
   unsave(studentId: string, jobId: string): Promise<boolean>;
   findByStudentId(
     studentId: string,

@@ -246,6 +246,14 @@ describe('ApplySanctionUseCase', () => {
     expect(reports.markResolved).not.toHaveBeenCalled();
   });
 
+  it('rolls back and returns 409 when the report was resolved concurrently before markResolved', async () => {
+    reports.markResolved.mockResolvedValue(false);
+    await expect(useCase.execute(admin, input(), now)).rejects.toMatchObject({
+      response: { code: 'SANCTION_REPORT_ALREADY_RESOLVED' },
+    });
+    expect(notifications.publish).not.toHaveBeenCalled();
+  });
+
   it('does not fail the sanction when notifications fail', async () => {
     notifications.publish.mockRejectedValue(new Error('smtp'));
     await expect(useCase.execute(admin, input(), now)).resolves.toBeDefined();
@@ -281,7 +289,7 @@ describe('ApplySanctionUseCase', () => {
       handlers.register(handler);
       await useCase.execute(admin, input({ type: S.COMPANY_SUSPENSION }), now);
 
-      expect(handler.suspend).toHaveBeenCalledWith('comp1', expect.any(String), 'Gian lận');
+      expect(handler.suspend).toHaveBeenCalledWith('comp1', expect.any(String), 'Gian lận', admin.id);
       const sanctionId = handler.suspend.mock.calls[0][1];
       expect(repo.create).toHaveBeenCalledWith(
         expect.objectContaining({ id: sanctionId, targetType: SanctionTargetType.COMPANY, type: S.COMPANY_SUSPENSION }),
@@ -305,6 +313,28 @@ describe('ApplySanctionUseCase', () => {
       await expect(useCase.execute(admin, input({ type: S.COMPANY_SUSPENSION }), now)).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+
+    it('shares one transaction between M03 suspend and M05 create/resolve so M05 failure aborts and retries cleanly', async () => {
+      handlers.register(handler);
+      const tx = { marker: 'tx-apply' };
+      const prismaMock = {
+        $transaction: jest.fn(async (cb: (client: any) => Promise<any>) => cb(tx)),
+      };
+      const txUseCase = new ApplySanctionUseCase(repo, reports, users, notifications, handlers, prismaMock as any);
+
+      repo.create.mockRejectedValueOnce(new Error('M05 insert failed'));
+      await expect(txUseCase.execute(admin, input({ type: S.COMPANY_SUSPENSION }), now)).rejects.toThrow(
+        'M05 insert failed',
+      );
+      expect(handler.suspend).toHaveBeenCalledWith('comp1', expect.any(String), 'Gian lận', admin.id, tx);
+      expect(notifications.publish).not.toHaveBeenCalled();
+
+      // Retry succeeds with a fresh transaction and notifies after commit
+      await expect(txUseCase.execute(admin, input({ type: S.COMPANY_SUSPENSION }), now)).resolves.toBeDefined();
+      expect(prismaMock.$transaction).toHaveBeenCalledTimes(2);
+      expect(reports.markResolved).toHaveBeenCalledWith('r1', now, tx);
+      expect(notifications.publish).toHaveBeenCalledTimes(2);
     });
   });
 });

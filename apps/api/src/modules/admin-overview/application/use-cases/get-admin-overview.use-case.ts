@@ -11,8 +11,8 @@ export class GetAdminOverviewUseCase {
 
   /**
    * UC54 — số liệu tổng quan cho Quản trị viên. Mỗi nhóm lấy từ nguồn thật của module sở hữu.
-   * Nhóm chưa có nguồn hoặc truy vấn lỗi được đánh dấu UNAVAILABLE (kèm lý do), KHÔNG trả số 0 giả,
-   * và một nhóm lỗi không làm hỏng các nhóm còn lại.
+   * Nhóm chưa có nguồn là UNAVAILABLE; nguồn truy vấn lỗi là ERROR (kèm lý do an toàn).
+   * Không trả số 0 giả, và một nhóm lỗi không làm hỏng các nhóm còn lại.
    */
   async execute(now: Date = new Date()): Promise<AdminOverviewDto> {
     const groups = await Promise.all(OVERVIEW_GROUPS.map((definition) => this.collectGroup(definition)));
@@ -39,15 +39,19 @@ export class GetAdminOverviewUseCase {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error(`Overview source ${definition.key} failed: ${message}`);
-      return this.unavailable(definition, 'Không truy vấn được nguồn dữ liệu lúc này.');
+      return this.unavailable(definition, 'Không truy vấn được nguồn dữ liệu lúc này.', OverviewGroupStatus.ERROR);
     }
   }
 
-  private unavailable(definition: OverviewGroupDefinition, reason: string): OverviewGroupDto {
+  private unavailable(
+    definition: OverviewGroupDefinition,
+    reason: string,
+    status: OverviewGroupStatus.UNAVAILABLE | OverviewGroupStatus.ERROR = OverviewGroupStatus.UNAVAILABLE,
+  ): OverviewGroupDto {
     return {
       key: definition.key,
       label: definition.label,
-      status: OverviewGroupStatus.UNAVAILABLE,
+      status,
       total: null,
       breakdownLabel: null,
       breakdown: [],

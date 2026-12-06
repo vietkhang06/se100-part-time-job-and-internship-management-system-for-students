@@ -149,6 +149,26 @@ describe('S4-M03-02: Company Verification Workflow', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('preserves the rejection reason, actor, and timestamp for a company without prior history', async () => {
+      const company = (await companyRepo.findById(companyId))!;
+      company.setVerificationStatus(CompanyVerificationStatus.UNVERIFIED);
+      await companyRepo.save(company);
+
+      await verifyCompanyUseCase.execute(adminUserId, companyId, {
+        status: CompanyVerificationStatus.REJECTED,
+        rejectionReason: 'No readable license has been submitted.',
+      });
+
+      const history = await verificationRepo.findAllByCompanyId(companyId);
+      expect(history).toHaveLength(1);
+      expect(history[0]).toMatchObject({
+        status: CompanyVerificationStatus.REJECTED,
+        rejectionReason: 'No readable license has been submitted.',
+        reviewerId: adminUserId,
+        reviewedAt: expect.any(Date),
+      });
+    });
+
     it('should successfully record rejection reason, actor, and timestamp when rejecting', async () => {
       await verificationRepo.createVerification({
         companyId,
@@ -221,6 +241,73 @@ describe('S4-M03-02: Company Verification Workflow', () => {
       expect(previous.rejectionReason).toBe(
         'Thiếu giấy tờ đại diện pháp lý.',
       );
+    });
+  });
+
+  describe('Active suspension guards & transactional verification', () => {
+    it('blocks verification approval and resubmission when an active CompanySuspension exists', async () => {
+      await verificationRepo.createVerification({
+        companyId,
+        status: CompanyVerificationStatus.PENDING_REVIEW,
+        documents: [{ fileAssetId: 'doc-1' }],
+      });
+
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        companySuspension: {
+          findFirst: jest.fn().mockResolvedValue({ sanctionId: 'sanction-active-1' }),
+        },
+      };
+      const prismaMock = {
+        $transaction: jest.fn(async (cb: (client: any) => Promise<any>) => cb(tx)),
+      } as unknown as PrismaService;
+
+      const txVerify = new VerifyCompanyUseCase(companyRepo, verificationRepo, prismaMock);
+      const txResubmit = new ResubmitCompanyVerificationUseCase(
+        companyRepo,
+        memberRepo,
+        verificationRepo,
+        fileAssetService,
+        prismaMock,
+      );
+
+      await expect(
+        txVerify.execute(adminUserId, companyId, { status: CompanyVerificationStatus.VERIFIED }),
+      ).rejects.toMatchObject({ response: { code: 'COMPANY_SUSPENDED' } });
+
+      await expect(
+        txResubmit.execute(ownerUserId, { documents: [{ fileAssetId: 'new-doc-2' }] }),
+      ).rejects.toMatchObject({ response: { code: 'COMPANY_SUSPENDED' } });
+    });
+
+    it('runs decision history and company save in the same transaction so save failure aborts commit', async () => {
+      await verificationRepo.createVerification({
+        companyId,
+        status: CompanyVerificationStatus.PENDING_REVIEW,
+        documents: [{ fileAssetId: 'doc-1' }],
+      });
+
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        companySuspension: { findFirst: jest.fn().mockResolvedValue(null) },
+      };
+      const prismaMock = {
+        $transaction: jest.fn(async (cb: (client: any) => Promise<any>) => cb(tx)),
+      } as unknown as PrismaService;
+
+      const saveSpy = jest
+        .spyOn(companyRepo, 'save')
+        .mockRejectedValueOnce(new Error('DB write failed on company.save'));
+      const recordDecisionSpy = jest.spyOn(verificationRepo, 'recordDecision');
+
+      const txVerify = new VerifyCompanyUseCase(companyRepo, verificationRepo, prismaMock);
+      await expect(
+        txVerify.execute(adminUserId, companyId, { status: CompanyVerificationStatus.VERIFIED }),
+      ).rejects.toThrow('DB write failed on company.save');
+
+      expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+      expect(recordDecisionSpy).toHaveBeenCalledWith(expect.any(Object), tx);
+      expect(saveSpy).toHaveBeenCalledWith(expect.any(CompanyEntity), tx);
     });
   });
 });

@@ -32,7 +32,7 @@ export class GetPublicJobDetailUseCase {
     id: string,
     viewer?: ViewerContext,
   ): Promise<PublicJobPostingResponseDto> {
-    const result = await this.jobRepo.findPublicById(id);
+    let result = await this.jobRepo.findPublicById(id);
 
     if (!result) {
       throw new NotFoundException({
@@ -55,9 +55,19 @@ export class GetPublicJobDetailUseCase {
       }
     }
 
-    // Ghi nhận view (bỏ qua nếu là chủ sở hữu tin, trùng trong ngày, hoặc tin không công khai)
-    if (viewer?.viewerKey && !isOwner) {
-      await this.jobRepo.recordPublicView(id, viewer.viewerKey);
+    // Recheck after the awaited owner lookup. The final detail snapshot and any
+    // counted view share a transaction, including owner/no-view requests.
+    result = await this.jobRepo.findPublicById(
+      id,
+      !isOwner ? viewer?.viewerKey : undefined,
+    );
+    if (!result) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: 'Tin tuyển dụng không tồn tại hoặc chưa công khai.',
+        error: 'Not Found',
+        code: JobErrorCode.JOB_NOT_FOUND,
+      });
     }
 
     return {

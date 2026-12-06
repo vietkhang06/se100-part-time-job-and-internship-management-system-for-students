@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
 import {
   CompanyVerificationStatus,
   JobStatus,
@@ -8,6 +7,7 @@ import {
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import { SavedJobEntity } from '../../domain/entities/saved-job.entity';
 import { JobPostingEntity } from '../../domain/entities/job-posting.entity';
+import { findLockedPublicJob } from './lock-public-job';
 import {
   ISavedJobRepository,
   SavedJobWithDetails,
@@ -17,53 +17,22 @@ import {
 export class PrismaSavedJobRepository implements ISavedJobRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async save(studentId: string, jobId: string): Promise<SavedJobEntity> {
-    const existing = await this.prisma.savedJob.findUnique({
-      where: {
-        studentId_jobId: { studentId, jobId },
-      },
+  async save(studentId: string, jobId: string): Promise<SavedJobEntity | null> {
+    return this.prisma.$transaction(async (tx) => {
+      // Eligibility and idempotent persistence must observe the same locked job.
+      if (!(await findLockedPublicJob(tx, jobId))) return null;
+      const saved = await tx.savedJob.upsert({
+        where: { studentId_jobId: { studentId, jobId } },
+        create: { studentId, jobId },
+        update: {},
+      });
+      return new SavedJobEntity({
+        id: saved.id,
+        studentId: saved.studentId,
+        jobId: saved.jobId,
+        createdAt: saved.createdAt,
+      });
     });
-
-    if (existing) {
-      return new SavedJobEntity({
-        id: existing.id,
-        studentId: existing.studentId,
-        jobId: existing.jobId,
-        createdAt: existing.createdAt,
-      });
-    }
-
-    try {
-      const created = await this.prisma.savedJob.create({
-        data: {
-          studentId,
-          jobId,
-        },
-      });
-
-      return new SavedJobEntity({
-        id: created.id,
-        studentId: created.studentId,
-        jobId: created.jobId,
-        createdAt: created.createdAt,
-      });
-    } catch (err: any) {
-      // Concurrency protection: if created concurrently, return existing
-      if (err?.code === 'P2002') {
-        const row = await this.prisma.savedJob.findUnique({
-          where: { studentId_jobId: { studentId, jobId } },
-        });
-        if (row) {
-          return new SavedJobEntity({
-            id: row.id,
-            studentId: row.studentId,
-            jobId: row.jobId,
-            createdAt: row.createdAt,
-          });
-        }
-      }
-      throw err;
-    }
   }
 
   async unsave(studentId: string, jobId: string): Promise<boolean> {
@@ -99,7 +68,15 @@ export class PrismaSavedJobRepository implements ISavedJobRepository {
         include: {
           job: {
             include: {
-              company: true,
+              company: {
+                include: {
+                  suspensions: {
+                    where: { liftedAt: null },
+                    select: { sanctionId: true },
+                    take: 1,
+                  },
+                },
+              },
               branch: true,
             },
           },
@@ -120,7 +97,8 @@ export class PrismaSavedJobRepository implements ISavedJobRepository {
         j.deadline.getTime() > now.getTime() &&
         !j.hiddenByModeration &&
         j.company?.verificationStatus ===
-          (CompanyVerificationStatus.VERIFIED as any);
+          (CompanyVerificationStatus.VERIFIED as any) &&
+        (j.company?.suspensions?.length ?? 0) === 0;
 
       const jobEntity = new JobPostingEntity({
         id: j.id,

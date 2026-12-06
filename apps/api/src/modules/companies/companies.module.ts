@@ -16,8 +16,7 @@ import { JobExpiryEmailNotifierAdapter } from './infrastructure/adapters/job-exp
 import { Module, OnModuleInit, Optional, forwardRef, Inject } from '@nestjs/common';
 import { ModerationTargetType, ViolationTargetType } from '@campusjob/contracts';
 import { DatabaseModule } from '../../shared/database/database.module';
-import { AdminOverviewModule } from '../admin-overview/admin-overview.module';
-import { CompaniesOverviewSource, JobsOverviewSource } from './infrastructure/adapters/company-job-overview.source';
+import { AuthModule } from '../auth/auth.module';
 import { StorageModule } from '../../shared/storage/storage.module';
 import { ModerationModule } from '../moderation/moderation.module';
 import { ModerationTargetHandlerRegistry } from '../moderation/application/ports/moderation-target-handler.port';
@@ -30,12 +29,20 @@ import { JobReportTargetResolver } from './infrastructure/adapters/job-report-ta
 import { SanctionsModule } from '../sanctions/sanctions.module';
 import { CompanySanctionHandlerRegistry } from '../sanctions/application/ports/company-sanction-handler.port';
 import { CompanySanctionAdapter } from './infrastructure/adapters/company-sanction.adapter';
+import { AdminOverviewModule } from '../admin-overview/admin-overview.module';
+import { OverviewSourceRegistry } from '../admin-overview/application/ports/overview-source.port';
+import { COMPANY_OVERVIEW_READ_REPOSITORY_TOKEN } from './domain/repositories/company-overview-read.repository.interface';
+import { PrismaCompanyOverviewReadRepository } from './infrastructure/persistence/prisma-company-overview-read.repository';
+import { CompaniesOverviewSource } from './infrastructure/adapters/companies-overview.source';
+import { JobsOverviewSource } from './infrastructure/adapters/jobs-overview.source';
 
 import { CompaniesController } from './presentation/controllers/companies.controller';
 import { CompanyBranchesController } from './presentation/controllers/company-branches.controller';
 import { JobsController } from './presentation/controllers/jobs.controller';
 import { PublicJobsController } from './presentation/controllers/public-jobs.controller';
 import { PublicCompaniesController } from './presentation/controllers/public-companies.controller';
+import { VerificationWorkspaceController } from './presentation/controllers/verification-workspace.controller';
+import { AdminCompaniesController } from './presentation/controllers/admin-companies.controller';
 
 import { GetCompanyProfileUseCase } from './application/use-cases/get-company-profile.use-case';
 import { UpdateCompanyProfileUseCase } from './application/use-cases/update-company-profile.use-case';
@@ -81,16 +88,20 @@ import { ModerationQueueAdapter } from './infrastructure/adapters/moderation-que
 import { JobAccessSourceAdapter } from './infrastructure/adapters/job-access-source.adapter';
 import { CompanyDirectoryAdapter } from './infrastructure/adapters/company-directory.adapter';
 import { M04_JOB_SOURCE } from '../applications/m04.module';
+import { RecruitmentReportQueryService } from './application/services/recruitment-report-query.service';
+import { RECRUITMENT_REPORT_REPOSITORY } from './domain/repositories/recruitment-report.repository.interface';
+import { PrismaRecruitmentReportRepository } from './infrastructure/persistence/prisma-recruitment-report.repository';
 
 @Module({
   imports: [
     DatabaseModule,
+    AuthModule,
     StorageModule,
-    AdminOverviewModule,
     ModerationModule,
     MailModule,
     ReviewsModule,
     ReportsModule,
+    AdminOverviewModule,
     forwardRef(() => SanctionsModule),
   ],
   controllers: [
@@ -101,10 +112,12 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
     PublicCompaniesController,
     SavedJobsController,
     AdminJobsController,
+    VerificationWorkspaceController,
+    AdminCompaniesController,
   ],
   providers: [
-    CompaniesOverviewSource,
-    JobsOverviewSource,
+    RecruitmentReportQueryService,
+    { provide: RECRUITMENT_REPORT_REPOSITORY, useClass: PrismaRecruitmentReportRepository },
     GetCompanyProfileUseCase,
     UpdateCompanyProfileUseCase,
     CreateCompanyUseCase,
@@ -134,6 +147,12 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
     CompanyReportTargetResolver,
     JobReportTargetResolver,
     CompanySanctionAdapter,
+    CompaniesOverviewSource,
+    JobsOverviewSource,
+    {
+      provide: COMPANY_OVERVIEW_READ_REPOSITORY_TOKEN,
+      useClass: PrismaCompanyOverviewReadRepository,
+    },
     SaveJobUseCase,
     UnsaveJobUseCase,
     ListSavedJobsUseCase,
@@ -186,6 +205,8 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
     },
   ],
   exports: [
+    RecruitmentReportQueryService,
+    RECRUITMENT_REPORT_REPOSITORY,
     GetCompanyProfileUseCase,
     UpdateCompanyProfileUseCase,
     CreateCompanyUseCase,
@@ -236,6 +257,9 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
 })
 export class CompaniesModule implements OnModuleInit {
   constructor(
+    private readonly overviewRegistry: OverviewSourceRegistry,
+    private readonly companiesOverviewSource: CompaniesOverviewSource,
+    private readonly jobsOverviewSource: JobsOverviewSource,
     @Optional()
     private readonly handlerRegistry?: ModerationTargetHandlerRegistry,
     @Optional()
@@ -258,6 +282,8 @@ export class CompaniesModule implements OnModuleInit {
   ) {}
 
   onModuleInit() {
+    this.overviewRegistry.register(this.companiesOverviewSource);
+    this.overviewRegistry.register(this.jobsOverviewSource);
     if (this.handlerRegistry && this.jobHandler) {
       this.handlerRegistry.register(ModerationTargetType.JOB, this.jobHandler);
     }
