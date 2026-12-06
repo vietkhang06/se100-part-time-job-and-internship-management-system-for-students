@@ -246,6 +246,14 @@ describe('ApplySanctionUseCase', () => {
     expect(reports.markResolved).not.toHaveBeenCalled();
   });
 
+  it('rolls back and returns 409 when the report was resolved concurrently before markResolved', async () => {
+    reports.markResolved.mockResolvedValue(false);
+    await expect(useCase.execute(admin, input(), now)).rejects.toMatchObject({
+      response: { code: 'SANCTION_REPORT_ALREADY_RESOLVED' },
+    });
+    expect(notifications.publish).not.toHaveBeenCalled();
+  });
+
   it('does not fail the sanction when notifications fail', async () => {
     notifications.publish.mockRejectedValue(new Error('smtp'));
     await expect(useCase.execute(admin, input(), now)).resolves.toBeDefined();

@@ -171,7 +171,10 @@ export class ApplySanctionUseCase {
         ? await this.reports.markResolved(report.id, now, tx)
         : await this.reports.markResolved(report.id, now);
       if (!closed) {
-        this.logger.warn(`Report ${report.id} was not in SUBSTANTIATED when closing after sanction ${sanction.id}`);
+        throw new ConflictException({
+          message: 'Báo cáo này vừa được phán quyết bởi người khác.',
+          code: 'SANCTION_REPORT_ALREADY_RESOLVED',
+        });
       }
 
       return sanction;

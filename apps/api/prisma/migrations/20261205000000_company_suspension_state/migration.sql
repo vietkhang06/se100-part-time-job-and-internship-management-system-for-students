@@ -140,3 +140,33 @@ WHERE EXISTS (
       AND cs."liftedAt" IS NULL
 )
   AND c."verificationStatus" <> 'REJECTED'::"CompanyVerificationStatus";
+
+-- Reconcile jobs hidden by legacy COMPANY_SUSPENSION (where per-job updates occurred after
+-- the company/verification write) so lifting restores them without unhiding jobs independently
+-- hidden by moderation.
+UPDATE "JobPosting" j
+SET "updatedAt" = cs."suspendedAt"
+FROM "CompanySuspension" cs
+WHERE cs."liftedAt" IS NULL
+  AND j."companyId" = cs."companyId"
+  AND j."status" = 'PAUSED'::"JobStatus"
+  AND j."hiddenByModeration" = true
+  AND j."rejectionReason" = cs."reason"
+  AND j."updatedAt" <> cs."suspendedAt"
+  AND NOT EXISTS (
+      SELECT 1
+      FROM "ModerationItem" mi
+      INNER JOIN "ModerationDecision" md ON md."itemId" = mi."id"
+      WHERE mi."targetType" = 'JOB'::"ModerationTargetType"
+        AND mi."targetId" = j."id"
+        AND md."decision" = 'HIDE'::"ModerationDecisionType"
+        AND NOT EXISTS (
+            SELECT 1
+            FROM "ModerationItem" mi2
+            INNER JOIN "ModerationDecision" md2 ON md2."itemId" = mi2."id"
+            WHERE mi2."targetType" = 'JOB'::"ModerationTargetType"
+              AND mi2."targetId" = j."id"
+              AND md2."decision" IN ('APPROVE'::"ModerationDecisionType", 'RESTORE'::"ModerationDecisionType")
+              AND md2."createdAt" > md."createdAt"
+        )
+  );

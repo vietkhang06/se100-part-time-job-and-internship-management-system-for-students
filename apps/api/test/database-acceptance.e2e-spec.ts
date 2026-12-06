@@ -12,6 +12,7 @@ import { PasswordHasher } from '../src/modules/auth/infrastructure/security/pass
 import { OverviewSourceRegistry } from '../src/modules/admin-overview/application/ports/overview-source.port';
 import { OverviewGroupKey, SanctionType } from '@campusjob/contracts';
 import { ApplySanctionUseCase } from '../src/modules/sanctions/application/use-cases/apply-sanction.use-case';
+import { CloseReportWithoutSanctionUseCase } from '../src/modules/sanctions/application/use-cases/close-report-without-sanction.use-case';
 import { LiftSanctionUseCase } from '../src/modules/sanctions/application/use-cases/lift-sanction.use-case';
 import { SANCTION_REPOSITORY_TOKEN } from '../src/modules/sanctions/domain/repositories/sanction.repository.interface';
 import { VerifyCompanyUseCase } from '../src/modules/companies/application/use-cases/verify-company.use-case';
@@ -543,8 +544,12 @@ describe('Database/M04 acceptance: real PostgreSQL and production AppModule', ()
     }
   });
 
-  it('backfills legacy active COMPANY_SUSPENSION sanctions conservatively and lifts without state error', async () => {
+  it('backfills legacy active COMPANY_SUSPENSION sanctions conservatively and restores only sanction-owned jobs', async () => {
     const companyId = randomUUID();
+    const branchId = randomUUID();
+    const sanctionHiddenJobId = randomUUID();
+    const modHiddenJobId = randomUUID();
+    const modItemId = randomUUID();
     const reportId = randomUUID();
     const sanctionId = randomUUID();
     const liftSanction = app.get(LiftSanctionUseCase);
@@ -553,10 +558,42 @@ describe('Database/M04 acceptance: real PostgreSQL and production AppModule', ()
       'utf8',
     );
     const backfillSql = migrationSql.slice(migrationSql.indexOf('-- Backfill pre-upgrade'));
+    const startsAt = new Date('2026-11-15T00:00:00Z');
+    const legacyReason = 'Legacy suspension reason';
+    const legacyReasonTag = `[COMPANY_SUSPENSION:${sanctionId}] ${legacyReason}`;
 
     // Unverified company suspended in legacy version (no prior VERIFIED record, no CompanySuspension row)
     await prisma.company.create({
-      data: { id: companyId, name: 'Legacy Unverified Suspended', taxId: `TAX-${companyId.slice(0, 8)}`, verificationStatus: 'REJECTED' },
+      data: {
+        id: companyId, name: 'Legacy Unverified Suspended', taxId: `TAX-${companyId.slice(0, 8)}`, verificationStatus: 'REJECTED',
+        branches: { create: { id: branchId, branchName: 'Legacy Branch', addressLine: '1 Test', city: 'HCM', isHeadquarter: true } },
+      },
+    });
+    // Legacy per-job update left a different updatedAt from Sanction.startsAt
+    await prisma.jobPosting.create({
+      data: {
+        id: sanctionHiddenJobId, companyId, branchId, title: 'Legacy Sanction Hidden Job', description: 'Hidden by legacy suspend',
+        industry: 'Software', type: 'PART_TIME', skills: ['TypeScript'], quantity: 1,
+        deadline: new Date('2035-12-31T00:00:00Z'), status: 'PAUSED', hiddenByModeration: true,
+        rejectionReason: legacyReasonTag, updatedAt: new Date(startsAt.getTime() + 5000),
+      },
+    });
+    // Job independently hidden by a Moderator (even if rejectionReason still carried an old tag)
+    await prisma.jobPosting.create({
+      data: {
+        id: modHiddenJobId, companyId, branchId, title: 'Moderator Hidden Job', description: 'Hidden independently by moderator',
+        industry: 'Software', type: 'PART_TIME', skills: ['TypeScript'], quantity: 1,
+        deadline: new Date('2035-12-31T00:00:00Z'), status: 'PAUSED', hiddenByModeration: true,
+        rejectionReason: legacyReasonTag, updatedAt: new Date(startsAt.getTime() + 9000),
+      },
+    });
+    await prisma.moderationItem.create({
+      data: {
+        id: modItemId, targetType: 'JOB', targetId: modHiddenJobId, status: 'HIDDEN',
+        decisions: {
+          create: { decision: 'HIDE', reason: 'Moderator independent hide', reviewerId: id(3) },
+        },
+      },
     });
     await prisma.violationReport.create({
       data: { id: reportId, reporterId: id(1), targetType: 'COMPANY', targetId: companyId, reason: 'FRAUD', description: 'Legacy report', status: 'RESOLVED' },
@@ -564,7 +601,7 @@ describe('Database/M04 acceptance: real PostgreSQL and production AppModule', ()
     await prisma.sanction.create({
       data: {
         id: sanctionId, reportId, targetType: 'COMPANY', targetId: companyId, type: 'COMPANY_SUSPENSION',
-        status: 'ACTIVE', reason: 'Legacy suspension reason', startsAt: new Date('2026-11-15T00:00:00Z'), imposedBy: id(4),
+        status: 'ACTIVE', reason: legacyReason, startsAt, imposedBy: id(4),
       },
     });
 
@@ -580,10 +617,168 @@ describe('Database/M04 acceptance: real PostgreSQL and production AppModule', ()
       const lifted = await liftSanction.execute({ id: id(4) }, sanctionId, 'Gỡ đình chỉ cũ');
       expect(lifted.status).toBe('LIFTED');
       expect((await prisma.company.findUniqueOrThrow({ where: { id: companyId } })).verificationStatus).toBe('PENDING_REVIEW');
+
+      const restoredJob = await prisma.jobPosting.findUniqueOrThrow({ where: { id: sanctionHiddenJobId } });
+      expect(restoredJob.status).toBe('OPEN');
+      expect(restoredJob.hiddenByModeration).toBe(false);
+      expect(restoredJob.rejectionReason).toBeNull();
+
+      const keptHiddenJob = await prisma.jobPosting.findUniqueOrThrow({ where: { id: modHiddenJobId } });
+      expect(keptHiddenJob.status).toBe('PAUSED');
+      expect(keptHiddenJob.hiddenByModeration).toBe(true);
     } finally {
+      await prisma.moderationItem.deleteMany({ where: { id: modItemId } });
       await prisma.sanction.deleteMany({ where: { id: sanctionId } });
       await prisma.violationReport.deleteMany({ where: { id: reportId } });
+      await prisma.jobPosting.deleteMany({ where: { companyId } });
       await prisma.company.deleteMany({ where: { id: companyId } });
+    }
+  });
+
+  it('prevents contradictory concurrent verdicts (apply sanction vs close without sanction) on the same report in PostgreSQL', async () => {
+    const employerId = randomUUID();
+    const companyId = randomUUID();
+    const branchId = randomUUID();
+    const jobId = randomUUID();
+    const reportId = randomUUID();
+    const applySanction = app.get(ApplySanctionUseCase);
+    const closeWithoutSanction = app.get(CloseReportWithoutSanctionUseCase);
+
+    await prisma.user.create({
+      data: {
+        id: employerId, email: `${employerId}@example.test`, fullName: 'Race Verdict Employer',
+        passwordHash: 'not-used', role: 'EMPLOYER', status: 'ACTIVE', emailVerifiedAt: new Date(),
+      },
+    });
+    await prisma.company.create({
+      data: {
+        id: companyId, name: 'Concurrent Verdict Corp', taxId: `TAX-${companyId.slice(0, 8)}`,
+        verificationStatus: 'VERIFIED',
+        members: { create: { userId: employerId, role: 'OWNER', status: 'ACTIVE' } },
+        branches: { create: { id: branchId, branchName: 'Main', addressLine: '1 Test', city: 'HCM', isHeadquarter: true } },
+      },
+    });
+    await prisma.jobPosting.create({
+      data: {
+        id: jobId, companyId, branchId, title: 'Concurrent Verdict Job', description: 'Must remain consistent under concurrent verdicts',
+        industry: 'Software', type: 'PART_TIME', skills: ['TypeScript'], quantity: 1,
+        deadline: new Date('2035-12-31T00:00:00Z'), status: 'OPEN',
+      },
+    });
+    await prisma.violationReport.create({
+      data: {
+        id: reportId, reporterId: id(1), targetType: 'COMPANY', targetId: companyId,
+        reason: 'FRAUD', description: 'Concurrent admin verdict test', status: 'SUBSTANTIATED',
+      },
+    });
+
+    try {
+      const [applyOutcome, closeOutcome] = await Promise.allSettled([
+        applySanction.execute({ id: id(4) }, { reportId, type: SanctionType.COMPANY_SUSPENSION, reason: 'Concurrent suspend' }),
+        closeWithoutSanction.execute({ id: id(4) }, reportId, 'Concurrent close without sanction'),
+      ]);
+
+      const outcomes = [applyOutcome, closeOutcome];
+      expect(outcomes.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const rejected = outcomes.find((r): r is PromiseRejectedResult => r.status === 'rejected')!;
+      expect(rejected.reason).toMatchObject({ status: 409 });
+
+      const report = await prisma.violationReport.findUniqueOrThrow({ where: { id: reportId } });
+      expect(report.status).toBe('RESOLVED');
+
+      const sanctionCount = await prisma.sanction.count({ where: { reportId } });
+      const closedAuditCount = await prisma.auditLog.count({ where: { action: 'REPORT_CLOSED_WITHOUT_SANCTION', entityId: reportId } });
+      expect(sanctionCount + closedAuditCount).toBe(1);
+
+      const company = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+      const job = await prisma.jobPosting.findUniqueOrThrow({ where: { id: jobId } });
+      if (sanctionCount === 1) {
+        expect(company.verificationStatus).toBe('REJECTED');
+        expect(job.status).toBe('PAUSED');
+        expect(job.hiddenByModeration).toBe(true);
+      } else {
+        expect(await prisma.companySuspension.count({ where: { companyId } })).toBe(0);
+        expect(company.verificationStatus).toBe('VERIFIED');
+        expect(job.status).toBe('OPEN');
+        expect(job.hiddenByModeration).toBe(false);
+      }
+    } finally {
+      await prisma.auditLog.deleteMany({ where: { action: 'REPORT_CLOSED_WITHOUT_SANCTION', entityId: reportId } });
+      await prisma.notification.deleteMany({ where: { recipientId: { in: [employerId, id(1)] }, payload: { path: ['reportId'], equals: reportId } } });
+      await prisma.sanction.deleteMany({ where: { reportId } });
+      await prisma.violationReport.deleteMany({ where: { id: reportId } });
+      await prisma.jobPosting.deleteMany({ where: { companyId } });
+      await prisma.company.deleteMany({ where: { id: companyId } });
+      await prisma.user.deleteMany({ where: { id: employerId } });
+    }
+  });
+
+  it('rolls back M03+M05 suspension in PostgreSQL and returns 409 when another admin closes the report mid-transaction', async () => {
+    const employerId = randomUUID();
+    const companyId = randomUUID();
+    const branchId = randomUUID();
+    const jobId = randomUUID();
+    const reportId = randomUUID();
+    const applySanction = app.get(ApplySanctionUseCase);
+    const closeWithoutSanction = app.get(CloseReportWithoutSanctionUseCase);
+    const sanctionRepo = app.get<any>(SANCTION_REPOSITORY_TOKEN);
+
+    await prisma.user.create({
+      data: {
+        id: employerId, email: `${employerId}@example.test`, fullName: 'Interleave Employer',
+        passwordHash: 'not-used', role: 'EMPLOYER', status: 'ACTIVE', emailVerifiedAt: new Date(),
+      },
+    });
+    await prisma.company.create({
+      data: {
+        id: companyId, name: 'Interleave Verdict Corp', taxId: `TAX-${companyId.slice(0, 8)}`,
+        verificationStatus: 'VERIFIED',
+        members: { create: { userId: employerId, role: 'OWNER', status: 'ACTIVE' } },
+        branches: { create: { id: branchId, branchName: 'Main', addressLine: '1 Test', city: 'HCM', isHeadquarter: true } },
+      },
+    });
+    await prisma.jobPosting.create({
+      data: {
+        id: jobId, companyId, branchId, title: 'Interleave Job', description: 'Must roll back when markResolved returns false',
+        industry: 'Software', type: 'PART_TIME', skills: ['TypeScript'], quantity: 1,
+        deadline: new Date('2035-12-31T00:00:00Z'), status: 'OPEN',
+      },
+    });
+    await prisma.violationReport.create({
+      data: {
+        id: reportId, reporterId: id(1), targetType: 'COMPANY', targetId: companyId,
+        reason: 'FRAUD', description: 'Mid-tx close interleave test', status: 'SUBSTANTIATED',
+      },
+    });
+
+    try {
+      const origCreate = sanctionRepo.create.bind(sanctionRepo);
+      jest.spyOn(sanctionRepo, 'create').mockImplementationOnce(async (data: any, tx: any) => {
+        await closeWithoutSanction.execute({ id: id(4) }, reportId, 'Another admin closed mid-tx');
+        return origCreate(data, tx);
+      });
+
+      await expect(
+        applySanction.execute({ id: id(4) }, { reportId, type: SanctionType.COMPANY_SUSPENSION, reason: 'Loser suspend' }),
+      ).rejects.toMatchObject({ status: 409, response: { code: 'SANCTION_REPORT_ALREADY_RESOLVED' } });
+
+      expect((await prisma.violationReport.findUniqueOrThrow({ where: { id: reportId } })).status).toBe('RESOLVED');
+      expect(await prisma.sanction.count({ where: { reportId } })).toBe(0);
+      expect(await prisma.companySuspension.count({ where: { companyId } })).toBe(0);
+      expect(await prisma.auditLog.count({ where: { action: 'REPORT_CLOSED_WITHOUT_SANCTION', entityId: reportId } })).toBe(1);
+      expect((await prisma.company.findUniqueOrThrow({ where: { id: companyId } })).verificationStatus).toBe('VERIFIED');
+      const job = await prisma.jobPosting.findUniqueOrThrow({ where: { id: jobId } });
+      expect(job.status).toBe('OPEN');
+      expect(job.hiddenByModeration).toBe(false);
+    } finally {
+      jest.restoreAllMocks();
+      await prisma.auditLog.deleteMany({ where: { action: 'REPORT_CLOSED_WITHOUT_SANCTION', entityId: reportId } });
+      await prisma.notification.deleteMany({ where: { recipientId: { in: [employerId, id(1)] }, payload: { path: ['reportId'], equals: reportId } } });
+      await prisma.sanction.deleteMany({ where: { reportId } });
+      await prisma.violationReport.deleteMany({ where: { id: reportId } });
+      await prisma.jobPosting.deleteMany({ where: { companyId } });
+      await prisma.company.deleteMany({ where: { id: companyId } });
+      await prisma.user.deleteMany({ where: { id: employerId } });
     }
   });
 
