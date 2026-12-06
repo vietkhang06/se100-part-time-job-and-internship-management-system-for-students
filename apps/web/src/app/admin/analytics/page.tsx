@@ -71,7 +71,7 @@ function AnalyticsContent() {
         event.preventDefault(); setExportError(null); setApplied({ id, filters: { ...draft, page: undefined } });
       }}>
         <Select label="Báo cáo" value={id} onChange={e => changeReport(e.target.value as AnalyticsReportId)}
-          options={Object.entries(ANALYTICS_REPORTS).map(([value, report]) => ({ value, label: `${value} — ${report.title}` }))} />
+          options={Object.entries(ANALYTICS_REPORTS).map(([value, report]) => ({ value, label: report.title }))} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input label="Từ ngày" type="date" required value={draft.fromDate} max={draft.toDate} onChange={e => setDraft({ ...draft, fromDate: e.target.value })} />
           <Input label="Đến ngày" type="date" required value={draft.toDate} min={draft.fromDate} onChange={e => setDraft({ ...draft, toDate: e.target.value })} />
@@ -90,7 +90,7 @@ function AnalyticsContent() {
       {exportError && <Alert variant="destructive">{exportError}</Alert>}
       {isLoading ? <div role="status" className="flex justify-center py-12"><Spinner /></div> : error ? <ErrorState message={error} onRetry={() => void reload()} /> : data && (
         <section aria-label="Kết quả báo cáo" className="space-y-4">
-          <h2 className="text-lg font-semibold">{data.reportId} — {data.title}</h2>
+          <h2 className="text-lg font-semibold">{data.title}</h2>
           <p className="text-sm text-muted-foreground">{data.filters.fromDate} → {data.filters.toDate} · Giờ Việt Nam · Cập nhật {formatDateTime(data.generatedAt)}</p>
           {applied.id === 'RPT-02' && <Alert>Tồn đọng đang chờ duyệt tại thời điểm tải, không lọc theo ngày. Thời điểm gửi duyệt để trống nếu nguồn chưa ghi nhận.</Alert>}
           {applied.id === 'RPT-03' && <Alert>Lịch sử sự kiện trong kỳ; trạng thái và vai trò là hiện tại. Số chế tài còn hiệu lực tính tại thời điểm tải, không phải tại cuối kỳ. Không bao gồm mọi sự kiện đăng nhập.</Alert>}
