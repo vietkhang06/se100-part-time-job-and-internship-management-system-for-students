@@ -80,7 +80,7 @@ Ví dụ minh họa ba trạng thái độc lập; lỗi nhóm `JOBS` không ả
 | `USERS` | `User.role` — `STUDENT`, `EMPLOYER`, `MODERATOR`, `ADMIN` | `AdminOverviewModule`; sẵn sàng |
 | `COMPANIES` | `Company.verificationStatus` — `UNVERIFIED`, `PENDING_REVIEW`, `VERIFIED`, `REJECTED` | `CompaniesModule.onModuleInit`; sẵn sàng |
 | `JOBS` | `JobPosting.status` — `PENDING_APPROVAL`, `OPEN`, `PAUSED`, `CLOSED` | `CompaniesModule.onModuleInit`; sẵn sàng |
-| `APPLICATIONS` | M04 sở hữu nguồn và chiều phân tách | Chưa đăng ký; `UNAVAILABLE` |
+| `APPLICATIONS` | M04 `ApplicationsOverviewSource` (6 trạng thái) | `M04Module.onModuleInit`; sẵn sàng |
 | `REPORTS` | `ViolationReport.status` — `SUBMITTED`, `UNDER_REVIEW`, `SUBSTANTIATED`, `DISMISSED`, `RESOLVED` | `AdminOverviewModule`; sẵn sàng |
 
 Hai nguồn M03 đọc qua port riêng `ICompanyOverviewReadRepository`, được bind với `PrismaCompanyOverviewReadRepository`. Mỗi nhóm thực hiện một truy vấn Prisma `groupBy` + `_count._all`, không lấy danh sách entity về để đếm và không thay đổi các entity repository hiện có.
@@ -113,4 +113,8 @@ Các spec UC54 sau chỉ dùng fixture và mock Prisma/port; không khởi tạo
 - `companies/infrastructure/adapters/company-overview-sources.spec.ts`: tổng và mọi trạng thái doanh nghiệp/tin tuyển dụng, điền số 0 cho trạng thái thiếu, đọc lại số mới và không che lỗi.
 - `companies/infrastructure/adapters/company-overview-wiring.spec.ts`: metadata import/binding và hook khởi tạo module thật; thay thế `PrismaService` trước khi Nest khởi tạo, đối soát đường đi repository → adapter → tổng quan và cách ly lỗi.
 
-Spec e2e cũ `apps/api/test/admin-overview.e2e-spec.ts` cần môi trường database riêng; không thuộc bộ fixture kiểm tra nêu trên.
+## 5. Kiểm thử đối soát có database (`apps/api/test/admin-overview.e2e-spec.ts` & `database-acceptance.e2e-spec.ts`)
+
+Số liệu API được đối chiếu với truy vấn đếm trực tiếp vào bảng nguồn: tổng và từng vai trò (OV-3), tổng và từng trạng thái báo cáo (OV-4); số liệu đổi theo dữ liệu thật khi thêm/xóa bản ghi (OV-5); phân quyền (OV-1); thứ tự và số nhóm cố định (OV-2); bất biến "có số thật hoặc UNAVAILABLE/ERROR kèm lý do" (OV-6); cơ chế đăng ký nguồn cho M03/M04 (OV-7).
+
+Đã bổ sung kiểm thử AppModule thật trong `test/database-acceptance.e2e-spec.ts`: cả năm nguồn AVAILABLE, tổng và từng trạng thái M03 khớp DB, đổi trạng thái/ẩn tin rồi reload phản ánh dữ liệu mới, lỗi một adapter không làm hỏng các nhóm khác. Chạy cả suite này và OV-1..7 bằng `scripts/database-acceptance.ps1 verify` trên DB local riêng.

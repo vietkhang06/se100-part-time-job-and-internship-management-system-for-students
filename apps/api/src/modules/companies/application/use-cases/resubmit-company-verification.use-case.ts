@@ -3,12 +3,16 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  ConflictException,
+  Optional,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import {
   CompanyProfileResponseDto,
   CompanyVerificationStatus,
   CompanyErrorCode,
 } from '@campusjob/contracts';
+import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   ICompanyRepository,
   COMPANY_REPOSITORY_TOKEN,
@@ -38,6 +42,8 @@ export class ResubmitCompanyVerificationUseCase {
     @Inject(COMPANY_VERIFICATION_REPOSITORY_TOKEN)
     private readonly verificationRepo: ICompanyVerificationRepository,
     private readonly fileAssetService: FileAssetService,
+    @Optional()
+    private readonly prisma?: PrismaService,
   ) {}
 
   async execute(
@@ -95,18 +101,48 @@ export class ResubmitCompanyVerificationUseCase {
       }
     }
 
-    // Create a new verification record: "nộp lại không xóa lịch sử cũ"
-    await this.verificationRepo.createVerification({
-      companyId: company.id,
-      status: CompanyVerificationStatus.PENDING_REVIEW,
-      documents: documentsToAttach?.map((d) => ({
-        fileAssetId: d.fileAssetId,
-        documentType: d.documentType,
-      })),
-    });
+    const persistResubmission = async (tx?: Prisma.TransactionClient) => {
+      if (tx) {
+        await tx.$queryRaw`SELECT "id" FROM "Company" WHERE "id" = ${company.id} FOR UPDATE`;
+        const activeSuspension = await tx.companySuspension.findFirst({
+          where: { companyId: company.id, liftedAt: null },
+          select: { sanctionId: true },
+        });
+        if (activeSuspension) {
+          throw new ConflictException({
+            statusCode: 409,
+            message:
+              'Doanh nghiệp đang bị đình chỉ hoạt động do chế tài vi phạm, không thể gửi lại yêu cầu xác thực.',
+            error: 'Conflict',
+            code: CompanyErrorCode.COMPANY_SUSPENDED,
+          });
+        }
+      }
 
-    company.setVerificationStatus(CompanyVerificationStatus.PENDING_REVIEW);
-    const updated = await this.companyRepo.save(company);
+      const targetCompany = tx
+        ? (await this.companyRepo.findById(company.id, tx)) ?? company
+        : company;
+
+      // Create a new verification record: "nộp lại không xóa lịch sử cũ"
+      await this.verificationRepo.createVerification(
+        {
+          companyId: targetCompany.id,
+          status: CompanyVerificationStatus.PENDING_REVIEW,
+          documents: documentsToAttach?.map((d) => ({
+            fileAssetId: d.fileAssetId,
+            documentType: d.documentType,
+          })),
+        },
+        tx,
+      );
+
+      targetCompany.setVerificationStatus(CompanyVerificationStatus.PENDING_REVIEW);
+      return this.companyRepo.save(targetCompany, tx);
+    };
+
+    const updated = this.prisma
+      ? await this.prisma.$transaction((tx) => persistResubmission(tx))
+      : await persistResubmission();
 
     return {
       message: 'Gửi lại yêu cầu xác thực doanh nghiệp thành công.',

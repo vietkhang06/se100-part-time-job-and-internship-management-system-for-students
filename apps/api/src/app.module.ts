@@ -17,7 +17,6 @@ import { SanctionsModule } from './modules/sanctions/sanctions.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import {AdminOverviewModule} from "./modules/admin-overview/admin-overview.module";
 import { CompaniesModule } from './modules/companies/companies.module';
-import { AdminAnalyticsModule } from './modules/admin-analytics/admin-analytics.module';
 import {
   M04Module,
   M04_CV_SOURCE,
@@ -48,7 +47,6 @@ import { JobAccessSourceAdapter } from './modules/companies/infrastructure/adapt
     ReviewsModule,
     AdminOverviewModule,
     CompaniesModule,
-    AdminAnalyticsModule,
     M04Module.register(
       {
         provide: M04_CV_SOURCE,

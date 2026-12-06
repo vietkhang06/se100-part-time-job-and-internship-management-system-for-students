@@ -4,7 +4,9 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   JobStatus,
   ModerationDecisionType,
@@ -36,6 +38,8 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
     private readonly jobRepo: IJobPostingRepository,
     @Inject(COMPANY_REPOSITORY_TOKEN)
     private readonly companyRepo: ICompanyRepository,
+    @Optional()
+    private readonly prisma?: PrismaService,
   ) {}
 
   async applyDecision(context: ModerationDecisionContext): Promise<void> {
@@ -75,6 +79,19 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
             message: 'Doanh nghiệp chưa được xác thực, không thể duyệt tin tuyển dụng.',
             code: 'JOB_COMPANY_NOT_ACTIVE',
           });
+        }
+        if (this.prisma) {
+          const activeSuspension = await this.prisma.companySuspension.findFirst({
+            where: { companyId: job.companyId, liftedAt: null },
+            select: { sanctionId: true },
+          });
+          if (activeSuspension) {
+            throw new BadRequestException({
+              statusCode: 400,
+              message: 'Doanh nghiệp đang bị đình chỉ hoạt động, không thể duyệt tin tuyển dụng.',
+              code: 'JOB_COMPANY_NOT_ACTIVE',
+            });
+          }
         }
 
         await this.jobRepo.update(job.id, {

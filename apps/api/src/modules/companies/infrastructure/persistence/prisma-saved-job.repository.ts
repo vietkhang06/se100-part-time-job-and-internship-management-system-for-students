@@ -68,7 +68,15 @@ export class PrismaSavedJobRepository implements ISavedJobRepository {
         include: {
           job: {
             include: {
-              company: true,
+              company: {
+                include: {
+                  suspensions: {
+                    where: { liftedAt: null },
+                    select: { sanctionId: true },
+                    take: 1,
+                  },
+                },
+              },
               branch: true,
             },
           },
@@ -89,7 +97,8 @@ export class PrismaSavedJobRepository implements ISavedJobRepository {
         j.deadline.getTime() > now.getTime() &&
         !j.hiddenByModeration &&
         j.company?.verificationStatus ===
-          (CompanyVerificationStatus.VERIFIED as any);
+          (CompanyVerificationStatus.VERIFIED as any) &&
+        (j.company?.suspensions?.length ?? 0) === 0;
 
       const jobEntity = new JobPostingEntity({
         id: j.id,

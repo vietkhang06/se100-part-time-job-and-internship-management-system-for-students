@@ -7,11 +7,13 @@
  *  - Bảo đảm bất biến chỉ có 1 CV mặc định, bảo vệ FileAsset & CV Snapshot ứng tuyển.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { ErrorState } from '@/components/ui/error-state';
+import { Spinner } from '@/components/ui/spinner';
 import { PageHeader } from '@/components/layout/page-header';
 import { useToast } from '@/components/ui/toast';
 import { RoleGate } from '@/components/m05/role-gate';
@@ -29,6 +31,7 @@ import { CvPreviewModal } from '@/components/students/cv-preview-modal';
 import { CvStudioHeader, MAX_CVS_LIMIT } from '@/components/students/cv-studio-header';
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
+import { applicationCvContext, resumeApplicationHref } from '@/lib/application-cv-navigation';
 import {
   CvFormValues,
   formatM02ErrorMessage,
@@ -64,6 +67,7 @@ const EMPTY_CV_FORM: CvFormValues = {
   experiences: [],
   projects: [],
   certifications: [],
+  languages: [],
 };
 
 function buildDownloadFallbackName(
@@ -89,6 +93,9 @@ function buildDownloadFallbackName(
 }
 
 function CandidateCvsContent() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { jobId: applicationJobId } = applicationCvContext(params);
   const { user } = useAuth();
   const { showToast, clearToasts } = useToast();
   const createCvButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -303,6 +310,7 @@ function CandidateCvsContent() {
           isDefault: cv.isDefault ?? false,
           fileUrl: cv.fileUrl || '',
           fileAssetId: cv.fileAssetId ?? null,
+          languages: (cv.languages ?? []).map(item => ({ ...item })),
           skills: Array.isArray(cv.skills) ? [...cv.skills] : [],
           educations: Array.isArray(cv.educations)
             ? cv.educations.map((e) => ({ ...e }))
@@ -440,6 +448,7 @@ function CandidateCvsContent() {
     const cleanedEducations: EducationItemDto[] = form.educations.map((edu) => ({
       ...(edu.id ? { id: edu.id } : {}),
       school: edu.school.trim(),
+      degree: edu.degree?.trim() || undefined,
       major: edu.major.trim(),
       startDate: edu.startDate.trim(),
       endDate: edu.isCurrent ? null : edu.endDate?.trim() || null,
@@ -492,9 +501,15 @@ function CandidateCvsContent() {
           experiences: cleanedExperiences,
           projects: cleanedProjects,
           certifications: cleanedCertifications,
+          languages: (form.languages ?? []).map(x => ({ language: x.language.trim(), proficiency: x.proficiency?.trim() || undefined })),
         };
         const created = await m02Api.createCv(createPayload);
         setDetailsById((prev) => ({ ...prev, [created.cv.id]: created.cv }));
+        if (applicationJobId) {
+          setEditorMode(null);
+          router.push(resumeApplicationHref(applicationJobId, created.cv.id));
+          return;
+        }
         actionDoneText = `Đã tạo ‘${cvTitle}’`;
       } else if (editorMode === 'edit' && editingCvId) {
         const updatePayload: UpdateCvRequestDto = {
@@ -508,10 +523,16 @@ function CandidateCvsContent() {
           experiences: cleanedExperiences,
           projects: cleanedProjects,
           certifications: cleanedCertifications,
+          languages: (form.languages ?? []).map(x => ({ language: x.language.trim(), proficiency: x.proficiency?.trim() || undefined })),
         };
         const updated = await m02Api.updateCv(editingCvId, updatePayload);
         invalidateCvPdfCache(editingCvId);
         setDetailsById((prev) => ({ ...prev, [editingCvId]: updated.cv }));
+        if (applicationJobId) {
+          setEditorMode(null);
+          router.push(resumeApplicationHref(applicationJobId, editingCvId));
+          return;
+        }
         actionDoneText = `Đã lưu ‘${cvTitle}’`;
       }
 
@@ -687,6 +708,15 @@ function CandidateCvsContent() {
           onCreate={openCreateModal}
           createButtonRef={createCvButtonRef}
         />
+
+        {applicationJobId && (
+          <Alert title="Chuẩn bị CV để ứng tuyển">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>Tải tệp CV có sẵn hoặc tạo CV mới. Sau khi lưu, bạn sẽ quay lại tin đang ứng tuyển.</p>
+              <Button type="button" variant="outline" onClick={() => router.push(resumeApplicationHref(applicationJobId))}>Quay lại ứng tuyển</Button>
+            </div>
+          </Alert>
+        )}
 
         {actionError && (
           <Alert variant="destructive" title={actionError.title}>
@@ -955,6 +985,7 @@ function CandidateCvsContent() {
 
 export default function CandidateCvsPage() {
   return (
+    <Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}>
     <RoleGate
       roles={[UserRole.STUDENT]}
       header={
@@ -968,5 +999,6 @@ export default function CandidateCvsPage() {
     >
       <CandidateCvsContent />
     </RoleGate>
+    </Suspense>
   );
 }

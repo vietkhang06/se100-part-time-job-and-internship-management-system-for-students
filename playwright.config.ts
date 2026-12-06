@@ -18,7 +18,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000',
+    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:13000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -40,7 +40,7 @@ export default defineConfig({
     ? undefined
     : {
         command: 'pnpm dev:web',
-        url: 'http://localhost:3000',
+        url: 'http://localhost:13000',
         reuseExistingServer: !process.env.CI,
         timeout: 120000,
       },

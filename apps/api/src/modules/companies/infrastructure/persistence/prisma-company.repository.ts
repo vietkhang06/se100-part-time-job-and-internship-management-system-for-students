@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Company } from '@prisma/client';
+import type { Company, Prisma } from '@prisma/client';
 import { CompanyVerificationStatus, JobStatus } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
@@ -36,8 +36,12 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     });
   }
 
-  async findById(id: string): Promise<CompanyEntity | null> {
-    const row = await this.prisma.company.findUnique({
+  async findById(
+    id: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<CompanyEntity | null> {
+    const db = tx ?? this.prisma;
+    const row = await db.company.findUnique({
       where: { id },
     });
     return row ? this.toDomain(row) : null;
@@ -86,8 +90,12 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     return this.toDomain(created);
   }
 
-  async save(company: CompanyEntity): Promise<CompanyEntity> {
-    const updated = await this.prisma.company.update({
+  async save(
+    company: CompanyEntity,
+    tx?: Prisma.TransactionClient,
+  ): Promise<CompanyEntity> {
+    const db = tx ?? this.prisma;
+    const updated = await db.company.update({
       where: { id: company.id },
       data: {
         name: company.name,
@@ -117,8 +125,11 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     const limit = Math.min(Math.max(1, options.limit ?? 10), 50);
     const skip = (page - 1) * limit;
 
-    const where: any = {
-      verificationStatus: CompanyVerificationStatus.VERIFIED,
+    const where: Prisma.CompanyWhereInput = {
+      verificationStatus: CompanyVerificationStatus.VERIFIED as any,
+      suspensions: {
+        none: { liftedAt: null },
+      },
     };
 
     if (options.keyword) {
@@ -165,6 +176,11 @@ export class PrismaCompanyRepository implements ICompanyRepository {
       where: { id },
       include: {
         branches: true,
+        suspensions: {
+          where: { liftedAt: null },
+          select: { sanctionId: true },
+          take: 1,
+        },
         jobPostings: {
           where: {
             status: JobStatus.OPEN as any,
@@ -176,7 +192,11 @@ export class PrismaCompanyRepository implements ICompanyRepository {
       },
     });
 
-    if (!row || row.verificationStatus !== CompanyVerificationStatus.VERIFIED) {
+    if (
+      !row ||
+      row.verificationStatus !== CompanyVerificationStatus.VERIFIED ||
+      row.suspensions.length > 0
+    ) {
       return null;
     }
 

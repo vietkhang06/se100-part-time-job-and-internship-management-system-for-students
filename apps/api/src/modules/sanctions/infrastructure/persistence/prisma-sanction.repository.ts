@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma, type Sanction } from '@prisma/client';
 import {
   SanctionStatus,
@@ -36,50 +36,62 @@ export class PrismaSanctionRepository implements ISanctionRepository {
     });
   }
 
-  async create(data: CreateSanctionData): Promise<{ sanction: SanctionEntity | null; duplicate: boolean }> {
-    try {
-      const raw = await this.prisma.$transaction(async (tx) => {
-        if (data.type === SanctionType.APPLICATION_LOCK && data.targetType === SanctionTargetType.STUDENT) {
-          // Serialize activation with M04's guarded submit transaction, keyed by User.id.
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${data.targetId}))`;
-        }
-        const sanction = await tx.sanction.create({
-          data: {
-            id: data.id,
+  async create(
+    data: CreateSanctionData,
+    transaction?: Prisma.TransactionClient,
+  ): Promise<{ sanction: SanctionEntity | null; duplicate: boolean }> {
+    const run = async (tx: Prisma.TransactionClient) => {
+      if (data.type === SanctionType.APPLICATION_LOCK && data.targetType === SanctionTargetType.STUDENT) {
+        // Serialize activation with M04's guarded submit transaction, keyed by User.id.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${data.targetId}))`;
+      }
+      const sanction = await tx.sanction.create({
+        data: {
+          id: data.id,
+          reportId: data.reportId,
+          targetType: data.targetType,
+          targetId: data.targetId,
+          type: data.type,
+          reason: data.reason,
+          startsAt: data.startsAt,
+          endsAt: data.endsAt,
+          imposedBy: data.imposedBy,
+        },
+      });
+      await tx.sanctionEvent.create({
+        data: { sanctionId: data.id, action: 'APPLIED', actorId: data.imposedBy, note: data.reason },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: data.imposedBy,
+          action: 'SANCTION_APPLIED',
+          entityType: 'Sanction',
+          entityId: data.id,
+          metadata: {
             reportId: data.reportId,
+            type: data.type,
             targetType: data.targetType,
             targetId: data.targetId,
-            type: data.type,
-            reason: data.reason,
-            startsAt: data.startsAt,
-            endsAt: data.endsAt,
-            imposedBy: data.imposedBy,
+            endsAt: data.endsAt ? data.endsAt.toISOString() : null,
           },
-        });
-        await tx.sanctionEvent.create({
-          data: { sanctionId: data.id, action: 'APPLIED', actorId: data.imposedBy, note: data.reason },
-        });
-        await tx.auditLog.create({
-          data: {
-            actorId: data.imposedBy,
-            action: 'SANCTION_APPLIED',
-            entityType: 'Sanction',
-            entityId: data.id,
-            metadata: {
-              reportId: data.reportId,
-              type: data.type,
-              targetType: data.targetType,
-              targetId: data.targetId,
-              endsAt: data.endsAt ? data.endsAt.toISOString() : null,
-            },
-          },
-        });
-        return sanction;
+        },
       });
+      return sanction;
+    };
+    try {
+      const raw = transaction
+        ? await run(transaction)
+        : await this.prisma.$transaction(run);
       return { sanction: this.toDomain(raw), duplicate: false };
     } catch (err: unknown) {
       // reportId UNIQUE: báo cáo này đã có chế tài (hai Admin cùng bấm).
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        if (transaction) {
+          throw new ConflictException({
+            message: 'Báo cáo này đã có chế tài.',
+            code: 'SANCTION_ALREADY_APPLIED_FOR_REPORT',
+          });
+        }
         return { sanction: null, duplicate: true };
       }
       throw err;
@@ -222,8 +234,14 @@ export class PrismaSanctionRepository implements ISanctionRepository {
     return raw ? this.toDomain(raw) : null;
   }
 
-  async lift(id: string, actorId: string, reason: string, now: Date): Promise<SanctionEntity | null> {
-    return this.prisma.$transaction(async (tx) => {
+  async lift(
+    id: string,
+    actorId: string,
+    reason: string,
+    now: Date,
+    transaction?: Prisma.TransactionClient,
+  ): Promise<SanctionEntity | null> {
+    const run = async (tx: Prisma.TransactionClient) => {
       const updated = await tx.sanction.updateMany({
         where: { id, status: 'ACTIVE', OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
         data: { status: 'LIFTED', liftedBy: actorId, liftedAt: now, liftReason: reason },
@@ -244,7 +262,8 @@ export class PrismaSanctionRepository implements ISanctionRepository {
       });
       const raw = await tx.sanction.findUniqueOrThrow({ where: { id } });
       return this.toDomain(raw);
-    });
+    };
+    return transaction ? run(transaction) : this.prisma.$transaction(run);
   }
 
   async recordAudit(data: {

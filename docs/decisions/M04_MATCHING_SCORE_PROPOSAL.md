@@ -1,6 +1,8 @@
 # M04 Matching Score — Decision Proposal
 
-**Status: DRAFT / PENDING OWNER-PM APPROVAL**
+**Status: SUPERSEDED — 03/12/2026**
+
+Người dùng đã yêu cầu áp dụng handoff MidCV và chốt Core đầy đủ, GitHub chưa xác minh không tính. Đặc tả hiện hành: [MATCHING_SCORE_SPEC.md](../matching/MATCHING_SCORE_SPEC.md). Các mục dưới đây lưu lịch sử đề xuất, không dùng làm công thức production.
 
 **Task:** S8-M04-01
 

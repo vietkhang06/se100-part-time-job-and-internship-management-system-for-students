@@ -149,6 +149,7 @@ export class UpdateJobPostingUseCase {
       industry: dto.industry?.trim(),
       type: dto.type,
       skills: dto.skills,
+      preferredSkills: dto.preferredSkills,
       quantity: dto.quantity,
       salary: dto.salary !== undefined ? dto.salary?.trim() ?? null : undefined,
       salaryMin: dto.salaryMin,

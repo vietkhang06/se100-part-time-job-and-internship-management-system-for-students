@@ -3,12 +3,16 @@ import {
   BadGatewayException,
   BadRequestException,
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   NotificationEventType,
   SanctionDetailDto,
@@ -56,6 +60,7 @@ export class ApplySanctionUseCase {
     @Inject(USER_REPOSITORY_TOKEN) private readonly users: IUserRepository,
     @Inject(NOTIFICATION_PUBLISHER_TOKEN) private readonly notifications: INotificationPublisher,
     private readonly companyHandlers: CompanySanctionHandlerRegistry,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
 
   /** UC59 + UC60 (+ UC56 đình chỉ) — chỉ Quản trị viên, và chỉ khi báo cáo đã có căn cứ xác nhận. */
@@ -120,40 +125,61 @@ export class ApplySanctionUseCase {
     const sanctionId = randomUUID();
     const endsAt = computeEndsAt(input.type, input.durationDays, now);
 
-    if (input.type === SanctionType.COMPANY_SUSPENSION) {
-      try {
-        await this.companyHandlers.get()!.suspend(report.targetId, sanctionId, reason, admin.id);
-      } catch (err: unknown) {
-        this.logger.error(`Suspend company ${report.targetId} failed: ${err instanceof Error ? err.message : String(err)}`);
-        throw new BadGatewayException({
-          message: 'Không thể đình chỉ doanh nghiệp lúc này. Vui lòng thử lại.',
-          code: 'SANCTION_TARGET_SYNC_FAILED',
+    const runApply = async (tx?: Prisma.TransactionClient) => {
+      if (input.type === SanctionType.COMPANY_SUSPENSION) {
+        const handler = this.companyHandlers.get()!;
+        try {
+          if (tx) {
+            await handler.suspend(report.targetId, sanctionId, reason, admin.id, tx);
+          } else {
+            await handler.suspend(report.targetId, sanctionId, reason, admin.id);
+          }
+        } catch (err: unknown) {
+          if (err instanceof HttpException) {
+            throw err;
+          }
+          this.logger.error(`Suspend company ${report.targetId} failed: ${err instanceof Error ? err.message : String(err)}`);
+          throw new BadGatewayException({
+            message: 'Không thể đình chỉ doanh nghiệp lúc này. Vui lòng thử lại.',
+            code: 'SANCTION_TARGET_SYNC_FAILED',
+          });
+        }
+      }
+
+      const createData = {
+        id: sanctionId,
+        reportId: report.id,
+        targetType,
+        targetId: report.targetId,
+        type: input.type,
+        reason,
+        startsAt: now,
+        endsAt,
+        imposedBy: admin.id,
+      };
+      const { sanction, duplicate } = tx
+        ? await this.repository.create(createData, tx)
+        : await this.repository.create(createData);
+      if (duplicate || !sanction) {
+        throw new ConflictException({
+          message: 'Báo cáo này đã có chế tài.',
+          code: 'SANCTION_ALREADY_APPLIED_FOR_REPORT',
         });
       }
-    }
 
-    const { sanction, duplicate } = await this.repository.create({
-      id: sanctionId,
-      reportId: report.id,
-      targetType,
-      targetId: report.targetId,
-      type: input.type,
-      reason,
-      startsAt: now,
-      endsAt,
-      imposedBy: admin.id,
-    });
-    if (duplicate || !sanction) {
-      throw new ConflictException({
-        message: 'Báo cáo này đã có chế tài.',
-        code: 'SANCTION_ALREADY_APPLIED_FOR_REPORT',
-      });
-    }
+      const closed = tx
+        ? await this.reports.markResolved(report.id, now, tx)
+        : await this.reports.markResolved(report.id, now);
+      if (!closed) {
+        this.logger.warn(`Report ${report.id} was not in SUBSTANTIATED when closing after sanction ${sanction.id}`);
+      }
 
-    const closed = await this.reports.markResolved(report.id, now);
-    if (!closed) {
-      this.logger.warn(`Report ${report.id} was not in SUBSTANTIATED when closing after sanction ${sanction.id}`);
-    }
+      return sanction;
+    };
+
+    const sanction = this.prisma
+      ? await this.prisma.$transaction((tx) => runApply(tx))
+      : await runApply();
 
     await this.notify(sanction.id, report.id, report.reporterId, target.recipientUserId, input.type, endsAt, reason);
 

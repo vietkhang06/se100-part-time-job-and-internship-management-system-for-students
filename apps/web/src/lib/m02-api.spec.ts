@@ -287,13 +287,13 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
       '/api/v1/students/profile/avatar?v=1795910400000',
     );
     expect(mockFetch.mock.calls[0][0]).toBe(
-      'http://localhost:8080/api/v1/students/profile/avatar',
+      'http://localhost:8090/api/v1/students/profile/avatar',
     );
 
     const blob = await m02Api.fetchProfileAvatarBlob(uploadRes.profile.avatarUrl);
     expect(blob).toBe(fakeAvatarBlob);
     expect(mockFetch.mock.calls[1][0]).toBe(
-      'http://localhost:8080/api/v1/students/profile/avatar?v=1795910400000',
+      'http://localhost:8090/api/v1/students/profile/avatar?v=1795910400000',
     );
     expect(mockFetch.mock.calls[1][1].headers['Authorization']).toBe(
       'Bearer initial-access-token',
@@ -302,7 +302,7 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     const delRes = await m02Api.deleteProfileAvatar();
     expect(delRes.profile.avatarUrl).toBeNull();
     expect(mockFetch.mock.calls[2][0]).toBe(
-      'http://localhost:8080/api/v1/students/profile/avatar',
+      'http://localhost:8090/api/v1/students/profile/avatar',
     );
   });
 
@@ -363,7 +363,7 @@ describe('m02Api Client & 401 Refresh Resilience (S7-M02-01)', () => {
     expect(result.fileName).toBe('cv-backend.pdf');
     expect(result.mimeType).toBe('application/pdf');
     expect(mockFetch.mock.calls[0][0]).toBe(
-      'http://localhost:8080/api/v1/students/cvs/cv-1/download',
+      'http://localhost:8090/api/v1/students/cvs/cv-1/download',
     );
     expect(mockFetch.mock.calls[0][1].headers['Authorization']).toBe(
       'Bearer initial-access-token',

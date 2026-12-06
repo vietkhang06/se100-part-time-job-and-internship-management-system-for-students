@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { ViolationReportStatus, ViolationTargetType } from '@campusjob/contracts';
 import {
   IViolationReportRepository,
@@ -22,8 +23,8 @@ export class ReportAdminService implements IReportAdmin {
     return this.repository.listByStatus(status, page, limit);
   }
 
-  markResolved(id: string, at: Date): Promise<boolean> {
-    return this.repository.markResolved(id, at);
+  markResolved(id: string, at: Date, tx?: Prisma.TransactionClient): Promise<boolean> {
+    return tx ? this.repository.markResolved(id, at, tx) : this.repository.markResolved(id, at);
   }
 
   listViolationReportIds(targetType: ViolationTargetType, targetId: string, since: Date): Promise<string[]> {

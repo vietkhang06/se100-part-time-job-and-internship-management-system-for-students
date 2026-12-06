@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Application, ApplicationStatusHistory, Interview, InterviewChangeRequest, Prisma } from '@prisma/client';
-import { CvSnapshotDto } from '@campusjob/contracts';
+import { calculateMatching, CapturedMatchingInput, unavailableMatching } from '../domain/cv-jd-matching';
+import { MatchingResultDto, CvSnapshotDto } from '@campusjob/contracts';
 import { PrismaService } from '../../../shared/database/prisma.service';
 import { ApplicationStatus } from '../domain/application-state';
 import {
@@ -13,8 +14,9 @@ export class PrismaM04Repository implements M04Repository {
   constructor(private readonly prisma: PrismaService) {}
 
   async createApplication(input: {
-    studentId: string; jobId: string; cvId: string; cvSnapshot: CvSnapshotDto; coverLetter: string | null;
+    studentId: string; jobId: string; cvId: string; cvSnapshot: CvSnapshotDto; coverLetter: string | null; matchingInput?: CapturedMatchingInput;
   }, events: readonly M04EventDraft[] = [], assertAllowed?: (transaction: Prisma.TransactionClient) => Promise<void>): Promise<ApplicationRecord> {
+    const matchingResult = input.matchingInput ? calculateMatching(input.matchingInput) : undefined;
     try {
       const row = await this.prisma.$transaction(async (tx) => {
         // M05 activation uses the same User.id key; recheck on this connection before writing.
@@ -35,7 +37,12 @@ export class PrismaM04Repository implements M04Repository {
           studentId: input.studentId, jobId: input.jobId, cvId: input.cvId,
           cvSnapshot: input.cvSnapshot as unknown as Prisma.InputJsonValue,
           coverLetter: input.coverLetter,
-        } });
+          ...(input.matchingInput ? { matching: { create: {
+            input: input.matchingInput as unknown as Prisma.InputJsonValue,
+            result: matchingResult as unknown as Prisma.InputJsonValue,
+            state: matchingResult!.calculationStatus,
+          } } } : {}),
+        }, include: { matching: { select: { result: true } } } });
         await tx.applicationStatusHistory.create({ data: {
           applicationId: application.id, actorId: input.studentId, toStatus: 'SUBMITTED',
         } });
@@ -50,8 +57,8 @@ export class PrismaM04Repository implements M04Repository {
   }
 
   async getApplication(id: string): Promise<ApplicationRecord | null> {
-    const row = await this.prisma.application.findUnique({ where: { id } });
-    return row ? this.application(row) : null;
+    const row = await this.prisma.application.findUnique({ where: { id }, include: { matching: { select: { result: true } } } });
+    return row ? (await this.withJobContext([this.application(row)]))[0] : null;
   }
 
   async getApplicationHistory(id: string): Promise<ApplicationHistoryRecord[]> {
@@ -62,13 +69,13 @@ export class PrismaM04Repository implements M04Repository {
   }
 
   async listStudentApplications(studentId: string): Promise<ApplicationRecord[]> {
-    const rows = await this.prisma.application.findMany({ where: { studentId }, orderBy: { createdAt: 'desc' } });
-    return rows.map((row) => this.application(row));
+    const rows = await this.prisma.application.findMany({ where: { studentId }, orderBy: { createdAt: 'desc' }, include: { matching: { select: { result: true } } } });
+    return this.withJobContext(rows.map((row) => this.application(row)));
   }
 
   async listJobApplications(jobId: string): Promise<ApplicationRecord[]> {
-    const rows = await this.prisma.application.findMany({ where: { jobId }, orderBy: { createdAt: 'asc' } });
-    return rows.map((row) => this.application(row));
+    const rows = await this.prisma.application.findMany({ where: { jobId }, orderBy: { createdAt: 'asc' }, include: { matching: { select: { result: true } } } });
+    return this.withJobContext(rows.map((row) => this.application(row)));
   }
 
   async changeApplicationStatus(input: {
@@ -85,7 +92,7 @@ export class PrismaM04Repository implements M04Repository {
         toStatus: input.next, reason: input.reason,
       } });
       await this.enqueueEvents(tx, events, input.id, { applicationId: input.id });
-      const row = await tx.application.findUniqueOrThrow({ where: { id: input.id } });
+      const row = await tx.application.findUniqueOrThrow({ where: { id: input.id }, include: { matching: { select: { result: true } } } });
       return this.application(row);
     });
   }
@@ -133,7 +140,8 @@ export class PrismaM04Repository implements M04Repository {
       include: { application: true, changeRequest: true },
       orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],
     });
-    return rows.map((row) => this.interviewView(row));
+    const applications = await this.withJobContext(rows.map((row) => this.interviewView(row).application));
+    return rows.map((row, index) => ({ ...this.interviewView(row), application: applications[index] }));
   }
 
   async listJobInterviewViews(jobId: string): Promise<InterviewViewRecord[]> {
@@ -142,13 +150,16 @@ export class PrismaM04Repository implements M04Repository {
       include: { application: true, changeRequest: true },
       orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],
     });
-    return rows.map((row) => this.interviewView(row));
+    const applications = await this.withJobContext(rows.map((row) => this.interviewView(row).application));
+    return rows.map((row, index) => ({ ...this.interviewView(row), application: applications[index] }));
   }
 
   async confirmInterview(id: string, at: Date, events: readonly M04EventDraft[] = []): Promise<InterviewRecord> {
     return this.prisma.$transaction(async (tx) => {
+      await this.lockActiveInterview(tx, id);
+      const checkedAt = new Date(Math.max(at.getTime(), Date.now()));
       const changed = await tx.interview.updateMany({
-        where: { id, confirmedAt: null, result: null, scheduledAt: { gt: at } },
+        where: { id, confirmedAt: null, result: null, scheduledAt: { gt: checkedAt }, application: { status: 'INTERVIEW_SCHEDULED' } },
         data: { confirmedAt: at },
       });
       if (changed.count !== 1) throw new M04WorkflowError('CONCURRENT_CHANGE');
@@ -168,8 +179,12 @@ export class PrismaM04Repository implements M04Repository {
   }, events: readonly M04EventDraft[] = []): Promise<ChangeRequestRecord> {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const interview = await this.lockActiveInterview(tx, input.interviewId);
+        const now = Date.now();
+        if (interview.scheduledAt.getTime() <= now || input.proposedAt.getTime() <= now) {
+          throw new M04WorkflowError('CONCURRENT_CHANGE');
+        }
         const row = await tx.interviewChangeRequest.create({ data: input });
-        const interview = await tx.interview.findUniqueOrThrow({ where: { id: input.interviewId } });
         await this.enqueueEvents(tx, events, row.id, {
           applicationId: interview.applicationId, interviewId: input.interviewId,
           changeRequestId: row.id,
@@ -186,9 +201,12 @@ export class PrismaM04Repository implements M04Repository {
     interviewId: string; decision: 'APPROVED' | 'REJECTED'; decidedBy: string; at: Date;
   }, events: readonly M04EventDraft[] = []): Promise<ChangeRequestRecord> {
     return this.prisma.$transaction(async (tx) => {
+      const interview = await this.lockActiveInterview(tx, input.interviewId);
+      const checkedAt = Math.max(input.at.getTime(), Date.now());
+      if (interview.scheduledAt.getTime() <= checkedAt) throw new M04WorkflowError('CONCURRENT_CHANGE');
       const current = await tx.interviewChangeRequest.findUnique({ where: { interviewId: input.interviewId } });
       if (!current || current.decision !== 'PENDING') throw new M04WorkflowError('CONCURRENT_CHANGE');
-      if (input.decision === 'APPROVED' && current.proposedAt.getTime() <= input.at.getTime()) {
+      if (input.decision === 'APPROVED' && current.proposedAt.getTime() <= checkedAt) {
         throw new M04WorkflowError('INVALID_STATE');
       }
       const changed = await tx.interviewChangeRequest.updateMany({
@@ -199,7 +217,6 @@ export class PrismaM04Repository implements M04Repository {
       if (input.decision === 'APPROVED') {
         await tx.interview.update({ where: { id: input.interviewId }, data: { scheduledAt: current.proposedAt } });
       }
-      const interview = await tx.interview.findUniqueOrThrow({ where: { id: input.interviewId } });
       await this.enqueueEvents(tx, events, current.id, {
         applicationId: interview.applicationId, interviewId: input.interviewId,
         changeRequestId: current.id,
@@ -212,8 +229,8 @@ export class PrismaM04Repository implements M04Repository {
     interviewId: string; result: 'ACCEPTED' | 'REJECTED'; actorId: string; at: Date; reason?: string;
   }, events: readonly M04EventDraft[] = []): Promise<InterviewRecord> {
     return this.prisma.$transaction(async (tx) => {
-      const current = await tx.interview.findUnique({ where: { id: input.interviewId } });
-      if (!current || current.result || current.scheduledAt.getTime() > input.at.getTime()) {
+      const current = await this.lockActiveInterview(tx, input.interviewId);
+      if (current.scheduledAt.getTime() > input.at.getTime()) {
         throw new M04WorkflowError('CONCURRENT_CHANGE');
       }
       const changed = await tx.application.updateMany({
@@ -234,6 +251,18 @@ export class PrismaM04Repository implements M04Repository {
       });
       return this.interview(await tx.interview.findUniqueOrThrow({ where: { id: input.interviewId } }));
     });
+  }
+
+  private async lockActiveInterview(tx: Prisma.TransactionClient, id: string): Promise<Interview> {
+    // All interview writes lock the parent first; reread after waiting to reject stale service checks.
+    await tx.$queryRaw`SELECT id FROM "Application"
+      WHERE id = (SELECT "applicationId" FROM "Interview" WHERE id = ${id}) FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Interview" WHERE id = ${id} FOR UPDATE`;
+    const row = await tx.interview.findUnique({ where: { id }, include: { application: true } });
+    if (!row || row.result || row.application.status !== 'INTERVIEW_SCHEDULED') {
+      throw new M04WorkflowError('CONCURRENT_CHANGE');
+    }
+    return row;
   }
 
   private isUnique(error: unknown): boolean {
@@ -276,10 +305,25 @@ export class PrismaM04Repository implements M04Repository {
     }
   }
 
-  private application(row: Application): ApplicationRecord {
+  private async withJobContext<T extends { jobId: string }>(items: T[]) {
+    if (!items.length) return [];
+    // Historical applications must remain readable when a job is no longer public.
+    const jobs = await this.prisma.jobPosting.findMany({
+      where: { id: { in: [...new Set(items.map((item) => item.jobId))] } },
+      select: { id: true, title: true, company: { select: { name: true } } },
+    });
+    const byId = new Map(jobs.map((job) => [job.id, job]));
+    return items.map((item) => ({ ...item,
+      jobTitle: byId.get(item.jobId)?.title ?? null,
+      companyName: byId.get(item.jobId)?.company.name ?? null,
+    }));
+  }
+
+  private application(row: Application & { matching?: { result: Prisma.JsonValue } | null }): ApplicationRecord {
     return {
       id: row.id, studentId: row.studentId, jobId: row.jobId, cvId: row.cvId,
       cvSnapshot: row.cvSnapshot as unknown as CvSnapshotDto,
+      matchingScore: row.matching?.result as unknown as MatchingResultDto ?? unavailableMatching('INPUT_NOT_CAPTURED'),
       coverLetter: row.coverLetter, status: row.status as ApplicationStatus,
       rejectionReason: row.rejectionReason, createdAt: row.createdAt,
     };

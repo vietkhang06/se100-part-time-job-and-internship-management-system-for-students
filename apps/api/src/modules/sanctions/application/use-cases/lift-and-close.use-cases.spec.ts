@@ -97,6 +97,25 @@ describe('LiftSanctionUseCase', () => {
       await expect(useCase.execute(admin, 's1', 'ok', now)).rejects.toBeInstanceOf(BadGatewayException);
       expect(repo.lift).not.toHaveBeenCalled();
     });
+
+    it('shares one transaction between M03 unsuspend and M05 lift so M05 failure aborts and retries cleanly', async () => {
+      const handler = { describe: jest.fn(), suspend: jest.fn(), unsuspend: jest.fn().mockResolvedValue(undefined) };
+      handlers.register(handler);
+      const tx = { marker: 'tx-lift' };
+      const prismaMock = {
+        $transaction: jest.fn(async (cb: (client: any) => Promise<any>) => cb(tx)),
+      };
+      const txUseCase = new LiftSanctionUseCase(repo, handlers, prismaMock as any);
+
+      repo.lift.mockRejectedValueOnce(new Error('M05 lift failed'));
+      await expect(txUseCase.execute(admin, 's1', 'ok', now)).rejects.toThrow('M05 lift failed');
+      expect(handler.unsuspend).toHaveBeenCalledWith('c1', 's1', admin.id, tx);
+
+      const dto = await txUseCase.execute(admin, 's1', 'ok', now);
+      expect(dto.status).toBe(SanctionStatus.LIFTED);
+      expect(prismaMock.$transaction).toHaveBeenCalledTimes(2);
+      expect(repo.lift).toHaveBeenCalledWith('s1', admin.id, 'ok', now, tx);
+    });
   });
 });
 

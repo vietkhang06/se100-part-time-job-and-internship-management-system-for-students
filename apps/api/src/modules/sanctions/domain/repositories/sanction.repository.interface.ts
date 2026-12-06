@@ -32,7 +32,10 @@ export interface SanctionWithEvents {
 
 export interface ISanctionRepository {
   /** Một transaction: chế tài + sự kiện APPLIED + audit log. duplicate=true khi báo cáo đã có chế tài. */
-  create(data: CreateSanctionData): Promise<{ sanction: SanctionEntity | null; duplicate: boolean }>;
+  create(
+    data: CreateSanctionData,
+    transaction?: Prisma.TransactionClient,
+  ): Promise<{ sanction: SanctionEntity | null; duplicate: boolean }>;
   findById(id: string): Promise<SanctionWithEvents | null>;
   list(filter: ListSanctionsFilter): Promise<{ items: SanctionEntity[]; total: number }>;
   listByTarget(
@@ -56,7 +59,13 @@ export interface ISanctionRepository {
     transaction?: Prisma.TransactionClient,
   ): Promise<SanctionEntity | null>;
   /** Chỉ gỡ được chế tài đang ACTIVE. Một transaction: cập nhật + sự kiện LIFTED + audit. null nếu không còn ACTIVE. */
-  lift(id: string, actorId: string, reason: string, now: Date): Promise<SanctionEntity | null>;
+  lift(
+    id: string,
+    actorId: string,
+    reason: string,
+    now: Date,
+    transaction?: Prisma.TransactionClient,
+  ): Promise<SanctionEntity | null>;
   recordAudit(data: {
     actorId: string;
     action: string;

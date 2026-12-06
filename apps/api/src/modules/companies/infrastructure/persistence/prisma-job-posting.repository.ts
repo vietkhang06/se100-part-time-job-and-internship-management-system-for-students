@@ -29,6 +29,7 @@ export class PrismaJobPostingRepository
       industry: raw.industry,
       type: raw.type as JobType,
       skills: raw.skills,
+      preferredSkills: raw.preferredSkills,
       quantity: raw.quantity,
       salary: raw.salary,
       salaryMin: raw.salaryMin ? Number(raw.salaryMin) : null,
@@ -57,6 +58,7 @@ export class PrismaJobPostingRepository
         industry: data.industry,
         type: data.type as any,
         skills: data.skills,
+        preferredSkills: data.preferredSkills,
         quantity: data.quantity,
         salary: data.salary ?? null,
         salaryMin: data.salaryMin !== undefined && data.salaryMin !== null ? new Prisma.Decimal(data.salaryMin) : null,
@@ -119,6 +121,7 @@ export class PrismaJobPostingRepository
     if (data.industry !== undefined) updateData.industry = data.industry;
     if (data.type !== undefined) updateData.type = data.type;
     if (data.skills !== undefined) updateData.skills = data.skills;
+    if (data.preferredSkills !== undefined) updateData.preferredSkills = data.preferredSkills;
     if (data.quantity !== undefined) updateData.quantity = data.quantity;
     if (data.salary !== undefined) updateData.salary = data.salary;
     if (data.salaryMin !== undefined) {
@@ -181,6 +184,7 @@ export class PrismaJobPostingRepository
       hiddenByModeration: false,
       company: {
         verificationStatus: CompanyVerificationStatus.VERIFIED as any,
+        suspensions: { none: { liftedAt: null } },
       },
     };
 

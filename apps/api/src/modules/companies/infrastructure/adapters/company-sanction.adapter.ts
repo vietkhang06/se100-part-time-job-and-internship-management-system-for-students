@@ -69,11 +69,12 @@ export class CompanySanctionAdapter
     sanctionId: string,
     reason: string,
     actorUserId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
     this.requireActor(actorUserId);
-    await this.prisma.$transaction(async (tx) => {
-      const company = await this.lockCompany(tx, companyId);
-      const existing = await tx.companySuspension.findUnique({
+    const run = async (client: Prisma.TransactionClient) => {
+      const company = await this.lockCompany(client, companyId);
+      const existing = await client.companySuspension.findUnique({
         where: { sanctionId },
       });
       if (existing) {
@@ -81,7 +82,7 @@ export class CompanySanctionAdapter
         // A retry after lift must not apply the same sanction again.
         return;
       }
-      const active = await tx.companySuspension.findFirst({
+      const active = await client.companySuspension.findFirst({
         where: { companyId, liftedAt: null },
       });
       if (active) {
@@ -94,7 +95,7 @@ export class CompanySanctionAdapter
       const suspendedAt = new Date();
       const reasonTag = `[COMPANY_SUSPENSION:${sanctionId}] ${reason}`;
       // Create a decision rather than overwrite the company's earlier review.
-      const verification = await tx.companyVerification.create({
+      const verification = await client.companyVerification.create({
         data: {
           companyId,
           reviewerId: actorUserId,
@@ -104,7 +105,7 @@ export class CompanySanctionAdapter
           reviewedAt: suspendedAt,
         },
       });
-      await tx.companySuspension.create({
+      await client.companySuspension.create({
         data: {
           sanctionId,
           companyId,
@@ -114,13 +115,13 @@ export class CompanySanctionAdapter
           suspendedAt,
         },
       });
-      await tx.company.update({
+      await client.company.update({
         where: { id: companyId },
         data: { verificationStatus: CompanyVerificationStatus.REJECTED },
       });
       // One bulk operation cannot skip rows as the OPEN result set shrinks.
       // Do not take ownership of jobs already hidden by another moderation action.
-      await tx.jobPosting.updateMany({
+      await client.jobPosting.updateMany({
         where: { companyId, status: JobStatus.OPEN, hiddenByModeration: false },
         data: {
           status: JobStatus.PAUSED,
@@ -129,7 +130,7 @@ export class CompanySanctionAdapter
           updatedAt: suspendedAt,
         },
       });
-      await tx.auditLog.create({
+      await client.auditLog.create({
         data: {
           actorId: actorUserId,
           action: 'COMPANY_SUSPENDED',
@@ -138,7 +139,12 @@ export class CompanySanctionAdapter
           metadata: { sanctionId, reason },
         },
       });
-    });
+    };
+    if (tx) {
+      await run(tx);
+    } else {
+      await this.prisma.$transaction(run);
+    }
     this.logger.log(`Suspended company ${companyId} (sanctionId: ${sanctionId})`);
   }
 
@@ -146,11 +152,12 @@ export class CompanySanctionAdapter
     companyId: string,
     sanctionId: string,
     actorUserId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
     this.requireActor(actorUserId);
-    await this.prisma.$transaction(async (tx) => {
-      const company = await this.lockCompany(tx, companyId);
-      const suspension = await tx.companySuspension.findUnique({
+    const run = async (client: Prisma.TransactionClient) => {
+      const company = await this.lockCompany(client, companyId);
+      const suspension = await client.companySuspension.findUnique({
         where: { sanctionId },
       });
       if (!suspension) {
@@ -164,12 +171,12 @@ export class CompanySanctionAdapter
       this.assertOwner(suspension.companyId, companyId);
       if (suspension.liftedAt) return;
 
-      const decision = await tx.companyVerification.findUnique({
+      const decision = await client.companyVerification.findUnique({
         where: { id: suspension.verificationId },
       });
       // A subsequent verification decision owns the company status. Leave that
       // status alone, including an independent rejection during suspension.
-      const laterDecision = await tx.companyVerification.findFirst({
+      const laterDecision = await client.companyVerification.findFirst({
         where: {
           companyId,
           id: { not: suspension.verificationId },
@@ -183,11 +190,11 @@ export class CompanySanctionAdapter
         decision.rejectionReason === suspension.reason &&
         decision.reviewedAt?.getTime() === suspension.suspendedAt.getTime()
       ) {
-        await tx.company.update({
+        await client.company.update({
           where: { id: companyId },
           data: { verificationStatus: suspension.previousVerificationStatus },
         });
-        await tx.companyVerification.create({
+        await client.companyVerification.create({
           data: {
             companyId,
             reviewerId: actorUserId,
@@ -207,7 +214,7 @@ export class CompanySanctionAdapter
         // ownership, so lifting must also match the version we suspended.
         updatedAt: suspension.suspendedAt,
       };
-      await tx.jobPosting.updateMany({
+      await client.jobPosting.updateMany({
         where: { ...ownedJobs, deadline: { lt: now } },
         data: {
           status: JobStatus.CLOSED,
@@ -215,7 +222,7 @@ export class CompanySanctionAdapter
           rejectionReason: null,
         },
       });
-      await tx.jobPosting.updateMany({
+      await client.jobPosting.updateMany({
         where: { ...ownedJobs, deadline: { gte: now } },
         data: {
           status: JobStatus.OPEN,
@@ -223,11 +230,11 @@ export class CompanySanctionAdapter
           rejectionReason: null,
         },
       });
-      await tx.companySuspension.update({
+      await client.companySuspension.update({
         where: { sanctionId },
         data: { liftedAt: now },
       });
-      await tx.auditLog.create({
+      await client.auditLog.create({
         data: {
           actorId: actorUserId,
           action: 'COMPANY_UNSUSPENDED',
@@ -236,7 +243,12 @@ export class CompanySanctionAdapter
           metadata: { sanctionId },
         },
       });
-    });
+    };
+    if (tx) {
+      await run(tx);
+    } else {
+      await this.prisma.$transaction(run);
+    }
     this.logger.log(`Lifted suspension of company ${companyId} (${sanctionId})`);
   }
 

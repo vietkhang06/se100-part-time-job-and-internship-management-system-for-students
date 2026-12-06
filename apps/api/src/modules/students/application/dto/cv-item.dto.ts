@@ -17,6 +17,9 @@ import {
 } from '@campusjob/contracts';
 
 export class EducationItemDtoClass implements EducationItemDto {
+  @IsOptional() @IsString() @MaxLength(100)
+  degree?: string;
+
   @ApiPropertyOptional({ example: 'ed1-5c74-4b53', description: 'ID định danh mục học vấn' })
   @IsOptional()
   @IsString({ message: 'ID học vấn phải là chuỗi ký tự.' })
@@ -253,4 +256,9 @@ export class CertificationItemDtoClass implements CertificationItemDto {
   @IsUrl({}, { message: 'Đường dẫn xác thực chứng chỉ phải là URL hợp lệ.' })
   @MaxLength(500, { message: 'Đường dẫn chứng chỉ không được vượt quá 500 ký tự.' })
   url?: string | null;
+}
+
+export class LanguageItemDtoClass {
+  @IsString() @Length(1, 80) language!: string;
+  @IsOptional() @IsString() @MaxLength(100) proficiency?: string;
 }

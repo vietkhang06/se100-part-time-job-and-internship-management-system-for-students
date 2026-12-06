@@ -73,6 +73,16 @@ describe('Public job persistence atomicity (W-M03-01)', () => {
     ['expired', (job) => { job.deadline = new Date(Date.now() - 1); }],
   ];
 
+  it('rejects public job read and save when an active CompanySuspension exists even if VERIFIED', async () => {
+    tx.companySuspension = {
+      findFirst: jest.fn().mockResolvedValue({ sanctionId: 'sanction-active-1' }),
+    };
+    await expect(jobs.findPublicById('job-1', 'anon:viewer')).resolves.toBeNull();
+    await expect(saves.save('student-1', 'job-1')).resolves.toBeNull();
+    expect(tx.jobViewLog.createMany).not.toHaveBeenCalled();
+    expect(tx.savedJob.upsert).not.toHaveBeenCalled();
+  });
+
   it.each(transitions)('rejects a save when the job becomes %s while waiting for locks', async (_name, transition) => {
     tx.$queryRaw.mockImplementationOnce(async () => { transition(row); return []; });
     await expect(saves.save('student-1', 'job-1')).resolves.toBeNull();

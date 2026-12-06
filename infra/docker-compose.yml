@@ -2,7 +2,7 @@ name: campusjob-official
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-campusjob}
@@ -11,7 +11,8 @@ services:
     ports:
       - "${POSTGRES_PORT:-5435}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data_pgvector:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/001-campusjob.sql:ro
     healthcheck:
       test:
         [
@@ -31,4 +32,4 @@ services:
       - "${MAILPIT_WEB_PORT:-8026}:8025"
 
 volumes:
-  postgres_data:
+  postgres_data_pgvector:

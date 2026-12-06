@@ -71,6 +71,7 @@ export class CreateCvUseCase {
       experiences: dto.experiences ?? [],
       projects: dto.projects ?? [],
       certifications: dto.certifications ?? [],
+      languages: dto.languages,
     });
 
     return {

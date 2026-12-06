@@ -78,6 +78,8 @@ describePostgres('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB
       await prisma.$executeRaw`SELECT 1 FROM "User" LIMIT 1`;
       isDbAvailable = true;
     } catch (err: any) {
+      await prisma.$disconnect();
+      if (process.env.REQUIRE_SCRATCH_DATABASE === 'true') throw new Error('Required local scratch database is unavailable.');
       console.warn('Postgres scratch DB not reachable, skipping integration test:', err.message);
       return;
     }

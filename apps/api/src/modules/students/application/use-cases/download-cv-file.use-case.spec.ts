@@ -430,6 +430,19 @@ describe('DownloadCvFileUseCase (S3-M02-02 & S4-M02-02 CV/FileAsset Lifecycle & 
     });
   });
 
+  it.each([UserRole.STUDENT, UserRole.EMPLOYER, UserRole.ADMIN, UserRole.MODERATOR])(
+    'never substitutes the current CV for a legacy snapshot without file metadata (%s)', async role => {
+      mockCvRepo.findById.mockResolvedValue(sampleCvWithFile);
+      mockProfileRepo.findByUserId.mockResolvedValue(sampleStudentProfile);
+      findManagedJobs.mockResolvedValue([{ id: 'job-1' } as never]);
+      findApplication.mockResolvedValue({ id: 'app-legacy', cvId: 'cv-1-id', studentId: 'user-owner-id', jobId: 'job-1',
+        cvSnapshot: { title: 'Historical text only' }, coverLetter: null, status: ApplicationStatus.SUBMITTED,
+        rejectionReason: null, createdAt: new Date(), updatedAt: new Date() });
+      await expect(useCase.execute('user-owner-id', 'cv-1-id', role, 'app-legacy')).rejects.toThrow(NotFoundException);
+      expect(getFile).not.toHaveBeenCalled();
+    },
+  );
+
   describe('Luồng Quản trị viên (ADMIN / MODERATOR)', () => {
     it('Cho phép Admin tải tệp CV phục vụ kiểm duyệt và đối soát nội dung', async () => {
       mockCvRepo.findById.mockResolvedValue(sampleCvWithFile);

@@ -306,5 +306,27 @@ describe('ApplySanctionUseCase', () => {
         NotFoundException,
       );
     });
+
+    it('shares one transaction between M03 suspend and M05 create/resolve so M05 failure aborts and retries cleanly', async () => {
+      handlers.register(handler);
+      const tx = { marker: 'tx-apply' };
+      const prismaMock = {
+        $transaction: jest.fn(async (cb: (client: any) => Promise<any>) => cb(tx)),
+      };
+      const txUseCase = new ApplySanctionUseCase(repo, reports, users, notifications, handlers, prismaMock as any);
+
+      repo.create.mockRejectedValueOnce(new Error('M05 insert failed'));
+      await expect(txUseCase.execute(admin, input({ type: S.COMPANY_SUSPENSION }), now)).rejects.toThrow(
+        'M05 insert failed',
+      );
+      expect(handler.suspend).toHaveBeenCalledWith('comp1', expect.any(String), 'Gian lận', admin.id, tx);
+      expect(notifications.publish).not.toHaveBeenCalled();
+
+      // Retry succeeds with a fresh transaction and notifies after commit
+      await expect(txUseCase.execute(admin, input({ type: S.COMPANY_SUSPENSION }), now)).resolves.toBeDefined();
+      expect(prismaMock.$transaction).toHaveBeenCalledTimes(2);
+      expect(reports.markResolved).toHaveBeenCalledWith('r1', now, tx);
+      expect(notifications.publish).toHaveBeenCalledTimes(2);
+    });
   });
 });

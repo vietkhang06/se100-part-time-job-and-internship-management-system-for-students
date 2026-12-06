@@ -83,6 +83,7 @@ export default function EmployerJobsPage() {
   const [description, setDescription] = React.useState('');
   const [benefits, setBenefits] = React.useState('');
   const [skills, setSkills] = React.useState('');
+  const [preferredSkills, setPreferredSkills] = React.useState('');
 
   const loadData = React.useCallback(async () => {
     try {
@@ -122,6 +123,7 @@ export default function EmployerJobsPage() {
     setDescription('');
     setBenefits('');
     setSkills('');
+    setPreferredSkills('');
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -142,6 +144,7 @@ export default function EmployerJobsPage() {
     setDescription(job.description);
     setBenefits(job.benefits || '');
     setSkills(job.skills?.join(', ') || '');
+    setPreferredSkills(job.preferredSkills?.join(', ') || '');
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -192,6 +195,10 @@ export default function EmployerJobsPage() {
       .split(',')
       .map((s) => s.trim())
       .filter((s) => s.length > 0);
+    const preferredSkillsArray = preferredSkills
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
 
     try {
       setSubmitting(true);
@@ -213,6 +220,7 @@ export default function EmployerJobsPage() {
           description: description.trim(),
           benefits: benefits.trim() || null,
           skills: skillsArray,
+          preferredSkills: preferredSkillsArray,
         };
         await updateEmployerJob(editingJob.id, updatePayload);
         setSuccess(`Cập nhật tin tuyển dụng "${title}" thành công.`);
@@ -232,6 +240,7 @@ export default function EmployerJobsPage() {
           description: description.trim(),
           benefits: benefits.trim() || null,
           skills: skillsArray,
+          preferredSkills: preferredSkillsArray,
         };
         await createEmployerJob(createPayload);
         setSuccess(`Tạo mới tin tuyển dụng "${title}" thành công (Trạng thái: PENDING_APPROVAL).`);
@@ -631,12 +640,19 @@ export default function EmployerJobsPage() {
               required
             />
             <Input
-              label="Kỹ năng yêu cầu (ngăn cách bởi dấu phẩy)"
+              label="Kỹ năng bắt buộc (ngăn cách bởi dấu phẩy)"
               placeholder="VD: JavaScript, React, TypeScript, Git"
               value={skills}
               onChange={(e) => setSkills(e.target.value)}
             />
           </div>
+
+          <Input
+            label="Kỹ năng ưu tiên (ngăn cách bởi dấu phẩy)"
+            placeholder="VD: Docker, NestJS"
+            value={preferredSkills}
+            onChange={(e) => setPreferredSkills(e.target.value)}
+          />
 
           <Textarea
             label="Mô tả công việc (*)"

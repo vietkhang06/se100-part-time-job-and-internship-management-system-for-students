@@ -92,6 +92,7 @@ export class UpdateCvUseCase {
       experiences: dto.experiences,
       projects: dto.projects,
       certifications: dto.certifications,
+      languages: dto.languages,
     });
 
     // Nếu thay đổi fileAssetId và fileAsset cũ không còn dùng, dọn dẹp file cũ

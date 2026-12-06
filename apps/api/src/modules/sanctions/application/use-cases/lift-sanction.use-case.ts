@@ -2,13 +2,17 @@ import {
   BadGatewayException,
   BadRequestException,
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { SanctionDetailDto, SanctionStatus, SanctionType } from '@campusjob/contracts';
+import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   ISanctionRepository,
   SANCTION_REPOSITORY_TOKEN,
@@ -23,6 +27,7 @@ export class LiftSanctionUseCase {
   constructor(
     @Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository,
     private readonly companyHandlers: CompanySanctionHandlerRegistry,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
 
   /** UC57 — Quản trị viên gỡ chế tài đang hiệu lực (kèm lý do, được lưu vào lịch sử). */
@@ -44,32 +49,48 @@ export class LiftSanctionUseCase {
       });
     }
 
-    if (sanction.type === SanctionType.COMPANY_SUSPENSION) {
-      const handler = this.companyHandlers.get();
-      if (!handler) {
-        throw new ServiceUnavailableException({
-          message: 'Chưa thể gỡ đình chỉ doanh nghiệp lúc này.',
-          code: 'SANCTION_TARGET_UNAVAILABLE',
-        });
+    const runLift = async (tx?: Prisma.TransactionClient) => {
+      if (sanction.type === SanctionType.COMPANY_SUSPENSION) {
+        const handler = this.companyHandlers.get();
+        if (!handler) {
+          throw new ServiceUnavailableException({
+            message: 'Chưa thể gỡ đình chỉ doanh nghiệp lúc này.',
+            code: 'SANCTION_TARGET_UNAVAILABLE',
+          });
+        }
+        try {
+          if (tx) {
+            await handler.unsuspend(sanction.targetId, sanction.id, admin.id, tx);
+          } else {
+            await handler.unsuspend(sanction.targetId, sanction.id, admin.id);
+          }
+        } catch (err: unknown) {
+          if (err instanceof HttpException) {
+            throw err;
+          }
+          this.logger.error(`Unsuspend company ${sanction.targetId} failed: ${err instanceof Error ? err.message : String(err)}`);
+          throw new BadGatewayException({
+            message: 'Không thể gỡ đình chỉ doanh nghiệp lúc này. Vui lòng thử lại.',
+            code: 'SANCTION_TARGET_SYNC_FAILED',
+          });
+        }
       }
-      try {
-        await handler.unsuspend(sanction.targetId, sanction.id, admin.id);
-      } catch (err: unknown) {
-        this.logger.error(`Unsuspend company ${sanction.targetId} failed: ${err instanceof Error ? err.message : String(err)}`);
-        throw new BadGatewayException({
-          message: 'Không thể gỡ đình chỉ doanh nghiệp lúc này. Vui lòng thử lại.',
-          code: 'SANCTION_TARGET_SYNC_FAILED',
-        });
-      }
-    }
 
-    const lifted = await this.repository.lift(id, admin.id, text, now);
-    if (!lifted) {
-      throw new ConflictException({
-        message: 'Chế tài này vừa được gỡ bởi người khác.',
-        code: 'SANCTION_NOT_ACTIVE',
-      });
-    }
+      const lifted = tx
+        ? await this.repository.lift(id, admin.id, text, now, tx)
+        : await this.repository.lift(id, admin.id, text, now);
+      if (!lifted) {
+        throw new ConflictException({
+          message: 'Chế tài này vừa được gỡ bởi người khác.',
+          code: 'SANCTION_NOT_ACTIVE',
+        });
+      }
+      return lifted;
+    };
+
+    const lifted = this.prisma
+      ? await this.prisma.$transaction((tx) => runLift(tx))
+      : await runLift();
 
     const after = await this.repository.findById(id);
     return toSanctionDetailDto(lifted, after?.events ?? [], now);

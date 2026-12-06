@@ -4,11 +4,17 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { UserRole } from '@campusjob/contracts';
-import type { CvListItemDto, PaginationMeta, PublicJobPostingDto } from '@campusjob/contracts';
+import type {
+  CvListItemDto,
+  MatchingResultDto,
+  PaginationMeta,
+  PublicJobPostingDto,
+} from '@campusjob/contracts';
 import { AppHeader } from '@/components/layout/app-header';
-import { SkillGapNotice } from '@/components/students/cv-snapshot-viewer';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageHeader } from '@/components/layout/page-header';
+import { MatchingScoreDetails } from '@/components/m04/matching-score';
+import { SkillGapNotice } from '@/components/students/cv-snapshot-viewer';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -21,8 +27,10 @@ import { JobCard } from '@/components/jobs/job-card';
 import { JobFilterBar } from '@/components/jobs/job-filter-bar';
 import { Pager } from '@/components/m05/pager';
 import { ApiClientError } from '@/lib/api-client';
+import { applicationCvContext } from '@/lib/application-cv-navigation';
 import { useAuth } from '@/lib/auth-context';
 import {
+  fetchPublicJobDetail,
   fetchPublicJobs,
   fetchSavedJobIds,
   saveJob,
@@ -35,8 +43,10 @@ import { m04Api } from '@/lib/m04-api';
 function JobsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const isStudent = user?.role === UserRole.STUDENT;
+  const { jobId: resumeJobId, cvId: resumeCvId } = applicationCvContext(searchParams);
+  const resumed = React.useRef<string | null>(null);
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -57,6 +67,8 @@ function JobsContent() {
   const [cvs, setCvs] = React.useState<CvListItemDto[]>([]);
   const [target, setTarget] = React.useState<PublicJobPostingDto | null>(null);
   const [cvId, setCvId] = React.useState('');
+  const [preview, setPreview] = React.useState<MatchingResultDto | null>(null);
+  const [previewBusy, setPreviewBusy] = React.useState(false);
   const [coverLetter, setCoverLetter] = React.useState('');
   const [applyingJobId, setApplyingJobId] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
@@ -125,6 +137,87 @@ function JobsContent() {
     void loadSavedIds();
   }, [loadSavedIds]);
 
+  const openApply = React.useCallback(
+    async (job: PublicJobPostingDto, preferredCvId?: string | null) => {
+      setActionError(null);
+      setNotice(null);
+      if (!isStudent) {
+        setActionError('Đăng nhập bằng tài khoản sinh viên để ứng tuyển.');
+        return;
+      }
+
+      setApplyingJobId(job.id);
+      try {
+        const response = await m04Api.cvs();
+        setCvs(response.data);
+        setCvId(
+          response.data.find((cv) => cv.id === preferredCvId)?.id ||
+            response.data.find((cv) => cv.isDefault)?.id ||
+            response.data[0]?.id ||
+            '',
+        );
+        setPreview(null);
+        setCoverLetter('');
+        setTarget(job);
+      } catch (err) {
+        setActionError(err instanceof ApiClientError ? err.message : 'Không thể tải danh sách CV.');
+      } finally {
+        setApplyingJobId(null);
+      }
+    },
+    [isStudent],
+  );
+
+  React.useEffect(() => {
+    if (!resumeJobId || authLoading || loading || error || !isStudent || resumed.current === resumeJobId) {
+      return;
+    }
+    resumed.current = resumeJobId;
+
+    const clearResumeParams = () => {
+      const next = new URLSearchParams(searchParams.toString());
+      next.delete('applyTo');
+      next.delete('cvId');
+      const qs = next.toString();
+      router.replace(`/jobs${qs ? `?${qs}` : ''}`, { scroll: false });
+    };
+
+    const existing = jobs.find((item) => item.id === resumeJobId);
+    if (existing) {
+      void openApply(existing, resumeCvId);
+      clearResumeParams();
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const detail = await fetchPublicJobDetail(resumeJobId);
+        if (!cancelled) {
+          await openApply(detail.job, resumeCvId);
+        }
+      } catch {
+        if (!cancelled) {
+          setActionError('Tin tuyển dụng này không còn mở hoặc không có trong danh sách đang tuyển. Vui lòng chọn lại tin.');
+        }
+      } finally {
+        if (!cancelled) {
+          clearResumeParams();
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resumeJobId, resumeCvId, authLoading, loading, error, isStudent, jobs, openApply, router, searchParams]);
+
+  const manageCvs = () => {
+    if (target) {
+      router.push(`/candidate/cvs?${new URLSearchParams({ applyTo: target.id })}`);
+    }
+  };
+
   const handleToggleSave = async (jobId: string) => {
     if (!isStudent) {
       router.push('/login');
@@ -146,31 +239,9 @@ function JobsContent() {
         setSavedJobIds((previous) => new Set(previous).add(jobId));
       }
     } catch (err) {
-      alert(getM03ErrorMessage(err, 'Không thể cập nhật trạng thái lưu tin.'));
+      setActionError(getM03ErrorMessage(err, 'Không thể cập nhật trạng thái lưu tin.'));
     } finally {
       setSavingJobId(null);
-    }
-  };
-
-  const handleApply = async (job: PublicJobPostingDto) => {
-    setActionError(null);
-    setNotice(null);
-    if (!isStudent) {
-      setActionError('Đăng nhập bằng tài khoản sinh viên để ứng tuyển.');
-      return;
-    }
-
-    setApplyingJobId(job.id);
-    try {
-      const response = await m04Api.cvs();
-      setCvs(response.data);
-      setCvId(response.data.find((cv) => cv.isDefault)?.id || response.data[0]?.id || '');
-      setCoverLetter('');
-      setTarget(job);
-    } catch (err) {
-      setActionError(err instanceof ApiClientError ? err.message : 'Không thể tải danh sách CV.');
-    } finally {
-      setApplyingJobId(null);
     }
   };
 
@@ -184,6 +255,7 @@ function JobsContent() {
       await m04Api.apply(target.id, cvId, coverLetter);
       setNotice(`Đã nộp hồ sơ vào ${target.title}.`);
       setTarget(null);
+      setPreview(null);
       setCoverLetter('');
     } catch (err) {
       setActionError(err instanceof ApiClientError ? err.message : 'Không thể nộp hồ sơ.');
@@ -250,7 +322,7 @@ function JobsContent() {
                 onToggleSave={handleToggleSave}
                 isSaving={savingJobId === job.id}
                 isStudent={isStudent}
-                onApply={handleApply}
+                onApply={(selectedJob) => void openApply(selectedJob)}
                 isApplying={applyingJobId === job.id}
               />
             ))}
@@ -265,26 +337,66 @@ function JobsContent() {
 
       <Dialog
         isOpen={target !== null}
-        onClose={() => setTarget(null)}
+        onClose={() => {
+          if (!previewBusy && !submitting) setTarget(null);
+        }}
         title={`Ứng tuyển ${target?.title || ''}`}
         description="CV được lưu thành snapshot tại thời điểm nộp."
       >
         <form onSubmit={handleSubmitApplication} className="space-y-4">
           {actionError && <Alert variant="destructive">{actionError}</Alert>}
           {cvs.length === 0 ? (
-            <ErrorState message="Bạn cần tạo CV trước khi ứng tuyển." />
+            <EmptyState
+              title="Bạn chưa có CV"
+              description="Tải tệp PDF/DOC/DOCX hoặc soạn CV theo mẫu. Sau khi lưu, bạn sẽ quay lại tin này để tiếp tục ứng tuyển."
+              actionLabel="Tải lên hoặc tạo CV"
+              onAction={manageCvs}
+            />
           ) : (
             <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!cvId || submitting}
+                isLoading={previewBusy}
+                onClick={async () => {
+                  if (!target) return;
+                  setPreviewBusy(true);
+                  setActionError(null);
+                  try {
+                    setPreview(await m04Api.previewMatching(target.id, cvId));
+                  } catch (err) {
+                    setActionError(err instanceof ApiClientError ? err.message : 'Không thể xem điểm tạm.');
+                  } finally {
+                    setPreviewBusy(false);
+                  }
+                }}
+              >
+                Xem điểm phù hợp tạm tính
+              </Button>
+              {preview && <MatchingScoreDetails score={preview} />}
               <Select
                 label="CV"
+                disabled={previewBusy}
                 required
                 value={cvId}
-                onChange={(event) => setCvId(event.target.value)}
+                onChange={(event) => {
+                  setCvId(event.target.value);
+                  setPreview(null);
+                }}
                 options={cvs.map((cv) => ({
                   value: cv.id,
                   label: `${cv.title}${cv.isDefault ? ' (mặc định)' : ''}`,
                 }))}
               />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={previewBusy || submitting}
+                onClick={manageCvs}
+              >
+                Tải lên hoặc tạo CV khác
+              </Button>
               <div className="space-y-1.5">
                 <SkillGapNotice
                   cvSkills={selectedCv?.skills}
@@ -292,9 +404,9 @@ function JobsContent() {
                   emptyCvLabel="CV đang chọn chưa khai báo kỹ năng — thiếu dữ liệu kỹ năng khi đối chiếu matching score."
                 />
                 <p className="text-xs text-muted-foreground">
-                  Cần chỉnh kỹ năng hoặc tệp CV?{' '}
+                  Hoặc mở nhanh{' '}
                   <Link href="/candidate/cvs" className="text-primary underline underline-offset-2">
-                    Mở trang Quản lý CV
+                    Trang Quản lý CV
                   </Link>
                 </p>
               </div>
@@ -304,7 +416,7 @@ function JobsContent() {
               </label>
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setTarget(null)}>Hủy</Button>
-                <Button type="submit" isLoading={submitting}>Nộp hồ sơ</Button>
+                <Button type="submit" disabled={previewBusy} isLoading={submitting}>Nộp hồ sơ</Button>
               </div>
             </>
           )}

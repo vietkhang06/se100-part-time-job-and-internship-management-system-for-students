@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import {
   CompanyVerificationStatus,
   DocumentType,
@@ -36,17 +37,26 @@ export const COMPANY_VERIFICATION_REPOSITORY_TOKEN = Symbol(
 );
 
 export interface ICompanyVerificationRepository {
-  createVerification(data: {
-    companyId: string;
-    status?: CompanyVerificationStatus;
-    documents?: { fileAssetId: string; documentType?: DocumentType }[];
-  }): Promise<VerificationRecord>;
-  findLatestByCompanyId(companyId: string): Promise<VerificationRecord | null>;
+  createVerification(
+    data: {
+      companyId: string;
+      status?: CompanyVerificationStatus;
+      documents?: { fileAssetId: string; documentType?: DocumentType }[];
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<VerificationRecord>;
+  findLatestByCompanyId(
+    companyId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<VerificationRecord | null>;
   findAllByCompanyId(companyId: string): Promise<VerificationRecord[]>;
-  recordDecision(data: {
-    verificationId: string;
-    reviewerId: string;
-    status: CompanyVerificationStatus;
-    rejectionReason?: string | null;
-  }): Promise<VerificationRecord>;
+  recordDecision(
+    data: {
+      verificationId: string;
+      reviewerId: string;
+      status: CompanyVerificationStatus;
+      rejectionReason?: string | null;
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<VerificationRecord>;
 }

@@ -4,7 +4,9 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
+import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   CompanyErrorCode,
   JobErrorCode,
@@ -33,6 +35,8 @@ export class ResumeJobPostingUseCase {
     private readonly memberRepo: ICompanyMemberRepository,
     @Inject(COMPANY_REPOSITORY_TOKEN)
     private readonly companyRepo: ICompanyRepository,
+    @Optional()
+    private readonly prisma?: PrismaService,
   ) {}
 
   async execute(userId: string, jobId: string): Promise<JobPostingResponseDto> {
@@ -116,6 +120,20 @@ export class ResumeJobPostingUseCase {
         error: 'Bad Request',
         code: JobErrorCode.JOB_COMPANY_NOT_ACTIVE,
       });
+    }
+    if (this.prisma) {
+      const activeSuspension = await this.prisma.companySuspension.findFirst({
+        where: { companyId: membership.companyId, liftedAt: null },
+        select: { sanctionId: true },
+      });
+      if (activeSuspension) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Doanh nghiệp đang bị đình chỉ hoạt động, không thể mở lại tin tuyển dụng.',
+          error: 'Bad Request',
+          code: JobErrorCode.JOB_COMPANY_NOT_ACTIVE,
+        });
+      }
     }
 
     const updated = await this.jobRepo.update(jobId, { status: JobStatus.OPEN });

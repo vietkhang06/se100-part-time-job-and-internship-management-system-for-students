@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { UserRole } from '@campusjob/contracts';
 import type { PublicJobPostingDto } from '@campusjob/contracts';
+import { resumeApplicationHref } from '@/lib/application-cv-navigation';
 import { AppHeader } from '@/components/layout/app-header';
 import { PageContainer } from '@/components/layout/page-container';
 import { Button } from '@/components/ui/button';
@@ -386,9 +387,11 @@ export default function JobDetailPage() {
                   Nộp hồ sơ trực tuyến để được nhà tuyển dụng liên hệ và phản hồi sớm nhất.
                 </p>
                 {isStudent ? (
-                  <Button variant="primary" className="w-full">
-                    Ứng tuyển ngay
-                  </Button>
+                  <Link href={resumeApplicationHref(job.id)} className="block w-full">
+                    <Button variant="primary" className="w-full">
+                      Ứng tuyển ngay
+                    </Button>
+                  </Link>
                 ) : (
                   <Link href="/login" className="block w-full">
                     <Button variant="primary" className="w-full">

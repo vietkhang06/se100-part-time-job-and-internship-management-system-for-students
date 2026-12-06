@@ -50,12 +50,16 @@ export class PrismaCompanyVerificationRepository
     };
   }
 
-  async createVerification(data: {
-    companyId: string;
-    status?: CompanyVerificationStatus;
-    documents?: { fileAssetId: string; documentType?: DocumentType }[];
-  }): Promise<VerificationRecord> {
-    const created = await this.prisma.companyVerification.create({
+  async createVerification(
+    data: {
+      companyId: string;
+      status?: CompanyVerificationStatus;
+      documents?: { fileAssetId: string; documentType?: DocumentType }[];
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<VerificationRecord> {
+    const db = tx ?? this.prisma;
+    const created = await db.companyVerification.create({
       data: {
         companyId: data.companyId,
         status: data.status ?? CompanyVerificationStatus.PENDING_REVIEW,
@@ -82,8 +86,10 @@ export class PrismaCompanyVerificationRepository
 
   async findLatestByCompanyId(
     companyId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<VerificationRecord | null> {
-    const row = await this.prisma.companyVerification.findFirst({
+    const db = tx ?? this.prisma;
+    const row = await db.companyVerification.findFirst({
       where: { companyId },
       orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
       include: {
@@ -114,13 +120,17 @@ export class PrismaCompanyVerificationRepository
     return rows.map((r) => this.toDomain(r));
   }
 
-  async recordDecision(data: {
-    verificationId: string;
-    reviewerId: string;
-    status: CompanyVerificationStatus;
-    rejectionReason?: string | null;
-  }): Promise<VerificationRecord> {
-    const updated = await this.prisma.companyVerification.update({
+  async recordDecision(
+    data: {
+      verificationId: string;
+      reviewerId: string;
+      status: CompanyVerificationStatus;
+      rejectionReason?: string | null;
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<VerificationRecord> {
+    const db = tx ?? this.prisma;
+    const updated = await db.companyVerification.update({
       where: { id: data.verificationId },
       data: {
         reviewerId: data.reviewerId,

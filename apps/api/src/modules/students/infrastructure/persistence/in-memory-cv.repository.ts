@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { CvErrorCode } from '@campusjob/contracts';
 import {
   CreateCvData,
@@ -107,6 +108,7 @@ export class InMemoryCvRepository implements ICvRepository {
           existing.createdAt,
           existing.updatedAt,
           existing.fileAssetId ?? null,
+          existing.fileAsset, existing.languages,
         ),
       );
     }
@@ -147,6 +149,8 @@ export class InMemoryCvRepository implements ICvRepository {
             cv.createdAt,
             cv.updatedAt,
             cv.fileAssetId ?? null,
+            cv.fileAsset,
+            cv.languages,
           ),
         );
       }
@@ -165,7 +169,7 @@ export class InMemoryCvRepository implements ICvRepository {
     }
     const isDefault = count === 0 || data.isDefault === true;
     const cv = new CvEntity(
-      `cv-${Date.now()}`,
+      `cv-${randomUUID()}`,
       data.studentProfileId,
       'user-id',
       data.title,
@@ -180,6 +184,7 @@ export class InMemoryCvRepository implements ICvRepository {
       new Date(),
       new Date(),
       data.fileAssetId ?? null,
+      null, data.languages ?? [],
     );
     if (isDefault) {
       this.clearDefaultForProfile(data.studentProfileId, cv.id);
@@ -219,6 +224,7 @@ export class InMemoryCvRepository implements ICvRepository {
       existing.createdAt,
       new Date(),
       data.fileAssetId !== undefined ? data.fileAssetId : (existing.fileAssetId ?? null),
+      existing.fileAsset, data.languages ?? existing.languages,
     );
     this.store.set(id, updated);
     return updated;
@@ -247,6 +253,7 @@ export class InMemoryCvRepository implements ICvRepository {
             cv.createdAt,
             cv.updatedAt,
             cv.fileAssetId ?? null,
+            cv.fileAsset, cv.languages,
           ),
         );
       }

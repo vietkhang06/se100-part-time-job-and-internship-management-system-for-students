@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import {
   ViolationReason,
   ViolationReportStatus,
@@ -46,7 +47,7 @@ export interface IViolationReportRepository {
    * Phán quyết cuối (UC59): chỉ chuyển được từ SUBSTANTIATED sang RESOLVED. Trả false nếu báo cáo không
    * còn ở SUBSTANTIATED (đã xử lý rồi hoặc chưa có căn cứ).
    */
-  markResolved(id: string, at: Date): Promise<boolean>;
+  markResolved(id: string, at: Date, tx?: Prisma.TransactionClient): Promise<boolean>;
   /** Id báo cáo đã kết luận có căn cứ (SUBSTANTIATED/RESOLVED) về đối tượng, moderatedAt >= since. */
   listViolationReportIds(targetType: ViolationTargetType, targetId: string, since: Date): Promise<string[]>;
   /** Idempotent: đặt trạng thái kết luận, đóng openKey. */

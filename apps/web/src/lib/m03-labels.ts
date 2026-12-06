@@ -60,6 +60,8 @@ export function getM03ErrorMessage(error: any, fallback: string = 'Đã có lỗ
         return 'Vui lòng đính kèm tài liệu giấy phép kinh doanh hợp lệ.';
       case CompanyErrorCode.INVALID_COORDINATES:
         return 'Tọa độ địa lý không hợp lệ (Vĩ độ -90..90, Kinh độ -180..180).';
+      case CompanyErrorCode.COMPANY_SUSPENDED:
+        return 'Doanh nghiệp đang bị đình chỉ hoạt động do chế tài vi phạm, không thể thay đổi trạng thái xác thực.';
 
       // Job error codes
       case JobErrorCode.JOB_NOT_FOUND:

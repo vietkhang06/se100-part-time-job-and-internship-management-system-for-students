@@ -4,6 +4,7 @@
   "testRegex": "m02-integration\\.e2e-spec\\.ts$",
   "transform": { "^.+\\.(t|j)s$": "ts-jest" },
   "testEnvironment": "node",
+  "setupFiles": ["<rootDir>/local-test-database.cjs"],
   "testTimeout": 30000,
   "moduleNameMapper": {
     "^@campusjob/contracts$": "<rootDir>/../../../packages/contracts/src/index.ts"

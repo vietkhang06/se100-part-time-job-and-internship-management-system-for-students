@@ -7,7 +7,7 @@ import { GlobalExceptionFilter } from './shared/filters/http-exception.filter';
 /** Shared HTTP boundary used by production bootstrap and production E2E. */
 export function configureApplication(app: INestApplication): string[] {
   const config = app.get(ConfigService);
-  const webUrl = config.get<string>('WEB_URL', 'http://localhost:3000');
+  const webUrl = config.get<string>('WEB_URL', 'http://localhost:13000');
   const allowedOrigins = webUrl
     .split(',')
     .map((origin) => origin.trim())
@@ -26,6 +26,7 @@ export function configureApplication(app: INestApplication): string[] {
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-correlation-id'],
+    exposedHeaders: ['Content-Disposition'],
   });
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));

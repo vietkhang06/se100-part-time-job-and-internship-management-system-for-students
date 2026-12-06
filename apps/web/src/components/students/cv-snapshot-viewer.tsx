@@ -247,7 +247,7 @@ export function CvSnapshotViewer({
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Chuyên ngành: {edu.major}
+                  Chuyên ngành: {edu.major}{edu.degree ? ` · ${edu.degree}` : ''}
                   {edu.gpa ? ` · GPA: ${edu.gpa}` : ''}
                 </p>
                 {edu.description && (
@@ -343,6 +343,7 @@ export function CvSnapshotViewer({
         </section>
       )}
 
+      {!!snapshot.languages?.length && <section className="space-y-2"><h4 className="font-semibold text-foreground">Ngoại ngữ</h4>{snapshot.languages.map((item, index) => <p key={index}>{item.language}{item.proficiency ? ` · ${item.proficiency}` : ''}</p>)}</section>}
       {coverLetter && (
         <Alert title="Thư giới thiệu">
           <p className="whitespace-pre-wrap">{coverLetter}</p>

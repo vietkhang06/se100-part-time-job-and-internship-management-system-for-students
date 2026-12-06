@@ -9,6 +9,7 @@ export interface JobPostingProps {
   industry: string;
   type: JobType;
   skills: string[];
+  preferredSkills?: string[];
   quantity: number;
   salary?: string | null;
   salaryMin?: number | null;
@@ -35,6 +36,7 @@ export class JobPostingEntity {
   readonly industry: string;
   readonly type: JobType;
   readonly skills: string[];
+  readonly preferredSkills: string[];
   readonly quantity: number;
   readonly salary: string | null;
   readonly salaryMin: number | null;
@@ -60,6 +62,7 @@ export class JobPostingEntity {
     this.industry = props.industry;
     this.type = props.type;
     this.skills = props.skills ?? [];
+    this.preferredSkills = props.preferredSkills ?? [];
     this.quantity = props.quantity;
     this.salary = props.salary ?? null;
     this.salaryMin = props.salaryMin ?? null;
@@ -144,6 +147,7 @@ export class JobPostingEntity {
       industry: this.industry,
       type: this.type,
       skills: this.skills,
+      preferredSkills: this.preferredSkills,
       quantity: this.quantity,
       salary: this.salary,
       salaryMin: this.salaryMin,
@@ -172,6 +176,7 @@ export class JobPostingEntity {
       industry: this.industry,
       type: this.type,
       skills: this.skills,
+      preferredSkills: this.preferredSkills,
       quantity: this.quantity,
       salary: this.salary,
       salaryMin: this.salaryMin,

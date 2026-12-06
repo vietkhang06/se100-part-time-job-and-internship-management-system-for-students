@@ -979,7 +979,13 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
 
     // Toggle Library List / Gallery views
     await page.getByRole('button', { name: 'Hiển thị dạng danh sách' }).click();
-    await expect(page.getByRole('columnheader', { name: 'Tên CV' })).toBeVisible();
+    if ((page.viewportSize()?.width ?? 0) < 640) {
+      await expect(
+        page.getByRole('region', { name: 'CV khác (1)' }).getByRole('listitem'),
+      ).toContainText('CV Fullstack PDF #2');
+    } else {
+      await expect(page.getByRole('columnheader', { name: 'Tên CV' })).toBeVisible();
+    }
     await page.getByRole('button', { name: 'Hiển thị dạng lưới tài liệu' }).click();
 
     // Set CV #2 as default via overflow menu and verify toast + persistence across reload

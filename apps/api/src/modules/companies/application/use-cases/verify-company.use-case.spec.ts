@@ -243,4 +243,71 @@ describe('S4-M03-02: Company Verification Workflow', () => {
       );
     });
   });
+
+  describe('Active suspension guards & transactional verification', () => {
+    it('blocks verification approval and resubmission when an active CompanySuspension exists', async () => {
+      await verificationRepo.createVerification({
+        companyId,
+        status: CompanyVerificationStatus.PENDING_REVIEW,
+        documents: [{ fileAssetId: 'doc-1' }],
+      });
+
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        companySuspension: {
+          findFirst: jest.fn().mockResolvedValue({ sanctionId: 'sanction-active-1' }),
+        },
+      };
+      const prismaMock = {
+        $transaction: jest.fn(async (cb: (client: any) => Promise<any>) => cb(tx)),
+      } as unknown as PrismaService;
+
+      const txVerify = new VerifyCompanyUseCase(companyRepo, verificationRepo, prismaMock);
+      const txResubmit = new ResubmitCompanyVerificationUseCase(
+        companyRepo,
+        memberRepo,
+        verificationRepo,
+        fileAssetService,
+        prismaMock,
+      );
+
+      await expect(
+        txVerify.execute(adminUserId, companyId, { status: CompanyVerificationStatus.VERIFIED }),
+      ).rejects.toMatchObject({ response: { code: 'COMPANY_SUSPENDED' } });
+
+      await expect(
+        txResubmit.execute(ownerUserId, { documents: [{ fileAssetId: 'new-doc-2' }] }),
+      ).rejects.toMatchObject({ response: { code: 'COMPANY_SUSPENDED' } });
+    });
+
+    it('runs decision history and company save in the same transaction so save failure aborts commit', async () => {
+      await verificationRepo.createVerification({
+        companyId,
+        status: CompanyVerificationStatus.PENDING_REVIEW,
+        documents: [{ fileAssetId: 'doc-1' }],
+      });
+
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        companySuspension: { findFirst: jest.fn().mockResolvedValue(null) },
+      };
+      const prismaMock = {
+        $transaction: jest.fn(async (cb: (client: any) => Promise<any>) => cb(tx)),
+      } as unknown as PrismaService;
+
+      const saveSpy = jest
+        .spyOn(companyRepo, 'save')
+        .mockRejectedValueOnce(new Error('DB write failed on company.save'));
+      const recordDecisionSpy = jest.spyOn(verificationRepo, 'recordDecision');
+
+      const txVerify = new VerifyCompanyUseCase(companyRepo, verificationRepo, prismaMock);
+      await expect(
+        txVerify.execute(adminUserId, companyId, { status: CompanyVerificationStatus.VERIFIED }),
+      ).rejects.toThrow('DB write failed on company.save');
+
+      expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+      expect(recordDecisionSpy).toHaveBeenCalledWith(expect.any(Object), tx);
+      expect(saveSpy).toHaveBeenCalledWith(expect.any(CompanyEntity), tx);
+    });
+  });
 });

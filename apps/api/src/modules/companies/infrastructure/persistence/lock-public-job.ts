@@ -39,5 +39,14 @@ export async function findLockedPublicJob(tx: Prisma.TransactionClient, jobId: s
   ) {
     return null;
   }
+  if (tx.companySuspension) {
+    const activeSuspension = await tx.companySuspension.findFirst({
+      where: { companyId: row.companyId, liftedAt: null },
+      select: { sanctionId: true },
+    });
+    if (activeSuspension) {
+      return null;
+    }
+  }
   return row;
 }
