@@ -9,8 +9,10 @@ import {
   JOB_STATUS_MAP,
   JOB_TYPE_MAP,
   COMPANY_VERIFICATION_MAP,
+  buildJobDetailHref,
   getM03ErrorMessage,
   formatSalary,
+  resolveSafeJobsReturnUrl,
 } from './m03-labels';
 
 describe('M03 UI helpers and labels', () => {
@@ -136,6 +138,22 @@ describe('M03 UI helpers and labels', () => {
     it('rejects partial coordinates', () => {
       const res = validateCoordinates('10.0', '');
       expect(res.error).toContain('Vui lòng cung cấp cả vĩ độ và kinh độ');
+    });
+  });
+
+  describe('Job filter returnTo helpers', () => {
+    it('preserves internal jobs filter queries and saved-jobs back links', () => {
+      const href = buildJobDetailHref('job-123', '/jobs?keyword=react&city=HCM&page=2');
+      expect(href).toBe('/jobs/job-123?returnTo=%2Fjobs%3Fkeyword%3Dreact%26city%3DHCM%26page%3D2');
+      expect(resolveSafeJobsReturnUrl('/jobs?keyword=react&page=2')).toBe('/jobs?keyword=react&page=2');
+      expect(resolveSafeJobsReturnUrl('/candidate/saved-jobs')).toBe('/candidate/saved-jobs');
+    });
+
+    it('rejects unsafe or off-scope returnTo values to prevent open redirects', () => {
+      expect(resolveSafeJobsReturnUrl('https://evil.example/phish')).toBe('/jobs');
+      expect(resolveSafeJobsReturnUrl('//evil.example')).toBe('/jobs');
+      expect(resolveSafeJobsReturnUrl('/admin/users')).toBe('/jobs');
+      expect(buildJobDetailHref('job-123', '/jobs')).toBe('/jobs/job-123');
     });
   });
 });

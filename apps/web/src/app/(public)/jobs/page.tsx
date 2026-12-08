@@ -37,7 +37,7 @@ import {
   unsaveJob,
   type PublicJobFilterParams,
 } from '@/lib/m03-api';
-import { getM03ErrorMessage } from '@/lib/m03-labels';
+import { buildJobDetailHref, getM03ErrorMessage } from '@/lib/m03-labels';
 import { m04Api } from '@/lib/m04-api';
 
 function JobsContent() {
@@ -269,6 +269,14 @@ function JobsContent() {
     [cvs, cvId],
   );
 
+  const currentJobsUrl = React.useMemo(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('applyTo');
+    params.delete('cvId');
+    const qs = params.toString();
+    return qs ? `/jobs?${qs}` : '/jobs';
+  }, [searchParams]);
+
   const resetFilters = () => router.push('/jobs');
 
   return (
@@ -281,59 +289,67 @@ function JobsContent() {
       {notice && <Alert variant="success">{notice}</Alert>}
       {actionError && !target && <Alert variant="destructive">{actionError}</Alert>}
 
-      <JobFilterBar
-        filters={filters}
-        onFilterChange={updateUrl}
-        onReset={resetFilters}
-        isLoading={loading}
-      />
-
-      {loading && (
-        <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <Spinner className="h-8 w-8 text-primary" />
-          <p className="text-sm text-muted-foreground">Đang tải danh sách việc làm công khai...</p>
-        </div>
-      )}
-
-      {error && !loading && (
-        <ErrorState title="Không thể tải dữ liệu" message={error} onRetry={loadJobs} />
-      )}
-
-      {!loading && !error && jobs.length === 0 && (
-        <EmptyState
-          title="Chưa có tin tuyển dụng nào phù hợp"
-          description="Hiện tại không có tin tuyển dụng nào khớp với tiêu chí tìm kiếm của bạn. Hãy thử thay đổi bộ lọc."
-          actionLabel="Xóa bộ lọc"
-          onAction={resetFilters}
-        />
-      )}
-
-      {!loading && !error && jobs.length > 0 && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Tìm thấy <strong className="text-foreground">{meta.totalItems}</strong> tin tuyển dụng phù hợp</span>
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {jobs.map((job) => (
-              <JobCard
-                key={job.id}
-                job={job}
-                isSaved={savedJobIds.has(job.id)}
-                onToggleSave={handleToggleSave}
-                isSaving={savingJobId === job.id}
-                isStudent={isStudent}
-                onApply={(selectedJob) => void openApply(selectedJob)}
-                isApplying={applyingJobId === job.id}
-              />
-            ))}
-          </div>
-          <Pager
-            meta={meta}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[290px_minmax(0,1fr)] items-start">
+        <aside className="lg:sticky lg:top-24" aria-label="Bộ lọc việc làm">
+          <JobFilterBar
+            filters={filters}
+            onFilterChange={updateUrl}
+            onReset={resetFilters}
             isLoading={loading}
-            onPage={(page) => updateUrl({ ...filters, page })}
+            layout="sidebar"
           />
+        </aside>
+
+        <div className="min-w-0 space-y-6">
+          {loading && (
+            <div className="flex flex-col items-center justify-center gap-3 py-16">
+              <Spinner className="h-8 w-8 text-primary" />
+              <p className="text-sm text-muted-foreground">Đang tải danh sách việc làm công khai...</p>
+            </div>
+          )}
+
+          {error && !loading && (
+            <ErrorState title="Không thể tải dữ liệu" message={error} onRetry={loadJobs} />
+          )}
+
+          {!loading && !error && jobs.length === 0 && (
+            <EmptyState
+              title="Chưa có tin tuyển dụng nào phù hợp"
+              description="Hiện tại không có tin tuyển dụng nào khớp với tiêu chí tìm kiếm của bạn. Hãy thử thay đổi bộ lọc."
+              actionLabel="Xóa bộ lọc"
+              onAction={resetFilters}
+            />
+          )}
+
+          {!loading && !error && jobs.length > 0 && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Tìm thấy <strong className="text-foreground">{meta.totalItems}</strong> tin tuyển dụng phù hợp</span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {jobs.map((job) => (
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    detailHref={buildJobDetailHref(job.id, currentJobsUrl)}
+                    isSaved={savedJobIds.has(job.id)}
+                    onToggleSave={handleToggleSave}
+                    isSaving={savingJobId === job.id}
+                    isStudent={isStudent}
+                    onApply={(selectedJob) => void openApply(selectedJob)}
+                    isApplying={applyingJobId === job.id}
+                  />
+                ))}
+              </div>
+              <Pager
+                meta={meta}
+                isLoading={loading}
+                onPage={(page) => updateUrl({ ...filters, page })}
+              />
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       <Dialog
         isOpen={target !== null}

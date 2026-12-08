@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AppHeader } from '@/components/layout/app-header';
 import { PageContainer } from '@/components/layout/page-container';
+import { HeroSearchForm } from '@/components/jobs/hero-search-form';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 export default function HomePage() {
@@ -10,27 +11,28 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-primary/5 via-background to-background py-20 sm:py-28">
+        <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-primary/5 via-background to-background py-16 sm:py-24">
           <PageContainer className="text-center">
             <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary mb-6">
               Nền tảng việc làm sinh viên chuẩn mực
             </span>
-            <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-6xl max-w-4xl mx-auto">
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl max-w-4xl mx-auto">
               Cơ hội việc làm thêm và thực tập minh bạch cho <span className="text-primary">Sinh viên</span>
             </h1>
-            <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+            <p className="mt-5 text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
               Kết nối trực tiếp sinh viên với các doanh nghiệp uy tín, bảo đảm bởi xác thực email trường, CV snapshot chống gian lận và quy trình tuyển dụng chuẩn hóa.
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <HeroSearchForm />
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
               <Link
                 href="/jobs"
-                className="rounded-md bg-primary px-6 py-3 text-base font-semibold text-primary-foreground hover:bg-primary-hover shadow-md transition-colors"
+                className="rounded-md border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary transition-colors"
               >
-                Khám phá việc làm
+                Xem toàn bộ việc làm
               </Link>
               <Link
                 href="/register"
-                className="rounded-md border border-border bg-card px-6 py-3 text-base font-semibold text-foreground hover:bg-secondary transition-colors"
+                className="rounded-md border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary transition-colors"
               >
                 Dành cho doanh nghiệp
               </Link>

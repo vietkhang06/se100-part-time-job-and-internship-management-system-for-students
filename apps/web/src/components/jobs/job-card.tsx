@@ -9,6 +9,7 @@ import { JOB_TYPE_MAP, formatSalary } from '@/lib/m03-labels';
 
 export interface JobCardProps {
   job: PublicJobPostingDto;
+  detailHref?: string;
   isSaved?: boolean;
   onToggleSave?: (jobId: string) => void;
   isSaving?: boolean;
@@ -19,6 +20,7 @@ export interface JobCardProps {
 
 export function JobCard({
   job,
+  detailHref,
   isSaved = false,
   onToggleSave,
   isSaving = false,
@@ -26,6 +28,7 @@ export function JobCard({
   onApply,
   isApplying = false,
 }: JobCardProps) {
+  const targetDetailHref = detailHref || `/jobs/${job.id}`;
   const salaryText = formatSalary(
     job.salaryMin,
     job.salaryMax,
@@ -84,7 +87,7 @@ export function JobCard({
 
           {/* Job Title */}
           <Link
-            href={`/jobs/${job.id}`}
+            href={targetDetailHref}
             className="group block mt-2"
           >
             <h3 className="font-semibold text-base text-foreground group-hover:text-primary transition-colors line-clamp-2">
@@ -153,7 +156,7 @@ export function JobCard({
         <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
           <span>{job.branchName || 'Chi nhánh'}</span>
           <Link
-            href={`/jobs/${job.id}`}
+            href={targetDetailHref}
             className="font-medium text-primary hover:underline"
           >
             Xem chi tiết &rarr;

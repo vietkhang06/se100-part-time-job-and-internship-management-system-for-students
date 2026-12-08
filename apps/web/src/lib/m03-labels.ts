@@ -122,3 +122,29 @@ export function formatSalary(
   }
   return 'Thỏa thuận';
 }
+
+const ALLOWED_JOB_RETURN_PREFIXES = ['/jobs', '/candidate/saved-jobs'];
+
+export function resolveSafeJobsReturnUrl(
+  returnTo?: string | null,
+  fallback: string = '/jobs',
+): string {
+  if (!returnTo) return fallback;
+  const trimmed = returnTo.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return fallback;
+  }
+  const matchesAllowed = ALLOWED_JOB_RETURN_PREFIXES.some(
+    (prefix) => trimmed === prefix || trimmed.startsWith(`${prefix}?`) || trimmed.startsWith(`${prefix}#`),
+  );
+  return matchesAllowed ? trimmed : fallback;
+}
+
+export function buildJobDetailHref(jobId: string, returnTo?: string | null): string {
+  const basePath = `/jobs/${encodeURIComponent(jobId)}`;
+  const safeReturnTo = returnTo ? resolveSafeJobsReturnUrl(returnTo, '') : '';
+  if (!safeReturnTo || safeReturnTo === '/jobs') {
+    return basePath;
+  }
+  return `${basePath}?${new URLSearchParams({ returnTo: safeReturnTo }).toString()}`;
+}

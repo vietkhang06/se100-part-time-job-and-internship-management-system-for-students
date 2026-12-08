@@ -14,6 +14,7 @@ import {
 import { UserRole } from '@campusjob/contracts';
 import type { SavedJobItemDto, PaginationMeta } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
+import { Alert } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +24,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Pager } from '@/components/m05/pager';
 import { useAuth } from '@/lib/auth-context';
 import { fetchSavedJobs, unsaveJob } from '@/lib/m03-api';
-import { JOB_TYPE_MAP, formatSalary, getM03ErrorMessage } from '@/lib/m03-labels';
+import { JOB_TYPE_MAP, buildJobDetailHref, formatSalary, getM03ErrorMessage } from '@/lib/m03-labels';
 
 export default function CandidateSavedJobsPage() {
   const router = useRouter();
@@ -31,6 +32,7 @@ export default function CandidateSavedJobsPage() {
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [actionError, setActionError] = React.useState<string | null>(null);
   const [items, setItems] = React.useState<SavedJobItemDto[]>([]);
   const [meta, setMeta] = React.useState<PaginationMeta>({
     page: 1,
@@ -76,14 +78,20 @@ export default function CandidateSavedJobsPage() {
   const handleUnsave = async (jobId: string) => {
     try {
       setUnsavingId(jobId);
+      setActionError(null);
       await unsaveJob(jobId);
-      setItems((prev) => prev.filter((item) => item.jobId !== jobId));
-      setMeta((prev) => ({
-        ...prev,
-        totalItems: Math.max(0, prev.totalItems - 1),
-      }));
+      const isLastOnNonFirstPage = items.length <= 1 && meta.page > 1;
+      if (isLastOnNonFirstPage) {
+        await loadSavedList(meta.page - 1);
+      } else {
+        setItems((prev) => prev.filter((item) => item.jobId !== jobId));
+        setMeta((prev) => ({
+          ...prev,
+          totalItems: Math.max(0, prev.totalItems - 1),
+        }));
+      }
     } catch (err) {
-      alert(getM03ErrorMessage(err, 'Không thể bỏ lưu tin tuyển dụng.'));
+      setActionError(getM03ErrorMessage(err, 'Không thể bỏ lưu tin tuyển dụng.'));
     } finally {
       setUnsavingId(null);
     }
@@ -103,6 +111,8 @@ export default function CandidateSavedJobsPage() {
         title="Việc làm đã lưu"
         description="Danh sách các cơ hội nghề nghiệp bạn đã lưu để theo dõi và ứng tuyển sau."
       />
+
+      {actionError && <Alert variant="destructive">{actionError}</Alert>}
 
       {loading && (
         <div className="py-16 flex flex-col items-center justify-center gap-3">
@@ -216,7 +226,7 @@ export default function CandidateSavedJobsPage() {
                       </div>
 
                       <Link
-                        href={`/jobs/${item.jobId}`}
+                        href={buildJobDetailHref(item.jobId, '/candidate/saved-jobs')}
                         className="group block"
                       >
                         <h4 className="font-semibold text-base text-foreground group-hover:text-primary transition-colors">
@@ -238,7 +248,7 @@ export default function CandidateSavedJobsPage() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 justify-end pt-2 sm:pt-0">
-                      <Link href={`/jobs/${item.jobId}`}>
+                      <Link href={buildJobDetailHref(item.jobId, '/candidate/saved-jobs')}>
                         <Button variant="outline" size="sm" className="gap-1.5">
                           <ExternalLink className="w-4 h-4" />
                           <span>Xem tin</span>
