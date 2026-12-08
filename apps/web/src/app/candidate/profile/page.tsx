@@ -25,6 +25,7 @@ import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
 import {
   CAMPUS_VERIFICATION_LIMITS,
+  JOB_SEEKING_OPTIONS,
   formatM02ErrorMessage,
   isTransientRetryableError,
   PROFILE_LIMITS,
@@ -40,12 +41,6 @@ import {
   UpdateStudentProfileRequestDto,
   UserRole,
 } from '@campusjob/contracts';
-
-const JOB_SEEKING_OPTIONS = [
-  { value: JobSeekingStatus.ACTIVELY_LOOKING, label: 'Đang tích cực tìm việc / thực tập' },
-  { value: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES, label: 'Sẵn sàng với cơ hội phù hợp' },
-  { value: JobSeekingStatus.NOT_LOOKING, label: 'Chưa tìm việc' },
-];
 
 const PROFILE_FIELD_LABELS: Record<string, string> = {
   studentCode: 'Mã số sinh viên',

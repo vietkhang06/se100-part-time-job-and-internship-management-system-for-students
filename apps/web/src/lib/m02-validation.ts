@@ -870,3 +870,24 @@ export function formatM02ErrorMessage(
   return fallback;
 }
 
+export const JOB_SEEKING_LABELS: Record<JobSeekingStatus, string> = {
+  [JobSeekingStatus.ACTIVELY_LOOKING]: 'Đang tích cực tìm việc / thực tập',
+  [JobSeekingStatus.OPEN_FOR_OPPORTUNITIES]: 'Sẵn sàng với cơ hội phù hợp',
+  [JobSeekingStatus.NOT_LOOKING]: 'Chưa tìm việc',
+};
+
+export const JOB_SEEKING_OPTIONS: Array<{ value: JobSeekingStatus; label: string }> = [
+  {
+    value: JobSeekingStatus.ACTIVELY_LOOKING,
+    label: JOB_SEEKING_LABELS[JobSeekingStatus.ACTIVELY_LOOKING],
+  },
+  {
+    value: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES,
+    label: JOB_SEEKING_LABELS[JobSeekingStatus.OPEN_FOR_OPPORTUNITIES],
+  },
+  {
+    value: JobSeekingStatus.NOT_LOOKING,
+    label: JOB_SEEKING_LABELS[JobSeekingStatus.NOT_LOOKING],
+  },
+];
+

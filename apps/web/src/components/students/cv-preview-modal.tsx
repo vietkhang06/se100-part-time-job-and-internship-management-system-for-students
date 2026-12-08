@@ -117,7 +117,7 @@ export function CvPreviewModal({
               href={cv.fileUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#DDE1E8] bg-white px-4 text-sm font-medium text-[#171B26] hover:bg-[#F5F6F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Mở liên kết CV</span>
@@ -159,7 +159,7 @@ export function CvPreviewModal({
       {loading ? (
         <div className="flex flex-col items-center justify-center gap-3 py-16" role="status">
           <Spinner />
-          <span className="text-sm text-[#626976]">Đang tải nội dung CV…</span>
+          <span className="text-sm text-muted-foreground">Đang tải nội dung CV…</span>
         </div>
       ) : loadError ? (
         <ErrorState message={loadError} onRetry={onRetryLoad} />
@@ -178,7 +178,7 @@ export function CvPreviewModal({
                 <div
                   role="tablist"
                   aria-label="Chế độ xem CV"
-                  className="inline-flex items-center rounded-md border border-[#DDE1E8] bg-[#F5F6F8] p-0.5"
+                  className="inline-flex items-center rounded-md border border-border bg-muted/60 p-0.5"
                 >
                   <button
                     type="button"
@@ -188,8 +188,8 @@ export function CvPreviewModal({
                     className={clsx(
                       'rounded px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                       activeTab === 'pdf'
-                        ? 'bg-white text-[#171B26] shadow-sm'
-                        : 'text-[#626976] hover:text-[#171B26]',
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
                     Tài liệu PDF đính kèm
@@ -202,8 +202,8 @@ export function CvPreviewModal({
                     className={clsx(
                       'rounded px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                       activeTab === 'structured'
-                        ? 'bg-white text-[#171B26] shadow-sm'
-                        : 'text-[#626976] hover:text-[#171B26]',
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
                     Thông tin hồ sơ CV
@@ -220,11 +220,11 @@ export function CvPreviewModal({
                     aria-label="Thu nhỏ tài liệu"
                     disabled={pdfZoom <= 0.75}
                     onClick={() => setPdfZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#DDE1E8] bg-white text-[#626976] hover:text-[#171B26] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-card text-muted-foreground hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
-                  <span className="min-w-[46px] text-center text-xs font-medium text-[#626976] tabular-nums">
+                  <span className="min-w-[46px] text-center text-xs font-medium text-muted-foreground tabular-nums">
                     {Math.round(pdfZoom * 100)}%
                   </span>
                   <button
@@ -232,7 +232,7 @@ export function CvPreviewModal({
                     aria-label="Phóng to tài liệu"
                     disabled={pdfZoom >= 1.6}
                     onClick={() => setPdfZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#DDE1E8] bg-white text-[#626976] hover:text-[#171B26] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-card text-muted-foreground hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -251,12 +251,12 @@ export function CvPreviewModal({
               />
 
               {attachment?.isTechnicalFileName && attachment.rawOriginalName && (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#626976]">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <button
                     type="button"
                     aria-expanded={showTechnicalName}
                     onClick={() => setShowTechnicalName((prev) => !prev)}
-                    className="underline underline-offset-2 hover:text-[#171B26] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                    className="underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
                   >
                     {showTechnicalName ? 'Ẩn thông tin tệp gốc' : 'Xem thông tin tệp gốc'}
                   </button>
@@ -269,20 +269,20 @@ export function CvPreviewModal({
               )}
             </div>
           ) : (
-            <div className="rounded-lg border border-[#DDE1E8] bg-[#EAEDF2] p-3 sm:p-6 print:border-0 print:bg-white print:p-0">
+            <div className="rounded-lg border border-border bg-muted/60 p-3 sm:p-6 print:border-0 print:bg-white print:p-0">
               {/* Non-PDF attachment banner when viewing structured sheet */}
               {cv.fileAsset && !isPdf && (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#DDE1E8] bg-white px-4 py-3 text-sm no-print">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 text-sm no-print">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <FileText className="h-4 w-4 shrink-0 text-[#626976]" aria-hidden="true" />
+                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <div className="min-w-0">
                       <p
-                        className="font-medium text-[#171B26] truncate"
+                        className="font-medium text-foreground truncate"
                         title={cv.fileAsset.originalName || undefined}
                       >
                         {attachment?.displayFileName}
                       </p>
-                      <p className="text-xs text-[#626976] tabular-nums">
+                      <p className="text-xs text-muted-foreground tabular-nums">
                         {mimeLabel} · {formatFileSize(cv.fileAsset.sizeBytes)} · Định dạng tài liệu này tải xuống để xem nguyên bản trên thiết bị.
                       </p>
                     </div>
@@ -572,22 +572,22 @@ function PdfDocumentViewer({
   if (loading) {
     return (
       <div
-        className="flex min-h-[340px] flex-col items-center justify-center gap-2.5 rounded-lg border border-[#DDE1E8] bg-[#EAEDF2] p-8"
+        className="flex min-h-[340px] flex-col items-center justify-center gap-2.5 rounded-lg border border-border bg-muted/60 p-8"
         role="status"
       >
         <Spinner />
-        <p className="text-sm text-[#626976]">Đang dựng các trang tài liệu PDF…</p>
+        <p className="text-sm text-muted-foreground">Đang dựng các trang tài liệu PDF…</p>
       </div>
     );
   }
 
   if (error || !pdfDoc) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-[#DDE1E8] bg-[#EAEDF2] p-8 text-center">
-        <FileText className="h-7 w-7 text-[#626976]" aria-hidden="true" />
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-muted/60 p-8 text-center">
+        <FileText className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
         <div className="space-y-1">
-          <p className="text-sm font-medium text-[#171B26]">{error}</p>
-          <p className="text-xs text-[#626976]">
+          <p className="text-sm font-medium text-foreground">{error}</p>
+          <p className="text-xs text-muted-foreground">
             Bạn vẫn có thể tải xuống tệp PDF để mở bằng trình đọc trên máy.
           </p>
         </div>
@@ -602,8 +602,8 @@ function PdfDocumentViewer({
   const pageNumbers = Array.from({ length: pageCount }, (_, i) => i + 1);
 
   return (
-    <div className="rounded-lg border border-[#DDE1E8] bg-[#EAEDF2] p-3 sm:p-5 overflow-x-auto">
-      <div className="mb-3 flex items-center justify-between text-xs text-[#626976] tabular-nums">
+    <div className="rounded-lg border border-border bg-muted/60 p-3 sm:p-5 overflow-x-auto">
+      <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
         <span>Tài liệu PDF ({pageCount} trang)</span>
       </div>
 

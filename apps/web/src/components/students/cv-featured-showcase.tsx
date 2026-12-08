@@ -46,13 +46,13 @@ export function CvFeaturedShowcase({
     return (
       <section
         aria-label="Trạng thái CV mặc định"
-        className="border-b border-[#DDE1E8] pb-5"
+        className="border-b border-border pb-5"
       >
-        <div className="flex flex-wrap items-center gap-2.5 text-sm text-[#626976]">
-          <Star className="h-4 w-4 shrink-0 text-[#626976]" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground">
+          <Star className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <p>
             Chưa có CV nào được đặt làm mặc định. Mở trình đơn thao tác{' '}
-            <span className="font-medium text-[#171B26]">(···)</span> trên một CV bên dưới để chọn làm CV mặc định khi ứng tuyển.
+            <span className="font-medium text-foreground">(···)</span> trên một CV bên dưới để chọn làm CV mặc định khi ứng tuyển.
           </p>
         </div>
       </section>
@@ -69,7 +69,7 @@ export function CvFeaturedShowcase({
   const disableActions = isBusyThisCv || isSwitchingAnyDefault;
 
   return (
-    <section aria-labelledby="featured-cv-heading" className="border-b border-[#DDE1E8] pb-8">
+    <section aria-labelledby="featured-cv-heading" className="border-b border-border pb-8">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[248px_minmax(0,1fr)] md:gap-9 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-12 items-start">
         <CvDocumentPreview
           cv={defaultCv}
@@ -84,30 +84,30 @@ export function CvFeaturedShowcase({
 
         <div className="min-w-0 space-y-5 pt-0.5">
           <div className="space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
               <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               <span>CV mặc định</span>
             </div>
 
             <h2
               id="featured-cv-heading"
-              className="text-2xl sm:text-[26px] font-semibold tracking-tight leading-snug text-[#171B26] break-words"
+              className="text-2xl sm:text-[26px] font-semibold tracking-tight leading-snug text-foreground break-words"
             >
               {defaultCv.title}
             </h2>
 
             {skills.length > 0 && (
-              <p className="text-sm text-[#475569] leading-relaxed break-words">
+              <p className="text-sm text-muted-foreground leading-relaxed break-words">
                 {skills.slice(0, 6).join(' · ')}
                 {skills.length > 6 ? ` · +${skills.length - 6} kỹ năng` : ''}
               </p>
             )}
           </div>
 
-          <dl className="space-y-1.5 text-[13px] text-[#626976] tabular-nums">
+          <dl className="space-y-1.5 text-[13px] text-muted-foreground tabular-nums">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <dt className="sr-only">Định dạng</dt>
-              <dd className="font-medium text-[#171B26]">{attachment.summarySpec}</dd>
+              <dd className="font-medium text-foreground">{attachment.summarySpec}</dd>
               <span aria-hidden="true">·</span>
               <dt className="sr-only">Cập nhật lần cuối</dt>
               <dd>Cập nhật {updatedLabel}</dd>
@@ -115,9 +115,9 @@ export function CvFeaturedShowcase({
 
             {attachment.rawOriginalName && !attachment.isTechnicalFileName && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <dt className="text-[#626976]">Tệp gốc:</dt>
+                <dt className="text-muted-foreground">Tệp gốc:</dt>
                 <dd
-                  className="text-[#171B26] break-all"
+                  className="text-foreground break-all"
                   title={attachment.rawOriginalName}
                 >
                   {attachment.displayFileName}
@@ -133,13 +133,13 @@ export function CvFeaturedShowcase({
                     type="button"
                     aria-expanded={showRawFileName}
                     onClick={() => setShowRawFileName((prev) => !prev)}
-                    className="text-xs font-medium text-[#626976] underline underline-offset-2 hover:text-[#171B26] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                    className="text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
                   >
                     {showRawFileName ? 'Ẩn tên tệp gốc' : 'Chi tiết tệp'}
                   </button>
                 </div>
                 {showRawFileName && (
-                  <p className="font-mono text-xs text-[#626976] break-all rounded bg-[#EAEDF2]/70 px-2 py-1 inline-block">
+                  <p className="font-mono text-xs text-muted-foreground break-all rounded bg-muted/70 px-2 py-1 inline-block">
                     {attachment.rawOriginalName}
                   </p>
                 )}
@@ -148,13 +148,13 @@ export function CvFeaturedShowcase({
 
             {!defaultCv.fileAssetId && hasExternalUrl && defaultCv.fileUrl && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <dt className="text-[#626976]">Liên kết:</dt>
+                <dt className="text-muted-foreground">Liên kết:</dt>
                 <dd className="min-w-0">
                   <a
                     href={defaultCv.fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[#171B26] underline underline-offset-2 hover:text-[#2563EB] break-all"
+                    className="inline-flex items-center gap-1 text-foreground underline underline-offset-2 hover:text-primary break-all"
                   >
                     <span>{attachment.externalHost || defaultCv.fileUrl}</span>
                     <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />

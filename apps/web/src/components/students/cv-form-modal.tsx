@@ -345,7 +345,7 @@ export function CvFormModal({
           <span>Đặt làm CV mặc định khi ứng tuyển</span>
         </label>
         {lockDefaultChecked && lockDefaultReason && (
-          <p className="text-[11px] text-[#626976]">{lockDefaultReason}</p>
+          <p className="text-[11px] text-muted-foreground">{lockDefaultReason}</p>
         )}
       </div>
 

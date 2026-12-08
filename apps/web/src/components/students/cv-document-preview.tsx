@@ -217,7 +217,7 @@ export function CvDocumentPreview({
     <div
       ref={containerRef}
       className={clsx(
-        'group relative w-full rounded-lg border border-[#DDE1E8] bg-[#EAEDF2] transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none',
+        'group relative w-full rounded-lg border border-border bg-muted/60 transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none',
         isFeatured ? 'p-4 sm:p-6' : 'p-3.5 sm:p-4',
       )}
     >
@@ -227,7 +227,7 @@ export function CvDocumentPreview({
         onClick={() => onView(cv.id)}
         aria-label={`Xem trước CV ${cv.title}`}
         className={clsx(
-          'relative mx-auto block aspect-[210/297] w-full overflow-hidden rounded-[3px] bg-white text-left ring-1 ring-black/[0.06] shadow-[0_2px_6px_rgba(23,27,38,0.06),0_12px_28px_-8px_rgba(23,27,38,0.12)] transition-[transform,box-shadow] duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:-translate-y-0.5 group-hover:shadow-[0_6px_14px_rgba(23,27,38,0.09),0_18px_36px_-10px_rgba(23,27,38,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAEDF2] disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0',
+          'relative mx-auto block aspect-[210/297] w-full overflow-hidden rounded-[3px] bg-white text-left ring-1 ring-black/[0.06] shadow-[0_2px_6px_rgba(23,27,38,0.06),0_12px_28px_-8px_rgba(23,27,38,0.12)] transition-[transform,box-shadow] duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:-translate-y-0.5 group-hover:shadow-[0_6px_14px_rgba(23,27,38,0.09),0_18px_36px_-10px_rgba(23,27,38,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0',
           isFeatured ? 'max-w-[232px]' : 'max-w-full',
         )}
       >

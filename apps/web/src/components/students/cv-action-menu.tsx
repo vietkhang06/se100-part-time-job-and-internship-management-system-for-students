@@ -166,7 +166,7 @@ export function CvActionMenu({
   }, [open, updatePosition, closeMenu]);
 
   const itemBaseClass =
-    'flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-[#171B26] transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-[#F5F6F8] focus:bg-[#F5F6F8] focus:outline-none disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none';
+    'flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-foreground transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-muted/70 focus:bg-muted/70 focus:outline-none disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none';
 
   const menuContent = (
     <div
@@ -181,7 +181,7 @@ export function CvActionMenu({
         width: `${MENU_WIDTH}px`,
         transform: coords.openAbove ? 'translateY(-100%)' : undefined,
       }}
-      className="z-[70] rounded-lg border border-[#DDE1E8] bg-white py-1 shadow-[0_8px_24px_-4px_rgba(23,27,38,0.12),0_2px_6px_rgba(23,27,38,0.06)] ring-1 ring-black/[0.03]"
+      className="z-[70] rounded-lg border border-border bg-card py-1 shadow-lg ring-1 ring-black/5 dark:ring-white/10"
     >
       {includePrimaryActions && (
         <>
@@ -195,7 +195,7 @@ export function CvActionMenu({
               onView(cv.id);
             }}
           >
-            <Eye className="h-4 w-4 shrink-0 text-[#626976]" aria-hidden="true" />
+            <Eye className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span>Xem CV</span>
           </button>
 
@@ -209,7 +209,7 @@ export function CvActionMenu({
               onEdit(cv.id);
             }}
           >
-            <Pencil className="h-4 w-4 shrink-0 text-[#626976]" aria-hidden="true" />
+            <Pencil className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span>Chỉnh sửa</span>
           </button>
         </>
@@ -226,7 +226,7 @@ export function CvActionMenu({
             onSetDefault(cv.id);
           }}
         >
-          <Star className="h-4 w-4 shrink-0 text-[#626976]" aria-hidden="true" />
+          <Star className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span>Đặt làm mặc định</span>
         </button>
       )}
@@ -242,7 +242,7 @@ export function CvActionMenu({
             onDownload(cv);
           }}
         >
-          <Download className="h-4 w-4 shrink-0 text-[#626976]" aria-hidden="true" />
+          <Download className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span>
             {attachment.kind === 'structured'
               ? 'Tải xuống tệp'
@@ -260,12 +260,12 @@ export function CvActionMenu({
           className={itemBaseClass}
           onClick={() => closeMenu(false)}
         >
-          <ExternalLink className="h-4 w-4 shrink-0 text-[#626976]" aria-hidden="true" />
+          <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span>Mở liên kết ngoài</span>
         </a>
       )}
 
-      <div className="my-1 border-t border-[#EAEDF2]" role="separator" />
+      <div className="my-1 border-t border-border" role="separator" />
 
       <button
         type="button"
@@ -273,14 +273,14 @@ export function CvActionMenu({
         disabled={disableActions}
         className={clsx(
           itemBaseClass,
-          'text-[#B42318] hover:bg-red-50/80 focus:bg-red-50/80',
+          'text-red-600 hover:bg-red-500/10 focus:bg-red-500/10 dark:text-red-400',
         )}
         onClick={() => {
           closeMenu(false);
           onDelete(cv);
         }}
       >
-        <Trash2 className="h-4 w-4 shrink-0 text-[#B42318]" aria-hidden="true" />
+        <Trash2 className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
         <span>Xóa CV</span>
       </button>
     </div>
@@ -302,9 +302,9 @@ export function CvActionMenu({
           setOpen((prev) => !prev);
         }}
         className={clsx(
-          'inline-flex shrink-0 items-center justify-center rounded-md border border-transparent text-[#626976] transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:border-[#DDE1E8] hover:bg-white hover:text-[#171B26] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none',
-          buttonSize === 'md' ? 'h-10 w-10 border-[#DDE1E8] bg-white' : 'h-8 w-8',
-          open && 'border-[#DDE1E8] bg-white text-[#171B26]',
+          'inline-flex shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:border-border hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none',
+          buttonSize === 'md' ? 'h-10 w-10 border-border bg-card' : 'h-8 w-8',
+          open && 'border-border bg-card text-foreground',
         )}
       >
         <MoreHorizontal className="h-4 w-4" aria-hidden="true" />

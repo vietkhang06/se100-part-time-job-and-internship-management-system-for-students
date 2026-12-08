@@ -24,11 +24,11 @@ export function CvCapacityIndicator({
       className="flex items-center gap-2.5 sm:flex-col sm:items-end sm:gap-1"
       aria-label={`Đã sử dụng ${currentCount} trên tối đa ${maxCount} CV`}
     >
-      <span className="text-xs font-medium text-[#626976] tabular-nums">
-        <strong className="font-semibold text-[#171B26]">{currentCount}</strong> / {maxCount} CV
+      <span className="text-xs font-medium text-muted-foreground tabular-nums">
+        <strong className="font-semibold text-foreground">{currentCount}</strong> / {maxCount} CV
       </span>
       <div
-        className="h-1 w-24 overflow-hidden rounded-full bg-[#EAEDF2]"
+        className="h-1 w-24 overflow-hidden rounded-full bg-muted"
         role="progressbar"
         aria-valuenow={clamped}
         aria-valuemin={0}
@@ -36,7 +36,7 @@ export function CvCapacityIndicator({
       >
         <div
           className={`h-full rounded-full transition-[width] duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${
-            isAtLimit ? 'bg-[#B42318]' : 'bg-[#2563EB]'
+            isAtLimit ? 'bg-destructive' : 'bg-primary'
           }`}
           style={{ width: `${percent}%` }}
         />
@@ -63,12 +63,12 @@ export function CvStudioHeader({
   const isAtLimit = cvCount >= MAX_CVS_LIMIT;
 
   return (
-    <header className="flex flex-col gap-4 border-b border-[#DDE1E8] pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0 space-y-1.5">
-        <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-tight leading-tight text-[#171B26]">
+        <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-tight leading-tight text-foreground">
           Quản lý CV
         </h1>
-        <p className="text-sm text-[#626976] leading-relaxed">
+        <p className="text-sm text-muted-foreground leading-relaxed">
           Lưu trữ, xem trước và chuẩn bị các phiên bản CV phù hợp cho từng vị trí ứng tuyển.
         </p>
       </div>
@@ -85,7 +85,7 @@ export function CvStudioHeader({
             onClick={onRefresh}
             aria-label="Làm mới danh sách CV"
             title="Làm mới danh sách"
-            className="h-10 w-10 px-0 text-[#626976] hover:bg-[#EAEDF2] hover:text-[#171B26]"
+            className="h-10 w-10 px-0 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <RefreshCw
               className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
