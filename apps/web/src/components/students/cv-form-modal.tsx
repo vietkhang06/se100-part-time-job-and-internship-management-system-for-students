@@ -30,7 +30,7 @@ type BuilderStep = 1 | 2 | 3;
 
 const STEP_FIELDS: Record<BuilderStep, ReadonlyArray<keyof CvFormValues>> = {
   1: ['title', 'summary'],
-  2: ['skills', 'educations'],
+  2: ['skills', 'educations', 'languages'],
   3: ['experiences', 'projects', 'certifications', 'fileUrl'],
 };
 
@@ -137,7 +137,7 @@ export function CvFormModal({
   const stepHasError = React.useMemo<Record<BuilderStep, boolean>>(
     () => ({
       1: Boolean(fieldErrors.title || fieldErrors.summary),
-      2: Boolean(fieldErrors.skills || fieldErrors.educations),
+      2: Boolean(fieldErrors.skills || fieldErrors.educations || fieldErrors.languages),
       3: Boolean(
         fieldErrors.experiences ||
           fieldErrors.projects ||
@@ -763,6 +763,15 @@ export function CvFormModal({
               {/* BƯỚC 2: KỸ NĂNG & HỌC VẤN */}
               {builderStep === 2 && (
                 <div className="space-y-5">
+                  <div className="space-y-2"><h3 className="font-semibold">Ngoại ngữ</h3>
+                    {fieldErrors.languages && <p role="alert">{fieldErrors.languages}</p>}
+                    {(form.languages ?? []).map((item, index) => <div key={index} className="grid gap-2 sm:grid-cols-3">
+                      <Input label={`Ngoại ngữ ${index + 1}`} maxLength={80} value={item.language} disabled={submitting} onChange={e => onChangeForm(prev => ({ ...prev, languages: (prev.languages ?? []).map((x, i) => i === index ? { ...x, language: e.target.value } : x) }))} />
+                      <Input label={`Trình độ ${index + 1}`} maxLength={100} value={item.proficiency ?? ''} disabled={submitting} onChange={e => onChangeForm(prev => ({ ...prev, languages: (prev.languages ?? []).map((x, i) => i === index ? { ...x, proficiency: e.target.value } : x) }))} />
+                      <Button type="button" variant="ghost" disabled={submitting} onClick={() => onChangeForm(prev => ({ ...prev, languages: prev.languages?.filter((_, i) => i !== index) }))}>Xóa ngoại ngữ {index + 1}</Button>
+                    </div>)}
+                    <Button type="button" variant="outline" disabled={submitting || (form.languages?.length ?? 0) >= 10} onClick={() => onChangeForm(prev => ({ ...prev, languages: [...(prev.languages ?? []), { language: '' }] }))}>Thêm ngoại ngữ</Button>
+                  </div>
                   <SkillEditor
                     label="Kỹ năng trên CV (Tối đa 30 kỹ năng)"
                     inputId="cv-skill-input"
@@ -827,6 +836,7 @@ export function CvFormModal({
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <Input label="Cấp bằng" maxLength={100} value={edu.degree ?? ''} disabled={submitting} onChange={e => updateEducation(idx, { degree: e.target.value })} />
                             <Input
                               label="Trường học * (2 – 150 ký tự)"
                               placeholder="VD: ĐH Công nghệ Thông tin - ĐHQG TP.HCM"

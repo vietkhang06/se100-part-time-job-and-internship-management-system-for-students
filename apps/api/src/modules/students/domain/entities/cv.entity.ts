@@ -1,5 +1,6 @@
 import {
   CertificationItemDto,
+  LanguageItemDto,
   CvFileAssetSummaryDto,
   EducationItemDto,
   ExperienceItemDto,
@@ -27,5 +28,6 @@ export class CvEntity {
     public readonly updatedAt: Date = new Date(),
     public readonly fileAssetId: string | null = null,
     public readonly fileAsset: CvFileAssetSummaryDto | null = null,
+    public readonly languages: LanguageItemDto[] = [],
   ) {}
 }

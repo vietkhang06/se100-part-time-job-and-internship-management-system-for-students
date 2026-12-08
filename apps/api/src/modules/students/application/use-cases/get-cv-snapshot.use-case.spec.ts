@@ -138,7 +138,7 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       expect(snapshot.email).toBe('nguyenvana@gmail.com');
       expect(snapshot.phone).toBe('0901234567');
 
-      // Xác minh thông tin chuyên môn của CV (đủ 16 trường theo Contract C-03)
+      // Xác minh thông tin chuyên môn của CV (đủ 17 trường theo Contract C-03)
       expect(snapshot.title).toBe('CV Lập trình viên Backend NestJS');
       expect(snapshot.summary).toBe('Có đam mê với kiến trúc hệ thống và microservices');
       expect(snapshot.skills).toEqual(['NestJS', 'TypeScript', 'Docker', 'Redis']);
@@ -152,6 +152,8 @@ describe('GetCvSnapshotUseCase – Contract C-03 & C-05 (S4-M02-03 / UC37–UC38
       expect(snapshot.experiences[0].company).toBe('FPT Software');
       expect(snapshot.projects).toHaveLength(1);
       expect(snapshot.projects[0].name).toBe('Dự án Thương mại điện tử');
+      expect(snapshot.languages).toEqual([]);
+      expect(Object.isFrozen(snapshot.languages)).toBe(true);
       expect(snapshot.certifications).toHaveLength(1);
       expect(snapshot.certifications[0].name).toBe('AWS Certified Cloud Practitioner');
 

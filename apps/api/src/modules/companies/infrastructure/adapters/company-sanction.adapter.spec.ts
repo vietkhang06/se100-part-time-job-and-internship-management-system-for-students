@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import {
   CompanyMemberRole,
   CompanyMemberStatus,
@@ -13,6 +13,8 @@ import { InMemoryJobPostingRepository } from '../persistence/in-memory-job-posti
 import { InMemoryCompanyMemberRepository } from '../persistence/in-memory-company-member.repository';
 import { CompanySanctionHandlerRegistry } from '../../../sanctions/application/ports/company-sanction-handler.port';
 import { CompanySanctionAdapter } from './company-sanction.adapter';
+import { createCompanySanctionPrismaMock } from './testing/company-sanction-prisma.mock';
+import { CreateJobPostingData } from '../../domain/repositories/job-posting.repository.interface';
 
 describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
   let adapter: CompanySanctionAdapter;
@@ -21,6 +23,8 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
   let jobRepo: InMemoryJobPostingRepository;
   let memberRepo: InMemoryCompanyMemberRepository;
   let registry: CompanySanctionHandlerRegistry;
+  let database: ReturnType<typeof createCompanySanctionPrismaMock>;
+  const actorUserId = 'admin-1';
 
   const companyId = 'company-test-1';
   const otherCompanyId = 'company-test-2';
@@ -28,6 +32,20 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
   const branchId = 'branch-test-1';
   const sanctionId = 'sanction-uuid-1';
   const reason = 'Vi phạm nghiêm trọng quy định tuyển dụng';
+  const createJob = (overrides: Partial<CreateJobPostingData> = {}) => jobRepo.create({
+    companyId,
+    branchId,
+    title: 'Sanction regression job',
+    description: 'Test position',
+    industry: 'IT',
+    type: JobType.INTERNSHIP,
+    skills: [],
+    quantity: 1,
+    deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    status: JobStatus.OPEN,
+    hiddenByModeration: false,
+    ...overrides,
+  });
 
   beforeEach(async () => {
     companyRepo = new InMemoryCompanyRepository();
@@ -36,11 +54,11 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
     memberRepo = new InMemoryCompanyMemberRepository();
     registry = new CompanySanctionHandlerRegistry();
 
+    database = createCompanySanctionPrismaMock(companyRepo, verificationRepo, jobRepo);
     adapter = new CompanySanctionAdapter(
       companyRepo,
-      verificationRepo,
-      jobRepo,
       memberRepo,
+      database.prisma,
       registry,
     );
 
@@ -122,12 +140,12 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
   describe('suspend (AC-03, AC-04, AC-05)', () => {
     it('should throw NotFoundException if target company does not exist', async () => {
       await expect(
-        adapter.suspend('non-existent', sanctionId, reason),
+        adapter.suspend('non-existent', sanctionId, reason, actorUserId),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('should update company verificationStatus to REJECTED and record decision in verification history', async () => {
-      await adapter.suspend(companyId, sanctionId, reason);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
 
       const updatedCompany = await companyRepo.findById(companyId);
       expect(updatedCompany?.verificationStatus).toBe(
@@ -204,7 +222,7 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
         hiddenByModeration: false,
       });
 
-      await adapter.suspend(companyId, sanctionId, reason);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
 
       // 1. Active job must now be PAUSED and hiddenByModeration = true
       const suspendedJob = await jobRepo.findById(activeJob.id);
@@ -244,14 +262,14 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
       });
 
       // First call
-      await adapter.suspend(companyId, sanctionId, reason);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
       const firstCheck = await jobRepo.findById(activeJob.id);
       expect(firstCheck?.status).toBe(JobStatus.PAUSED);
       expect(firstCheck?.hiddenByModeration).toBe(true);
 
       // Second call (idempotent repeat)
       await expect(
-        adapter.suspend(companyId, sanctionId, reason),
+        adapter.suspend(companyId, sanctionId, reason, actorUserId),
       ).resolves.not.toThrow();
 
       const secondCheck = await jobRepo.findById(activeJob.id);
@@ -263,20 +281,20 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
   describe('unsuspend (Lifting sanction & restoring state)', () => {
     it('should throw NotFoundException if company does not exist', async () => {
       await expect(
-        adapter.unsuspend('non-existent', sanctionId),
+        adapter.unsuspend('non-existent', sanctionId, actorUserId),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('should restore company verificationStatus to VERIFIED', async () => {
       // First suspend
-      await adapter.suspend(companyId, sanctionId, reason);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
       const suspended = await companyRepo.findById(companyId);
       expect(suspended?.verificationStatus).toBe(
         CompanyVerificationStatus.REJECTED,
       );
 
       // Lift suspension
-      await adapter.unsuspend(companyId, sanctionId);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
       const restored = await companyRepo.findById(companyId);
       expect(restored?.verificationStatus).toBe(
         CompanyVerificationStatus.VERIFIED,
@@ -303,13 +321,13 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
       });
 
       // Suspend
-      await adapter.suspend(companyId, sanctionId, reason);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
       expect((await jobRepo.findById(activeJob.id))?.status).toBe(
         JobStatus.PAUSED,
       );
 
       // Unsuspend
-      await adapter.unsuspend(companyId, sanctionId);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
 
       const unhidden = await jobRepo.findById(activeJob.id);
       expect(unhidden?.status).toBe(JobStatus.OPEN);
@@ -334,10 +352,10 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
       });
 
       // Suspend
-      await adapter.suspend(companyId, sanctionId, reason);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
 
       // Unsuspend
-      await adapter.unsuspend(companyId, sanctionId);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
 
       // Because deadline < now, job must be CLOSED, not OPEN
       const closed = await jobRepo.findById(expiredJob.id);
@@ -363,15 +381,202 @@ describe('CompanySanctionAdapter (S5-M05-02 / C-06, C-08, C-19)', () => {
       });
 
       // Suspend company
-      await adapter.suspend(companyId, sanctionId, reason);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
 
       // Unsuspend company
-      await adapter.unsuspend(companyId, sanctionId);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
 
       // The manually paused job must remain PAUSED and hiddenByModeration=false
       const check = await jobRepo.findById(manualPausedJob.id);
       expect(check?.status).toBe(JobStatus.PAUSED);
       expect(check?.hiddenByModeration).toBe(false);
+    });
+  });
+
+  describe('W-M03-02 transactional suspension regressions', () => {
+    beforeEach(() => jest.useFakeTimers({ now: new Date('2026-12-05T12:00:00.000Z') }));
+    afterEach(() => jest.useRealTimers());
+
+    it('suspends and restores all 255 jobs with more than 100 unrelated PAUSED jobs', async () => {
+      const owned = await Promise.all(Array.from({ length: 255 }, (_, index) => createJob({
+        title: `Owned job ${index}`,
+        deadline: new Date(Date.now() + (index % 2 === 0 ? 1 : -1) * 86400000),
+      })));
+      const manual = await Promise.all(Array.from({ length: 135 }, () => createJob({
+        status: JobStatus.PAUSED,
+      })));
+      const independentlyHidden = await Promise.all(Array.from({ length: 130 }, () => createJob({
+        status: JobStatus.PAUSED,
+        hiddenByModeration: true,
+        rejectionReason: 'Independent moderation action',
+      })));
+      const otherCompanyJob = await createJob({ companyId: otherCompanyId });
+      const alreadyHiddenOpen = await createJob({
+        hiddenByModeration: true,
+        rejectionReason: 'Earlier moderation',
+      });
+
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      expect(database.tx.jobPosting.updateMany).toHaveBeenCalledTimes(1);
+      for (const job of owned) {
+        const suspended = await jobRepo.findById(job.id);
+        expect(suspended?.status).toBe(JobStatus.PAUSED);
+        expect(suspended?.hiddenByModeration).toBe(true);
+      }
+      expect((await jobRepo.findById(otherCompanyJob.id))?.status).toBe(JobStatus.OPEN);
+      expect((await jobRepo.findById(alreadyHiddenOpen.id))?.rejectionReason).toBe('Earlier moderation');
+
+      jest.advanceTimersByTime(1000);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
+      expect(database.tx.jobPosting.updateMany).toHaveBeenCalledTimes(3);
+      for (const job of owned) {
+        const restored = await jobRepo.findById(job.id);
+        expect(restored?.status).toBe(job.isExpired() ? JobStatus.CLOSED : JobStatus.OPEN);
+        expect(restored?.hiddenByModeration).toBe(false);
+        expect(restored?.rejectionReason).toBeNull();
+      }
+      for (const job of [...manual, ...independentlyHidden]) {
+        const untouched = await jobRepo.findById(job.id);
+        expect(untouched?.status).toBe(job.status);
+        expect(untouched?.hiddenByModeration).toBe(job.hiddenByModeration);
+        expect(untouched?.rejectionReason).toBe(job.rejectionReason);
+      }
+    });
+
+    it.each(Object.values(CompanyVerificationStatus))('restores the actual prior status %s, including after repeated suspend', async (status) => {
+      const company = (await companyRepo.findById(companyId))!;
+      company.setVerificationStatus(status);
+      await companyRepo.save(company);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      jest.advanceTimersByTime(1000);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      expect(database.suspensions.get(sanctionId)?.previousVerificationStatus).toBe(status);
+      expect(verificationRepo.verifications.size).toBe(1);
+
+      jest.advanceTimersByTime(1000);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
+      expect((await companyRepo.findById(companyId))?.verificationStatus).toBe(status);
+      expect((await verificationRepo.findLatestByCompanyId(companyId))?.status).toBe(status);
+      expect((await verificationRepo.findLatestByCompanyId(companyId))?.reviewerId).toBe(actorUserId);
+    });
+
+    it('uses the actual applying and lifting actors and preserves the original verification history', async () => {
+      const original = await verificationRepo.createVerification({
+        companyId,
+        status: CompanyVerificationStatus.VERIFIED,
+      });
+      await verificationRepo.recordDecision({
+        verificationId: original.id,
+        reviewerId: 'original-admin',
+        status: CompanyVerificationStatus.VERIFIED,
+      });
+      jest.advanceTimersByTime(1000);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      expect(verificationRepo.verifications.get(original.id)?.reviewerId).toBe('original-admin');
+      expect(verificationRepo.verifications.get(original.id)?.status).toBe(CompanyVerificationStatus.VERIFIED);
+      expect((await verificationRepo.findLatestByCompanyId(companyId))?.reviewerId).toBe(actorUserId);
+
+      database.actorIds.add('lifting-admin');
+      jest.advanceTimersByTime(1000);
+      await adapter.unsuspend(companyId, sanctionId, 'lifting-admin');
+      expect((await verificationRepo.findLatestByCompanyId(companyId))?.reviewerId).toBe('lifting-admin');
+      expect(database.auditLogs).toEqual([
+        expect.objectContaining({ actorId: actorUserId, action: 'COMPANY_SUSPENDED' }),
+        expect.objectContaining({ actorId: 'lifting-admin', action: 'COMPANY_UNSUSPENDED' }),
+      ]);
+    });
+
+    it.each(['decision', 'jobs', 'audit'] as const)('rolls back the entire suspension when %s writing fails', async (stage) => {
+      const job = await createJob();
+      const failingWrite = stage === 'decision' ? database.tx.companyVerification.create
+        : stage === 'jobs' ? database.tx.jobPosting.updateMany : database.tx.auditLog.create;
+      failingWrite.mockRejectedValueOnce(new Error(`${stage} write failed`));
+      await expect(adapter.suspend(companyId, sanctionId, reason, actorUserId)).rejects.toThrow(`${stage} write failed`);
+      expect((await companyRepo.findById(companyId))?.verificationStatus).toBe(CompanyVerificationStatus.VERIFIED);
+      expect((await jobRepo.findById(job.id))?.status).toBe(JobStatus.OPEN);
+      expect(verificationRepo.verifications.size).toBe(0);
+      expect(database.suspensions.size).toBe(0);
+      expect(database.auditLogs).toEqual([]);
+      expect(database.transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['decision', 'jobs', 'audit'] as const)('rolls back the entire lift when %s writing fails', async (stage) => {
+      const job = await createJob();
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      jest.advanceTimersByTime(1000);
+      const failingWrite = stage === 'decision' ? database.tx.companyVerification.create
+        : stage === 'jobs' ? database.tx.jobPosting.updateMany : database.tx.auditLog.create;
+      failingWrite.mockRejectedValueOnce(new Error(`${stage} write failed`));
+      await expect(adapter.unsuspend(companyId, sanctionId, actorUserId)).rejects.toThrow(`${stage} write failed`);
+      expect((await companyRepo.findById(companyId))?.verificationStatus).toBe(CompanyVerificationStatus.REJECTED);
+      expect((await jobRepo.findById(job.id))?.status).toBe(JobStatus.PAUSED);
+      expect((await jobRepo.findById(job.id))?.hiddenByModeration).toBe(true);
+      expect(verificationRepo.verifications.size).toBe(1);
+      expect(database.suspensions.get(sanctionId)?.liftedAt).toBeNull();
+      expect(database.auditLogs).toHaveLength(1);
+    });
+
+    it('fails closed for missing actors and for nonexistent reviewer foreign keys', async () => {
+      await expect(adapter.suspend(companyId, sanctionId, reason, '')).rejects.toBeInstanceOf(BadRequestException);
+      expect(database.transaction).not.toHaveBeenCalled();
+      await expect(adapter.suspend(companyId, sanctionId, reason, 'system:sanction')).rejects.toThrow('foreign key');
+      expect((await companyRepo.findById(companyId))?.verificationStatus).toBe(CompanyVerificationStatus.VERIFIED);
+      expect(database.suspensions.size).toBe(0);
+      expect(verificationRepo.verifications.size).toBe(0);
+    });
+
+    it('does not release a later moderator HIDE that retained the suspension reason tag', async () => {
+      const job = await createJob();
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      jest.advanceTimersByTime(1000);
+      // Current HIDE changes flags/status but can leave rejectionReason intact.
+      await jobRepo.update(job.id, { status: JobStatus.PAUSED, hiddenByModeration: true });
+      expect((await jobRepo.findById(job.id))?.rejectionReason).toContain(sanctionId);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
+      expect((await jobRepo.findById(job.id))?.status).toBe(JobStatus.PAUSED);
+      expect((await jobRepo.findById(job.id))?.hiddenByModeration).toBe(true);
+    });
+
+    it('does not trust a reason containing the tag without exact suspension ownership', async () => {
+      const job = await createJob();
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      const independent = await createJob({
+        status: JobStatus.PAUSED,
+        hiddenByModeration: true,
+        rejectionReason: `Independent [COMPANY_SUSPENSION:${sanctionId}] reason`,
+      });
+      jest.advanceTimersByTime(1000);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
+      expect((await jobRepo.findById(job.id))?.status).toBe(JobStatus.OPEN);
+      expect((await jobRepo.findById(independent.id))?.status).toBe(JobStatus.PAUSED);
+      expect((await jobRepo.findById(independent.id))?.hiddenByModeration).toBe(true);
+    });
+
+    it('makes repeated apply/lift safe and rejects unknown or wrong-company sanctions', async () => {
+      const job = await createJob();
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      await expect(adapter.unsuspend(companyId, 'unknown-sanction', actorUserId)).rejects.toBeInstanceOf(ConflictException);
+      await expect(adapter.unsuspend(otherCompanyId, sanctionId, actorUserId)).rejects.toBeInstanceOf(ConflictException);
+      await expect(adapter.suspend(otherCompanyId, sanctionId, reason, actorUserId)).rejects.toBeInstanceOf(ConflictException);
+      await expect(adapter.suspend(companyId, 'another-sanction', reason, actorUserId)).rejects.toBeInstanceOf(ConflictException);
+      expect((await jobRepo.findById(job.id))?.status).toBe(JobStatus.PAUSED);
+      jest.advanceTimersByTime(1000);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      expect((await jobRepo.findById(job.id))?.status).toBe(JobStatus.OPEN);
+      expect((await companyRepo.findById(companyId))?.verificationStatus).toBe(CompanyVerificationStatus.VERIFIED);
+      expect(database.auditLogs).toHaveLength(2);
+      expect(verificationRepo.verifications.size).toBe(2);
+    });
+
+    it('preserves a subsequent independent verification decision when lifting', async () => {
+      await adapter.suspend(companyId, sanctionId, reason, actorUserId);
+      jest.advanceTimersByTime(1000);
+      await verificationRepo.createVerification({ companyId, status: CompanyVerificationStatus.REJECTED });
+      await adapter.unsuspend(companyId, sanctionId, actorUserId);
+      expect((await companyRepo.findById(companyId))?.verificationStatus).toBe(CompanyVerificationStatus.REJECTED);
+      expect(verificationRepo.verifications.size).toBe(2);
     });
   });
 });

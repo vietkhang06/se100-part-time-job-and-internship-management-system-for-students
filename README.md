@@ -52,12 +52,14 @@ CampusJob giải quyết bài toán tìm kiếm việc làm thêm và thực t�
 - Tuyển dụng tự động không qua con người.
 - Ứng dụng native mobile.
 
+Các hạng mục còn chờ quyết định được ghi tại [Governance Blocker Register](docs/decisions/DECISION_LOG.md#governance-blocker-register).
+
 ---
 
 ## 3. Tech Stack
 
 - **Monorepo:** pnpm workspace, TypeScript strict.
-- **Backend:** NestJS 11, PostgreSQL 16 Alpine, Prisma ORM, Passport JWT, Argon2id, class-validator, Swagger/OpenAPI (`/docs`).
+- **Backend:** NestJS 11, PostgreSQL 16 + pgvector, Prisma ORM, Passport JWT, Argon2id, class-validator, Swagger/OpenAPI (`/docs`).
 - **Frontend:** Next.js 15+ App Router, React 19, TypeScript, Tailwind CSS, Lucide Icons.
 - **Hạ tầng:** Docker Compose (project `campusjob-official`), Mailpit v1.18 (Email testing local).
 - **Kiểm thử:** Jest, Supertest (E2E trên PostgreSQL thực tế, không mock dữ liệu).
@@ -95,6 +97,25 @@ CampusJob giải quyết bài toán tìm kiếm việc làm thêm và thực t�
 ├── package.json               # Root scripts
 └── pnpm-workspace.yaml        # Khai báo workspace apps/* và packages/*
 ```
+
+---
+
+## Môi trường local thống nhất (05/12/2026)
+
+CampusJob chỉ dùng Docker project `campusjob-official` trong `infra/docker-compose.yml`: một PostgreSQL có pgvector và một Mailpit. `pnpm dev` tự bật và đợi hạ tầng khỏe trước khi chạy FE/BE. Docker Desktop phải đang hoạt động.
+
+| Thành phần | Địa chỉ |
+|---|---|
+| FE | http://localhost:13000 |
+| API / Swagger | http://localhost:8090/api/v1 / http://localhost:8090/docs |
+| PostgreSQL | 127.0.0.1:5435 |
+| Mailpit / SMTP | http://localhost:8026 / 127.0.0.1:1026 |
+
+DB `campusjob` chứa dữ liệu sử dụng/demo. DB `campusjob_m04_test` nằm trong cùng PostgreSQL nhưng chỉ dành cho kiểm thử; các guard test không cho ghi nhầm vào DB chính. Hai Docker project `campusjob-matching` và `campusjob-acceptance` đã được hợp nhất, không cần bật lại.
+
+Chạy từ gốc repo có `.env`: `pnpm dev`. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/database-acceptance.ps1 -Action prepare` khi cần chuẩn bị DB test; lệnh này không seed DB chính. Sau đó dùng `-Action verify` để nghiệm thu M04/UC55 hoặc `scripts/matching-acceptance.ps1 -Action test` để kiểm thử embedding thực. Không dùng các cổng demo cũ 15437/15439/18090.
+
+Volume `postgres_data_pgvector` là volume hiện hành. Volume Alpine cũ và các bản sao lưu trước hợp nhất được giữ riêng để phục hồi; không xóa volume khi chạy lại dự án.
 
 ---
 
@@ -157,8 +178,8 @@ Refresh token hiện là token ngẫu nhiên lưu hash trong PostgreSQL. Biến
 
 | Dịch vụ | Cổng Host (Máy) | Cổng Container | Ghi chú |
 |---|---|---|---|
-| **Frontend Web** | `3000` | - | http://localhost:3000 |
-| **Backend REST API** | `8080` | - | http://localhost:8080/api/v1 (Docs: `/docs`) |
+| **Frontend Web** | `13000` | - | http://localhost:13000 |
+| **Backend REST API** | `8090` | - | http://localhost:8090/api/v1 (Docs: `/docs`) |
 | **PostgreSQL 16** | `5435` | `5432` | Tránh cổng 5432, 5433, 5434 cũ |
 | **Mailpit SMTP** | `1026` | `1025` | Nhận email từ API (tránh 1025 cũ) |
 | **Mailpit Web UI** | `8026` | `8025` | Xem giao diện hộp thư: http://localhost:8026 |
@@ -207,11 +228,50 @@ postgresql://campusjob:campusjob_dev@localhost:5435/campusjob?schema=public
 
 ## 11. Kiểm tra Mailpit
 
-Mở trình duyệt truy cập:
+Mở [Mailpit Web UI](http://localhost:8026). UI truy cập được chỉ xác nhận hộp thư đang chạy; cần smoke test dưới đây để xác nhận email từ API đến Mailpit.
+
+### Verify Email Delivery (Mailpit Smoke Test)
+
+**Cold start — PowerShell, tại repository root:** cần Docker Desktop đang chạy, Node.js và pnpm theo mục 5. Dùng database development riêng; `db:deploy` áp dụng migrations đã có, không reset/seed. Nếu `.env` đã tồn tại, kiểm tra cấu hình trước khi chạy:
+
+- PostgreSQL: `POSTGRES_PORT=5435`, `DATABASE_URL=postgresql://campusjob:campusjob_dev@localhost:5435/campusjob?schema=public` (đổi credentials cùng nhau nếu đã tùy chỉnh).
+- Mailpit: `SMTP_HOST=localhost`, `SMTP_PORT=1026`, `MAILPIT_WEB_PORT=8026`, `SMTP_FROM=no-reply@campusjob.local`; `SMTP_USER`/`SMTP_PASS` để trống, `SMTP_SECURE=false`, `SMTP_IGNORE_TLS=true`.
+
+**Terminal 1:** secret tạm bên dưới chỉ áp dụng trong terminal này; không ghi đè secret trong `.env`.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+$env:JWT_ACCESS_SECRET = node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"
+pnpm install
+pnpm --filter @campusjob/contracts build
+docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
+pnpm infra:ps
+pnpm db:generate
+pnpm db:deploy
+pnpm dev:api
 ```
-http://localhost:8026
+
+Đợi API báo chạy ở cổng `8080`. **Terminal 2:** endpoint C-01 thực tế là `POST /api/v1/auth/register`, **public**, không cần Bearer token, cookie, tài khoản Admin hoặc fixture. Header bắt buộc: `Content-Type: application/json` (được đặt bởi `-ContentType`). Lệnh này cố ý tạo một tài khoản local mới cùng token xác minh; không chạy trên database dùng chung/production.
+
+```powershell
+$email = "mailpit-smoke-$([guid]::NewGuid().ToString('N'))@example.com"
+$payload = @{
+  email = $email
+  password = "MailpitSmoke123!"
+  fullName = "Mailpit Smoke Test"
+  role = "STUDENT"
+} | ConvertTo-Json
+$response = Invoke-WebRequest -UseBasicParsing -Method Post -Uri "http://localhost:8080/api/v1/auth/register" -ContentType "application/json" -Body $payload
+$response.StatusCode
+$response.Content
+$email
 ```
-Nếu giao diện hòm thư Mailpit mở ra bình thường là hạ tầng email đã sẵn sàng.
+
+**Bằng chứng đạt:** HTTP `201`, `user.status = PENDING_VERIFICATION`, `user.emailVerified = false`; mở [Mailpit Web UI](http://localhost:8026), tìm đúng địa chỉ `$email`, mở thư **CampusJob — Xác thực địa chỉ email tài khoản**, kiểm tra người gửi và liên kết `/verify-email?token=...&email=...` (hiệu lực 24 giờ). Không cần chạy frontend để kiểm tra giao nhận; nếu muốn mở liên kết xác minh, chạy thêm `pnpm dev:web` với `WEB_URL=http://localhost:3000`.
+
+HTTP `201` **chưa chứng minh giao nhận**: `NodemailerMailService.sendMail()` hiện log lỗi SMTP và không ném lại lỗi. Nếu không có thư, kiểm tra log API (`Failed to dispatch email`), `pnpm infra:ps`, cổng host `1026`/`8026` và cấu hình SMTP; dùng địa chỉ mới khi lặp lại (email trùng trả `409 EMAIL_ALREADY_EXISTS`). Nguồn đối chiếu: [Auth C-01](docs/api/AUTH_API_CONTRACT.md#21-đăng-ký-tài-khoản-user-registration), [AuthController](apps/api/src/modules/auth/presentation/controllers/auth.controller.ts), [RegisterUseCase](apps/api/src/modules/auth/application/use-cases/register.use-case.ts), [NodemailerMailService](apps/api/src/shared/mail/nodemailer-mail.service.ts).
+
+**Trạng thái kiểm chứng W-INF-01 ngày 2026-12-06:** cấu hình `.env.example` + Compose đã được resolve và khớp `5435:5432`, `1026:1025`, `8026:8025`. Kiểm tra runtime chỉ thấy PostgreSQL healthy tại `5435`; chưa có container Mailpit, không có listener `1026`/`8026`, UI không truy cập được. Smoke đăng ký/giao nhận **NOT RUN**; chưa có bằng chứng thư đến. Không tạo fixture, chạy migration/seed hoặc chạy test DB trong lần cập nhật này.
 
 ---
 
@@ -275,9 +335,9 @@ Nếu không truyền `ADMIN_PASSWORD`, CLI sẽ hiện prompt yêu cầu nhập
 ```bash
 pnpm dev:api
 ```
-- API Base URL: `http://localhost:8080/api/v1`
-- Healthcheck: `http://localhost:8080/api/v1/health`
-- Swagger UI: `http://localhost:8080/docs`
+- API Base URL: `http://localhost:8090/api/v1`
+- Healthcheck: `http://localhost:8090/api/v1/health`
+- Swagger UI: `http://localhost:8090/docs`
 
 ---
 
@@ -286,7 +346,7 @@ pnpm dev:api
 ```bash
 pnpm dev:web
 ```
-- Web Application: `http://localhost:3000`
+- Web Application: `http://localhost:13000`
 
 ---
 
@@ -296,6 +356,7 @@ pnpm dev:web
 pnpm dev
 ```
 Lệnh này sử dụng `concurrently` để chạy song song cả `@campusjob/api` và `@campusjob/web`.
+Các lệnh `dev`, `dev:api`, `dev:web` nạp biến môi trường từ `.env` ở gốc repository. Cần cấu hình `DATABASE_URL`, `JWT_ACCESS_SECRET` và bật Docker Desktop; `predev` tự khởi động hạ tầng official và đợi healthcheck. Chạy riêng `dev:api` thì cần bật hạ tầng bằng `pnpm infra:up` trước. FE dùng cổng 13000, API mặc định cổng 8090; `NEXT_PUBLIC_API_URL` phải trỏ tới API đang chạy.
 
 ---
 
@@ -306,7 +367,7 @@ Chạy từng bước:
 pnpm typecheck   # Kiểm tra kiểu TypeScript toàn bộ monorepo
 pnpm lint        # Kiểm tra quy chuẩn mã nguồn
 pnpm test        # Chạy Unit Tests
-pnpm test:e2e    # Chạy E2E Tests trên PostgreSQL thực tế
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/database-acceptance.ps1 -Action verify-all  # E2E trên DB test trong official
 pnpm build       # Biên dịch toàn bộ gói và ứng dụng
 ```
 
@@ -423,3 +484,16 @@ Hệ thống hỗ trợ cả Windows Command Prompt (CMD) và Windows PowerShell
 | `pnpm infra:ps` | Xem trạng thái các container của dự án CampusJob |
 | `pnpm infra:logs` | Xem luồng log thời gian thực của container |
 | `pnpm verify` | Chạy chuỗi kiểm tra chất lượng (typecheck, lint, test, build) |
+
+
+### Matching Score Core
+
+Đặc tả chuẩn: [MATCHING_SCORE_SPEC.md](docs/matching/MATCHING_SCORE_SPEC.md). Core gồm sáu tiêu chí CV–tin tuyển dụng; GitHub chưa có bằng chứng xác minh không tính. Điểm final cần Ollama bge-m3 và PostgreSQL pgvector. Không cấu hình worker thì hiển thị điểm tạm rõ ràng; hồ sơ cũ thiếu snapshot JD/policy không tự chấm lại.
+
+Nghiệm thu trên DB local riêng: `scripts/matching-acceptance.ps1 -Action prepare`, rồi `-Action test`. Xem đặc tả để biết điều kiện môi trường và cách chạy API.
+
+### Tích hợp dashboard và bàn giao nguồn báo cáo
+
+Bàn giao đầy đủ **8 task W-M03-05, W-M04-01..04, W-DB-01, W-DB-02, W-QA-04**: [ma trận và kết quả nghiệm thu](reports/se100-task-verification/M04_MERGE_REGRESSION_2026-12-05.md). Chạy lại từ DB test trống trong container official bằng `scripts/database-acceptance.ps1 -Action verify-clean`; xem điều kiện client và môi trường trong [hướng dẫn nghiệm thu](docs/testing/DATABASE_M04_ACCEPTANCE.md).
+
+UC54 hiện có đủ năm nguồn, gồm Companies/Jobs từ M03 và Applications từ M04. UC55 đã có7 báo cáo thật, API/FE/CSV theo [quyết định ngày04/12](docs/api/UC55_APPROVED_IMPLEMENTATION.md); báo cáo08 giữ UNAVAILABLE đến khi chốt tiêu chí. Chạy `scripts/database-acceptance.ps1 -Action verify` để đối soát127 ca trên DB local riêng. Xem [hướng dẫn kiểm thử và đối soát](docs/testing/DATABASE_M04_ACCEPTANCE.md).

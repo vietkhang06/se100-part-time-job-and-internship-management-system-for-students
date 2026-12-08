@@ -1,5 +1,6 @@
-import type { CvListResponseDto, CvSnapshotDto, JobPostingListResponseDto, PublicJobPostingListResponseDto } from '@campusjob/contracts';
+import type { MatchingRetryResponseDto, MatchingResultDto, CvListResponseDto, CvSnapshotDto, JobPostingListResponseDto, PublicJobPostingListResponseDto } from '@campusjob/contracts';
 import { request } from './m05-request';
+import { parseVietnamDateTimeLocal } from './vietnam-time';
 
 export type ApplicationStatus = 'SUBMITTED' | 'REVIEWING' | 'INTERVIEW_SCHEDULED' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
 
@@ -16,6 +17,8 @@ export interface ApplicationItem {
   id: string;
   studentId: string;
   jobId: string;
+  jobTitle?: string | null;
+  companyName?: string | null;
   cvId: string;
   cvSnapshot: CvSnapshotDto;
   coverLetter: string | null;
@@ -23,7 +26,7 @@ export interface ApplicationItem {
   rejectionReason: string | null;
   createdAt: string;
   history?: ApplicationHistory[];
-  matchingScore?: { state: 'UNAVAILABLE'; reason: 'SKILLS_MISSING' | 'FORMULA_UNAPPROVED' } | { state: 'AVAILABLE'; value: number; formulaVersion: string };
+  matchingScore?: MatchingResultDto;
 }
 
 export interface CandidatePage {
@@ -50,7 +53,7 @@ export interface InterviewView {
     confirmedAt: string | null;
     result: 'ACCEPTED' | 'REJECTED' | null;
   };
-  application: Pick<ApplicationItem, 'id' | 'studentId' | 'jobId' | 'status' | 'cvSnapshot'>;
+  application: Pick<ApplicationItem, 'id' | 'studentId' | 'jobId' | 'jobTitle' | 'companyName' | 'status' | 'cvSnapshot'>;
   changeRequest: ChangeRequest | null;
 }
 
@@ -63,11 +66,39 @@ export const applicationStatusLabels: Record<ApplicationStatus, string> = {
   WITHDRAWN: 'Đã rút',
 };
 
+export const changeRequestLabels: Record<ChangeRequest['decision'], string> = {
+  PENDING: 'Chờ phản hồi', APPROVED: 'Đã duyệt', REJECTED: 'Đã từ chối',
+};
+
+export function applicationJobTitle(item: Pick<ApplicationItem, 'jobId' | 'jobTitle'>) {
+  return item.jobTitle || `Tin tuyển dụng ${item.jobId}`;
+}
+
 export const formatDateTime = (value: string) => new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
 }).format(new Date(value));
 
+export function vietnamInputToIso(value: string): string {
+  const parsed = parseVietnamDateTimeLocal(value);
+  if (!parsed.ok) throw new Error(parsed.error);
+  return parsed.iso;
+}
+
+export function interviewActions(item: InterviewView, now = new Date()) {
+  const active = item.application.status === 'INTERVIEW_SCHEDULED' && !item.interview.result;
+  const future = new Date(item.interview.scheduledAt) > now;
+  const pending = item.changeRequest?.decision === 'PENDING';
+  return {
+    confirm: active && future && !item.interview.confirmedAt,
+    requestChange: active && future && !item.changeRequest,
+    approveChange: active && future && pending && new Date(item.changeRequest!.proposedAt) > now,
+    rejectChange: active && future && pending,
+    recordResult: active && new Date(item.interview.scheduledAt) <= now,
+  };
+}
+
 export const m04Api = {
+  retryMatching: (id: string, employer = false) => request<MatchingRetryResponseDto>(`/${employer ? 'employer/applications' : 'applications/me'}/${id}/matching-retry`, { method: 'POST' }),
   mine: () => request<ApplicationItem[]>('/applications/me'),
   mineDetail: (id: string) => request<ApplicationItem>(`/applications/me/${id}`),
   withdraw: (id: string) => request<ApplicationItem>(`/applications/me/${id}/withdraw`, { method: 'PATCH' }),
@@ -77,9 +108,9 @@ export const m04Api = {
     method: 'POST', body: JSON.stringify({ proposedAt, message: message || undefined }),
   }),
   employerJobs: () => request<JobPostingListResponseDto>('/employer/jobs?limit=100'),
-  candidates: (jobId: string, page = 1, sort: 'asc' | 'desc' = 'desc') =>
-    request<CandidatePage>(`/employer/jobs/${jobId}/applications?page=${page}&pageSize=20&sort=${sort}`),
-  candidate: (id: string) => request<ApplicationItem>(`/employer/applications/${id}`),
+  candidates: (jobId: string, page = 1, sort: 'asc' | 'desc' = 'desc', options?: { signal?: AbortSignal; sortBy?: 'submittedAt' | 'matchingScore' }) =>
+    request<CandidatePage>(`/employer/jobs/${jobId}/applications?page=${page}&pageSize=20&sort=${sort}&sortBy=${options?.sortBy ?? 'submittedAt'}`, { signal: options?.signal }),
+  candidate: (id: string, options?: { signal?: AbortSignal }) => request<ApplicationItem>(`/employer/applications/${id}`, { signal: options?.signal }),
   markViewed: (id: string) => request(`/employer/applications/${id}/viewed`, { method: 'PATCH' }),
   reject: (id: string, reason: string) => request(`/employer/applications/${id}/reject`, {
     method: 'PATCH', body: JSON.stringify({ reason }),
@@ -95,6 +126,9 @@ export const m04Api = {
   }),
   publicJobs: () => request<PublicJobPostingListResponseDto>('/jobs?limit=50'),
   cvs: () => request<CvListResponseDto>('/students/cvs'),
+  previewMatching: (jobId: string, cvId: string) => request<MatchingResultDto>(`/jobs/${jobId}/matching-preview`, {
+    method: 'POST', body: JSON.stringify({ cvId }),
+  }),
   apply: (jobId: string, cvId: string, coverLetter: string) => request(`/jobs/${jobId}/apply`, {
     method: 'POST', body: JSON.stringify({ cvId, coverLetter: coverLetter || undefined }),
   }),

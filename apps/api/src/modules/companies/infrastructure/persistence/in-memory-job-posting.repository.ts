@@ -28,6 +28,7 @@ export class InMemoryJobPostingRepository
       industry: data.industry,
       type: data.type,
       skills: data.skills,
+        preferredSkills: data.preferredSkills,
       quantity: data.quantity,
       salary: data.salary,
       salaryMin: data.salaryMin,
@@ -94,6 +95,7 @@ export class InMemoryJobPostingRepository
       industry: data.industry ?? existing.industry,
       type: data.type ?? existing.type,
       skills: data.skills ?? existing.skills,
+      preferredSkills: data.preferredSkills ?? existing.preferredSkills,
       quantity: data.quantity ?? existing.quantity,
       salary: data.salary !== undefined ? data.salary : existing.salary,
       salaryMin: data.salaryMin !== undefined ? data.salaryMin : existing.salaryMin,
@@ -192,7 +194,15 @@ export class InMemoryJobPostingRepository
     };
   }
 
-  async findPublicById(id: string): Promise<PublicJobWithDetails | null> {
+  withPublicJob<T>(id: string, action: () => T): T | null {
+    const job = this.jobs.get(id);
+    if (!job || job.status !== JobStatus.OPEN || job.hiddenByModeration || job.deadline.getTime() <= Date.now()) {
+      return null;
+    }
+    return action();
+  }
+
+  async findPublicById(id: string, viewerKey?: string): Promise<PublicJobWithDetails | null> {
     const job = this.jobs.get(id);
     if (!job) return null;
 
@@ -208,6 +218,7 @@ export class InMemoryJobPostingRepository
       return null;
     }
 
+    if (viewerKey) this.recordView(job.id, viewerKey);
     return {
       job: new JobPostingEntity(job),
       companyName: 'Test Company',
@@ -220,8 +231,14 @@ export class InMemoryJobPostingRepository
   private views: Set<string> = new Set();
 
   async recordPublicView(jobId: string, viewerKey: string): Promise<boolean> {
+    return this.recordView(jobId, viewerKey);
+  }
+
+  private recordView(jobId: string, viewerKey: string): boolean {
     const job = this.jobs.get(jobId);
-    if (!job) return false;
+    if (!job || job.status !== JobStatus.OPEN || job.hiddenByModeration || job.deadline.getTime() <= Date.now()) {
+      throw new Error('Job posting is not publicly available');
+    }
     const today = new Date().toISOString().slice(0, 10);
     const logKey = `${jobId}:${viewerKey}:${today}`;
     if (this.views.has(logKey)) {

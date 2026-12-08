@@ -1,7 +1,7 @@
 import { ApiErrorResponse, RefreshResponseDto } from '@campusjob/contracts';
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8090/api/v1';
 
 let inMemoryAccessToken: string | null = null;
 
@@ -57,10 +57,15 @@ export async function apiClient<T>(
 async function request<T>(endpoint: string, options: RequestInit, retried: boolean): Promise<T> {
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
   };
+
+  // Only set Content-Type: application/json when request body is present and not FormData
+  if (options.body && !isFormData && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
 
   if (inMemoryAccessToken) {
     headers['Authorization'] = `Bearer ${inMemoryAccessToken}`;
@@ -69,7 +74,7 @@ async function request<T>(endpoint: string, options: RequestInit, retried: boole
   const response = await fetch(url, {
     ...options,
     headers,
-    credentials: 'include', // for HttpOnly refresh cookie
+    credentials: options.credentials ?? 'include', // for HttpOnly refresh cookie
   });
 
   if (!response.ok) {

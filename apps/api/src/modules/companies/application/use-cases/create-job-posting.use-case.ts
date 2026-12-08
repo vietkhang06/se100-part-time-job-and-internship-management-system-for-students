@@ -114,6 +114,7 @@ export class CreateJobPostingUseCase {
       industry: dto.industry.trim(),
       type: dto.type,
       skills: dto.skills,
+      preferredSkills: dto.preferredSkills,
       quantity: dto.quantity,
       salary: dto.salary?.trim() ?? null,
       salaryMin: dto.salaryMin ?? null,

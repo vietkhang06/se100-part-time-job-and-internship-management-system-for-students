@@ -34,6 +34,7 @@ export class RecordInterviewResultDto {
 }
 
 export class CandidateListQueryDto {
+  @IsOptional() @IsIn(['submittedAt', 'matchingScore']) sortBy: 'submittedAt' | 'matchingScore' = 'submittedAt';
   @IsOptional() @IsIn(['asc', 'desc']) sort: 'asc' | 'desc' = 'asc';
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 20;

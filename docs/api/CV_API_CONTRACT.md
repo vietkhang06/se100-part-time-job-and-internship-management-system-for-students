@@ -1,3 +1,6 @@
+> Bổ sung Matching Core 03/12/2026: CV có `languages?: { language, proficiency? }[]` (tối đa 10; tên 1–80, trình độ tối đa 100 ký tự), Education có `degree?: string` tối đa 100 ký tự. Backend nhận/ghi/trả hai trường này; C-03 snapshot đóng băng `languages` cùng các nhóm hiện có (17 trường cấp đầu). CV cũ không có languages được đọc thành []. Xem [đặc tả chuẩn](../matching/MATCHING_SCORE_SPEC.md).
+
+
 # CAMPUSJOB — HỢP ĐỒNG API QUẢN LÝ CV (CV & RESUME API CONTRACT C-03/C-04/C-05)
 
 Tài liệu này chuẩn hóa hợp đồng giao tiếp API Quản lý CV (CV & Resume API Contract) cho phân hệ M02, đóng vai trò nguồn chân lý (Single Source of Truth) giữa Backend (`apps/api`), Frontend (`apps/web`), và gói hợp đồng dùng chung (`packages/contracts`).
@@ -392,7 +395,10 @@ Authorization: Bearer <accessToken>
 ### 4.3 Tải xuống tệp CV (`GET /api/v1/students/cvs/:id/download?applicationId=` — UC32b / Contract C-04 & C-05)
 - **Tham số tùy chọn:** `?applicationId=<uuid>` cho phép phân biệt chính xác bản chụp `cvSnapshot` của đơn ứng tuyển cụ thể khi cùng 1 `cvId` đã dùng để nộp nhiều đơn hoặc đã thay tệp mới sau khi nộp. Khi tải theo đơn ứng tuyển, chỉ `cvSnapshot.fileAssetId` được dùng làm nguồn tệp. Nếu trường này là `null` hoặc vắng mặt ở snapshot legacy, trả `404 CV_NOT_FOUND`; không lấy tệp hiện tại của CV gốc. Tải CV hiện tại không gắn đơn ứng tuyển vẫn dùng tệp hiện tại.
 - **Đối soát snapshot legacy trước triển khai:** Đếm bản ghi không có trường tệp bằng `SELECT COUNT(*) FROM "Application" WHERE NOT ("cvSnapshot" ? 'fileAssetId');`. Các bản ghi này vẫn xem được nội dung snapshot; chỉ việc tải tệp snapshot bị từ chối cho đến khi có bằng chứng tệp gốc để đối soát riêng.
+- **Validation tích hợp M04:** applicationId phải là một UUID khi được truyền; giá trị rỗng, sai định dạng hoặc lặp nhiều lần bị HTTP 400. Nội dung snapshot/tệp vẫn tuân thủ quy tắc M02 ở trên.
 - **Cơ chế phân quyền theo vai trò:**
   - **`STUDENT`:** Chỉ chủ sở hữu CV (`cv.studentProfileId === profile.id` hoặc đơn ứng tuyển thuộc `[userId, profile.id]`) được tải tệp của mình. Nếu truy cập CV/đơn của sinh viên khác, trả về `404 CV_NOT_FOUND` (chống IDOR). Khi truyền `?applicationId=`, chỉ trả tệp ghi trong `Application.cvSnapshot.fileAssetId` tại thời điểm nộp.
   - **`EMPLOYER` (Contract C-04):** Chỉ được tải tệp khi tồn tại đơn ứng tuyển (`Application`) gắn với `cvId` (và `applicationId` nếu truyền) nộp vào tin tuyển dụng (`JobPosting`) thuộc công ty mà `employerUserId` là thành viên `ACTIVE`. Hệ thống chỉ dùng `fileAssetId` từ `Application.cvSnapshot` để trả về đúng tệp tại thời điểm ứng tuyển ngay cả khi sinh viên đã đổi tệp mới hoặc xóa CV gốc sau khi đơn kết thúc. Nếu không có đơn ứng tuyển hợp lệ thuộc công ty của mình, trả về `403 FORBIDDEN`.
   - **`ADMIN` / `MODERATOR`:** Được phép tải tệp phục vụ kiểm duyệt và đối soát nội dung.
+
+Kiểm tra tái hiện: `scripts/database-acceptance.ps1 -Action verify-cv` dùng DB campusjob_m04_test tại5435 trong container official và thư mục upload local riêng. Suite22 ca thực HTTP/storage, bao gồm hai phiếu dùng chung CV nhưng tệp V1/V2 khác nhau, sai quyền/UUID, snapshot thiếu/null file, tải sau khi xóa CV, và đổi CV mặc định giữ degree/languages. Không reset/seed DB demo.

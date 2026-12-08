@@ -21,11 +21,13 @@ import { PrismaJobPostingRepository } from './prisma-job-posting.repository';
 import { CompanyMemberEntity } from '../../domain/entities/company-member.entity';
 import { ResumeJobPostingUseCase } from '../../application/use-cases/resume-job-posting.use-case';
 
-const databaseUrl =
-  process.env.DATABASE_URL ||
-  'postgresql://campusjob:campusjob_dev@localhost:5435/campusjob_m03_scratch?schema=public';
+// Never inherit a developer's persistent DATABASE_URL for integration fixtures.
+const runPostgres = process.env.RUN_M03_POSTGRES_TESTS === '1';
+const databaseUrl = process.env.SCRATCH_DATABASE_URL;
+if (runPostgres && !databaseUrl) throw new Error('Explicit SCRATCH_DATABASE_URL is required for M03 PostgreSQL integration tests.');
+const describePostgres = runPostgres ? describe : describe.skip;
 
-describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
+describePostgres('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
   let prisma: PrismaService;
   let companyRepo: PrismaCompanyRepository;
   let memberRepo: PrismaCompanyMemberRepository;
@@ -51,6 +53,8 @@ describe('Prisma Repositories Integration & Composite FK (Scratch DB)', () => {
       await prisma.$executeRaw`SELECT 1`;
       isDbAvailable = true;
     } catch {
+      await prisma.$disconnect();
+      if (process.env.REQUIRE_SCRATCH_DATABASE === 'true') throw new Error('Required local scratch database is unavailable.');
       isDbAvailable = false;
       return;
     }

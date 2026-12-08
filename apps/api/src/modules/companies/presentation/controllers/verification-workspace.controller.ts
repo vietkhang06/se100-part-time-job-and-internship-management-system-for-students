@@ -1,6 +1,6 @@
-import { BadRequestException, Controller, Get, Header, Inject, NotFoundException, Param, Post, Query, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Controller, ForbiddenException, Get, Header, Inject, NotFoundException, Param, Post, Query, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { UserRole } from '@campusjob/contracts';
+import { CompanyErrorCode, UserRole } from '@campusjob/contracts';
 import { JwtAuthGuard } from '../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../shared/decorators/roles.decorator';
@@ -44,16 +44,57 @@ export class VerificationWorkspaceController {
     if (!Number.isSafeInteger(index) || index < 1 || index > 100000) throw new BadRequestException('Trang không hợp lệ.');
     return this.db.company.findMany({ where: { verificationStatus: 'PENDING_REVIEW' }, skip: (index-1)*20, take: 20,
       orderBy: [{ createdAt: 'asc' },{ id: 'asc' }], select: { id: true, name: true, taxId: true,
-        verifications: { take: 1, orderBy: { submittedAt: 'desc' }, select: { documents: { select: { id: true } } } } } });
+        verifications: { take: 1, orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }], select: { documents: { select: { id: true } } } } } });
   }
 
   @Get('documents/:id')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.EMPLOYER, UserRole.ADMIN)
   @Header('Cache-Control','no-store')
   @Header('X-Content-Type-Options','nosniff')
-  async download(@Param('id') id: string) {
-    const doc = await this.db.companyVerificationDocument.findUnique({ where: { id }, include: { fileAsset: true } });
+  async download(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: UserRole,
+  ) {
+    if (role !== UserRole.ADMIN && role !== UserRole.EMPLOYER) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        message: 'Bạn không có quyền truy cập tài liệu doanh nghiệp này.',
+        error: 'Forbidden',
+        code: CompanyErrorCode.FORBIDDEN,
+      });
+    }
+
+    const doc = await this.db.companyVerificationDocument.findUnique({
+      where: { id },
+      include: {
+        fileAsset: true,
+        verification: { select: { companyId: true } },
+      },
+    });
     if (!doc) throw new NotFoundException();
-    return new StreamableFile(await this.storage.read(doc.fileAsset.storageKey), { type: 'application/octet-stream', disposition: 'attachment; filename="document.pdf"' });
+
+    if (role !== UserRole.ADMIN) {
+      const companyId = doc.verification?.companyId;
+      const member = companyId && userId
+        ? await this.db.companyMember.findFirst({
+            where: { companyId, userId, status: 'ACTIVE' },
+            select: { id: true },
+          })
+        : null;
+      if (!member) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          message: 'Bạn không có quyền truy cập tài liệu doanh nghiệp này.',
+          error: 'Forbidden',
+          code: CompanyErrorCode.FORBIDDEN,
+        });
+      }
+    }
+
+    return new StreamableFile(
+      await this.storage.read(doc.fileAsset.storageKey),
+      { type: 'application/octet-stream', disposition: 'attachment; filename="document.pdf"' },
+    );
   }
 }

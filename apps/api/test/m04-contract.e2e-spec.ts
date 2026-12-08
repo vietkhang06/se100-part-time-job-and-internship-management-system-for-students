@@ -4,6 +4,7 @@ import request from 'supertest';
 import { M04Workflow } from '../src/modules/applications/application/m04-workflow';
 import { M04WorkflowError } from '../src/modules/applications/application/m04-ports';
 import { M04Controller } from '../src/modules/applications/presentation/m04.controller';
+import { ApplicationMatchingProcessor } from '../src/modules/applications/infrastructure/application-matching.processor';
 import { JwtAuthGuard } from '../src/shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../src/shared/guards/roles.guard';
 
@@ -30,6 +31,7 @@ describe('M04 API contract with fixture adapters', () => {
       controllers: [M04Controller],
       providers: [
         { provide: M04Workflow, useValue: workflow },
+        { provide: ApplicationMatchingProcessor, useValue: { retry: jest.fn() } },
         RolesGuard,
       ],
     }).overrideGuard(JwtAuthGuard).useClass(FixtureJwtGuard).compile();
@@ -90,7 +92,7 @@ describe('M04 API contract with fixture adapters', () => {
       .set('x-test-user', 'employer-a').set('x-test-role', 'EMPLOYER')
       .expect(200);
     expect(workflow.listCandidates).toHaveBeenCalledWith('employer-a', 'job-a', {
-      sort: 'desc', page: 2, pageSize: 10,
+      sort: 'desc', sortBy: 'submittedAt', page: 2, pageSize: 10,
     });
   });
 

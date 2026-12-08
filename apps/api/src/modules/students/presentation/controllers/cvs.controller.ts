@@ -5,6 +5,7 @@ import {
   Patch,
   Delete,
   Param,
+  ParseUUIDPipe,
   Query,
   Body,
   UseGuards,
@@ -74,6 +75,7 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiQuery,
 } from '@nestjs/swagger';
 import {
   UserRole,
@@ -171,6 +173,7 @@ export class CvsController {
    * GET /api/v1/students/cvs/:id/download
    */
   @Get(':id/download')
+  @ApiQuery({ name: 'applicationId', required: false, type: String, description: 'UUID phiếu ứng tuyển để tải đúng tệp trong snapshot lịch sử.' })
   @Roles(UserRole.STUDENT, UserRole.EMPLOYER, UserRole.ADMIN, UserRole.MODERATOR)
   @ApiOperation({ summary: 'Tải xuống tệp tài liệu CV (PDF/DOCX) thuộc sở hữu hoặc liên quan ứng tuyển' })
   @ApiResponse({ status: 200, description: 'Trả về luồng nhị phân của tệp tài liệu' })
@@ -181,7 +184,7 @@ export class CvsController {
     @CurrentUser('id') userId: string,
     @CurrentUser('role') userRole: UserRole,
     @Param('id') cvId: string,
-    @Query('applicationId') applicationId: string | undefined,
+    @Query('applicationId', new ParseUUIDPipe({ optional: true })) applicationId: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
     const normalizedAppId =

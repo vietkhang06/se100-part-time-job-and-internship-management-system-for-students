@@ -28,7 +28,7 @@ describe('Saved Jobs Use Cases (S3-M03-03, S5-M03-05 / UC28–UC29)', () => {
     jobRepo = new InMemoryJobPostingRepository();
     savedJobRepo = new InMemorySavedJobRepository(jobRepo);
 
-    saveUseCase = new SaveJobUseCase(jobRepo, savedJobRepo);
+    saveUseCase = new SaveJobUseCase(savedJobRepo);
     unsaveUseCase = new UnsaveJobUseCase(savedJobRepo);
     listUseCase = new ListSavedJobsUseCase(savedJobRepo);
     getIdsUseCase = new GetSavedJobIdsUseCase(savedJobRepo);

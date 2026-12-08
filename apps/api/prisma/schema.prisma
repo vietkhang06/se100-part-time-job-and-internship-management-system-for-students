@@ -251,6 +251,7 @@ model Application {
   rejectionReason String?
   createdAt       DateTime                   @default(now())
   updatedAt       DateTime                   @updatedAt
+  matching        ApplicationMatch?
   statusHistory   ApplicationStatusHistory[]
   interviews      Interview[]
 
@@ -341,6 +342,7 @@ model Cv {
   experiences      Json           @default("[]")
   projects         Json           @default("[]")
   certifications   Json           @default("[]")
+  languages        Json           @default("[]")
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
@@ -460,6 +462,7 @@ model Company {
   members             CompanyMember[]
   branches             CompanyBranch[]
   verifications        CompanyVerification[]
+  suspensions          CompanySuspension[]
   jobPostings          JobPosting[]
   representativeName   String?
 
@@ -526,10 +529,27 @@ model CompanyVerification {
   company         Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   reviewer        User?                     @relation("ReviewedCompanyVerifications", fields: [reviewerId], references: [id], onDelete: SetNull)
   documents       CompanyVerificationDocument[]
+  suspension      CompanySuspension?
 
   @@index([companyId])
   @@index([reviewerId])
   @@index([status])
+}
+
+// Durable ownership and prior status for idempotent company sanction effects.
+model CompanySuspension {
+  sanctionId                 String                    @id
+  companyId                  String
+  verificationId             String                    @unique
+  previousVerificationStatus CompanyVerificationStatus
+  reason                     String
+  suspendedAt                DateTime                  @default(now())
+  liftedAt                   DateTime?
+
+  company                    Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  verification               CompanyVerification       @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, liftedAt])
 }
 
 model CompanyVerificationDocument {
@@ -802,6 +822,7 @@ model JobPosting {
   industry           String
   type               JobType
   skills             String[]      @default([])
+  preferredSkills    String[]      @default([])
   quantity           Int
   salary             String?
   salaryMin          Decimal?      @db.Decimal(12, 2)
@@ -883,4 +904,27 @@ model JobExpiryReminderLog {
 
   @@unique([jobId, recipientId, deadlineDate])
   @@index([jobId])
+}
+
+
+// Immutable scoring input and durable bounded-retry work, owned by M04.
+model ApplicationMatch {
+  applicationId String @id
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  input Json
+  result Json
+  state String @default("PENDING_VECTOR")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  leaseUntil DateTime?
+  leaseOwner String?
+  lastErrorCode String?
+  cvEmbedding Float[] @default([])
+  jdEmbedding Float[] @default([])
+  embeddingModel String?
+  modelDigest String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([state, nextAttemptAt])
 }

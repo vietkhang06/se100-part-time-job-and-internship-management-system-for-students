@@ -112,8 +112,9 @@ export class GetCvSnapshotUseCase implements CvSnapshotSource {
       });
     }
 
-    // 5. Đóng gói bản chụp snapshot CV bất biến (Deep Clone + Deep Freeze đầy đủ 16 trường theo C-03)
+    // 5. Đóng gói bản chụp snapshot CV bất biến (Deep Clone + Deep Freeze đầy đủ 17 trường theo C-03)
     const snapshot: CvSnapshotDto = {
+      languages: cloneAndFreezeItems(cv.languages),
       snapshotId: randomUUID(),
       originalCvId: cv.id,
       studentId: profile.userId,

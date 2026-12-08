@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
+import type { Prisma } from '@prisma/client';
+
 export interface SanctionedCompanyInfo {
   ownerUserId: string;
   name: string;
@@ -11,8 +13,19 @@ export interface SanctionedCompanyInfo {
  */
 export interface ICompanySanctionHandler {
   describe(companyId: string): Promise<SanctionedCompanyInfo | null>;
-  suspend(companyId: string, sanctionId: string, reason: string): Promise<void>;
-  unsuspend(companyId: string, sanctionId: string): Promise<void>;
+  suspend(
+    companyId: string,
+    sanctionId: string,
+    reason: string,
+    actorUserId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void>;
+  unsuspend(
+    companyId: string,
+    sanctionId: string,
+    actorUserId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void>;
 }
 
 @Injectable()

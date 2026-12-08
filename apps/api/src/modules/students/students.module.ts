@@ -28,6 +28,8 @@ import {
 import { STUDENT_PROFILE_REPOSITORY_TOKEN } from './domain/repositories/student-profile.repository.interface';
 import { CAMPUS_VERIFICATION_REPOSITORY_TOKEN } from './domain/repositories/campus-verification.repository.interface';
 import { CV_REPOSITORY_TOKEN } from './domain/repositories/cv.repository.interface';
+import { ADMIN_REPORT_STUDENT_PROFILE_SOURCE } from './application/ports/admin-report-student-profile.source';
+import { PrismaAdminReportStudentProfileSource } from './infrastructure/adapters/prisma-admin-report-student-profile.source';
 
 /**
  * StudentsModule (M02 – Student Profile & CV Management)
@@ -61,6 +63,7 @@ import { CV_REPOSITORY_TOKEN } from './domain/repositories/cv.repository.interfa
     // Snapshot Use Cases & Adapters (UC37–UC38 / Contract C-03)
     GetCvSnapshotUseCase,
     CvSnapshotSourceAdapter,
+    PrismaAdminReportStudentProfileSource,
 
     // Repository bindings
     {
@@ -81,6 +84,10 @@ import { CV_REPOSITORY_TOKEN } from './domain/repositories/cv.repository.interfa
       provide: CV_SNAPSHOT_SOURCE_TOKEN,
       useExisting: CvSnapshotSourceAdapter,
     },
+    {
+      provide: ADMIN_REPORT_STUDENT_PROFILE_SOURCE,
+      useExisting: PrismaAdminReportStudentProfileSource,
+    },
   ],
   exports: [
     GetStudentProfileUseCase,
@@ -92,6 +99,7 @@ import { CV_REPOSITORY_TOKEN } from './domain/repositories/cv.repository.interfa
     GetCvSnapshotUseCase,
     CvSnapshotSourceAdapter,
     CV_SNAPSHOT_SOURCE_TOKEN,
+    ADMIN_REPORT_STUDENT_PROFILE_SOURCE,
   ],
 })
 export class StudentsModule {}

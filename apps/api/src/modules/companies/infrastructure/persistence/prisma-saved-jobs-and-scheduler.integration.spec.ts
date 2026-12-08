@@ -30,13 +30,14 @@ import {
   JOB_EXPIRY_NOTIFIER_TOKEN,
 } from '../../domain/ports/job-expiry-notifier.port';
 
-const databaseUrl =
-  process.env.SCRATCH_DATABASE_URL ||
-  'postgresql://campusjob:campusjob_dev@localhost:5435/campusjob_m03_scratch?schema=public';
+// Real DB suites are opt-in; the default unit gate must never contact local PostgreSQL.
+const runPostgres = process.env.RUN_M03_POSTGRES_TESTS === '1';
+const databaseUrl = process.env.SCRATCH_DATABASE_URL;
+if (runPostgres && !databaseUrl) throw new Error('Explicit SCRATCH_DATABASE_URL is required for M03 PostgreSQL integration tests.');
+if (runPostgres && databaseUrl) process.env.DATABASE_URL = databaseUrl;
+const describePostgres = runPostgres ? describe : describe.skip;
 
-process.env.DATABASE_URL = databaseUrl;
-
-describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integration)', () => {
+describePostgres('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integration)', () => {
   let prisma: PrismaClient;
   let moduleRef: TestingModule;
   let isDbAvailable = false;
@@ -77,6 +78,8 @@ describe('Prisma Saved Jobs, Metrics & Expiry Scheduler (Real Scratch DB Integra
       await prisma.$executeRaw`SELECT 1 FROM "User" LIMIT 1`;
       isDbAvailable = true;
     } catch (err: any) {
+      await prisma.$disconnect();
+      if (process.env.REQUIRE_SCRATCH_DATABASE === 'true') throw new Error('Required local scratch database is unavailable.');
       console.warn('Postgres scratch DB not reachable, skipping integration test:', err.message);
       return;
     }

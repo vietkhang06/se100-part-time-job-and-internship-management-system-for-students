@@ -19,6 +19,10 @@ import { PrismaM04Repository } from '../src/modules/applications/infrastructure/
 import { JobAccessSource, M04WorkflowError } from '../src/modules/applications/application/m04-ports';
 import { CV_SNAPSHOT_SOURCE_TOKEN } from '../src/modules/students/infrastructure/adapters/cv-snapshot-source.adapter';
 import { GetCvSnapshotUseCase } from '../src/modules/students/application/use-cases/get-cv-snapshot.use-case';
+import {
+  ADMIN_REPORT_STUDENT_PROFILE_SOURCE,
+  AdminReportStudentProfileSource,
+} from '../src/modules/students/application/ports/admin-report-student-profile.source';
 
 const request = supertest;
 
@@ -117,6 +121,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       return {
         id: jobId,
         title: jobId === testJobWithSkillsId ? 'M02 integration job with skills' : 'M02 integration job',
+        description: jobId === testJobWithSkillsId ? 'TypeScript and Docker are required.' : 'Integration test role.',
         companyId: 'm02-int-company',
         companyName: 'M02 Integration Company',
         requiredSkills: jobId === testJobWithSkillsId ? ['TypeScript', 'Docker'] : [],
@@ -271,6 +276,37 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
     await app.close();
+  });
+
+  it('W-M02-03: provides only approved Admin report 08 fields keyed by M04 studentId', async () => {
+    const source = app.get<AdminReportStudentProfileSource>(ADMIN_REPORT_STUDENT_PROFILE_SOURCE);
+    // The profile has its own primary key; M04's studentId is the User ID.
+    expect(accounts.studentA.profileId).toBeDefined();
+    expect(accounts.studentA.profileId).not.toBe(accounts.studentA.id);
+    const profiles = await source.findByUserIds([
+      accounts.studentB.id,
+      accounts.employer.id,
+      '00000000-0000-0000-0000-000000000000',
+      accounts.studentA.id,
+    ]);
+
+    expect(profiles).toEqual([
+      {
+        userId: accounts.studentB.id,
+        fullName: 'User studentB',
+        university: 'Đại học Bách Khoa TP.HCM',
+        major: 'Khoa học Máy tính',
+      },
+      {
+        userId: accounts.studentA.id,
+        fullName: 'User studentA',
+        university: 'Đại học Bách Khoa TP.HCM',
+        major: 'Khoa học Máy tính',
+      },
+    ]);
+    for (const profile of profiles) {
+      expect(Object.keys(profile)).toEqual(['userId', 'fullName', 'university', 'major']);
+    }
   });
 
   // ==========================================================================
@@ -746,6 +782,43 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       expect(snap.certifications).toHaveLength(1);
       expect(snap.certifications[0].name).toBe('AWS Certified Developer');
       expect(snap.capturedAt).toBeDefined();
+
+      const reportProfiles = await app
+        .get<AdminReportStudentProfileSource>(ADMIN_REPORT_STUDENT_PROFILE_SOURCE)
+        .findByUserIds([application.studentId]);
+      expect(reportProfiles).toEqual([{
+        userId: application.studentId,
+        fullName: 'User studentA',
+        university: 'Đại học Bách Khoa TP.HCM',
+        major: 'Khoa học Máy tính',
+      }]);
+      expect(Object.keys(reportProfiles[0])).toEqual(['userId', 'fullName', 'university', 'major']);
+
+      // The application exists before this account gains Moderator privileges.
+      const persistedApplication = await prisma.application.findUniqueOrThrow({
+        where: { id: application.id },
+        select: { studentId: true },
+      });
+      expect(persistedApplication.studentId).toBe(accounts.studentA.id);
+      expect(accounts.studentA.profileId).not.toBe(persistedApplication.studentId);
+      await prisma.user.update({
+        where: { id: accounts.studentA.id },
+        data: { role: UserRole.MODERATOR, roleBeforeModeration: UserRole.STUDENT },
+      });
+      try {
+        const profilesAfterPromotion = await app
+          .get<AdminReportStudentProfileSource>(ADMIN_REPORT_STUDENT_PROFILE_SOURCE)
+          .findByUserIds([persistedApplication.studentId]);
+        expect(profilesAfterPromotion).toEqual(reportProfiles);
+        expect(Object.keys(profilesAfterPromotion[0])).toEqual([
+          'userId', 'fullName', 'university', 'major',
+        ]);
+      } finally {
+        await prisma.user.update({
+          where: { id: accounts.studentA.id },
+          data: { role: UserRole.STUDENT, roleBeforeModeration: null },
+        });
+      }
     });
 
     it('INT-18: M04 từ chối và trả đúng mã lỗi Contract khi nộp CV người khác, CV không tồn tại hoặc thiếu StudentProfile', async () => {
@@ -886,7 +959,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       expect(appRecordAfterDelete.cvSnapshot.certifications).toHaveLength(1);
     });
 
-    it('INT-21 (W-M02-02): Bàn giao skill input sang M04 phân biệt SKILLS_MISSING khi CV thiếu kỹ năng và FORMULA_UNAPPROVED khi đủ input', async () => {
+    it('INT-21 (W-M02-02): Bàn giao skill input sang Matching Core và phân biệt CV thiếu dữ liệu với CV có kỹ năng không khớp', async () => {
       // 1. Tạo CV không khai báo kỹ năng -> nộp vào Job có requiredSkills: ['TypeScript', 'Docker']
       const noSkillCvRes = await request(app.getHttpServer())
         .post('/api/v1/students/cvs')
@@ -920,14 +993,15 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       const emptySkillCandidate = candidatePage.data.find((c) => c.id === noSkillApp.id);
       const nonEmptySkillCandidate = candidatePage.data.find((c) => c.id === withSkillApp.id);
 
-      expect(emptySkillCandidate?.matchingScore).toEqual({
+      expect(emptySkillCandidate?.matchingScore).toMatchObject({
         state: 'UNAVAILABLE',
-        reason: 'SKILLS_MISSING',
+        reason: 'INSUFFICIENT_DATA',
       });
-      expect(nonEmptySkillCandidate?.matchingScore).toEqual({
-        state: 'UNAVAILABLE',
-        reason: 'FORMULA_UNAPPROVED',
+      expect(nonEmptySkillCandidate?.matchingScore).toMatchObject({
+        state: 'PROVISIONAL',
+        required: { total: 2, matched: 0, missing: ['docker', 'typescript'] },
       });
+      expect(nonEmptySkillCandidate?.matchingScore?.factors).toHaveLength(6);
     });
   });
 });

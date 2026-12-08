@@ -40,7 +40,13 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
     const call = api().get('/api/v1/admin/overview');
     return token ? call.set('Authorization', `Bearer ${token}`) : call;
   };
-  const group = (body: AdminOverviewDto, key: OverviewGroupKey) => body.groups.find((g) => g.key === key);
+  const group = (body: AdminOverviewDto, key: OverviewGroupKey) => {
+    const result = body.groups.find((g) => g.key === key);
+    if (!result || result.status !== OverviewGroupStatus.AVAILABLE || result.total === null) {
+      throw new Error(`Expected an available overview group: ${key}`);
+    }
+    return { ...result, total: result.total };
+  };
 
   async function createUser(label: string, role: UserRole, login: boolean): Promise<{ id: string; token: string }> {
     const email = `${PREFIX}${label}-${RUN_ID}-${++seq}@campusjob.local`;
@@ -123,7 +129,7 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
     for (const role of Object.values(UserRole)) {
       const item = users.breakdown.find((b) => b.key === role);
       expect(item).toBeDefined();
-      expect(item.count).toBe(await prisma.user.count({ where: { role } }));
+      expect(item?.count).toBe(await prisma.user.count({ where: { role } }));
     }
   });
 
@@ -136,7 +142,7 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
     for (const status of Object.values(ViolationReportStatus)) {
       const item = reports.breakdown.find((b) => b.key === status);
       expect(item).toBeDefined();
-      expect(item.count).toBe(await prisma.violationReport.count({ where: { status } }));
+      expect(item?.count).toBe(await prisma.violationReport.count({ where: { status } }));
     }
   });
 
@@ -188,7 +194,7 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
         expect(g.total).toBeNull();
         expect(g.breakdown).toEqual([]);
         expect(typeof g.unavailableReason).toBe('string');
-        expect(g.unavailableReason.length).toBeGreaterThan(0);
+        expect(g.unavailableReason?.length).toBeGreaterThan(0);
       }
     }
   });
