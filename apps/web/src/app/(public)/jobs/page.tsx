@@ -26,7 +26,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { JobCard } from '@/components/jobs/job-card';
 import { JobFilterBar } from '@/components/jobs/job-filter-bar';
 import { Pager } from '@/components/m05/pager';
-import { ApiClientError } from '@/lib/api-client';
 import { applicationCvContext } from '@/lib/application-cv-navigation';
 import { useAuth } from '@/lib/auth-context';
 import {
@@ -38,7 +37,7 @@ import {
   type PublicJobFilterParams,
 } from '@/lib/m03-api';
 import { getM03ErrorMessage } from '@/lib/m03-labels';
-import { m04Api } from '@/lib/m04-api';
+import { getM04ErrorMessage, m04Api } from '@/lib/m04-api';
 
 function JobsContent() {
   const router = useRouter();
@@ -160,7 +159,7 @@ function JobsContent() {
         setCoverLetter('');
         setTarget(job);
       } catch (err) {
-        setActionError(err instanceof ApiClientError ? err.message : 'Không thể tải danh sách CV.');
+        setActionError(getM04ErrorMessage(err, 'Không thể tải danh sách CV.'));
       } finally {
         setApplyingJobId(null);
       }
@@ -258,7 +257,7 @@ function JobsContent() {
       setPreview(null);
       setCoverLetter('');
     } catch (err) {
-      setActionError(err instanceof ApiClientError ? err.message : 'Không thể nộp hồ sơ.');
+      setActionError(getM04ErrorMessage(err, 'Không thể nộp hồ sơ.'));
     } finally {
       setSubmitting(false);
     }
@@ -268,6 +267,12 @@ function JobsContent() {
     () => cvs.find((cv) => cv.id === cvId) ?? null,
     [cvs, cvId],
   );
+
+  const closeApplyModal = () => {
+    if (previewBusy || submitting) return;
+    setTarget(null);
+    setActionError(null);
+  };
 
   const resetFilters = () => router.push('/jobs');
 
@@ -337,9 +342,7 @@ function JobsContent() {
 
       <Dialog
         isOpen={target !== null}
-        onClose={() => {
-          if (!previewBusy && !submitting) setTarget(null);
-        }}
+        onClose={closeApplyModal}
         title={`Ứng tuyển ${target?.title || ''}`}
         description="CV được lưu thành snapshot tại thời điểm nộp."
       >
@@ -366,7 +369,7 @@ function JobsContent() {
                   try {
                     setPreview(await m04Api.previewMatching(target.id, cvId));
                   } catch (err) {
-                    setActionError(err instanceof ApiClientError ? err.message : 'Không thể xem điểm tạm.');
+                    setActionError(getM04ErrorMessage(err, 'Không thể xem điểm tạm.'));
                   } finally {
                     setPreviewBusy(false);
                   }
@@ -415,7 +418,7 @@ function JobsContent() {
                 <Textarea value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} />
               </label>
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setTarget(null)}>Hủy</Button>
+                <Button type="button" variant="outline" disabled={previewBusy || submitting} onClick={closeApplyModal}>Hủy</Button>
                 <Button type="submit" disabled={previewBusy} isLoading={submitting}>Nộp hồ sơ</Button>
               </div>
             </>

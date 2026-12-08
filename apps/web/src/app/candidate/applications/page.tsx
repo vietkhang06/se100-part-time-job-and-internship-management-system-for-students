@@ -13,9 +13,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
-import { ApiClientError } from '@/lib/api-client';
 import { analyzeCvSkillGap } from '@/lib/cv-skill-match';
-import { ApplicationItem, applicationJobTitle, applicationStatusLabels, formatDateTime, m04Api } from '@/lib/m04-api';
+import { ApplicationItem, applicationJobTitle, applicationStatusLabels, formatDateTime, getM04ErrorMessage, m04Api } from '@/lib/m04-api';
 
 export default function CandidateApplicationsPage() {
   const [items, setItems] = useState<ApplicationItem[]>([]);
@@ -24,11 +23,12 @@ export default function CandidateApplicationsPage() {
   const [withdrawTarget, setWithdrawTarget] = useState<ApplicationItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true); setError(null);
+    setLoading(true); setLoadError(null);
     try {
       const [mineItems, publicJobRes] = await Promise.all([
         m04Api.mine(),
@@ -39,38 +39,39 @@ export default function CandidateApplicationsPage() {
         Object.fromEntries(publicJobRes.jobs.map((job) => [job.id, job])),
       );
     }
-    catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể tải hồ sơ ứng tuyển.'); }
+    catch (e) { setLoadError(getM04ErrorMessage(e, 'Không thể tải hồ sơ ứng tuyển.')); }
     finally { setLoading(false); }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
 
   const openDetail = async (id: string) => {
-    setBusyId(id); setError(null);
+    setBusyId(id); setActionError(null);
     try { setDetail(await m04Api.mineDetail(id)); }
-    catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể tải chi tiết hồ sơ.'); }
+    catch (e) { setActionError(getM04ErrorMessage(e, 'Không thể tải chi tiết hồ sơ.')); }
     finally { setBusyId(null); }
   };
 
   const withdraw = async (id: string) => {
-    setBusyId(id); setError(null);
+    setBusyId(id); setActionError(null);
     try {
       await m04Api.withdraw(id);
       setNotice('Đã rút hồ sơ ứng tuyển.');
       setDetail(null);
       setWithdrawTarget(null);
       await load();
-    } catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể rút hồ sơ.'); }
+    } catch (e) { setActionError(getM04ErrorMessage(e, 'Không thể rút hồ sơ.')); }
     finally { setBusyId(null); }
   };
 
   return <div className="space-y-6">
     <PageHeader title="Lịch sử ứng tuyển" description="Theo dõi trạng thái, CV snapshot và lịch sử xử lý hồ sơ." />
     {notice && <Alert variant="success">{notice}</Alert>}
-    {error && !loading && <ErrorState message={error} onRetry={load} />}
-    {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && items.length === 0 ?
+    {actionError && !withdrawTarget && <Alert variant="destructive">{actionError}</Alert>}
+    {loadError && !loading && <ErrorState message={loadError} onRetry={load} />}
+    {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !loadError && items.length === 0 ?
       <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Hồ sơ đã nộp sẽ xuất hiện tại đây." /> :
-      !error && <div className="grid gap-4 md:grid-cols-2">
+      !loadError && <div className="grid gap-4 md:grid-cols-2">
         {items.map((item) => {
           const matchedJob = jobsById[item.jobId];
           const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, matchedJob?.skills);
@@ -86,18 +87,18 @@ export default function CandidateApplicationsPage() {
             {item.rejectionReason && <p className="text-sm text-destructive">Lý do: {item.rejectionReason}</p>}
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" isLoading={busyId === item.id} onClick={() => openDetail(item.id)}>Xem chi tiết</Button>
-              {['SUBMITTED', 'REVIEWING'].includes(item.status) && <Button variant="ghost" size="sm" disabled={busyId !== null} onClick={() => { setError(null); setWithdrawTarget(item); }}>Rút hồ sơ</Button>}
+              {['SUBMITTED', 'REVIEWING'].includes(item.status) && <Button variant="ghost" size="sm" disabled={busyId !== null} onClick={() => { setActionError(null); setWithdrawTarget(item); }}>Rút hồ sơ</Button>}
             </div>
           </CardContent>
         </Card>;
         })}
       </div>}
-    <Dialog isOpen={withdrawTarget !== null} onClose={() => { if (!busyId) setWithdrawTarget(null); }} title="Xác nhận rút hồ sơ">
+    <Dialog isOpen={withdrawTarget !== null} onClose={() => { if (!busyId) { setWithdrawTarget(null); setActionError(null); } }} title="Xác nhận rút hồ sơ">
       {withdrawTarget && <div className="space-y-4">
         <p className="break-words font-semibold">{applicationJobTitle(withdrawTarget)} · {withdrawTarget.companyName || 'Doanh nghiệp không còn khả dụng'}</p>
         <Alert variant="warning">Sau khi rút, bạn không thể ứng tuyển lại vào tin tuyển dụng này. Bạn có chắc muốn rút hồ sơ?</Alert>
-        {error && <Alert variant="destructive">{error}</Alert>}
-        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busyId !== null} onClick={() => setWithdrawTarget(null)}>Hủy</Button><Button isLoading={busyId === withdrawTarget.id} onClick={() => withdraw(withdrawTarget.id)}>Xác nhận rút hồ sơ</Button></div>
+        {actionError && <Alert variant="destructive">{actionError}</Alert>}
+        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busyId !== null} onClick={() => { setWithdrawTarget(null); setActionError(null); }}>Hủy</Button><Button isLoading={busyId === withdrawTarget.id} onClick={() => withdraw(withdrawTarget.id)}>Xác nhận rút hồ sơ</Button></div>
       </div>}
     </Dialog>
     <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="Chi tiết hồ sơ ứng tuyển" description={detail ? `${applicationJobTitle(detail)} · ${detail.companyName || 'Doanh nghiệp không còn khả dụng'}` : undefined} className="max-w-3xl">

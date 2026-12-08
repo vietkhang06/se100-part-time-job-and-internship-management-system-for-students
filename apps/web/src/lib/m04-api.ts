@@ -1,6 +1,93 @@
 import type { MatchingRetryResponseDto, MatchingResultDto, CvListResponseDto, CvSnapshotDto, JobPostingListResponseDto, PublicJobPostingListResponseDto } from '@campusjob/contracts';
+import { ApiClientError } from './api-client';
 import { request } from './m05-request';
 import { parseVietnamDateTimeLocal } from './vietnam-time';
+
+export type M04ErrorCode =
+  | 'NOT_FOUND'
+  | 'FORBIDDEN'
+  | 'INVALID_STATE'
+  | 'INVALID_INPUT'
+  | 'DUPLICATE_APPLICATION'
+  | 'QUOTA_EXCEEDED'
+  | 'CONCURRENT_CHANGE'
+  | 'APPLICATION_LOCKED';
+
+interface M04ErrorShape {
+  code?: string;
+  lockedUntil?: string | null;
+  message?: string | string[];
+  errorResponse?: {
+    code?: string;
+    lockedUntil?: string | null;
+    message?: string | string[];
+  };
+}
+
+function readErrorMessage(raw: string | string[] | undefined): string {
+  if (Array.isArray(raw)) {
+    return raw.map((item) => item.trim()).filter(Boolean).join(', ');
+  }
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+/** Chuẩn hóa thông báo lỗi tiếng Việt cho luồng M04 (trùng hồ sơ, quota, khóa nộp, tin đóng). */
+export function getM04ErrorMessage(
+  error: unknown,
+  fallback: string = 'Thao tác không thành công. Vui lòng thử lại.',
+): string {
+  if (!error) return fallback;
+
+  const errObj = error as M04ErrorShape;
+  const payload = error instanceof ApiClientError ? (error.errorResponse as M04ErrorShape) : errObj.errorResponse;
+  const code = payload?.code ?? errObj.code;
+  const lockedUntil = payload?.lockedUntil ?? errObj.lockedUntil;
+  const serverMessage =
+    readErrorMessage(payload?.message) ||
+    readErrorMessage(errObj.message) ||
+    (error instanceof Error ? error.message.trim() : '');
+
+  switch (code) {
+    case 'DUPLICATE_APPLICATION':
+      return 'Bạn đã nộp hồ sơ cho tin tuyển dụng này trước đó. Không thể nộp trùng lặp.';
+    case 'QUOTA_EXCEEDED':
+      return 'Bạn đã đạt giới hạn số lượng hồ sơ ứng tuyển tối đa. Vui lòng rút bớt hồ sơ cũ hoặc chờ phản hồi từ nhà tuyển dụng.';
+    case 'APPLICATION_LOCKED': {
+      if (lockedUntil) {
+        const parsed = new Date(lockedUntil);
+        if (!Number.isNaN(parsed.getTime())) {
+          return `Tài khoản đang bị tạm khóa quyền nộp hồ sơ đến ${formatDateTime(lockedUntil)} (UTC+7).`;
+        }
+      }
+      return 'Tài khoản của bạn đang bị tạm khóa quyền nộp hồ sơ do chế tài vi phạm.';
+    }
+    case 'INVALID_STATE': {
+      const normalized = serverMessage.toLowerCase();
+      if (
+        normalized.includes('close') ||
+        normalized.includes('đóng') ||
+        normalized.includes('tạm dừng') ||
+        normalized.includes('hết hạn') ||
+        normalized.includes('không còn mở') ||
+        normalized.includes('not open') ||
+        normalized.includes('expired')
+      ) {
+        return 'Tin tuyển dụng này hiện đã đóng, tạm dừng hoặc quá hạn nhận hồ sơ.';
+      }
+      return serverMessage || 'Trạng thái hiện tại của tin tuyển dụng hoặc hồ sơ không cho phép thao tác này.';
+    }
+    case 'CONCURRENT_CHANGE':
+      return 'Dữ liệu vừa thay đổi từ thao tác khác. Vui lòng tải lại trang và thử lại.';
+    case 'FORBIDDEN':
+      return 'Bạn không có quyền thực hiện thao tác này.';
+    case 'NOT_FOUND':
+      return 'Không tìm thấy tin tuyển dụng, CV hoặc hồ sơ ứng tuyển tương ứng.';
+    case 'INVALID_INPUT':
+      return serverMessage || 'Dữ liệu gửi lên chưa hợp lệ. Vui lòng kiểm tra lại.';
+    default:
+      return serverMessage || fallback;
+  }
+}
 
 export type ApplicationStatus = 'SUBMITTED' | 'REVIEWING' | 'INTERVIEW_SCHEDULED' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
 

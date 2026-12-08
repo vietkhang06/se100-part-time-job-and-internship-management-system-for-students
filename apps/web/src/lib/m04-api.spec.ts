@@ -1,4 +1,14 @@
-import { applicationJobTitle, applicationStatusLabels, changeRequestLabels, formatDateTime, InterviewView, interviewActions, vietnamInputToIso } from './m04-api';
+import {
+  applicationJobTitle,
+  applicationStatusLabels,
+  changeRequestLabels,
+  formatDateTime,
+  getM04ErrorMessage,
+  InterviewView,
+  interviewActions,
+  vietnamInputToIso,
+} from './m04-api';
+import { ApiClientError } from './api-client';
 
 describe('M04 Vietnam interview times and allowed actions', () => {
   it('uses the job title and a stable fallback for historical jobs, rather than the shared CV title', () => {
@@ -30,5 +40,38 @@ describe('M04 Vietnam interview times and allowed actions', () => {
       decision: 'PENDING' as const, proposedAt: '2026-12-02T00:00:00Z', message: null } };
     expect(interviewActions(request, now)).toEqual({ confirm: true, requestChange: false,
       approveChange: false, rejectChange: true, recordResult: false });
+  });
+
+  it('maps M04 error codes (duplicate, quota, closed job, application lock) to clear Vietnamese messages', () => {
+    const duplicate = new ApiClientError(
+      { statusCode: 409, error: 'Conflict', message: 'Duplicate', code: 'DUPLICATE_APPLICATION', timestamp: '', path: '' },
+      409,
+    );
+    expect(getM04ErrorMessage(duplicate)).toContain('nộp trùng');
+
+    const quota = new ApiClientError(
+      { statusCode: 409, error: 'Conflict', message: 'Quota reached', code: 'QUOTA_EXCEEDED', timestamp: '', path: '' },
+      409,
+    );
+    expect(getM04ErrorMessage(quota)).toContain('giới hạn số lượng hồ sơ');
+
+    const locked = {
+      errorResponse: {
+        code: 'APPLICATION_LOCKED',
+        lockedUntil: '2026-12-10T07:30:00Z',
+        message: 'Locked',
+      },
+    };
+    const lockedMsg = getM04ErrorMessage(locked);
+    expect(lockedMsg).toContain('tạm khóa quyền nộp hồ sơ');
+    expect(lockedMsg).toContain('14:30');
+
+    const closed = new ApiClientError(
+      { statusCode: 409, error: 'Conflict', message: 'Job is closed', code: 'INVALID_STATE', timestamp: '', path: '' },
+      409,
+    );
+    expect(getM04ErrorMessage(closed)).toContain('đã đóng');
+
+    expect(getM04ErrorMessage(null, 'Lỗi dự phòng')).toBe('Lỗi dự phòng');
   });
 });
