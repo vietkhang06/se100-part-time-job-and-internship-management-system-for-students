@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Trash2,
   Building2,
@@ -11,9 +11,9 @@ import {
   AlertTriangle,
   ExternalLink,
 } from 'lucide-react';
-import { UserRole } from '@campusjob/contracts';
 import type { SavedJobItemDto, PaginationMeta } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
+import { RoleGate } from '@/components/m05/role-gate';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,13 +22,29 @@ import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Pager } from '@/components/m05/pager';
-import { useAuth } from '@/lib/auth-context';
 import { fetchSavedJobs, unsaveJob } from '@/lib/m03-api';
 import { JOB_TYPE_MAP, buildJobDetailHref, formatSalary, getM03ErrorMessage } from '@/lib/m03-labels';
 
-export default function CandidateSavedJobsPage() {
+const header = (
+  <PageHeader
+    title="Việc làm đã lưu"
+    description="Danh sách các cơ hội nghề nghiệp bạn đã lưu để theo dõi và ứng tuyển sau."
+  />
+);
+
+function SavedJobsContent() {
   const router = useRouter();
-  const { user, isLoading: authLoading } = useAuth();
+  const searchParams = useSearchParams();
+
+  const currentPage = React.useMemo(() => {
+    const raw = Number(searchParams.get('page') || '1');
+    return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
+  }, [searchParams]);
+
+  const currentSavedJobsUrl = React.useMemo(
+    () => (currentPage > 1 ? `/candidate/saved-jobs?page=${currentPage}` : '/candidate/saved-jobs'),
+    [currentPage],
+  );
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -44,73 +60,96 @@ export default function CandidateSavedJobsPage() {
   });
   const [unsavingId, setUnsavingId] = React.useState<string | null>(null);
 
-  const loadSavedList = React.useCallback(async (page: number = 1) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await fetchSavedJobs(page, 10);
-      setItems(res.savedJobs || []);
-      setMeta({
-        page: res.page,
-        limit: res.limit,
-        totalItems: res.total,
-        totalPages: res.totalPages,
-        hasNextPage: res.page < res.totalPages,
-        hasPrevPage: res.page > 1,
-      });
-    } catch (err: any) {
-      setError(getM03ErrorMessage(err, 'Không thể tải danh sách việc làm đã lưu.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const listSeqRef = React.useRef(0);
+  const mutatingRef = React.useRef(false);
+
+  const loadSavedList = React.useCallback(
+    async (targetPage: number): Promise<void> => {
+      const requestId = ++listSeqRef.current;
+      try {
+        setLoading(true);
+        setError(null);
+        const res = await fetchSavedJobs(targetPage, 10);
+        if (requestId !== listSeqRef.current) return;
+
+        const safeTotalPages = Math.max(1, res.totalPages || 1);
+        if (targetPage > safeTotalPages) {
+          const fallbackUrl =
+            safeTotalPages > 1 ? `/candidate/saved-jobs?page=${safeTotalPages}` : '/candidate/saved-jobs';
+          router.replace(fallbackUrl, { scroll: false });
+          if (safeTotalPages !== targetPage) {
+            const corrected = await fetchSavedJobs(safeTotalPages, 10);
+            if (requestId !== listSeqRef.current) return;
+            setItems(corrected.savedJobs || []);
+            setMeta({
+              page: corrected.page,
+              limit: corrected.limit,
+              totalItems: corrected.total,
+              totalPages: corrected.totalPages,
+              hasNextPage: corrected.page < corrected.totalPages,
+              hasPrevPage: corrected.page > 1,
+            });
+            return;
+          }
+        }
+
+        setItems(res.savedJobs || []);
+        setMeta({
+          page: res.page,
+          limit: res.limit,
+          totalItems: res.total,
+          totalPages: res.totalPages,
+          hasNextPage: res.page < res.totalPages,
+          hasPrevPage: res.page > 1,
+        });
+      } catch (err: unknown) {
+        if (requestId !== listSeqRef.current) return;
+        setError(getM03ErrorMessage(err, 'Không thể tải danh sách việc làm đã lưu.'));
+      } finally {
+        if (requestId === listSeqRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [router],
+  );
 
   React.useEffect(() => {
-    if (!authLoading) {
-      if (user && user.role !== UserRole.STUDENT) {
-        router.push('/');
-        return;
-      }
-      void loadSavedList(1);
-    }
-  }, [user, authLoading, router, loadSavedList]);
+    void loadSavedList(currentPage);
+  }, [currentPage, loadSavedList]);
+
+  const navigateToPage = (newPage: number) => {
+    if (mutatingRef.current || unsavingId !== null) return;
+    const safePage = Math.max(1, newPage);
+    router.push(safePage > 1 ? `/candidate/saved-jobs?page=${safePage}` : '/candidate/saved-jobs');
+  };
 
   const handleUnsave = async (jobId: string) => {
+    if (mutatingRef.current) return;
+    mutatingRef.current = true;
+    setUnsavingId(jobId);
+    setActionError(null);
     try {
-      setUnsavingId(jobId);
-      setActionError(null);
       await unsaveJob(jobId);
-      const isLastOnNonFirstPage = items.length <= 1 && meta.page > 1;
-      if (isLastOnNonFirstPage) {
-        await loadSavedList(meta.page - 1);
-      } else {
-        setItems((prev) => prev.filter((item) => item.jobId !== jobId));
-        setMeta((prev) => ({
-          ...prev,
-          totalItems: Math.max(0, prev.totalItems - 1),
-        }));
+      const nextTargetPage = items.length <= 1 && currentPage > 1 ? currentPage - 1 : currentPage;
+      if (nextTargetPage !== currentPage) {
+        router.replace(
+          nextTargetPage > 1 ? `/candidate/saved-jobs?page=${nextTargetPage}` : '/candidate/saved-jobs',
+          { scroll: false },
+        );
       }
+      await loadSavedList(nextTargetPage);
     } catch (err) {
       setActionError(getM03ErrorMessage(err, 'Không thể bỏ lưu tin tuyển dụng.'));
     } finally {
+      mutatingRef.current = false;
       setUnsavingId(null);
     }
   };
 
-  if (authLoading) {
-    return (
-      <div className="py-16 flex justify-center">
-        <Spinner className="w-8 h-8 text-primary" />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Việc làm đã lưu"
-        description="Danh sách các cơ hội nghề nghiệp bạn đã lưu để theo dõi và ứng tuyển sau."
-      />
+      {header}
 
       {actionError && <Alert variant="destructive">{actionError}</Alert>}
 
@@ -125,7 +164,7 @@ export default function CandidateSavedJobsPage() {
         <ErrorState
           title="Không thể tải dữ liệu"
           message={error}
-          onRetry={() => loadSavedList(meta.page)}
+          onRetry={() => void loadSavedList(currentPage)}
         />
       )}
 
@@ -149,12 +188,11 @@ export default function CandidateSavedJobsPage() {
               const savedAtFormatted = new Date(item.createdAt).toLocaleDateString('vi-VN');
 
               if (!item.isAvailable || !item.job) {
-                // Non-available entry: Show minimal data and clear notice without leaking private fields
                 const displayTitle = item.job?.title || 'Tin tuyển dụng';
                 const displayCompany = item.job?.companyName || 'Doanh nghiệp';
 
                 return (
-                  <Card key={item.id} className="border-border bg-muted/20 opacity-90">
+                  <Card key={item.id} className="border-border bg-muted opacity-90">
                     <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="space-y-2 flex-1">
                         <div className="flex items-center gap-2">
@@ -186,8 +224,8 @@ export default function CandidateSavedJobsPage() {
                           variant="outline"
                           size="sm"
                           className="text-destructive hover:bg-destructive/10 gap-1.5"
-                          onClick={() => handleUnsave(item.jobId)}
-                          disabled={unsavingId === item.jobId}
+                          onClick={() => void handleUnsave(item.jobId)}
+                          disabled={unsavingId !== null}
                           aria-label={`Bỏ lưu ${displayTitle}`}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -199,7 +237,6 @@ export default function CandidateSavedJobsPage() {
                 );
               }
 
-              // Available entry
               const jobData = item.job;
               const salaryText = formatSalary(
                 jobData.salaryMin,
@@ -208,7 +245,7 @@ export default function CandidateSavedJobsPage() {
               );
 
               return (
-                <Card key={item.id} className="border-border hover:border-primary/40 transition-colors">
+                <Card key={item.id} className="border-border hover:border-primary transition-colors">
                   <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-2 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -226,7 +263,7 @@ export default function CandidateSavedJobsPage() {
                       </div>
 
                       <Link
-                        href={buildJobDetailHref(item.jobId, '/candidate/saved-jobs')}
+                        href={buildJobDetailHref(item.jobId, currentSavedJobsUrl)}
                         className="group block"
                       >
                         <h4 className="font-semibold text-base text-foreground group-hover:text-primary transition-colors">
@@ -248,19 +285,20 @@ export default function CandidateSavedJobsPage() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 justify-end pt-2 sm:pt-0">
-                      <Link href={buildJobDetailHref(item.jobId, '/candidate/saved-jobs')}>
-                        <Button variant="outline" size="sm" className="gap-1.5">
-                          <ExternalLink className="w-4 h-4" />
-                          <span>Xem tin</span>
-                        </Button>
+                      <Link
+                        href={buildJobDetailHref(item.jobId, currentSavedJobsUrl)}
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                        <span>Xem tin</span>
                       </Link>
 
                       <Button
                         variant="outline"
                         size="sm"
                         className="text-destructive hover:bg-destructive/10 gap-1.5"
-                        onClick={() => handleUnsave(item.jobId)}
-                        disabled={unsavingId === item.jobId}
+                        onClick={() => void handleUnsave(item.jobId)}
+                        disabled={unsavingId !== null}
                         aria-label={`Bỏ lưu ${jobData.title}`}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -275,11 +313,27 @@ export default function CandidateSavedJobsPage() {
 
           <Pager
             meta={meta}
-            isLoading={loading}
-            onPage={(newPage) => loadSavedList(newPage)}
+            isLoading={loading || unsavingId !== null}
+            onPage={navigateToPage}
           />
         </div>
       )}
     </div>
+  );
+}
+
+export default function CandidateSavedJobsPage() {
+  return (
+    <RoleGate roles={['STUDENT']} header={header}>
+      <React.Suspense
+        fallback={
+          <div className="py-16 flex justify-center">
+            <Spinner className="w-8 h-8 text-primary" />
+          </div>
+        }
+      >
+        <SavedJobsContent />
+      </React.Suspense>
+    </RoleGate>
   );
 }

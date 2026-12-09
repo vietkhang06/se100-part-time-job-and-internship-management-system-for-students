@@ -4,25 +4,15 @@ import { JobType } from '@campusjob/contracts';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { JOB_TYPE_MAP } from '@/lib/m03-labels';
+import {
+  CANONICAL_CITIES,
+  CANONICAL_INDUSTRIES,
+  JOB_SCHEDULES,
+  JOB_TYPE_MAP,
+  formatSalaryChipValue,
+  validateSalaryRange,
+} from '@/lib/m03-labels';
 import type { PublicJobFilterParams } from '@/lib/m03-api';
-
-const CITIES = ['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Cần Thơ', 'Hải Phòng', 'Bình Dương'] as const;
-const INDUSTRIES = [
-  'Công nghệ thông tin',
-  'Marketing / Truyền thông',
-  'Bán hàng / Dịch vụ',
-  'Giáo dục / Đào tạo',
-  'Tài chính / Kế toán',
-  'Thiết kế / Sáng tạo',
-] as const;
-const SCHEDULES = [
-  { value: 'Ca sáng', label: 'Ca sáng' },
-  { value: 'Ca chiều', label: 'Ca chiều' },
-  { value: 'Ca tối', label: 'Ca tối' },
-  { value: 'Cuối tuần', label: 'Cuối tuần' },
-  { value: 'Linh hoạt', label: 'Linh hoạt theo lịch học' },
-] as const;
 
 export interface JobFilterBarProps {
   filters: PublicJobFilterParams;
@@ -40,27 +30,64 @@ export function JobFilterBar({
   layout = 'horizontal',
 }: JobFilterBarProps) {
   const [localKeyword, setLocalKeyword] = React.useState(filters.keyword || '');
+  const [localSalaryMin, setLocalSalaryMin] = React.useState(
+    filters.salaryMin != null ? String(filters.salaryMin) : '',
+  );
+  const [localSalaryMax, setLocalSalaryMax] = React.useState(
+    filters.salaryMax != null ? String(filters.salaryMax) : '',
+  );
+  const [salaryError, setSalaryError] = React.useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = React.useState(false);
+  const keywordInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     setLocalKeyword(filters.keyword || '');
   }, [filters.keyword]);
+
+  React.useEffect(() => {
+    setLocalSalaryMin(filters.salaryMin != null ? String(filters.salaryMin) : '');
+    setLocalSalaryMax(filters.salaryMax != null ? String(filters.salaryMax) : '');
+    setSalaryError(null);
+  }, [filters.salaryMin, filters.salaryMax]);
 
   const hasActiveFilters = Boolean(
     filters.keyword ||
       filters.industry ||
       filters.city ||
       filters.type ||
-      filters.salaryMin ||
-      filters.salaryMax ||
+      filters.salaryMin != null ||
+      filters.salaryMax != null ||
       filters.schedule,
   );
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const salaryCheck = validateSalaryRange(localSalaryMin, localSalaryMax);
+    if (salaryCheck.error) {
+      setSalaryError(salaryCheck.error);
+      return;
+    }
+    setSalaryError(null);
     onFilterChange({
       ...filters,
       keyword: localKeyword.trim() || undefined,
+      salaryMin: salaryCheck.salaryMin,
+      salaryMax: salaryCheck.salaryMax,
+      page: 1,
+    });
+  };
+
+  const handleApplySalary = () => {
+    const salaryCheck = validateSalaryRange(localSalaryMin, localSalaryMax);
+    if (salaryCheck.error) {
+      setSalaryError(salaryCheck.error);
+      return;
+    }
+    setSalaryError(null);
+    onFilterChange({
+      ...filters,
+      salaryMin: salaryCheck.salaryMin,
+      salaryMax: salaryCheck.salaryMax,
       page: 1,
     });
   };
@@ -84,6 +111,19 @@ export function JobFilterBar({
   }
   if (filters.industry) activeChips.push({ key: 'industry', label: `Ngành: ${filters.industry}` });
   if (filters.schedule) activeChips.push({ key: 'schedule', label: `Lịch: ${filters.schedule}` });
+  if (filters.salaryMin != null) {
+    activeChips.push({ key: 'salaryMin', label: `Lương từ: ${formatSalaryChipValue(filters.salaryMin)}` });
+  }
+  if (filters.salaryMax != null) {
+    activeChips.push({ key: 'salaryMax', label: `Lương đến: ${formatSalaryChipValue(filters.salaryMax)}` });
+  }
+
+  const handleRemoveChip = (key: keyof PublicJobFilterParams) => {
+    if (activeChips.length <= 1) {
+      keywordInputRef.current?.focus();
+    }
+    handleSelectChange(key, '');
+  };
 
   const filterSelectFields = (
     <div
@@ -112,10 +152,10 @@ export function JobFilterBar({
         aria-label="Thành phố"
       >
         <option value="">Tất cả địa điểm</option>
-        {filters.city && !CITIES.includes(filters.city as (typeof CITIES)[number]) && (
+        {filters.city && !CANONICAL_CITIES.includes(filters.city as (typeof CANONICAL_CITIES)[number]) && (
           <option value={filters.city}>{filters.city}</option>
         )}
-        {CITIES.map((cityName) => (
+        {CANONICAL_CITIES.map((cityName) => (
           <option key={cityName} value={cityName}>
             {cityName}
           </option>
@@ -129,10 +169,10 @@ export function JobFilterBar({
         aria-label="Ngành nghề"
       >
         <option value="">Tất cả ngành nghề</option>
-        {filters.industry && !INDUSTRIES.includes(filters.industry as (typeof INDUSTRIES)[number]) && (
+        {filters.industry && !CANONICAL_INDUSTRIES.includes(filters.industry as (typeof CANONICAL_INDUSTRIES)[number]) && (
           <option value={filters.industry}>{filters.industry}</option>
         )}
-        {INDUSTRIES.map((industryName) => (
+        {CANONICAL_INDUSTRIES.map((industryName) => (
           <option key={industryName} value={industryName}>
             {industryName}
           </option>
@@ -146,12 +186,58 @@ export function JobFilterBar({
         aria-label="Lịch làm việc"
       >
         <option value="">Mọi khung giờ</option>
-        {SCHEDULES.map((item) => (
+        {JOB_SCHEDULES.map((item) => (
           <option key={item.value} value={item.value}>
             {item.label}
           </option>
         ))}
       </Select>
+
+      <div className={layout === 'sidebar' ? 'space-y-2 sm:col-span-2 lg:col-span-1' : 'space-y-2 sm:col-span-2 lg:col-span-4'}>
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            type="number"
+            min={0}
+            step={500000}
+            label="Lương tối thiểu (VND)"
+            placeholder="VD: 3000000"
+            value={localSalaryMin}
+            onChange={(e) => {
+              setLocalSalaryMin(e.target.value);
+              setSalaryError(null);
+            }}
+            aria-label="Lương tối thiểu"
+          />
+          <Input
+            type="number"
+            min={0}
+            step={500000}
+            label="Lương tối đa (VND)"
+            placeholder="VD: 10000000"
+            value={localSalaryMax}
+            onChange={(e) => {
+              setLocalSalaryMax(e.target.value);
+              setSalaryError(null);
+            }}
+            aria-label="Lương tối đa"
+          />
+        </div>
+        {salaryError && (
+          <p className="text-xs font-medium text-destructive" role="alert">
+            {salaryError}
+          </p>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={isLoading}
+          onClick={handleApplySalary}
+          className="w-full"
+        >
+          Áp dụng mức lương
+        </Button>
+      </div>
     </div>
   );
 
@@ -178,7 +264,8 @@ export function JobFilterBar({
       >
         <div className="relative flex-1">
           <Input
-            placeholder="Chức danh, từ khóa, công ty..."
+            ref={keywordInputRef}
+            placeholder="Tiêu đề hoặc mô tả công việc..."
             value={localKeyword}
             onChange={(e) => setLocalKeyword(e.target.value)}
             className="w-full"
@@ -225,8 +312,8 @@ export function JobFilterBar({
             <button
               key={chip.key}
               type="button"
-              onClick={() => handleSelectChange(chip.key, '')}
-              className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/20 transition-colors"
+              onClick={() => handleRemoveChip(chip.key)}
+              className="inline-flex items-center gap-1 rounded-full border border-primary bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label={`Bỏ lọc ${chip.label}`}
             >
               <span className="truncate max-w-[200px]">{chip.label}</span>

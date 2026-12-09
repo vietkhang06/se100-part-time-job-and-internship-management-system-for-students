@@ -123,6 +123,116 @@ export function formatSalary(
   return 'Thỏa thuận';
 }
 
+export const CANONICAL_CITIES = [
+  'Hà Nội',
+  'TP. Hồ Chí Minh',
+  'Đà Nẵng',
+  'Cần Thơ',
+  'Hải Phòng',
+  'Bình Dương',
+] as const;
+
+export const CANONICAL_INDUSTRIES = [
+  'Công nghệ thông tin',
+  'Marketing / Truyền thông',
+  'Bán hàng / Dịch vụ',
+  'Giáo dục / Đào tạo',
+  'Tài chính / Kế toán',
+  'Thiết kế / Sáng tạo',
+] as const;
+
+export const JOB_SCHEDULES = [
+  { value: 'Ca sáng', label: 'Ca sáng' },
+  { value: 'Ca chiều', label: 'Ca chiều' },
+  { value: 'Ca tối', label: 'Ca tối' },
+  { value: 'Cuối tuần', label: 'Cuối tuần' },
+  { value: 'Linh hoạt', label: 'Linh hoạt theo lịch học' },
+] as const;
+
+const CITY_ALIAS_MAP: Record<string, (typeof CANONICAL_CITIES)[number]> = {
+  'hà nội': 'Hà Nội',
+  'ha noi': 'Hà Nội',
+  hn: 'Hà Nội',
+  'tp. hà nội': 'Hà Nội',
+  'tp hà nội': 'Hà Nội',
+  'tp. hồ chí minh': 'TP. Hồ Chí Minh',
+  'tp hồ chí minh': 'TP. Hồ Chí Minh',
+  'tp.hcm': 'TP. Hồ Chí Minh',
+  tphcm: 'TP. Hồ Chí Minh',
+  hcm: 'TP. Hồ Chí Minh',
+  'hồ chí minh': 'TP. Hồ Chí Minh',
+  'ho chi minh': 'TP. Hồ Chí Minh',
+  'ho chi minh city': 'TP. Hồ Chí Minh',
+  'sài gòn': 'TP. Hồ Chí Minh',
+  'sai gon': 'TP. Hồ Chí Minh',
+  'đà nẵng': 'Đà Nẵng',
+  'da nang': 'Đà Nẵng',
+  'cần thơ': 'Cần Thơ',
+  'can tho': 'Cần Thơ',
+  'hải phòng': 'Hải Phòng',
+  'hai phong': 'Hải Phòng',
+  'bình dương': 'Bình Dương',
+  'binh duong': 'Bình Dương',
+};
+
+/** Chuẩn hóa tên tỉnh/thành phổ biến về danh sách địa điểm dùng chung giữa Hero Search và JobFilterBar. */
+export function normalizeCityQuery(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().replace(/\s+/g, ' ');
+  if (!trimmed) return undefined;
+  const key = trimmed.toLowerCase();
+  return CITY_ALIAS_MAP[key] ?? trimmed;
+}
+
+/** Đọc tham số lương từ URL: chỉ nhận số hữu hạn không âm. */
+export function parseSalaryQueryParam(raw?: string | null): number | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < 0) return undefined;
+  return Math.round(num);
+}
+
+/** Kiểm tra cặp lương tối thiểu / tối đa hợp lệ trước khi áp dụng bộ lọc. */
+export function validateSalaryRange(
+  minRaw: string,
+  maxRaw: string,
+): { salaryMin?: number; salaryMax?: number; error?: string } {
+  let salaryMin: number | undefined;
+  let salaryMax: number | undefined;
+
+  if (minRaw.trim()) {
+    const val = Number(minRaw.trim());
+    if (!Number.isFinite(val) || val < 0) {
+      return { error: 'Mức lương tối thiểu phải là số không âm.' };
+    }
+    salaryMin = Math.round(val);
+  }
+
+  if (maxRaw.trim()) {
+    const val = Number(maxRaw.trim());
+    if (!Number.isFinite(val) || val < 0) {
+      return { error: 'Mức lương tối đa phải là số không âm.' };
+    }
+    salaryMax = Math.round(val);
+  }
+
+  if (salaryMin !== undefined && salaryMax !== undefined && salaryMin > salaryMax) {
+    return { error: 'Mức lương tối thiểu không được lớn hơn mức lương tối đa.' };
+  }
+
+  return { salaryMin, salaryMax };
+}
+
+export function formatSalaryChipValue(amount: number): string {
+  if (amount >= 1_000_000) {
+    const mil = amount / 1_000_000;
+    return `${mil % 1 === 0 ? mil : mil.toFixed(1)} tr VND`;
+  }
+  return `${amount.toLocaleString('vi-VN')} VND`;
+}
+
 const ALLOWED_JOB_RETURN_PREFIXES = ['/jobs', '/candidate/saved-jobs'];
 
 export function resolveSafeJobsReturnUrl(

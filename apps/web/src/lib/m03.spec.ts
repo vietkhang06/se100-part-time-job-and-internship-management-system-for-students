@@ -10,9 +10,13 @@ import {
   JOB_TYPE_MAP,
   COMPANY_VERIFICATION_MAP,
   buildJobDetailHref,
+  formatSalaryChipValue,
   getM03ErrorMessage,
   formatSalary,
+  normalizeCityQuery,
+  parseSalaryQueryParam,
   resolveSafeJobsReturnUrl,
+  validateSalaryRange,
 } from './m03-labels';
 
 describe('M03 UI helpers and labels', () => {
@@ -146,14 +150,40 @@ describe('M03 UI helpers and labels', () => {
       const href = buildJobDetailHref('job-123', '/jobs?keyword=react&city=HCM&page=2');
       expect(href).toBe('/jobs/job-123?returnTo=%2Fjobs%3Fkeyword%3Dreact%26city%3DHCM%26page%3D2');
       expect(resolveSafeJobsReturnUrl('/jobs?keyword=react&page=2')).toBe('/jobs?keyword=react&page=2');
-      expect(resolveSafeJobsReturnUrl('/candidate/saved-jobs')).toBe('/candidate/saved-jobs');
+      expect(resolveSafeJobsReturnUrl('/candidate/saved-jobs?page=2')).toBe('/candidate/saved-jobs?page=2');
     });
 
     it('rejects unsafe or off-scope returnTo values to prevent open redirects', () => {
       expect(resolveSafeJobsReturnUrl('https://evil.example/phish')).toBe('/jobs');
       expect(resolveSafeJobsReturnUrl('//evil.example')).toBe('/jobs');
+      expect(resolveSafeJobsReturnUrl('/\\evil.example')).toBe('/jobs');
       expect(resolveSafeJobsReturnUrl('/admin/users')).toBe('/jobs');
       expect(buildJobDetailHref('job-123', '/jobs')).toBe('/jobs/job-123');
+    });
+  });
+
+  describe('City normalization and salary filter helpers', () => {
+    it('normalizes common city aliases to canonical Vietnamese city names', () => {
+      expect(normalizeCityQuery('TP.HCM')).toBe('TP. Hồ Chí Minh');
+      expect(normalizeCityQuery('  hcm  ')).toBe('TP. Hồ Chí Minh');
+      expect(normalizeCityQuery('Sài Gòn')).toBe('TP. Hồ Chí Minh');
+      expect(normalizeCityQuery('ha noi')).toBe('Hà Nội');
+      expect(normalizeCityQuery('Đà Nẵng')).toBe('Đà Nẵng');
+      expect(normalizeCityQuery('   ')).toBeUndefined();
+    });
+
+    it('sanitizes URL salary params and validates salary ranges', () => {
+      expect(parseSalaryQueryParam('5000000')).toBe(5000000);
+      expect(parseSalaryQueryParam('-100')).toBeUndefined();
+      expect(parseSalaryQueryParam('abc')).toBeUndefined();
+
+      expect(validateSalaryRange('3000000', '8000000')).toEqual({
+        salaryMin: 3000000,
+        salaryMax: 8000000,
+      });
+      expect(validateSalaryRange('-1', '5000000').error).toContain('không âm');
+      expect(validateSalaryRange('10000000', '5000000').error).toContain('không được lớn hơn');
+      expect(formatSalaryChipValue(5000000)).toBe('5 tr VND');
     });
   });
 });

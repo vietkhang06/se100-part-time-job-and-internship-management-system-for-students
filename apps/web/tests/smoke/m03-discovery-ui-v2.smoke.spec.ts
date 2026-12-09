@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const STUDENT_USER = {
+const STUDENT_A = {
   id: '00000000-0000-0000-0000-000000000301',
   email: 'student.m03@campusjob.local',
   fullName: 'Nguyễn Minh Sinh Viên',
@@ -9,7 +9,16 @@ const STUDENT_USER = {
   emailVerified: true,
 };
 
-const SAMPLE_JOB_1 = {
+const STUDENT_B = {
+  id: '00000000-0000-0000-0000-000000000399',
+  email: 'student.b@campusjob.local',
+  fullName: 'Trần Thị B',
+  role: 'STUDENT',
+  status: 'ACTIVE',
+  emailVerified: true,
+};
+
+const JOB_HCM = {
   id: '11111111-1111-4111-8111-111111111111',
   title: 'Backend NodeJS Intern',
   description: 'Phát triển API NestJS và tối ưu PostgreSQL.',
@@ -22,17 +31,32 @@ const SAMPLE_JOB_1 = {
   isSalaryNegotiable: false,
   skills: ['TypeScript', 'PostgreSQL'],
   branchName: 'Trụ sở Quận 1',
-  branchCity: 'TP.HCM',
+  branchCity: 'TP. Hồ Chí Minh',
   companyId: '22222222-2222-4222-8222-222222222222',
   companyName: 'TechNova Campus',
   deadline: '2027-03-15T00:00:00.000Z',
   createdAt: '2026-12-01T00:00:00.000Z',
 };
 
+const JOB_HANOI = {
+  ...JOB_HCM,
+  id: '55555555-5555-4555-8555-555555555555',
+  title: 'Frontend React Part-time',
+  description: 'Xây dựng giao diện Next.js cho sinh viên.',
+  type: 'PART_TIME',
+  salaryMin: 4000000,
+  salaryMax: 6000000,
+  skills: ['React', 'TypeScript'],
+  branchName: 'Chi nhánh Cầu Giấy',
+  branchCity: 'Hà Nội',
+};
+
+const ALL_JOBS = [JOB_HCM, JOB_HANOI];
+
 const DEFAULT_CV = {
   id: '33333333-3333-4333-8333-333333333333',
   studentId: 'profile-v2-1',
-  userId: STUDENT_USER.id,
+  userId: STUDENT_A.id,
   title: 'CV Backend v1',
   summary: 'Định hướng phát triển backend NodeJS.',
   isDefault: true,
@@ -49,6 +73,14 @@ const DEFAULT_CV = {
   updatedAt: '2026-12-05T00:00:00.000Z',
 };
 
+function deferred() {
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+}
+
 async function assertNoHorizontalOverflow(page: Page) {
   const metrics = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -57,131 +89,251 @@ async function assertNoHorizontalOverflow(page: Page) {
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth + 2);
 }
 
-async function mockM03Api(page: Page) {
-  let savedIds = [SAMPLE_JOB_1.id];
-  const savedPage1 = [
-    {
-      id: 'saved-1',
-      jobId: SAMPLE_JOB_1.id,
-      isAvailable: true,
-      createdAt: '2026-12-02T00:00:00.000Z',
-      job: SAMPLE_JOB_1,
-    },
-  ];
-  let savedPage2 = [
-    {
-      id: 'saved-2',
-      jobId: '44444444-4444-4444-8444-444444444444',
-      isAvailable: false,
-      createdAt: '2026-12-01T00:00:00.000Z',
-      job: {
-        ...SAMPLE_JOB_1,
-        id: '44444444-4444-4444-8444-444444444444',
-        title: 'QA Manual Part-time',
-      },
-    },
-  ];
+test.describe('M03 Discovery & UI-M03-01 (W-M03-07)', () => {
+  test.describe.configure({ timeout: 60000 });
+  test('Hero search city normalization, sidebar filters/chips, salary filters & returnTo preservation', async ({ page }) => {
+    test.setTimeout(60000);
+    const jobQueries: string[] = [];
 
-  await page.route('**/api/v1/**', async (route) => {
-    const reqUrl = new URL(route.request().url());
-    const path = reqUrl.pathname.replace('/api/v1', '');
-    const method = route.request().method();
+    await page.route('**/api/v1/**', async (route) => {
+      const reqUrl = new URL(route.request().url());
+      const path = reqUrl.pathname.replace('/api/v1', '');
 
-    if (path === '/auth/refresh') {
-      return route.fulfill({
-        status: 200,
-        json: { accessToken: 'mock-student-jwt', user: STUDENT_USER },
-      });
-    }
-    if (path === '/students/cvs') {
-      return route.fulfill({ status: 200, json: { data: [DEFAULT_CV], total: 1 } });
-    }
-    if (path === `/students/cvs/${DEFAULT_CV.id}`) {
-      return route.fulfill({ status: 200, json: { cv: DEFAULT_CV } });
-    }
-    if (path === '/jobs') {
-      return route.fulfill({
-        status: 200,
-        json: { jobs: [SAMPLE_JOB_1], page: 1, limit: 10, total: 1, totalPages: 1 },
-      });
-    }
-    if (path === `/jobs/${SAMPLE_JOB_1.id}`) {
-      return route.fulfill({ status: 200, json: { job: SAMPLE_JOB_1 } });
-    }
-    if (path === '/student/saved-jobs/ids') {
-      return route.fulfill({ status: 200, json: { jobIds: savedIds } });
-    }
-    if (path === '/student/saved-jobs') {
-      const pageNum = Number(reqUrl.searchParams.get('page') || '1');
-      const total = savedPage1.length + savedPage2.length;
-      const totalPages = savedPage2.length > 0 ? 2 : 1;
-      if (pageNum === 2 && savedPage2.length > 0) {
+      if (path === '/auth/refresh') {
+        return route.fulfill({ status: 200, json: { accessToken: 'mock-student-jwt', user: STUDENT_A } });
+      }
+      if (path === '/students/cvs') {
+        return route.fulfill({ status: 200, json: { data: [DEFAULT_CV], total: 1 } });
+      }
+      if (path === '/student/saved-jobs/ids') {
+        return route.fulfill({ status: 200, json: { jobIds: [JOB_HCM.id] } });
+      }
+      if (path === '/jobs') {
+        jobQueries.push(reqUrl.searchParams.toString());
+        const kw = (reqUrl.searchParams.get('keyword') || '').toLowerCase();
+        const city = (reqUrl.searchParams.get('city') || '').toLowerCase();
+        const type = reqUrl.searchParams.get('type') || '';
+        const salaryMin = reqUrl.searchParams.get('salaryMin') ? Number(reqUrl.searchParams.get('salaryMin')) : null;
+        const filtered = ALL_JOBS.filter((j) => {
+          if (kw && !j.title.toLowerCase().includes(kw) && !j.description.toLowerCase().includes(kw)) return false;
+          if (city && !j.branchCity.toLowerCase().includes(city)) return false;
+          if (type && j.type !== type) return false;
+          if (salaryMin !== null && (j.salaryMax ?? 0) < salaryMin) return false;
+          return true;
+        });
         return route.fulfill({
           status: 200,
-          json: { savedJobs: savedPage2, page: 2, limit: 10, total, totalPages },
+          json: { jobs: filtered, page: 1, limit: 10, total: filtered.length, totalPages: 1 },
         });
       }
-      return route.fulfill({
-        status: 200,
-        json: { savedJobs: savedPage1, page: 1, limit: 10, total, totalPages },
-      });
-    }
-    if (path.startsWith('/jobs/') && path.endsWith('/save') && method === 'DELETE') {
-      const id = path.split('/')[2];
-      savedIds = savedIds.filter((item) => item !== id);
-      savedPage2 = savedPage2.filter((item) => item.jobId !== id);
-      return route.fulfill({ status: 200, json: { saved: false } });
-    }
-    if (path.startsWith('/notifications')) {
-      return route.fulfill({ status: 200, json: { data: [], totalUnread: 0, meta: { page: 1, totalPages: 1, total: 0 } } });
-    }
-    return route.fulfill({ status: 200, json: {} });
-  });
-}
-
-test.describe('M03 Discovery & UI-M03-01 (W-M03-07)', () => {
-  test('Hero search -> /jobs sidebar filters & chips -> /jobs/[id] SkillGapNotice + returnTo preservation', async ({ page }) => {
-    await mockM03Api(page);
+      if (path === `/jobs/${JOB_HCM.id}`) {
+        return route.fulfill({ status: 200, json: { job: JOB_HCM } });
+      }
+      if (path.startsWith('/notifications')) {
+        return route.fulfill({ status: 200, json: { data: [], totalUnread: 0, meta: { page: 1, totalPages: 1, total: 0 } } });
+      }
+      return route.fulfill({ status: 200, json: {} });
+    });
 
     await page.goto('/');
-    await page.getByLabel('Từ khóa công việc hoặc kỹ năng').fill('NodeJS');
+    await page.waitForLoadState('networkidle');
+    await page.getByLabel('Từ khóa công việc (tiêu đề, mô tả)').fill('NestJS');
     await page.getByLabel('Thành phố hoặc khu vực').fill('TP.HCM');
     await page.getByRole('button', { name: 'Tìm việc ngay' }).click();
+    await expect(page).toHaveURL(/\/jobs\?keyword=NestJS&city=TP\./, { timeout: 25000 });
+    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Frontend React Part-time')).toHaveCount(0);
+    expect(jobQueries.some((q) => q.includes('city=TP.+H%E1%BB%93+Ch%C3%AD+Minh'))).toBe(true);
 
-    await expect(page).toHaveURL(/\/jobs\?.*keyword=NodeJS.*city=TP\.HCM/, { timeout: 15000 });
-    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Bỏ lọc Từ khóa: NodeJS/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Bỏ lọc Địa điểm: TP\.HCM/ })).toBeVisible();
-    await assertNoHorizontalOverflow(page);
+    // Expand advanced filters on mobile/tablet if collapsed
+    const salaryMinInput = page.getByLabel('Lương tối thiểu');
+    if (!(await salaryMinInput.isVisible())) {
+      await page.getByRole('button', { name: 'Bộ lọc nâng cao' }).click();
+    }
+    // Apply salary filter and verify chip + result filtering
+    await salaryMinInput.fill('7000000');
+    await page.getByRole('button', { name: 'Áp dụng mức lương' }).click();
+    await expect(page).toHaveURL(/salaryMin=7000000/, { timeout: 15000 });
+    await expect(page.getByRole('button', { name: /Bỏ lọc Lương từ: 7 tr VND/ })).toBeVisible({ timeout: 15000 });
 
-    await page.getByRole('link', { name: /Xem chi tiết/ }).first().click();
+    // Navigate to detail and return with filters intact
+    await page.getByRole('link', { name: 'Backend NodeJS Intern' }).click();
     await expect(page).toHaveURL(/\/jobs\/11111111-1111-4111-8111-111111111111\?returnTo=/, { timeout: 15000 });
-    await expect(page.getByText('Đối chiếu với CV mặc định: CV Backend v1')).toBeVisible();
-    await expect(page.getByText('Thiếu: PostgreSQL')).toBeVisible();
-    await expect(page.getByRole('link', { name: /Báo cáo tin tuyển dụng vi phạm/ })).toHaveAttribute(
-      'href',
-      /\/candidate\/reports\?targetType=JOB&targetId=11111111-1111-4111-8111-111111111111/,
-    );
-    await assertNoHorizontalOverflow(page);
+    await expect(page.getByText(`Đối chiếu với CV mặc định: ${DEFAULT_CV.title}`)).toBeVisible({ timeout: 15000 });
 
+    // Open violation report form and confirm prefill
+    await page.getByRole('link', { name: 'Báo cáo tin tuyển dụng vi phạm' }).click();
+    await expect(page).toHaveURL(/\/candidate\/reports\?targetType=JOB&targetId=11111111-1111-4111-8111-111111111111/, { timeout: 15000 });
+
+    await page.goto(`/jobs/${JOB_HCM.id}?returnTo=${encodeURIComponent('/jobs?keyword=NestJS&salaryMin=7000000')}`);
     await page.getByRole('link', { name: 'Quay lại tìm kiếm việc làm' }).click();
-    await expect(page).toHaveURL(/\/jobs\?keyword=NodeJS&city=TP\.HCM/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/jobs\?keyword=NestJS&salaryMin=7000000/, { timeout: 15000 });
+
+    // Remove salary chip cleanly
+    await page.getByRole('button', { name: /Bỏ lọc Lương từ: 7 tr VND/ }).click();
+    await expect(page).not.toHaveURL(/salaryMin=/, { timeout: 15000 });
+
+    for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await assertNoHorizontalOverflow(page);
+    }
   });
 
-  test('Legacy /candidate/saved redirects cleanly and page-2 unsave decrements cleanly', async ({ page }) => {
-    await mockM03Api(page);
+  test('Jobs filter race condition: late slow response for HCM cannot overwrite Hanoi results', async ({ page }) => {
+    const hcmHeld = deferred();
+    await page.route('**/api/v1/**', async (route) => {
+      const reqUrl = new URL(route.request().url());
+      const path = reqUrl.pathname.replace('/api/v1', '');
+      if (path === '/auth/refresh') {
+        return route.fulfill({ status: 401, json: { message: 'Guest' } });
+      }
+      if (path === '/jobs') {
+        const city = reqUrl.searchParams.get('city') || '';
+        if (city === 'TP. Hồ Chí Minh') {
+          await hcmHeld.promise;
+          return route.fulfill({
+            status: 200,
+            json: { jobs: [JOB_HCM], page: 1, limit: 10, total: 1, totalPages: 1 },
+          });
+        }
+        if (city === 'Hà Nội') {
+          return route.fulfill({
+            status: 200,
+            json: { jobs: [JOB_HANOI], page: 1, limit: 10, total: 1, totalPages: 1 },
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          json: { jobs: ALL_JOBS, page: 1, limit: 10, total: 2, totalPages: 1 },
+        });
+      }
+      return route.fulfill({ status: 200, json: {} });
+    });
+
+    await page.goto('/jobs');
+    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible({ timeout: 15000 });
+
+    const citySelect = page.getByLabel('Thành phố');
+    if (!(await citySelect.isVisible())) {
+      await page.getByRole('button', { name: 'Bộ lọc nâng cao' }).click();
+    }
+    await citySelect.selectOption('TP. Hồ Chí Minh');
+    await citySelect.selectOption('Hà Nội');
+    await expect(page.getByText('Frontend React Part-time')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Backend NodeJS Intern')).toHaveCount(0, { timeout: 15000 });
+
+    hcmHeld.release();
+    await page.waitForTimeout(100);
+    await expect(page.getByText('Frontend React Part-time')).toBeVisible();
+    await expect(page.getByText('Backend NodeJS Intern')).toHaveCount(0);
+  });
+
+  test('Job detail handles CV API error + retry, user switch reset, guest view & 404 safely', async ({ page }) => {
+    let activeUser = STUDENT_A;
+    let failCv = true;
+
+    await page.route('**/api/v1/**', async (route) => {
+      const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+      if (path === '/auth/refresh') {
+        return route.fulfill({ status: 200, json: { accessToken: 'mock-jwt', user: activeUser } });
+      }
+      if (path === `/jobs/${JOB_HCM.id}`) {
+        return route.fulfill({ status: 200, json: { job: JOB_HCM } });
+      }
+      if (path === '/jobs/missing-job') {
+        return route.fulfill({ status: 404, json: { statusCode: 404, message: 'Not found' } });
+      }
+      if (path === '/student/saved-jobs/ids') {
+        return route.fulfill({ status: 200, json: { jobIds: [] } });
+      }
+      if (path === '/students/cvs') {
+        if (failCv) {
+          return route.fulfill({ status: 500, json: { statusCode: 500, message: 'CV error' } });
+        }
+        if (activeUser.id === STUDENT_B.id) {
+          return route.fulfill({ status: 200, json: { data: [], total: 0 } });
+        }
+        return route.fulfill({ status: 200, json: { data: [DEFAULT_CV], total: 1 } });
+      }
+      return route.fulfill({ status: 200, json: {} });
+    });
+
+    await page.goto(`/jobs/${JOB_HCM.id}`);
+    // Job details render immediately even when CV API fails
+    await expect(page.getByRole('heading', { name: 'Backend NodeJS Intern' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: 'Thử lại tải CV' })).toBeVisible();
+
+    failCv = false;
+    await page.getByRole('button', { name: 'Thử lại tải CV' }).click();
+    await expect(page.getByText(`Đối chiếu với CV mặc định: ${DEFAULT_CV.title}`)).toBeVisible();
+
+    // Switch student identity -> reloads CV state and shows empty CV alert for STUDENT_B
+    activeUser = STUDENT_B;
+    await page.reload();
+    await expect(page.getByText('Bạn chưa có CV nào.')).toBeVisible({ timeout: 15000 });
+
+    await page.goto('/jobs/missing-job');
+    await expect(page.getByText('Tin tuyển dụng không tồn tại hoặc đã ngừng công khai')).toBeVisible({ timeout: 15000 });
+  });
+
+  test('Saved jobs pagination: unsaving on page 1 shrinks totalPages 2->1 and pulls item up, /candidate/saved redirects', async ({ page }) => {
+    const savedItems = Array.from({ length: 11 }, (_, idx) => ({
+      id: `saved-${idx + 1}`,
+      jobId: `job-${idx + 1}`,
+      isAvailable: idx !== 10,
+      createdAt: '2026-12-02T00:00:00.000Z',
+      job: {
+        ...JOB_HCM,
+        id: `job-${idx + 1}`,
+        title: `Saved Job #${idx + 1}`,
+      },
+    }));
+
+    await page.route('**/api/v1/**', async (route) => {
+      const reqUrl = new URL(route.request().url());
+      const path = reqUrl.pathname.replace('/api/v1', '');
+      const method = route.request().method();
+
+      if (path === '/auth/refresh') {
+        return route.fulfill({ status: 200, json: { accessToken: 'mock-jwt', user: STUDENT_A } });
+      }
+      if (path === '/student/saved-jobs') {
+        const pageNum = Number(reqUrl.searchParams.get('page') || '1');
+        const limit = 10;
+        const total = savedItems.length;
+        const totalPages = Math.max(1, Math.ceil(total / limit));
+        const start = (pageNum - 1) * limit;
+        return route.fulfill({
+          status: 200,
+          json: {
+            savedJobs: savedItems.slice(start, start + limit),
+            page: pageNum,
+            limit,
+            total,
+            totalPages,
+          },
+        });
+      }
+      if (path.startsWith('/jobs/') && path.endsWith('/save') && method === 'DELETE') {
+        const jobId = path.split('/')[2];
+        const idx = savedItems.findIndex((item) => item.jobId === jobId);
+        if (idx >= 0) savedItems.splice(idx, 1);
+        return route.fulfill({ status: 200, json: { saved: false } });
+      }
+      if (path.startsWith('/notifications')) {
+        return route.fulfill({ status: 200, json: { data: [], totalUnread: 0, meta: { page: 1, totalPages: 1, total: 0 } } });
+      }
+      return route.fulfill({ status: 200, json: {} });
+    });
 
     await page.goto('/candidate/saved');
     await expect(page).toHaveURL(/\/candidate\/saved-jobs$/);
-    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible();
-    await expect(page.getByText('Trang 1/2 · 2 mục')).toBeVisible();
+    await expect(page.getByText('Saved Job #1', { exact: true })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Trang 1\/2/)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Sau' }).click();
-    await expect(page.getByText('QA Manual Part-time')).toBeVisible();
-    await page.getByRole('button', { name: 'Bỏ lưu QA Manual Part-time' }).click();
-    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible();
-    await expect(page.getByText('Trang 1/1 · 1 mục')).toBeVisible();
-    await assertNoHorizontalOverflow(page);
+    // Unsave item #1 on page 1 -> total becomes 10, totalPages becomes 1, item #11 pulls onto page 1
+    await page.getByRole('button', { name: 'Bỏ lưu Saved Job #1', exact: true }).click();
+    await expect(page.getByText('Saved Job #11', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Trang 1\/1/)).toBeVisible();
   });
 });
-

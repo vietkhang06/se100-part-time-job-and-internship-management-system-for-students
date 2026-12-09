@@ -13,7 +13,7 @@ import {
   Flag,
 } from 'lucide-react';
 import { UserRole } from '@campusjob/contracts';
-import type { CvDto, CvListItemDto, PublicJobPostingDto } from '@campusjob/contracts';
+import type { CvListItemDto, PublicJobPostingDto } from '@campusjob/contracts';
 import { resumeApplicationHref } from '@/lib/application-cv-navigation';
 import { AppHeader } from '@/components/layout/app-header';
 import { PageContainer } from '@/components/layout/page-container';
@@ -46,6 +46,7 @@ function JobDetailContent() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const isStudent = user?.role === UserRole.STUDENT;
+  const studentUserId = user?.id ?? null;
 
   const jobId = typeof params?.id === 'string' ? params.id : '';
   const backHref = React.useMemo(
@@ -60,52 +61,44 @@ function JobDetailContent() {
   const [notFound, setNotFound] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [shareError, setShareError] = React.useState<string | null>(null);
   const [job, setJob] = React.useState<PublicJobPostingDto | null>(null);
-  const [defaultCv, setDefaultCv] = React.useState<CvDto | CvListItemDto | null>(null);
-  const [hasCvs, setHasCvs] = React.useState<boolean | null>(null);
+  const [cvState, setCvState] = React.useState<{
+    status: 'idle' | 'loading' | 'ready' | 'error';
+    chosenCv: CvListItemDto | null;
+    isDefaultCv: boolean;
+    hasCvs: boolean;
+    error: string | null;
+  }>({
+    status: 'idle',
+    chosenCv: null,
+    isDefaultCv: false,
+    hasCvs: false,
+    error: null,
+  });
   const [isSaved, setIsSaved] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
 
+  const jobSeqRef = React.useRef(0);
+  const studentOverlaySeqRef = React.useRef(0);
+
   React.useEffect(() => {
     if (!jobId) return;
+    const reqSeq = ++jobSeqRef.current;
 
-    let cancelled = false;
-
-    async function loadData() {
+    async function loadJob() {
       try {
         setLoading(true);
         setNotFound(false);
         setErrorMessage(null);
 
         const res = await fetchPublicJobDetail(jobId);
-        if (!cancelled) {
+        if (reqSeq === jobSeqRef.current) {
           setJob(res.job);
         }
-
-        if (isStudent && !cancelled) {
-          const [ids, cvListRes] = await Promise.all([
-            fetchSavedJobIds(),
-            m02Api.listCvs().catch(() => null),
-          ]);
-          if (cancelled) return;
-          setIsSaved(ids.includes(jobId));
-          if (cvListRes) {
-            const list = cvListRes.data || [];
-            setHasCvs(list.length > 0);
-            const chosen = list.find((cv) => cv.isDefault) ?? list[0] ?? null;
-            if (chosen) {
-              const detail = await m02Api.getCvDetail(chosen.id).catch(() => null);
-              if (!cancelled) {
-                setDefaultCv(detail?.cv ?? chosen);
-              }
-            } else {
-              setDefaultCv(null);
-            }
-          }
-        }
       } catch (err: unknown) {
-        if (!cancelled) {
+        if (reqSeq === jobSeqRef.current) {
           const errObj = err as { status?: number; errorResponse?: { statusCode?: number } };
           if (errObj?.status === 404 || errObj?.errorResponse?.statusCode === 404) {
             setNotFound(true);
@@ -114,16 +107,78 @@ function JobDetailContent() {
           }
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (reqSeq === jobSeqRef.current) {
+          setLoading(false);
+        }
       }
     }
 
-    void loadData();
+    void loadJob();
+  }, [jobId]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [jobId, isStudent]);
+  const loadStudentOverlays = React.useCallback(async () => {
+    const reqSeq = ++studentOverlaySeqRef.current;
+    if (!jobId || !isStudent || !studentUserId) {
+      setIsSaved(false);
+      setCvState({
+        status: 'idle',
+        chosenCv: null,
+        isDefaultCv: false,
+        hasCvs: false,
+        error: null,
+      });
+      return;
+    }
+
+    setCvState((prev) => ({
+      ...prev,
+      status: 'loading',
+      chosenCv: null,
+      isDefaultCv: false,
+      error: null,
+    }));
+
+    const [savedResult, cvListResult] = await Promise.allSettled([
+      fetchSavedJobIds(),
+      m02Api.listCvs(),
+    ]);
+
+    if (reqSeq !== studentOverlaySeqRef.current) return;
+
+    if (savedResult.status === 'fulfilled') {
+      setIsSaved(savedResult.value.includes(jobId));
+    } else {
+      setIsSaved(false);
+    }
+
+    if (cvListResult.status === 'fulfilled') {
+      const list = cvListResult.value.data || [];
+      const defaultCv = list.find((cv) => cv.isDefault) ?? null;
+      const chosenCv = defaultCv ?? list[0] ?? null;
+      setCvState({
+        status: 'ready',
+        chosenCv,
+        isDefaultCv: Boolean(defaultCv),
+        hasCvs: list.length > 0,
+        error: null,
+      });
+    } else {
+      setCvState({
+        status: 'error',
+        chosenCv: null,
+        isDefaultCv: false,
+        hasCvs: false,
+        error: getM03ErrorMessage(
+          cvListResult.reason,
+          'Không thể tải danh sách CV để đối chiếu kỹ năng.',
+        ),
+      });
+    }
+  }, [jobId, isStudent, studentUserId]);
+
+  React.useEffect(() => {
+    void loadStudentOverlays();
+  }, [loadStudentOverlays]);
 
   const handleToggleSave = async () => {
     if (!isStudent) {
@@ -147,11 +202,20 @@ function JobDetailContent() {
     }
   };
 
-  const handleShare = () => {
-    if (typeof window !== 'undefined') {
-      void navigator.clipboard.writeText(window.location.href);
+  const handleShare = async () => {
+    if (typeof window === 'undefined') return;
+    setShareError(null);
+    const canonicalUrl = `${window.location.origin}/jobs/${encodeURIComponent(jobId)}`;
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard API unavailable');
+      }
+      await navigator.clipboard.writeText(canonicalUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+      setShareError('Trình duyệt chưa cấp quyền sao chép tự động. Bạn có thể sao chép trực tiếp địa chỉ trên thanh URL.');
     }
   };
 
@@ -226,6 +290,7 @@ function JobDetailContent() {
       </div>
 
       {saveError && <Alert variant="destructive">{saveError}</Alert>}
+      {shareError && <Alert variant="warning">{shareError}</Alert>}
 
         {/* Top Hero Card */}
         <Card className="border-border shadow-sm">
@@ -297,11 +362,13 @@ function JobDetailContent() {
                     <span>{isSaved ? 'Đã lưu' : 'Lưu tin'}</span>
                   </Button>
                 ) : (
-                  <Link href="/login" title="Đăng nhập tài khoản sinh viên để lưu tin">
-                    <Button variant="outline" size="sm" className="gap-1.5">
-                      <Bookmark className="w-4 h-4" />
-                      <span>Lưu tin</span>
-                    </Button>
+                  <Link
+                    href="/login"
+                    title="Đăng nhập tài khoản sinh viên để lưu tin"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <Bookmark className="w-4 h-4" aria-hidden="true" />
+                    <span>Lưu tin</span>
                   </Link>
                 )}
               </div>
@@ -385,11 +452,30 @@ function JobDetailContent() {
 
                   {isStudent && (
                     <div className="border-t border-border pt-4 space-y-2.5">
-                      {defaultCv ? (
+                      {cvState.status === 'loading' ? (
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Spinner className="w-3.5 h-3.5 text-primary" />
+                          <span>Đang tải CV để đối chiếu kỹ năng...</span>
+                        </div>
+                      ) : cvState.status === 'error' ? (
+                        <Alert variant="warning" className="space-y-2">
+                          <p>{cvState.error}</p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void loadStudentOverlays()}
+                          >
+                            Thử lại tải CV
+                          </Button>
+                        </Alert>
+                      ) : cvState.status === 'ready' && cvState.chosenCv ? (
                         <>
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span className="font-medium text-foreground">
-                              Đối chiếu với CV mặc định: {defaultCv.title}
+                              {cvState.isDefaultCv
+                                ? `Đối chiếu với CV mặc định: ${cvState.chosenCv.title}`
+                                : `Chưa có CV mặc định — đối chiếu với CV: ${cvState.chosenCv.title}`}
                             </span>
                             <Link
                               href="/candidate/cvs"
@@ -399,12 +485,16 @@ function JobDetailContent() {
                             </Link>
                           </div>
                           <SkillGapNotice
-                            cvSkills={defaultCv.skills}
+                            cvSkills={cvState.chosenCv.skills}
                             requiredSkills={job.skills}
-                            emptyCvLabel="CV mặc định của bạn chưa khai báo kỹ năng — hãy cập nhật để đối chiếu mức độ phù hợp trước khi ứng tuyển."
+                            emptyCvLabel={
+                              cvState.isDefaultCv
+                                ? 'CV mặc định của bạn chưa khai báo kỹ năng — hãy cập nhật để đối chiếu mức độ phù hợp trước khi ứng tuyển.'
+                                : 'CV đang đối chiếu chưa khai báo kỹ năng — hãy cập nhật để đối chiếu mức độ phù hợp trước khi ứng tuyển.'
+                            }
                           />
                         </>
-                      ) : hasCvs === false ? (
+                      ) : cvState.status === 'ready' && !cvState.hasCvs ? (
                         <Alert variant="info">
                           Bạn chưa có CV nào.{' '}
                           <Link href="/candidate/cvs" className="font-semibold underline underline-offset-2">
@@ -474,10 +564,11 @@ function JobDetailContent() {
                 </p>
                 {isStudent ? (
                   <>
-                    <Link href={resumeApplicationHref(job.id)} className="block w-full">
-                      <Button variant="primary" className="w-full">
-                        Ứng tuyển ngay
-                      </Button>
+                    <Link
+                      href={resumeApplicationHref(job.id)}
+                      className="inline-flex h-10 w-full items-center justify-center rounded-md border border-blue-600 bg-blue-600 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-700 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                      Ứng tuyển ngay
                     </Link>
                     <Link
                       href={`/candidate/reports?targetType=JOB&targetId=${encodeURIComponent(job.id)}`}
@@ -488,10 +579,11 @@ function JobDetailContent() {
                     </Link>
                   </>
                 ) : (
-                  <Link href="/login" className="block w-full">
-                    <Button variant="primary" className="w-full">
-                      Đăng nhập để ứng tuyển
-                    </Button>
+                  <Link
+                    href="/login"
+                    className="inline-flex h-10 w-full items-center justify-center rounded-md border border-blue-600 bg-blue-600 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-700 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  >
+                    Đăng nhập để ứng tuyển
                   </Link>
                 )}
               </CardContent>

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { MapPin, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { CANONICAL_CITIES, normalizeCityQuery } from '@/lib/m03-labels';
 
 const QUICK_FILTERS = [
   { label: 'Thực tập sinh', href: '/jobs?type=INTERNSHIP' },
@@ -22,7 +23,7 @@ export function HeroSearchForm() {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const keyword = String(formData.get('keyword') ?? '').trim();
-    const city = String(formData.get('city') ?? '').trim();
+    const city = normalizeCityQuery(String(formData.get('city') ?? ''));
     const params = new URLSearchParams();
     if (keyword) params.set('keyword', keyword);
     if (city) params.set('city', city);
@@ -39,7 +40,7 @@ export function HeroSearchForm() {
         className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-2.5 shadow-sm sm:flex-row sm:items-center"
       >
         <label htmlFor="hero-keyword" className="sr-only">
-          Từ khóa công việc hoặc kỹ năng
+          Từ khóa công việc (tiêu đề, mô tả)
         </label>
         <div className="relative flex-1 min-w-0">
           <Search
@@ -50,7 +51,7 @@ export function HeroSearchForm() {
             id="hero-keyword"
             name="keyword"
             defaultValue=""
-            placeholder="Vị trí, kỹ năng (VD: React, NodeJS, Marketing...)"
+            placeholder="Tiêu đề hoặc mô tả công việc (VD: Thực tập Backend, Marketing...)"
             className="pl-9 border-transparent bg-transparent dark:border-transparent dark:bg-transparent focus-visible:ring-1"
           />
         </div>
@@ -68,10 +69,16 @@ export function HeroSearchForm() {
           <Input
             id="hero-city"
             name="city"
+            list="hero-city-options"
             defaultValue=""
-            placeholder="Thành phố (VD: TP.HCM, Hà Nội)"
+            placeholder="Thành phố (VD: TP. Hồ Chí Minh, Hà Nội)"
             className="pl-9 border-transparent bg-transparent dark:border-transparent dark:bg-transparent focus-visible:ring-1"
           />
+          <datalist id="hero-city-options">
+            {CANONICAL_CITIES.map((cityName) => (
+              <option key={cityName} value={cityName} />
+            ))}
+          </datalist>
         </div>
 
         <Button type="submit" variant="primary" size="md" className="w-full sm:w-auto shrink-0">
