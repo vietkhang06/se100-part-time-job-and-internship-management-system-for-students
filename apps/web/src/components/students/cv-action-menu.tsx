@@ -166,7 +166,7 @@ export function CvActionMenu({
   }, [open, updatePosition, closeMenu]);
 
   const itemBaseClass =
-    'flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-foreground transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-muted/70 focus:bg-muted/70 focus:outline-none disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none';
+    'flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-foreground transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-muted focus:bg-muted focus:outline-none disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none';
 
   const menuContent = (
     <div

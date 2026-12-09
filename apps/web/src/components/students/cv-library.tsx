@@ -288,9 +288,9 @@ function CreateCvEntry({
         type="button"
         aria-label="Tạo CV mới vào thư viện"
         onClick={onCreate}
-        className="group flex aspect-[210/297] w-full flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/40 p-4 text-center transition-[background-color,border-color,transform] duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:border-primary/60 hover:bg-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        className="group flex aspect-[210/297] w-full flex-col items-center justify-center rounded-lg border border-dashed border-border bg-background p-4 text-center transition-[background-color,border-color,transform] duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors group-hover:border-primary/60 group-hover:text-primary">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors group-hover:border-primary group-hover:text-primary">
           <Plus className="h-4 w-4" aria-hidden="true" />
         </span>
         <span className="mt-3 text-sm font-medium text-foreground">Tạo CV mới</span>
@@ -340,7 +340,7 @@ function CvListTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/70">
+          <tbody className="divide-y divide-border">
             {cvs.map((cv) => {
               const attachment = formatCvAttachmentDisplay(cv);
               const updatedLabel = new Date(cv.updatedAt).toLocaleDateString('vi-VN');
@@ -350,7 +350,7 @@ function CvListTable({
               return (
                 <tr
                   key={cv.id}
-                  className="transition-colors hover:bg-muted/50"
+                  className="transition-colors hover:bg-muted"
                 >
                   <td className="px-4 py-3.5 min-w-0 max-w-[420px]">
                     <div className="flex items-center gap-2 min-w-0">
@@ -398,7 +398,7 @@ function CvListTable({
       </div>
 
       {/* Mobile (< sm) stacked clean rows without horizontal scroll */}
-      <ul className="divide-y divide-border/70 sm:hidden">
+      <ul className="divide-y divide-border sm:hidden">
         {cvs.map((cv) => {
           const attachment = formatCvAttachmentDisplay(cv);
           const updatedLabel = new Date(cv.updatedAt).toLocaleDateString('vi-VN');
@@ -483,8 +483,8 @@ export function CvStudioSkeleton() {
   return (
     <div className="space-y-8" role="status" aria-label="Đang tải thư viện CV">
       <div className="grid grid-cols-1 gap-6 border-b border-border pb-8 md:grid-cols-[248px_minmax(0,1fr)] md:gap-9 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-12">
-        <div className="rounded-lg border border-border bg-muted/60 p-5">
-          <div className="mx-auto aspect-[210/297] max-w-[232px] animate-pulse rounded-[3px] bg-card/80" />
+        <div className="rounded-lg border border-border bg-muted p-5">
+          <div className="mx-auto aspect-[210/297] max-w-[232px] animate-pulse rounded-[3px] bg-card" />
         </div>
         <div className="space-y-4 pt-2">
           <div className="h-3.5 w-24 animate-pulse rounded bg-muted" />
@@ -501,8 +501,8 @@ export function CvStudioSkeleton() {
       <div className="grid grid-cols-1 min-[340px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
         {[0, 1, 2].map((idx) => (
           <div key={idx} className="space-y-2.5">
-            <div className="rounded-lg border border-border bg-muted/60 p-4">
-              <div className="aspect-[210/297] w-full animate-pulse rounded-[3px] bg-card/80" />
+            <div className="rounded-lg border border-border bg-muted p-4">
+              <div className="aspect-[210/297] w-full animate-pulse rounded-[3px] bg-card" />
             </div>
             <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
             <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />

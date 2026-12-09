@@ -4,7 +4,9 @@ import * as React from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export const MAX_CVS_LIMIT = 10;
+import { CV_LIMITS } from '@/lib/m02-validation';
+
+export const MAX_CVS_LIMIT = CV_LIMITS.MAX_CVS;
 
 export interface CvCapacityIndicatorProps {
   currentCount: number;

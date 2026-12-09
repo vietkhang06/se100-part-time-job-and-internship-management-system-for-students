@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   Bookmark,
   Briefcase,
   CalendarClock,
@@ -12,10 +13,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
-import type {
-  CvListItemDto,
-  StudentProfileDto,
-} from '@campusjob/contracts';
+import type { CvListItemDto, StudentProfileDto } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
 import { RoleGate } from '@/components/m05/role-gate';
 import { Alert } from '@/components/ui/alert';
@@ -27,8 +25,14 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
-import { JOB_SEEKING_LABELS } from '@/lib/m02-validation';
-import { fetchSavedJobIds } from '@/lib/m03-api';
+import {
+  computeProfileReadiness,
+  countUpcomingInterviews,
+  findStrictDefaultCv,
+  type DashboardSourceStatus,
+} from '@/lib/m02-dashboard';
+import { CV_LIMITS, JOB_SEEKING_LABELS } from '@/lib/m02-validation';
+import { fetchSavedJobs } from '@/lib/m03-api';
 import {
   ApplicationItem,
   InterviewView,
@@ -37,15 +41,17 @@ import {
   formatDateTime,
   m04Api,
 } from '@/lib/m04-api';
-import { useAsyncResource } from '@/lib/use-async-resource';
+import { getM05ErrorMessage } from '@/lib/m05-labels';
 
-interface CandidateDashboardData {
-  applications: ApplicationItem[] | null;
-  interviews: InterviewView[] | null;
-  profile: StudentProfileDto | null;
-  cvs: CvListItemDto[] | null;
-  savedCount: number | null;
-  applicationsFailed: boolean;
+interface SourceSlice<T> {
+  status: DashboardSourceStatus;
+  data: T | null;
+  error: string | null;
+  stale: boolean;
+}
+
+function initialSlice<T>(): SourceSlice<T> {
+  return { status: 'LOADING', data: null, error: null, stale: false };
 }
 
 const header = (
@@ -58,98 +64,157 @@ const header = (
 export default function CandidateDashboardPage() {
   return (
     <RoleGate roles={['STUDENT']} header={header}>
-      <CandidateActivity />
+      <CandidateDashboardKeyed />
     </RoleGate>
   );
 }
 
-function CandidateActivity() {
+function CandidateDashboardKeyed() {
   const { user } = useAuth();
+  return <CandidateActivity key={user?.id ?? 'anon'} userId={user?.id ?? null} fullName={user?.fullName ?? null} />;
+}
 
-  const load = useCallback(async (): Promise<CandidateDashboardData> => {
-    const [appsRes, interviewsRes, profileRes, cvsRes, savedRes] = await Promise.allSettled([
-      m04Api.mine(),
-      m04Api.studentInterviews(),
-      m02Api.getProfile(),
-      m02Api.listCvs(),
-      fetchSavedJobIds(),
+function CandidateActivity({ userId, fullName }: { userId: string | null; fullName: string | null }) {
+  const [applicationsSlice, setApplicationsSlice] = React.useState<SourceSlice<ApplicationItem[]>>(initialSlice);
+  const [interviewsSlice, setInterviewsSlice] = React.useState<SourceSlice<InterviewView[]>>(initialSlice);
+  const [profileSlice, setProfileSlice] = React.useState<SourceSlice<StudentProfileDto>>(initialSlice);
+  const [cvsSlice, setCvsSlice] = React.useState<SourceSlice<CvListItemDto[]>>(initialSlice);
+  const [savedCountSlice, setSavedCountSlice] = React.useState<SourceSlice<number>>(initialSlice);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+
+  const loadSeqRef = React.useRef(0);
+
+  const loadAll = React.useCallback(async () => {
+    const reqSeq = ++loadSeqRef.current;
+    setIsRefreshing(true);
+
+    const runSlice = async <T,>(
+      fetcher: () => Promise<T>,
+      setter: React.Dispatch<React.SetStateAction<SourceSlice<T>>>,
+      fallbackMsg: string,
+    ): Promise<boolean> => {
+      try {
+        const value = await fetcher();
+        if (reqSeq !== loadSeqRef.current) return true;
+        setter({ status: 'AVAILABLE', data: value, error: null, stale: false });
+        return true;
+      } catch (err) {
+        if (reqSeq !== loadSeqRef.current) return false;
+        const msg = getM05ErrorMessage(err, fallbackMsg);
+        setter((prev) => {
+          if (prev.status === 'AVAILABLE' && prev.data !== null) {
+            return { ...prev, error: msg, stale: true };
+          }
+          return { status: 'UNAVAILABLE', data: null, error: msg, stale: false };
+        });
+        return false;
+      }
+    };
+
+    await Promise.all([
+      runSlice(() => m04Api.mine(), setApplicationsSlice, 'Không thể tải danh sách hồ sơ ứng tuyển.'),
+      runSlice(() => m04Api.studentInterviews(), setInterviewsSlice, 'Không thể tải lịch phỏng vấn.'),
+      runSlice(
+        async () => (await m02Api.getProfile()).profile,
+        setProfileSlice,
+        'Không thể tải hồ sơ sinh viên.',
+      ),
+      runSlice(
+        async () => (await m02Api.listCvs()).data,
+        setCvsSlice,
+        'Không thể tải thư viện CV.',
+      ),
+      runSlice(
+        async () => (await fetchSavedJobs(1, 1)).total,
+        setSavedCountSlice,
+        'Không thể tải số lượng việc làm đã lưu.',
+      ),
     ]);
 
-    if (
-      appsRes.status === 'rejected' &&
-      profileRes.status === 'rejected' &&
-      cvsRes.status === 'rejected'
-    ) {
-      throw appsRes.reason;
+    if (reqSeq === loadSeqRef.current) {
+      setIsRefreshing(false);
     }
-
-    return {
-      applications: appsRes.status === 'fulfilled' ? appsRes.value : null,
-      interviews: interviewsRes.status === 'fulfilled' ? interviewsRes.value : null,
-      profile: profileRes.status === 'fulfilled' ? profileRes.value.profile : null,
-      cvs: cvsRes.status === 'fulfilled' ? cvsRes.value.data : null,
-      savedCount: savedRes.status === 'fulfilled' ? savedRes.value.length : null,
-      applicationsFailed: appsRes.status === 'rejected',
-    };
   }, []);
 
-  const { data, error, isLoading, reload } = useAsyncResource(
-    load,
-    true,
-    'Không thể tải dữ liệu tổng quan sinh viên.',
-  );
+  React.useEffect(() => {
+    if (!userId) return;
+    void loadAll();
+  }, [userId, loadAll]);
 
-  const profile = data?.profile ?? null;
-  const cvs = data?.cvs ?? null;
-  const applications = data?.applications ?? null;
-  const interviews = data?.interviews ?? null;
-  const defaultCv = cvs?.find((cv) => cv.isDefault) ?? cvs?.[0] ?? null;
+  const allLoading =
+    applicationsSlice.status === 'LOADING' &&
+    interviewsSlice.status === 'LOADING' &&
+    profileSlice.status === 'LOADING' &&
+    cvsSlice.status === 'LOADING' &&
+    savedCountSlice.status === 'LOADING';
 
-  const profileCheckCount = [
-    Boolean(profile?.university?.trim() && profile?.major?.trim()),
-    Boolean(profile?.skills && profile.skills.length > 0),
-    Boolean(profile?.avatarUrl),
-    Boolean(profile?.isCampusVerified),
-    Boolean(defaultCv),
-  ].filter(Boolean).length;
-  const readinessPercent = Math.round((profileCheckCount / 5) * 100);
+  const allFailed =
+    applicationsSlice.status === 'UNAVAILABLE' &&
+    interviewsSlice.status === 'UNAVAILABLE' &&
+    profileSlice.status === 'UNAVAILABLE' &&
+    cvsSlice.status === 'UNAVAILABLE' &&
+    savedCountSlice.status === 'UNAVAILABLE';
+
+  const sourceWarnings = [
+    applicationsSlice.error ? `Hồ sơ ứng tuyển: ${applicationsSlice.error}` : null,
+    interviewsSlice.error ? `Lịch phỏng vấn: ${interviewsSlice.error}` : null,
+    profileSlice.error ? `Hồ sơ sinh viên: ${profileSlice.error}` : null,
+    cvsSlice.error ? `Thư viện CV: ${cvsSlice.error}` : null,
+    savedCountSlice.error ? `Việc làm đã lưu: ${savedCountSlice.error}` : null,
+  ].filter((msg): msg is string => Boolean(msg));
+
+  const profile = profileSlice.data;
+  const cvs = cvsSlice.data;
+  const applications = applicationsSlice.data;
+  const interviews = interviewsSlice.data;
+
+  const defaultCv = findStrictDefaultCv(cvs);
+  const readiness = computeProfileReadiness({
+    profileStatus: profileSlice.status,
+    profile,
+    cvsStatus: cvsSlice.status,
+    cvs,
+  });
 
   const inProgressCount = applications
     ? applications.filter((item) =>
         ['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED'].includes(item.status),
       ).length
     : null;
-  const upcomingInterviewCount = interviews
-    ? interviews.filter(
-        (item) =>
-          item.application.status === 'INTERVIEW_SCHEDULED' &&
-          !item.interview.result,
-      ).length
-    : null;
+
+  const upcomingInterviewCount = countUpcomingInterviews(interviews);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Xin chào, ${user?.fullName || profile?.fullName || 'Sinh viên'}`}
+        title={`Xin chào, ${fullName || profile?.fullName || 'Sinh viên'}`}
         description="Theo dõi mức độ sẵn sàng hồ sơ, CV mặc định, việc làm đã lưu và lịch sử ứng tuyển thực tế."
         action={
-          <Button variant="outline" disabled={isLoading} onClick={() => void reload()}>
+          <Button variant="outline" disabled={isRefreshing} onClick={() => void loadAll()}>
             Làm mới
           </Button>
         }
       />
 
-      {error ? (
-        <ErrorState message={error} onRetry={() => void reload()} />
-      ) : isLoading && !data ? (
+      {allFailed ? (
+        <ErrorState
+          message="Không thể tải dữ liệu tổng quan sinh viên từ các phân hệ. Vui lòng thử lại."
+          onRetry={() => void loadAll()}
+        />
+      ) : allLoading ? (
         <div className="flex justify-center py-12">
           <Spinner />
         </div>
-      ) : data ? (
+      ) : (
         <>
-          {data.applicationsFailed && (
-            <Alert variant="warning">
-              Tạm thời chưa tải được danh sách hồ sơ ứng tuyển từ máy chủ. Bạn vẫn có thể quản lý hồ sơ và CV bên dưới.
+          {sourceWarnings.length > 0 && (
+            <Alert variant="warning" className="space-y-1.5">
+              <p className="font-medium">Một số nguồn dữ liệu tạm thời chưa thể đồng bộ:</p>
+              <ul className="list-disc pl-5 text-xs space-y-0.5">
+                {sourceWarnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
             </Alert>
           )}
 
@@ -158,12 +223,16 @@ function CandidateActivity() {
             <CardContent className="p-5 sm:p-6 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-2.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary" className="gap-1">
-                    <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      {profile?.university
-                        ? `${profile.university}${profile.major ? ` · ${profile.major}` : ''}`
-                        : 'Chưa cập nhật trường / chuyên ngành'}
+                  <Badge variant="secondary" className="gap-1 max-w-full">
+                    <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="break-words">
+                      {profileSlice.status === 'LOADING'
+                        ? 'Đang tải thông tin học tập...'
+                        : profileSlice.status === 'UNAVAILABLE'
+                          ? 'Không thể tải thông tin trường / chuyên ngành'
+                          : profile?.university
+                            ? `${profile.university}${profile.major ? ` · ${profile.major}` : ''}`
+                            : 'Chưa cập nhật trường / chuyên ngành'}
                     </span>
                   </Badge>
 
@@ -179,8 +248,15 @@ function CandidateActivity() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  {profile?.isCampusVerified ? (
-                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+                  {profileSlice.status === 'LOADING' ? (
+                    <span className="text-muted-foreground">Đang kiểm tra trạng thái xác thực email trường...</span>
+                  ) : profileSlice.status === 'UNAVAILABLE' || !profile ? (
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Không thể tải trạng thái xác thực email trường.</span>
+                    </span>
+                  ) : profile.isCampusVerified ? (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400 break-all">
                       <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>
                         Đã xác thực email trường: {profile.campusEmail || 'Hợp lệ'}
@@ -197,45 +273,59 @@ function CandidateActivity() {
                 </div>
 
                 <div className="max-w-md space-y-1">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Mức độ hoàn thiện hồ sơ & CV</span>
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span>Mức độ hoàn thiện hồ sơ & CV (5 tiêu chí)</span>
                     <span className="font-semibold text-foreground tabular-nums">
-                      {profileCheckCount}/5 mục ({readinessPercent}%)
+                      {readiness.isDeterminable && readiness.completedCount !== null && readiness.readinessPercent !== null
+                        ? `${readiness.completedCount}/${readiness.totalCount} mục (${readiness.readinessPercent}%)`
+                        : 'Chưa thể xác định'}
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                    role="progressbar"
+                    aria-label="Mức độ hoàn thiện hồ sơ và CV"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={readiness.readinessPercent ?? 0}
+                  >
                     <div
                       className="h-full rounded-full bg-primary transition-[width] duration-300"
-                      style={{ width: `${readinessPercent}%` }}
+                      style={{ width: `${readiness.readinessPercent ?? 0}%` }}
                     />
                   </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Tiêu chí: Trường & chuyên ngành, Kỹ năng, Ảnh đại diện, Email trường và CV mặc định (không phải điểm matching).
+                  </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <Link href="/candidate/profile">
-                  <Button variant="outline" size="sm">
-                    Cập nhật hồ sơ & OTP
-                  </Button>
+                <Link
+                  href="/candidate/profile"
+                  className="inline-flex h-8 items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  Cập nhật hồ sơ & OTP
                 </Link>
-                <Link href="/candidate/cvs">
-                  <Button variant="primary" size="sm">
-                    Quản lý CV ({cvs ? cvs.length : '—'})
-                  </Button>
+                <Link
+                  href="/candidate/cvs"
+                  className="inline-flex h-8 items-center justify-center rounded-md border border-blue-600 bg-blue-600 px-3 text-xs font-medium text-white shadow-sm transition-colors hover:border-blue-700 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  Quản lý CV ({cvs ? cvs.length : '—'})
                 </Link>
               </div>
             </CardContent>
           </Card>
 
           {/* KPI Grid */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy={isLoading}>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy={isRefreshing}>
             <Card className="p-5 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between text-sm text-muted-foreground">
                 <span>Hồ sơ đã nộp</span>
                 <Briefcase className="h-4 w-4 text-primary" aria-hidden="true" />
               </div>
               <p className="text-3xl font-bold text-foreground tabular-nums">
-                {applications ? applications.length : '—'}
+                {applicationsSlice.status === 'UNAVAILABLE' ? '—' : applications ? applications.length : '—'}
               </p>
               <Link
                 href="/candidate/applications"
@@ -253,7 +343,7 @@ function CandidateActivity() {
                 <CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />
               </div>
               <p className="text-3xl font-bold text-foreground tabular-nums">
-                {upcomingInterviewCount ?? '—'}
+                {interviewsSlice.status === 'UNAVAILABLE' ? '—' : upcomingInterviewCount ?? '—'}
               </p>
               <Link
                 href="/candidate/interviews"
@@ -268,14 +358,20 @@ function CandidateActivity() {
                 <span>CV mặc định</span>
                 <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
               </div>
-              <p className="text-sm font-semibold text-foreground line-clamp-2 min-h-[2.25rem]">
-                {defaultCv ? defaultCv.title : cvs ? 'Chưa có CV mặc định' : '—'}
+              <p className="text-sm font-semibold text-foreground line-clamp-2 min-h-[2.25rem] break-words">
+                {cvsSlice.status === 'UNAVAILABLE' || !cvs
+                  ? 'Không khả dụng'
+                  : defaultCv
+                    ? defaultCv.title
+                    : cvs.length > 0
+                      ? 'Chưa thiết lập CV mặc định'
+                      : 'Chưa có CV nào'}
               </p>
               <Link
                 href="/candidate/cvs"
                 className="text-xs font-medium text-primary hover:underline"
               >
-                {cvs ? `${cvs.length}/10 CV trong thư viện →` : 'Mở thư viện CV →'}
+                {cvs ? `${cvs.length}/${CV_LIMITS.MAX_CVS} CV trong thư viện →` : 'Mở thư viện CV →'}
               </Link>
             </Card>
 
@@ -285,13 +381,15 @@ function CandidateActivity() {
                 <Bookmark className="h-4 w-4 text-primary" aria-hidden="true" />
               </div>
               <p className="text-3xl font-bold text-foreground tabular-nums">
-                {data.savedCount ?? '—'}
+                {savedCountSlice.status === 'AVAILABLE' && savedCountSlice.data !== null
+                  ? savedCountSlice.data
+                  : '—'}
               </p>
               <Link
                 href="/candidate/saved-jobs"
                 className="text-xs font-medium text-primary hover:underline"
               >
-                Xem tin đã lưu →
+                {savedCountSlice.status === 'UNAVAILABLE' ? 'Nguồn dữ liệu tạm lỗi →' : 'Xem tin đã lưu →'}
               </Link>
             </Card>
           </div>
@@ -353,10 +451,10 @@ function CandidateActivity() {
                           <span>Nộp lúc {formatDateTime(item.createdAt)}</span>
                         </span>
                         <Link
-                          href="/candidate/applications"
+                          href={`/candidate/applications?applicationId=${encodeURIComponent(item.id)}`}
                           className="font-medium text-primary hover:underline"
                         >
-                          Chi tiết →
+                          Xem chi tiết →
                         </Link>
                       </CardContent>
                     </Card>
@@ -366,7 +464,7 @@ function CandidateActivity() {
             </section>
           )}
         </>
-      ) : null}
+      )}
 
       <div className="flex flex-wrap gap-4 border-t border-border pt-4 text-sm font-medium text-primary">
         <Link href="/candidate/profile" className="hover:underline">Hồ sơ sinh viên</Link>

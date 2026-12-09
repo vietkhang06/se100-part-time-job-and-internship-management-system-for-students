@@ -117,7 +117,7 @@ export function CvPreviewModal({
               href={cv.fileUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Mở liên kết CV</span>
@@ -178,7 +178,7 @@ export function CvPreviewModal({
                 <div
                   role="tablist"
                   aria-label="Chế độ xem CV"
-                  className="inline-flex items-center rounded-md border border-border bg-muted/60 p-0.5"
+                  className="inline-flex items-center rounded-md border border-border bg-muted p-0.5"
                 >
                   <button
                     type="button"
@@ -269,7 +269,7 @@ export function CvPreviewModal({
               )}
             </div>
           ) : (
-            <div className="rounded-lg border border-border bg-muted/60 p-3 sm:p-6 print:border-0 print:bg-white print:p-0">
+            <div className="rounded-lg border border-border bg-muted p-3 sm:p-6 print:border-0 print:bg-white print:p-0">
               {/* Non-PDF attachment banner when viewing structured sheet */}
               {cv.fileAsset && !isPdf && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 text-sm no-print">
@@ -572,7 +572,7 @@ function PdfDocumentViewer({
   if (loading) {
     return (
       <div
-        className="flex min-h-[340px] flex-col items-center justify-center gap-2.5 rounded-lg border border-border bg-muted/60 p-8"
+        className="flex min-h-[340px] flex-col items-center justify-center gap-2.5 rounded-lg border border-border bg-muted p-8"
         role="status"
       >
         <Spinner />
@@ -583,7 +583,7 @@ function PdfDocumentViewer({
 
   if (error || !pdfDoc) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-muted/60 p-8 text-center">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-muted p-8 text-center">
         <FileText className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
         <div className="space-y-1">
           <p className="text-sm font-medium text-foreground">{error}</p>
@@ -602,7 +602,7 @@ function PdfDocumentViewer({
   const pageNumbers = Array.from({ length: pageCount }, (_, i) => i + 1);
 
   return (
-    <div className="rounded-lg border border-border bg-muted/60 p-3 sm:p-5 overflow-x-auto">
+    <div className="rounded-lg border border-border bg-muted p-3 sm:p-5 overflow-x-auto">
       <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
         <span>Tài liệu PDF ({pageCount} trang)</span>
       </div>

@@ -31,6 +31,7 @@ export const AVATAR_LIMITS = {
 } as const;
 
 export const CV_LIMITS = {
+  MAX_CVS: 10,
   TITLE_MIN: 2,
   TITLE_MAX: 100,
   SUMMARY_MAX: 1000,

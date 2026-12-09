@@ -217,7 +217,7 @@ export function CvDocumentPreview({
     <div
       ref={containerRef}
       className={clsx(
-        'group relative w-full rounded-lg border border-border bg-muted/60 transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none',
+        'group relative w-full rounded-lg border border-border bg-muted transition-colors duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none',
         isFeatured ? 'p-4 sm:p-6' : 'p-3.5 sm:p-4',
       )}
     >

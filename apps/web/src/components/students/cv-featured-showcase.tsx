@@ -139,7 +139,7 @@ export function CvFeaturedShowcase({
                   </button>
                 </div>
                 {showRawFileName && (
-                  <p className="font-mono text-xs text-muted-foreground break-all rounded bg-muted/70 px-2 py-1 inline-block">
+                  <p className="font-mono text-xs text-muted-foreground break-all rounded bg-muted px-2 py-1 inline-block">
                     {attachment.rawOriginalName}
                   </p>
                 )}
