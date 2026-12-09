@@ -9,7 +9,7 @@ const STUDENT_USER = {
   emailVerified: true,
 };
 
-const SAMPLE_JOB_1 = {
+const JOB_A = {
   id: '11111111-1111-4111-8111-111111111111',
   title: 'Backend NodeJS Intern',
   description: 'Phát triển API NestJS.',
@@ -22,7 +22,7 @@ const SAMPLE_JOB_1 = {
   isSalaryNegotiable: false,
   skills: ['TypeScript', 'PostgreSQL'],
   branchName: 'Trụ sở Quận 1',
-  branchCity: 'TP.HCM',
+  branchCity: 'TP. Hồ Chí Minh',
   companyId: '22222222-2222-4222-8222-222222222222',
   companyName: 'TechNova Campus',
   deadline: '2027-03-15T00:00:00.000Z',
@@ -49,22 +49,25 @@ const DEFAULT_CV = {
   updatedAt: '2026-12-05T00:00:00.000Z',
 };
 
-async function mockM04Api(
+function deferred() {
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+}
+
+async function mockApplyApi(
   page: Page,
   applyResponses: Array<{ status: number; body: Record<string, unknown> }>,
 ) {
   const queue = [...applyResponses];
-
   await page.route('**/api/v1/**', async (route) => {
-    const reqUrl = new URL(route.request().url());
-    const path = reqUrl.pathname.replace('/api/v1', '');
+    const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
     const method = route.request().method();
 
     if (path === '/auth/refresh') {
-      return route.fulfill({
-        status: 200,
-        json: { accessToken: 'mock-student-jwt', user: STUDENT_USER },
-      });
+      return route.fulfill({ status: 200, json: { accessToken: 'mock-student-jwt', user: STUDENT_USER } });
     }
     if (path === '/students/cvs') {
       return route.fulfill({ status: 200, json: { data: [DEFAULT_CV], total: 1 } });
@@ -72,50 +75,15 @@ async function mockM04Api(
     if (path === '/jobs') {
       return route.fulfill({
         status: 200,
-        json: { jobs: [SAMPLE_JOB_1], page: 1, limit: 10, total: 1, totalPages: 1 },
+        json: { jobs: [JOB_A], page: 1, limit: 10, total: 1, totalPages: 1 },
       });
     }
     if (path === '/student/saved-jobs/ids') {
       return route.fulfill({ status: 200, json: { jobIds: [] } });
     }
-    if (path === `/jobs/${SAMPLE_JOB_1.id}/apply` && method === 'POST') {
+    if (path === `/jobs/${JOB_A.id}/apply` && method === 'POST') {
       const next = queue.shift() ?? { status: 201, body: { id: 'app-new-1' } };
       return route.fulfill({ status: next.status, json: next.body });
-    }
-    if (path === '/interviews/me') {
-      return route.fulfill({
-        status: 200,
-        json: [
-          {
-            interview: {
-              id: 'iv-1',
-              applicationId: 'app-1',
-              scheduledAt: '2027-01-10T02:00:00.000Z',
-              mode: 'ONLINE',
-              locationOrLink: 'https://meet.example.test/campusjob',
-              message: null,
-              confirmedAt: null,
-              result: null,
-            },
-            application: {
-              id: 'app-1',
-              studentId: STUDENT_USER.id,
-              jobId: SAMPLE_JOB_1.id,
-              jobTitle: SAMPLE_JOB_1.title,
-              companyName: SAMPLE_JOB_1.companyName,
-              status: 'INTERVIEW_SCHEDULED',
-              cvSnapshot: { title: DEFAULT_CV.title },
-            },
-            changeRequest: null,
-          },
-        ],
-      });
-    }
-    if (path === '/interviews/iv-1/confirm' && method === 'POST') {
-      return route.fulfill({
-        status: 409,
-        json: { statusCode: 409, error: 'Conflict', code: 'CONCURRENT_CHANGE', message: 'Concurrent' },
-      });
     }
     if (path.startsWith('/notifications')) {
       return route.fulfill({ status: 200, json: { data: [], totalUnread: 0, meta: { page: 1, totalPages: 1, total: 0 } } });
@@ -124,13 +92,13 @@ async function mockM04Api(
   });
 }
 
-test.describe('M04 Candidate Apply & Interviews UI V2 (W-M04-05)', () => {
-  test('Apply modal surfaces DUPLICATE_APPLICATION, QUOTA_EXCEEDED, APPLICATION_LOCKED & INVALID_STATE errors', async ({ page }) => {
-    await mockM04Api(page, [
+test.describe('M04 Candidate Apply, Applications & Interviews UI V2 (W-M04-05)', () => {
+  test('Apply modal surfaces DUPLICATE_APPLICATION, QUOTA_EXCEEDED, APPLICATION_LOCKED & JOB_NOT_ACCEPTING_APPLICATIONS while preserving form', async ({ page }) => {
+    await mockApplyApi(page, [
       { status: 409, body: { statusCode: 409, error: 'Conflict', code: 'DUPLICATE_APPLICATION', message: 'Duplicate' } },
       { status: 409, body: { statusCode: 409, error: 'Conflict', code: 'QUOTA_EXCEEDED', message: 'Quota' } },
       { status: 403, body: { statusCode: 403, error: 'Forbidden', code: 'APPLICATION_LOCKED', lockedUntil: '2026-12-10T07:30:00Z', message: 'Locked' } },
-      { status: 409, body: { statusCode: 409, error: 'Conflict', code: 'INVALID_STATE', message: 'Job is closed' } },
+      { status: 409, body: { statusCode: 409, error: 'Conflict', code: 'JOB_NOT_ACCEPTING_APPLICATIONS', message: 'Job closed' } },
     ]);
 
     await page.goto('/jobs');
@@ -138,29 +106,222 @@ test.describe('M04 Candidate Apply & Interviews UI V2 (W-M04-05)', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
 
-    await dialog.getByRole('button', { name: 'Nộp hồ sơ' }).click();
-    await expect(dialog.getByText(/nộp trùng lặp/)).toBeVisible();
+    await dialog.getByLabel('Thư giới thiệu').fill('Em rất mong muốn ứng tuyển vị trí này.');
 
     await dialog.getByRole('button', { name: 'Nộp hồ sơ' }).click();
-    await expect(dialog.getByText(/giới hạn số lượng hồ sơ/)).toBeVisible();
+    await expect(dialog.getByText(/nộp trùng lặp/)).toBeVisible();
+    await expect(dialog.getByLabel('Thư giới thiệu')).toHaveValue('Em rất mong muốn ứng tuyển vị trí này.');
+
+    await dialog.getByRole('button', { name: 'Nộp hồ sơ' }).click();
+    await expect(dialog.getByText(/5 hồ sơ ứng tuyển được xử lý đồng thời/)).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Nộp hồ sơ' }).click();
     await expect(dialog.getByText(/14:30/)).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Nộp hồ sơ' }).click();
-    await expect(dialog.getByText(/hiện đã đóng/)).toBeVisible();
+    await expect(dialog.getByText(/không còn tiếp nhận hồ sơ/)).toBeVisible();
+
+    // Closing and reopening dialog clears previous error
+    await dialog.getByRole('button', { name: 'Hủy' }).click();
+    await page.getByRole('button', { name: 'Ứng tuyển' }).click();
+    await expect(page.getByRole('dialog').getByText(/không còn tiếp nhận hồ sơ/)).toHaveCount(0);
   });
 
-  test('Interviews page displays Vietnam UTC+7 time and keeps list visible on action error', async ({ page }) => {
-    await mockM04Api(page, []);
+  test('Applications page isolates stale detail A->B and distinguishes withdraw success from reload failure', async ({ page }) => {
+    const detailAHeld = deferred();
+    let failReload = false;
+
+    const appA = {
+      id: 'app-a',
+      studentId: STUDENT_USER.id,
+      jobId: JOB_A.id,
+      jobTitle: 'Backend NodeJS Intern',
+      companyName: 'TechNova Campus',
+      cvId: DEFAULT_CV.id,
+      cvSnapshot: {
+        ...DEFAULT_CV,
+        snapshotId: 'snap-a',
+        originalCvId: DEFAULT_CV.id,
+        fullName: STUDENT_USER.fullName,
+        email: STUDENT_USER.email,
+        phone: '0901234567',
+        capturedAt: '2026-12-06T07:00:00.000Z',
+      },
+      coverLetter: 'Thư ứng tuyển A',
+      status: 'SUBMITTED',
+      rejectionReason: null,
+      createdAt: '2026-12-06T07:00:00.000Z',
+    };
+    const appB = {
+      ...appA,
+      id: 'app-b',
+      jobTitle: 'Frontend React Intern',
+      coverLetter: 'Thư ứng tuyển B',
+      cvSnapshot: { ...appA.cvSnapshot, snapshotId: 'snap-b', title: 'CV Frontend B' },
+    };
+    let apps = [appA, appB];
+
+    await page.route('**/api/v1/**', async (route) => {
+      const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+      const method = route.request().method();
+
+      if (path === '/auth/refresh') {
+        return route.fulfill({ status: 200, json: { accessToken: 'mock-jwt', user: STUDENT_USER } });
+      }
+      if (path === '/jobs') {
+        return route.fulfill({ status: 200, json: { jobs: [JOB_A], page: 1, limit: 10, total: 1, totalPages: 1 } });
+      }
+      if (path === '/applications/me') {
+        if (failReload) {
+          return route.fulfill({ status: 500, json: { statusCode: 500, message: 'Reload fail' } });
+        }
+        return route.fulfill({ status: 200, json: apps });
+      }
+      if (path === '/applications/me/app-a') {
+        await detailAHeld.promise;
+        return route.fulfill({ status: 200, json: { ...appA, history: [] } });
+      }
+      if (path === '/applications/me/app-b') {
+        return route.fulfill({ status: 200, json: { ...appB, history: [] } });
+      }
+      if (path === '/applications/me/app-a/withdraw' && method === 'PATCH') {
+        failReload = true;
+        apps = apps.map((a) => (a.id === 'app-a' ? { ...a, status: 'WITHDRAWN' } : a));
+        return route.fulfill({ status: 200, json: { ...appA, status: 'WITHDRAWN' } });
+      }
+      if (path.startsWith('/notifications')) {
+        return route.fulfill({ status: 200, json: { data: [], totalUnread: 0, meta: { page: 1, totalPages: 1, total: 0 } } });
+      }
+      return route.fulfill({ status: 200, json: {} });
+    });
+
+    await page.goto('/candidate/applications');
+    const detailButtons = page.getByRole('button', { name: 'Xem chi tiết' });
+    await detailButtons.nth(0).click();
+    await detailButtons.nth(1).click();
+
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText(/Frontend React Intern/)).toBeVisible();
+
+    detailAHeld.release();
+    await page.waitForTimeout(100);
+    await expect(page.getByRole('dialog').getByText(/Frontend React Intern/)).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Thư ứng tuyển A')).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Withdraw succeeds while subsequent reload fails -> preserves list + warns without false error
+    await page.getByRole('button', { name: 'Rút hồ sơ' }).first().click();
+    await page.getByRole('button', { name: 'Xác nhận rút hồ sơ' }).click();
+    await expect(page.getByText('Đã rút hồ sơ ứng tuyển.')).toBeVisible();
+    await expect(page.getByText(/Đã rút hồ sơ thành công\. Tuy nhiên, chưa thể đồng bộ lại danh sách/)).toBeVisible();
+    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible();
+  });
+
+  test('Interviews page enforces UTC+7 conversion, resets dialog across interviews & handles reload failure after mutation', async ({ page }) => {
+    let submittedPayload: Record<string, unknown> | null = null;
+    let failReload = false;
+
+    const interviews = [
+      {
+        interview: {
+          id: 'iv-1',
+          applicationId: 'app-1',
+          scheduledAt: '2027-01-10T02:00:00.000Z',
+          mode: 'ONLINE',
+          locationOrLink: 'https://meet.example.test/1',
+          message: null,
+          confirmedAt: null,
+          result: null,
+        },
+        application: {
+          id: 'app-1',
+          studentId: STUDENT_USER.id,
+          jobId: JOB_A.id,
+          jobTitle: 'Backend NodeJS Intern',
+          companyName: 'TechNova Campus',
+          status: 'INTERVIEW_SCHEDULED',
+          cvSnapshot: { title: DEFAULT_CV.title },
+        },
+        changeRequest: null,
+      },
+      {
+        interview: {
+          id: 'iv-2',
+          applicationId: 'app-2',
+          scheduledAt: '2027-01-12T03:00:00.000Z',
+          mode: 'ONSITE',
+          locationOrLink: 'Quận 1, TP.HCM',
+          message: null,
+          confirmedAt: null,
+          result: null,
+        },
+        application: {
+          id: 'app-2',
+          studentId: STUDENT_USER.id,
+          jobId: 'job-2',
+          jobTitle: 'QA Engineer Intern',
+          companyName: 'VNG Campus',
+          status: 'INTERVIEW_SCHEDULED',
+          cvSnapshot: { title: DEFAULT_CV.title },
+        },
+        changeRequest: null,
+      },
+    ];
+
+    await page.route('**/api/v1/**', async (route) => {
+      const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+      const method = route.request().method();
+
+      if (path === '/auth/refresh') {
+        return route.fulfill({ status: 200, json: { accessToken: 'mock-jwt', user: STUDENT_USER } });
+      }
+      if (path === '/interviews/me') {
+        if (failReload) {
+          return route.fulfill({ status: 500, json: { statusCode: 500, message: 'Reload fail' } });
+        }
+        return route.fulfill({ status: 200, json: interviews });
+      }
+      if (path === '/interviews/iv-1/confirm' && method === 'POST') {
+        return route.fulfill({ status: 409, json: { statusCode: 409, code: 'CONCURRENT_CHANGE', message: 'Concurrent' } });
+      }
+      if (path === '/interviews/iv-2/change-request' && method === 'POST') {
+        submittedPayload = JSON.parse(route.request().postData() || '{}') as Record<string, unknown>;
+        failReload = true;
+        return route.fulfill({ status: 201, json: { id: 'chg-2' } });
+      }
+      if (path.startsWith('/notifications')) {
+        return route.fulfill({ status: 200, json: { data: [], totalUnread: 0, meta: { page: 1, totalPages: 1, total: 0 } } });
+      }
+      return route.fulfill({ status: 200, json: {} });
+    });
 
     await page.goto('/candidate/interviews');
-    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible();
+    await expect(page.getByText(/09:00/)).toBeVisible({ timeout: 15000 });
+
+    // Confirm fails -> preserves list
+    await page.getByRole('button', { name: 'Xác nhận tham gia' }).first().click();
+    await expect(page.getByText(/vừa thay đổi từ thao tác khác/)).toBeVisible();
     await expect(page.getByText(/09:00/)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Xác nhận tham gia' }).click();
-    await expect(page.getByText(/thay đổi từ thao tác khác/)).toBeVisible();
-    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible();
+    // Open iv-1 dialog, type values, close, then open iv-2 -> must reset old fields
+    await page.getByRole('button', { name: 'Yêu cầu đổi lịch' }).nth(0).click();
+    await page.getByLabel('Thời gian mới (UTC+7)').fill('2027-01-11T15:30');
+    await page.getByLabel('Lý do').fill('Lý do cũ của iv-1');
+    await page.getByRole('button', { name: 'Hủy' }).click();
+
+    await page.getByRole('button', { name: 'Yêu cầu đổi lịch' }).nth(1).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Thời gian mới (UTC+7)')).toHaveValue('');
+    await expect(dialog.getByLabel('Lý do')).toHaveValue('');
+
+    await dialog.getByLabel('Thời gian mới (UTC+7)').fill('2027-01-11T15:30');
+    await dialog.getByLabel('Lý do').fill('Trùng lịch thi cuối kỳ');
+    await dialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
+
+    expect(submittedPayload?.proposedAt).toBe('2027-01-11T08:30:00.000Z');
+    await expect(page.getByText('Đã gửi yêu cầu đổi lịch phỏng vấn: QA Engineer Intern.')).toBeVisible();
+    await expect(page.getByText(/Đã gửi yêu cầu đổi lịch thành công\. Tuy nhiên, chưa thể đồng bộ lại lịch/)).toBeVisible();
   });
 });
-

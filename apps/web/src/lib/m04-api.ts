@@ -11,22 +11,32 @@ export type M04ErrorCode =
   | 'DUPLICATE_APPLICATION'
   | 'QUOTA_EXCEEDED'
   | 'CONCURRENT_CHANGE'
+  | 'JOB_NOT_ACCEPTING_APPLICATIONS'
   | 'APPLICATION_LOCKED';
+
+export type M04ErrorContext = 'job' | 'cv' | 'application' | 'interview';
 
 interface M04ErrorShape {
   code?: string;
+  status?: number;
+  statusCode?: number;
   lockedUntil?: string | null;
-  message?: string | string[];
+  message?: unknown;
   errorResponse?: {
     code?: string;
+    statusCode?: number;
     lockedUntil?: string | null;
-    message?: string | string[];
+    message?: unknown;
   };
 }
 
-function readErrorMessage(raw: string | string[] | undefined): string {
+function readErrorMessage(raw: unknown): string {
   if (Array.isArray(raw)) {
-    return raw.map((item) => item.trim()).filter(Boolean).join(', ');
+    return raw
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join(', ');
   }
   return typeof raw === 'string' ? raw.trim() : '';
 }
@@ -35,23 +45,26 @@ function readErrorMessage(raw: string | string[] | undefined): string {
 export function getM04ErrorMessage(
   error: unknown,
   fallback: string = 'Thao tác không thành công. Vui lòng thử lại.',
+  context?: M04ErrorContext,
 ): string {
   if (!error) return fallback;
 
   const errObj = error as M04ErrorShape;
   const payload = error instanceof ApiClientError ? (error.errorResponse as M04ErrorShape) : errObj.errorResponse;
   const code = payload?.code ?? errObj.code;
+  const status = error instanceof ApiClientError ? error.status : (payload?.statusCode ?? errObj.status ?? errObj.statusCode);
   const lockedUntil = payload?.lockedUntil ?? errObj.lockedUntil;
-  const serverMessage =
+  const rawServerMessage =
     readErrorMessage(payload?.message) ||
-    readErrorMessage(errObj.message) ||
-    (error instanceof Error ? error.message.trim() : '');
+    (error instanceof TypeError ? '' : readErrorMessage(errObj.message)) ||
+    (error instanceof Error && !(error instanceof TypeError) ? error.message.trim() : '');
+  const serverMessage = status !== undefined && status >= 500 ? '' : rawServerMessage;
 
   switch (code) {
     case 'DUPLICATE_APPLICATION':
       return 'Bạn đã nộp hồ sơ cho tin tuyển dụng này trước đó. Không thể nộp trùng lặp.';
     case 'QUOTA_EXCEEDED':
-      return 'Bạn đã đạt giới hạn số lượng hồ sơ ứng tuyển tối đa. Vui lòng rút bớt hồ sơ cũ hoặc chờ phản hồi từ nhà tuyển dụng.';
+      return 'Bạn đang có 5 hồ sơ ứng tuyển được xử lý đồng thời. Vui lòng chờ một hồ sơ hoàn tất hoặc kiểm tra các hồ sơ đủ điều kiện rút trong mục Lịch sử ứng tuyển trước khi nộp hồ sơ mới.';
     case 'APPLICATION_LOCKED': {
       if (lockedUntil) {
         const parsed = new Date(lockedUntil);
@@ -61,6 +74,8 @@ export function getM04ErrorMessage(
       }
       return 'Tài khoản của bạn đang bị tạm khóa quyền nộp hồ sơ do chế tài vi phạm.';
     }
+    case 'JOB_NOT_ACCEPTING_APPLICATIONS':
+      return 'Tin tuyển dụng này hiện không còn tiếp nhận hồ sơ (đã đóng, hết hạn hoặc tạm ẩn).';
     case 'INVALID_STATE': {
       const normalized = serverMessage.toLowerCase();
       if (
@@ -74,14 +89,19 @@ export function getM04ErrorMessage(
       ) {
         return 'Tin tuyển dụng này hiện đã đóng, tạm dừng hoặc quá hạn nhận hồ sơ.';
       }
-      return serverMessage || 'Trạng thái hiện tại của tin tuyển dụng hoặc hồ sơ không cho phép thao tác này.';
+      return serverMessage || 'Trạng thái hiện tại không cho phép thực hiện thao tác này. Vui lòng tải lại dữ liệu.';
     }
     case 'CONCURRENT_CHANGE':
       return 'Dữ liệu vừa thay đổi từ thao tác khác. Vui lòng tải lại trang và thử lại.';
     case 'FORBIDDEN':
       return 'Bạn không có quyền thực hiện thao tác này.';
-    case 'NOT_FOUND':
+    case 'NOT_FOUND': {
+      if (context === 'interview') return 'Không tìm thấy lịch phỏng vấn tương ứng.';
+      if (context === 'application') return 'Không tìm thấy hồ sơ ứng tuyển tương ứng.';
+      if (context === 'cv') return 'Không tìm thấy CV tương ứng.';
+      if (context === 'job') return 'Không tìm thấy tin tuyển dụng tương ứng.';
       return 'Không tìm thấy tin tuyển dụng, CV hoặc hồ sơ ứng tuyển tương ứng.';
+    }
     case 'INVALID_INPUT':
       return serverMessage || 'Dữ liệu gửi lên chưa hợp lệ. Vui lòng kiểm tra lại.';
     default:

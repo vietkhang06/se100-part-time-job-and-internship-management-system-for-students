@@ -50,6 +50,7 @@ function JobsContent() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const [applyError, setApplyError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [jobs, setJobs] = React.useState<PublicJobPostingDto[]>([]);
   const [meta, setMeta] = React.useState<PaginationMeta>({
@@ -71,6 +72,7 @@ function JobsContent() {
   const [coverLetter, setCoverLetter] = React.useState('');
   const [applyingJobId, setApplyingJobId] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const applyOpenSeqRef = React.useRef(0);
 
   const filters: PublicJobFilterParams = React.useMemo(() => ({
     keyword: searchParams.get('keyword') || undefined,
@@ -139,15 +141,18 @@ function JobsContent() {
   const openApply = React.useCallback(
     async (job: PublicJobPostingDto, preferredCvId?: string | null) => {
       setActionError(null);
+      setApplyError(null);
       setNotice(null);
       if (!isStudent) {
         setActionError('Đăng nhập bằng tài khoản sinh viên để ứng tuyển.');
         return;
       }
 
+      const openSeq = ++applyOpenSeqRef.current;
       setApplyingJobId(job.id);
       try {
         const response = await m04Api.cvs();
+        if (openSeq !== applyOpenSeqRef.current) return;
         setCvs(response.data);
         setCvId(
           response.data.find((cv) => cv.id === preferredCvId)?.id ||
@@ -159,9 +164,12 @@ function JobsContent() {
         setCoverLetter('');
         setTarget(job);
       } catch (err) {
-        setActionError(getM04ErrorMessage(err, 'Không thể tải danh sách CV.'));
+        if (openSeq !== applyOpenSeqRef.current) return;
+        setActionError(getM04ErrorMessage(err, 'Không thể tải danh sách CV.', 'cv'));
       } finally {
-        setApplyingJobId(null);
+        if (openSeq === applyOpenSeqRef.current) {
+          setApplyingJobId(null);
+        }
       }
     },
     [isStudent],
@@ -246,10 +254,10 @@ function JobsContent() {
 
   const handleSubmitApplication = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!target || !cvId) return;
+    if (!target || !cvId || submitting) return;
 
     setSubmitting(true);
-    setActionError(null);
+    setApplyError(null);
     try {
       await m04Api.apply(target.id, cvId, coverLetter);
       setNotice(`Đã nộp hồ sơ vào ${target.title}.`);
@@ -257,7 +265,7 @@ function JobsContent() {
       setPreview(null);
       setCoverLetter('');
     } catch (err) {
-      setActionError(getM04ErrorMessage(err, 'Không thể nộp hồ sơ.'));
+      setApplyError(getM04ErrorMessage(err, 'Không thể nộp hồ sơ.', 'job'));
     } finally {
       setSubmitting(false);
     }
@@ -270,8 +278,9 @@ function JobsContent() {
 
   const closeApplyModal = () => {
     if (previewBusy || submitting) return;
+    applyOpenSeqRef.current += 1;
     setTarget(null);
-    setActionError(null);
+    setApplyError(null);
   };
 
   const resetFilters = () => router.push('/jobs');
@@ -284,7 +293,7 @@ function JobsContent() {
       />
 
       {notice && <Alert variant="success">{notice}</Alert>}
-      {actionError && !target && <Alert variant="destructive">{actionError}</Alert>}
+      {actionError && <Alert variant="destructive">{actionError}</Alert>}
 
       <JobFilterBar
         filters={filters}
@@ -347,7 +356,7 @@ function JobsContent() {
         description="CV được lưu thành snapshot tại thời điểm nộp."
       >
         <form onSubmit={handleSubmitApplication} className="space-y-4">
-          {actionError && <Alert variant="destructive">{actionError}</Alert>}
+          {applyError && <Alert variant="destructive">{applyError}</Alert>}
           {cvs.length === 0 ? (
             <EmptyState
               title="Bạn chưa có CV"
@@ -365,11 +374,11 @@ function JobsContent() {
                 onClick={async () => {
                   if (!target) return;
                   setPreviewBusy(true);
-                  setActionError(null);
+                  setApplyError(null);
                   try {
                     setPreview(await m04Api.previewMatching(target.id, cvId));
                   } catch (err) {
-                    setActionError(getM04ErrorMessage(err, 'Không thể xem điểm tạm.'));
+                    setApplyError(getM04ErrorMessage(err, 'Không thể xem điểm tạm.', 'job'));
                   } finally {
                     setPreviewBusy(false);
                   }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -12,79 +12,297 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { applicationJobTitle, applicationStatusLabels, changeRequestLabels, formatDateTime, getM04ErrorMessage, interviewActions, InterviewView, m04Api, vietnamInputToIso } from '@/lib/m04-api';
+import {
+  applicationJobTitle,
+  applicationStatusLabels,
+  changeRequestLabels,
+  formatDateTime,
+  getM04ErrorMessage,
+  interviewActions,
+  InterviewView,
+  m04Api,
+  vietnamInputToIso,
+} from '@/lib/m04-api';
 
 export default function CandidateInterviewsPage() {
   const [items, setItems] = useState<InterviewView[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [refreshWarning, setRefreshWarning] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [busyConfirmIds, setBusyConfirmIds] = useState<Set<string>>(new Set());
+  const [rescheduleSubmitting, setRescheduleSubmitting] = useState(false);
   const [reschedule, setReschedule] = useState<InterviewView | null>(null);
   const [proposedAt, setProposedAt] = useState('');
   const [message, setMessage] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true); setLoadError(null);
-    try { setItems(await m04Api.studentInterviews()); }
-    catch (e) { setLoadError(getM04ErrorMessage(e, 'Không thể tải lịch phỏng vấn.')); }
-    finally { setLoading(false); }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+  const hasLoadedRef = useRef(false);
+  const loadSeqRef = useRef(0);
+  const dialogSessionRef = useRef(0);
 
-  const run = async (id: string, action: () => Promise<unknown>) => {
-    setBusyId(id); setActionError(null);
-    try { await action(); await load(); return true; }
-    catch (e) { setActionError(getM04ErrorMessage(e, 'Thao tác không thành công.')); return false; }
-    finally { setBusyId(null); }
+  const load = useCallback(async (options?: { preserveItems?: boolean; successPrefix?: string }) => {
+    const reqSeq = ++loadSeqRef.current;
+    const preserve = options?.preserveItems ?? hasLoadedRef.current;
+    if (!preserve) {
+      setLoading(true);
+    }
+    setLoadError(null);
+    setRefreshWarning(null);
+    try {
+      const rows = await m04Api.studentInterviews();
+      if (reqSeq !== loadSeqRef.current) return true;
+      hasLoadedRef.current = true;
+      setItems(rows);
+      return true;
+    } catch (e) {
+      if (reqSeq !== loadSeqRef.current) return false;
+      const msg = getM04ErrorMessage(e, 'Không thể tải lịch phỏng vấn.', 'interview');
+      if (hasLoadedRef.current) {
+        setRefreshWarning(
+          options?.successPrefix
+            ? `${options.successPrefix} Tuy nhiên, chưa thể đồng bộ lại lịch mới nhất: ${msg}`
+            : `Chưa thể đồng bộ lại danh sách lịch phỏng vấn: ${msg}`,
+        );
+      } else {
+        setLoadError(msg);
+      }
+      return false;
+    } finally {
+      if (reqSeq === loadSeqRef.current) {
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void load({ preserveItems: false });
+  }, [load]);
+
+  const handleConfirm = async (item: InterviewView) => {
+    const id = item.interview.id;
+    if (busyConfirmIds.has(id)) return;
+    setBusyConfirmIds((prev) => new Set(prev).add(id));
+    setConfirmError(null);
+    setNotice(null);
+    try {
+      await m04Api.confirmInterview(id);
+      const confirmedAt = new Date().toISOString();
+      setItems((prev) =>
+        prev.map((row) =>
+          row.interview.id === id
+            ? { ...row, interview: { ...row.interview, confirmedAt } }
+            : row,
+        ),
+      );
+      setNotice(`Đã xác nhận tham gia phỏng vấn: ${applicationJobTitle(item.application)}.`);
+      await load({ preserveItems: true, successPrefix: 'Đã xác nhận tham gia phỏng vấn.' });
+    } catch (e) {
+      setConfirmError(getM04ErrorMessage(e, 'Không thể xác nhận tham gia phỏng vấn.', 'interview'));
+    } finally {
+      setBusyConfirmIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+
+  const openRescheduleDialog = (item: InterviewView) => {
+    dialogSessionRef.current += 1;
+    setRescheduleError(null);
+    setProposedAt('');
+    setMessage('');
+    setReschedule(item);
+  };
+
+  const closeRescheduleDialog = () => {
+    if (rescheduleSubmitting) return;
+    dialogSessionRef.current += 1;
+    setReschedule(null);
+    setProposedAt('');
+    setMessage('');
+    setRescheduleError(null);
   };
 
   const submitReschedule = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!reschedule) return;
+    if (!reschedule || rescheduleSubmitting) return;
+
+    const currentSession = dialogSessionRef.current;
+    const targetInterviewId = reschedule.interview.id;
+    const targetJobTitle = applicationJobTitle(reschedule.application);
+
     let proposedIso: string;
     try {
       proposedIso = vietnamInputToIso(proposedAt);
     } catch (e) {
-      setActionError(getM04ErrorMessage(e, 'Thời gian đề xuất không hợp lệ theo giờ Việt Nam (UTC+7).'));
+      if (currentSession === dialogSessionRef.current) {
+        setRescheduleError(
+          getM04ErrorMessage(e, 'Thời gian đề xuất không hợp lệ theo giờ Việt Nam (UTC+7).', 'interview'),
+        );
+      }
       return;
     }
-    const succeeded = await run(reschedule.interview.id, () => m04Api.requestReschedule(
-      reschedule.interview.id, proposedIso, message,
-    ));
-    if (succeeded) { setReschedule(null); setProposedAt(''); setMessage(''); }
+
+    if (Date.parse(proposedIso) <= Date.now()) {
+      if (currentSession === dialogSessionRef.current) {
+        setRescheduleError('Thời gian đề xuất đổi lịch phải nằm trong tương lai (theo giờ Việt Nam UTC+7).');
+      }
+      return;
+    }
+
+    setRescheduleSubmitting(true);
+    setRescheduleError(null);
+    setNotice(null);
+    try {
+      await m04Api.requestReschedule(targetInterviewId, proposedIso, message);
+      setItems((prev) =>
+        prev.map((row) =>
+          row.interview.id === targetInterviewId
+            ? {
+                ...row,
+                changeRequest: {
+                  id: `pending-${targetInterviewId}`,
+                  interviewId: targetInterviewId,
+                  proposedAt: proposedIso,
+                  message: message || null,
+                  decision: 'PENDING',
+                },
+              }
+            : row,
+        ),
+      );
+      if (currentSession === dialogSessionRef.current) {
+        setReschedule(null);
+        setProposedAt('');
+        setMessage('');
+      }
+      setNotice(`Đã gửi yêu cầu đổi lịch phỏng vấn: ${targetJobTitle}.`);
+      await load({ preserveItems: true, successPrefix: 'Đã gửi yêu cầu đổi lịch thành công.' });
+    } catch (e) {
+      if (currentSession === dialogSessionRef.current) {
+        setRescheduleError(getM04ErrorMessage(e, 'Không thể gửi yêu cầu đổi lịch.', 'interview'));
+      }
+    } finally {
+      setRescheduleSubmitting(false);
+    }
   };
 
-  return <div className="space-y-6">
-    <PageHeader title="Lịch phỏng vấn" description="Thời gian hiển thị theo múi giờ Việt Nam (UTC+7)." />
-    {actionError && !reschedule && <Alert variant="destructive">{actionError}</Alert>}
-    {loadError && !loading && <ErrorState message={loadError} onRetry={load} />}
-    {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !loadError && items.length === 0 ?
-      <EmptyState title="Chưa có lịch phỏng vấn" description="Lời mời từ nhà tuyển dụng sẽ xuất hiện tại đây." /> :
-      !loadError && <div className="grid gap-4 md:grid-cols-2">{items.map((item) => {
-        const interview = item.interview;
-        const actions = interviewActions(item);
-        return <Card key={interview.id} className="space-y-4"><CardHeader className="pb-0">
-          <div className="flex items-start justify-between gap-3"><div className="min-w-0 break-words"><CardTitle>{applicationJobTitle(item.application)}</CardTitle><p className="mt-1 text-sm">{item.application.companyName || 'Doanh nghiệp không còn khả dụng'}</p></div>
-            <Badge variant={interview.result === 'ACCEPTED' ? 'success' : interview.result === 'REJECTED' ? 'destructive' : 'secondary'}>{interview.result ? applicationStatusLabels[interview.result] : (interview.confirmedAt ? 'Đã xác nhận' : 'Chờ xác nhận')}</Badge></div>
-        </CardHeader><CardContent className="space-y-3 text-sm">
-          <p><strong>{formatDateTime(interview.scheduledAt)}</strong> · {interview.mode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}</p>
-          <p className="break-all text-muted-foreground">{interview.locationOrLink}</p>
-          {interview.message && <p>{interview.message}</p>}
-          {item.changeRequest && <Alert variant={item.changeRequest.decision === 'REJECTED' ? 'destructive' : 'info'}>Đổi lịch: {formatDateTime(item.changeRequest.proposedAt)} · {changeRequestLabels[item.changeRequest.decision]}</Alert>}
-          <div className="flex flex-wrap gap-2">
-            {actions.confirm && <Button size="sm" isLoading={busyId === interview.id} onClick={() => run(interview.id, () => m04Api.confirmInterview(interview.id))}>Xác nhận tham gia</Button>}
-            {actions.requestChange && <Button variant="outline" size="sm" disabled={busyId === interview.id} onClick={() => { setActionError(null); setReschedule(item); }}>Yêu cầu đổi lịch</Button>}
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Lịch phỏng vấn" description="Thời gian hiển thị theo múi giờ Việt Nam (UTC+7)." />
+      {notice && <Alert variant="success">{notice}</Alert>}
+      {confirmError && <Alert variant="destructive">{confirmError}</Alert>}
+      {refreshWarning && (
+        <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-2">
+          <span>{refreshWarning}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void load({ preserveItems: true })}>
+            Tải lại dữ liệu
+          </Button>
+        </Alert>
+      )}
+      {loadError && !loading && <ErrorState message={loadError} onRetry={() => void load({ preserveItems: false })} />}
+      {loading ? (
+        <div className="flex justify-center py-12"><Spinner /></div>
+      ) : !loadError && items.length === 0 ? (
+        <EmptyState title="Chưa có lịch phỏng vấn" description="Lời mời từ nhà tuyển dụng sẽ xuất hiện tại đây." />
+      ) : !loadError ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {items.map((item) => {
+            const interview = item.interview;
+            const actions = interviewActions(item);
+            const isConfirmBusy = busyConfirmIds.has(interview.id);
+            const isReschedulingThis = rescheduleSubmitting && reschedule?.interview.id === interview.id;
+            return (
+              <Card key={interview.id} className="space-y-4">
+                <CardHeader className="pb-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 break-words">
+                      <CardTitle>{applicationJobTitle(item.application)}</CardTitle>
+                      <p className="mt-1 text-sm">{item.application.companyName || 'Doanh nghiệp không còn khả dụng'}</p>
+                    </div>
+                    <Badge variant={interview.result === 'ACCEPTED' ? 'success' : interview.result === 'REJECTED' ? 'destructive' : 'secondary'}>
+                      {interview.result ? applicationStatusLabels[interview.result] : (interview.confirmedAt ? 'Đã xác nhận' : 'Chờ xác nhận')}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  <p><strong>{formatDateTime(interview.scheduledAt)}</strong> · {interview.mode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}</p>
+                  <p className="break-all text-muted-foreground">{interview.locationOrLink}</p>
+                  {interview.message && <p>{interview.message}</p>}
+                  {item.changeRequest && (
+                    <Alert variant={item.changeRequest.decision === 'REJECTED' ? 'destructive' : 'info'}>
+                      Đổi lịch: {formatDateTime(item.changeRequest.proposedAt)} · {changeRequestLabels[item.changeRequest.decision]}
+                    </Alert>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {actions.confirm && (
+                      <Button
+                        size="sm"
+                        disabled={Boolean(refreshWarning)}
+                        isLoading={isConfirmBusy}
+                        onClick={() => void handleConfirm(item)}
+                      >
+                        Xác nhận tham gia
+                      </Button>
+                    )}
+                    {actions.requestChange && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isConfirmBusy || isReschedulingThis || Boolean(refreshWarning)}
+                        onClick={() => openRescheduleDialog(item)}
+                      >
+                        Yêu cầu đổi lịch
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <Dialog
+        isOpen={reschedule !== null}
+        onClose={closeRescheduleDialog}
+        title="Yêu cầu đổi lịch"
+        description={reschedule ? `${applicationJobTitle(reschedule.application)} · ${reschedule.application.companyName || 'Doanh nghiệp không còn khả dụng'}. Chỉ được gửi một yêu cầu cho mỗi lịch phỏng vấn.` : undefined}
+      >
+        <form onSubmit={submitReschedule} className="space-y-4">
+          {rescheduleError && <Alert variant="destructive">{rescheduleError}</Alert>}
+          <label className="block text-sm font-medium">
+            Thời gian mới (UTC+7)
+            <Input
+              required
+              type="datetime-local"
+              value={proposedAt}
+              disabled={rescheduleSubmitting}
+              onChange={(e) => setProposedAt(e.target.value)}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Lý do
+            <Textarea
+              value={message}
+              disabled={rescheduleSubmitting}
+              onChange={(e) => setMessage(e.target.value)}
+            />
+          </label>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={rescheduleSubmitting} onClick={closeRescheduleDialog}>
+              Hủy
+            </Button>
+            <Button type="submit" isLoading={rescheduleSubmitting}>
+              Gửi yêu cầu
+            </Button>
           </div>
-        </CardContent></Card>;
-      })}</div>}
-    <Dialog isOpen={reschedule !== null} onClose={() => { setReschedule(null); setActionError(null); }} title="Yêu cầu đổi lịch" description={reschedule ? `${applicationJobTitle(reschedule.application)} · ${reschedule.application.companyName || 'Doanh nghiệp không còn khả dụng'}. Chỉ được gửi một yêu cầu cho mỗi lịch phỏng vấn.` : undefined}>
-      <form onSubmit={submitReschedule} className="space-y-4">
-        {actionError && <Alert variant="destructive">{actionError}</Alert>}
-        <label className="block text-sm font-medium">Thời gian mới (UTC+7)<Input required type="datetime-local" value={proposedAt} onChange={(e) => setProposedAt(e.target.value)} /></label>
-        <label className="block text-sm font-medium">Lý do<Textarea value={message} onChange={(e) => setMessage(e.target.value)} /></label>
-        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => { setReschedule(null); setActionError(null); }}>Hủy</Button><Button type="submit" isLoading={busyId === reschedule?.interview.id}>Gửi yêu cầu</Button></div>
-      </form>
-    </Dialog>
-  </div>;
+        </form>
+      </Dialog>
+    </div>
+  );
 }
