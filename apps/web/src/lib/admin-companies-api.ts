@@ -163,3 +163,22 @@ export async function fetchCompanyDocumentBlob(documentId: string): Promise<Blob
 
   return response.blob();
 }
+
+/**
+ * Tải xuống trực tiếp tài liệu giấy phép kinh doanh từ Blob (tránh popup blocker với window.open).
+ */
+export async function downloadCompanyDocument(
+  documentId: string,
+  filename = 'document.pdf',
+): Promise<void> {
+  const blob = await fetchCompanyDocumentBlob(documentId);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener noreferrer';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

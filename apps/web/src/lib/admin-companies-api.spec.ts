@@ -85,7 +85,7 @@ describe('W-M05-04 — Admin Companies API (AC-01)', () => {
 
   it('fetches protected license document with Bearer token and retries once on 401', async () => {
     const originalFetch = global.fetch;
-    const blob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+    const blob = new Blob(['%PDF-1.4'], { type: 'application/octet-stream' });
     const fetchMock = jest
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ message: 'Unauthorized' }) })
