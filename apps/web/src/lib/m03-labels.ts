@@ -258,3 +258,27 @@ export function buildJobDetailHref(jobId: string, returnTo?: string | null): str
   }
   return `${basePath}?${new URLSearchParams({ returnTo: safeReturnTo }).toString()}`;
 }
+
+export async function runSavedJobIdsLoad(options: {
+  enabled: boolean;
+  fetchIds: () => Promise<string[]>;
+  isCurrent: () => boolean;
+  onReset: () => void;
+  onLoaded: (ids: Set<string>) => void;
+  onError?: (err: unknown) => void;
+}): Promise<void> {
+  const { enabled, fetchIds, isCurrent, onReset, onLoaded, onError } = options;
+  onReset();
+  if (!enabled) {
+    return;
+  }
+  try {
+    const ids = await fetchIds();
+    if (!isCurrent()) return;
+    onLoaded(new Set(ids));
+  } catch (err) {
+    if (!isCurrent()) return;
+    onReset();
+    onError?.(err);
+  }
+}

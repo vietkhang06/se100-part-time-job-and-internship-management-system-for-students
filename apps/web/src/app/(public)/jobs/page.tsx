@@ -42,6 +42,7 @@ import {
   getM03ErrorMessage,
   normalizeCityQuery,
   parseSalaryQueryParam,
+  runSavedJobIdsLoad,
 } from '@/lib/m03-labels';
 import { m04Api } from '@/lib/m04-api';
 
@@ -145,13 +146,19 @@ function JobsContent() {
 
   const loadSavedIds = React.useCallback(async () => {
     const requestId = ++savedIdsSeqRef.current;
-    if (!isStudent || !studentUserId) {
-      setSavedJobIds(new Set());
-      return;
-    }
-    const ids = await fetchSavedJobIds();
-    if (requestId !== savedIdsSeqRef.current) return;
-    setSavedJobIds(new Set(ids));
+    await runSavedJobIdsLoad({
+      enabled: Boolean(isStudent && studentUserId),
+      fetchIds: fetchSavedJobIds,
+      isCurrent: () => requestId === savedIdsSeqRef.current,
+      onReset: () => {
+        setSavedJobIds(new Set());
+        setSavingJobId(null);
+      },
+      onLoaded: (ids) => setSavedJobIds(ids),
+      onError: (err) => {
+        setActionError(getM03ErrorMessage(err, 'Không thể tải danh sách việc làm đã lưu.'));
+      },
+    });
   }, [isStudent, studentUserId]);
 
   React.useEffect(() => {
@@ -160,6 +167,9 @@ function JobsContent() {
 
   React.useEffect(() => {
     void loadSavedIds();
+    return () => {
+      savedIdsSeqRef.current += 1;
+    };
   }, [loadSavedIds]);
 
   const openApply = React.useCallback(
@@ -255,11 +265,13 @@ function JobsContent() {
       return;
     }
 
+    const ownerSeq = savedIdsSeqRef.current;
     const isCurrentlySaved = savedJobIds.has(jobId);
     setSavingJobId(jobId);
     try {
       if (isCurrentlySaved) {
         await unsaveJob(jobId);
+        if (ownerSeq !== savedIdsSeqRef.current) return;
         setSavedJobIds((previous) => {
           const next = new Set(previous);
           next.delete(jobId);
@@ -267,12 +279,16 @@ function JobsContent() {
         });
       } else {
         await saveJob(jobId);
+        if (ownerSeq !== savedIdsSeqRef.current) return;
         setSavedJobIds((previous) => new Set(previous).add(jobId));
       }
     } catch (err) {
+      if (ownerSeq !== savedIdsSeqRef.current) return;
       setActionError(getM03ErrorMessage(err, 'Không thể cập nhật trạng thái lưu tin.'));
     } finally {
-      setSavingJobId(null);
+      if (ownerSeq === savedIdsSeqRef.current) {
+        setSavingJobId(null);
+      }
     }
   };
 

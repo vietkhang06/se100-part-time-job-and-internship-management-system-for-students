@@ -336,4 +336,76 @@ test.describe('M03 Discovery & UI-M03-01 (W-M03-07)', () => {
     await expect(page.getByText('Saved Job #11', { exact: true })).toBeVisible();
     await expect(page.getByText(/Trang 1\/1/)).toBeVisible();
   });
+
+  test('Jobs page loadSavedIds handles API 500 without unhandled rejection and resets on student switch', async ({ page }) => {
+    let activeUser: typeof STUDENT_A | null = STUDENT_A;
+    let failSavedIds = true;
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => {
+      if (!err.message.includes('__nextjs_original-stack-frames')) {
+        pageErrors.push(err.message);
+      }
+    });
+
+    await page.route('**/api/v1/**', async (route) => {
+      const reqUrl = new URL(route.request().url());
+      const path = reqUrl.pathname.replace('/api/v1', '');
+      const method = route.request().method();
+
+      if (path === '/auth/refresh') {
+        if (!activeUser) {
+          return route.fulfill({ status: 401, json: { message: 'Logged out' } });
+        }
+        return route.fulfill({ status: 200, json: { accessToken: `jwt-${activeUser.id}`, user: activeUser } });
+      }
+      if (path === '/auth/logout' && method === 'POST') {
+        activeUser = null;
+        return route.fulfill({ status: 200, json: { ok: true } });
+      }
+      if (path === '/auth/login' && method === 'POST') {
+        activeUser = STUDENT_B;
+        return route.fulfill({ status: 200, json: { accessToken: `jwt-${STUDENT_B.id}`, user: STUDENT_B } });
+      }
+      if (path === '/jobs') {
+        return route.fulfill({
+          status: 200,
+          json: { jobs: ALL_JOBS, page: 1, limit: 10, total: ALL_JOBS.length, totalPages: 1 },
+        });
+      }
+      if (path === '/student/saved-jobs/ids') {
+        if (failSavedIds) {
+          return route.fulfill({ status: 500, json: { statusCode: 500, message: 'Saved IDs unavailable' } });
+        }
+        if (activeUser?.id === STUDENT_A.id) {
+          return route.fulfill({ status: 200, json: { jobIds: [JOB_HCM.id] } });
+        }
+        return route.fulfill({ status: 200, json: { jobIds: [JOB_HANOI.id] } });
+      }
+      if (path.startsWith('/notifications')) {
+        return route.fulfill({ status: 200, json: { data: [], totalUnread: 0, meta: { page: 1, totalPages: 1, total: 0 } } });
+      }
+      return route.fulfill({ status: 200, json: {} });
+    });
+
+    // 1. Saved-ids API 500: public jobs still render with zero unhandled rejection
+    await page.goto('/jobs');
+    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: 'Bỏ lưu tin' })).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+
+    // 2. Student A sees JOB_HCM saved
+    failSavedIds = false;
+    await page.reload();
+    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: 'Bỏ lưu tin' })).toHaveCount(1);
+
+    // 3. Switch account Student A -> Student B: Student A saved state resets & only Student B saved state renders
+    await page.getByRole('button', { name: 'Đăng xuất' }).click();
+    await expect(page.getByRole('button', { name: 'Bỏ lưu tin' })).toHaveCount(0);
+    activeUser = STUDENT_B;
+    await page.goto('/jobs');
+    await expect(page.getByText('Frontend React Part-time')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: 'Bỏ lưu tin' })).toHaveCount(1);
+    expect(pageErrors).toEqual([]);
+  });
 });

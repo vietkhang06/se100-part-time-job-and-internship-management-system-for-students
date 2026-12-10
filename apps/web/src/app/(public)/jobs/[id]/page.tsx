@@ -118,8 +118,9 @@ function JobDetailContent() {
 
   const loadStudentOverlays = React.useCallback(async () => {
     const reqSeq = ++studentOverlaySeqRef.current;
+    setIsSaved(false);
+    setSaveError(null);
     if (!jobId || !isStudent || !studentUserId) {
-      setIsSaved(false);
       setCvState({
         status: 'idle',
         chosenCv: null,

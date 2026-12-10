@@ -16,6 +16,7 @@ import {
   normalizeCityQuery,
   parseSalaryQueryParam,
   resolveSafeJobsReturnUrl,
+  runSavedJobIdsLoad,
   validateSalaryRange,
 } from './m03-labels';
 
@@ -184,6 +185,106 @@ describe('M03 UI helpers and labels', () => {
       expect(validateSalaryRange('-1', '5000000').error).toContain('không âm');
       expect(validateSalaryRange('10000000', '5000000').error).toContain('không được lớn hơn');
       expect(formatSalaryChipValue(5000000)).toBe('5 tr VND');
+    });
+  });
+
+  describe('runSavedJobIdsLoad', () => {
+    it('resets state immediately when disabled (guest/logout) without calling API', async () => {
+      let current = new Set<string>(['job-old']);
+      const fetchIds = jest.fn<Promise<string[]>, []>();
+
+      await runSavedJobIdsLoad({
+        enabled: false,
+        fetchIds,
+        isCurrent: () => true,
+        onReset: () => {
+          current = new Set();
+        },
+        onLoaded: (ids) => {
+          current = ids;
+        },
+      });
+
+      expect(fetchIds).not.toHaveBeenCalled();
+      expect(Array.from(current)).toEqual([]);
+    });
+
+    it('catches API failures cleanly via try/catch and resets savedJobIds', async () => {
+      let current = new Set<string>(['job-old']);
+      let capturedError: unknown = null;
+      let resetCount = 0;
+
+      await expect(
+        runSavedJobIdsLoad({
+          enabled: true,
+          fetchIds: () => Promise.reject(new Error('HTTP 500')),
+          isCurrent: () => true,
+          onReset: () => {
+            resetCount += 1;
+            current = new Set();
+          },
+          onLoaded: (ids) => {
+            current = ids;
+          },
+          onError: (err) => {
+            capturedError = err;
+          },
+        }),
+      ).resolves.toBeUndefined();
+
+      expect(resetCount).toBe(2);
+      expect(Array.from(current)).toEqual([]);
+      expect((capturedError as Error)?.message).toBe('HTTP 500');
+    });
+
+    it('resets old student saved ids immediately and ignores stale slow responses on account switch', async () => {
+      let seq = 0;
+      let current = new Set<string>(['job-student-a']);
+      const events: string[] = [];
+
+      let resolveA!: (ids: string[]) => void;
+      const promiseA = new Promise<string[]>((resolve) => {
+        resolveA = resolve;
+      });
+
+      const seqA = ++seq;
+      const loadA = runSavedJobIdsLoad({
+        enabled: true,
+        fetchIds: () => promiseA,
+        isCurrent: () => seqA === seq,
+        onReset: () => {
+          current = new Set();
+          events.push('reset:A');
+        },
+        onLoaded: (ids) => {
+          current = ids;
+          events.push('loaded:A');
+        },
+      });
+
+      // Immediately after starting A, switch to student B before A finishes
+      expect(Array.from(current)).toEqual([]);
+      const seqB = ++seq;
+      await runSavedJobIdsLoad({
+        enabled: true,
+        fetchIds: async () => ['job-student-b'],
+        isCurrent: () => seqB === seq,
+        onReset: () => {
+          current = new Set();
+          events.push('reset:B');
+        },
+        onLoaded: (ids) => {
+          current = ids;
+          events.push('loaded:B');
+        },
+      });
+
+      // Slow response from A settles late -> must NOT overwrite B
+      resolveA(['job-student-a']);
+      await loadA;
+
+      expect(Array.from(current)).toEqual(['job-student-b']);
+      expect(events).toEqual(['reset:A', 'reset:B', 'loaded:B']);
     });
   });
 });
