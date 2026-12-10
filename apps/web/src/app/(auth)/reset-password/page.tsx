@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
+import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
@@ -90,8 +91,8 @@ function ResetPasswordForm() {
   const showForm = Boolean(token) && !isDone;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-md">
+    <AuthShell badgeText="Đặt lại mật khẩu">
+      <Card className="w-full">
         <CardHeader className="text-center">
           <CardTitle>Đặt lại mật khẩu mới</CardTitle>
           <CardDescription>
@@ -126,9 +127,8 @@ function ResetPasswordForm() {
                   )}
                 </Alert>
               )}
-              <Input
+              <PasswordInput
                 label="Mật khẩu mới"
-                type="password"
                 placeholder="Tối thiểu 8 ký tự"
                 value={password}
                 onChange={(e) => {
@@ -146,16 +146,15 @@ function ResetPasswordForm() {
                   return (
                     <li
                       key={rule.id}
-                      className={passed ? 'text-green-600' : 'text-muted-foreground'}
+                      className={passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}
                     >
                       <span aria-hidden="true">{passed ? '✓' : '•'}</span> {rule.label}
                     </li>
                   );
                 })}
               </ul>
-              <Input
+              <PasswordInput
                 label="Xác nhận mật khẩu"
-                type="password"
                 placeholder="••••••••"
                 value={confirmation}
                 onChange={(e) => {
@@ -179,7 +178,7 @@ function ResetPasswordForm() {
           </Link>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShell>
   );
 }
 export default function ResetPasswordPage() {

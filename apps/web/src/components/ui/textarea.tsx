@@ -16,7 +16,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       [ariaDescribedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined;
 
     return (
-      <div className="w-full flex flex-col gap-1.5">
+      <div className="w-full min-w-0 flex flex-col gap-1.5">
         {label && (
           <label htmlFor={inputId} className="text-[13px] font-medium leading-snug text-foreground">
             {label}
@@ -29,7 +29,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={describedBy}
           className={twMerge(
             clsx(
-              'scroll-mt-24 scroll-mb-24 flex min-h-[80px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-foreground shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] placeholder:text-slate-400 hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:border-primary disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:border-border dark:bg-slate-950/60 dark:placeholder:text-muted-foreground transition-colors',
+              'scroll-mt-24 scroll-mb-24 flex min-h-[80px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-foreground shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] placeholder:text-slate-400 hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:border-primary disabled:cursor-not-allowed disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:opacity-60 dark:border-border dark:bg-slate-950/60 dark:placeholder:text-muted-foreground transition-colors',
               error && 'border-destructive focus-visible:ring-destructive/25 focus-visible:border-destructive',
               className,
             ),

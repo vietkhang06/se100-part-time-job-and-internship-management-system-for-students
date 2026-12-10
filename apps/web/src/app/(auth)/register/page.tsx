@@ -1,12 +1,20 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 import { apiClient, ApiClientError } from '@/lib/api-client';
+import { validateEmail } from '@/lib/validation';
 import { UserRole, type RegisterRequestDto, type RegisterResponseDto } from '@campusjob/contracts';
+
+const ROLE_CHOICES: Array<{ value: UserRole.STUDENT | UserRole.EMPLOYER; title: string; subtitle: string }> = [
+  { value: UserRole.STUDENT, title: 'Sinh viên (Ứng viên)', subtitle: 'Tạo CV, tìm việc và ứng tuyển' },
+  { value: UserRole.EMPLOYER, title: 'Nhà tuyển dụng', subtitle: 'Đăng tin và quản lý ứng viên' },
+];
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState<RegisterRequestDto>({
@@ -17,33 +25,46 @@ export default function RegisterPage() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ fullName?: string; email?: string; password?: string }>({});
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [successEmail, setSuccessEmail] = useState('');
+
+  const validate = () => {
+    const next: { fullName?: string; email?: string; password?: string } = {};
+    if (!formData.fullName.trim()) {
+      next.fullName = 'Vui lòng nhập họ và tên.';
+    }
+    const emailError = validateEmail(formData.email);
+    if (emailError) next.email = emailError;
+    if (formData.password.length < 8) {
+      next.password = 'Mật khẩu phải có ít nhất 8 ký tự.';
+    }
+    setFieldErrors(next);
+    return Object.keys(next).length === 0;
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (loading) return;
 
     setError('');
-    setSuccess('');
-    
-    if (formData.password.length < 8) {
-      setError('Mật khẩu phải có ít nhất 8 kí tự');
-      return;
-    }
+    setSuccessEmail('');
+    if (!validate()) return;
 
     setLoading(true);
-
     try {
-      const result = await apiClient<RegisterResponseDto>('/auth/register', {
+      await apiClient<RegisterResponseDto>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          fullName: formData.fullName.trim(),
+          email: formData.email.trim(),
+        }),
       });
-
-      console.log('Register success:', result);
-      setSuccess('Đăng ký thành công! Vui lòng kiểm tra email để xác thực.');
-    } catch (error) {
-      if (error instanceof ApiClientError) {
-        setError(error.message);
+      setSuccessEmail(formData.email.trim());
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setError(err.message);
       } else {
         setError('Đã xảy ra lỗi. Vui lòng thử lại.');
       }
@@ -51,11 +72,12 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-md">
+    <AuthShell badgeText="Tạo tài khoản mới">
+      <Card className="w-full">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white font-bold">
+          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold">
             CJ
           </div>
           <CardTitle>Đăng ký tài khoản</CardTitle>
@@ -64,55 +86,94 @@ export default function RegisterPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input 
-              label="Họ và tên" 
-              placeholder="Nguyễn Văn A" 
-              required 
-              value={formData.fullName} 
-              onChange={(e) => setFormData({ ...formData, fullName: e.target.value})}/>
-            <Input 
-              label="Email" 
-              type="email" 
-              placeholder="name@domain.com" 
-              required 
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value})}
-              />
-            <Select
-              label="Vai trò"
-              value={formData.role}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  role: e.target.value as UserRole.STUDENT | UserRole.EMPLOYER,
-                })
-              }
-              options={[
-                { label: 'Sinh viên (Ứng viên)', value: UserRole.STUDENT },
-                { label: 'Nhà tuyển dụng (Doanh nghiệp)', value: UserRole.EMPLOYER },
-              ]}
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={loading}>
+            <div className="space-y-1.5">
+              <span id="register-role-label" className="text-[13px] font-medium leading-snug text-foreground block">
+                Vai trò tham gia
+              </span>
+              <div
+                role="radiogroup"
+                aria-labelledby="register-role-label"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+              >
+                {ROLE_CHOICES.map((choice) => {
+                  const selected = formData.role === choice.value;
+                  return (
+                    <button
+                      key={choice.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={loading}
+                      onClick={() => setFormData((prev) => ({ ...prev, role: choice.value }))}
+                      className={`rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                        selected
+                          ? 'border-primary bg-accent text-foreground shadow-sm'
+                          : 'border-border bg-background text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold text-foreground">{choice.title}</div>
+                      <div className="text-[11px] text-muted-foreground mt-0.5">{choice.subtitle}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Input
+              label="Họ và tên"
+              placeholder="Nguyễn Văn A"
+              value={formData.fullName}
+              error={fieldErrors.fullName}
+              disabled={loading}
+              onChange={(e) => {
+                setFormData({ ...formData, fullName: e.target.value });
+                if (fieldErrors.fullName) setFieldErrors((p) => ({ ...p, fullName: undefined }));
+              }}
             />
-            <Input 
-              label="Mật khẩu" 
-              type="password" 
-              placeholder="Tối thiểu 8 ký tự" 
-              required 
+            <Input
+              label="Email"
+              type="email"
+              placeholder="name@domain.com"
+              value={formData.email}
+              error={fieldErrors.email}
+              disabled={loading}
+              autoComplete="email"
+              onChange={(e) => {
+                setFormData({ ...formData, email: e.target.value });
+                if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+              }}
+            />
+            <PasswordInput
+              label="Mật khẩu"
+              placeholder="Tối thiểu 8 ký tự"
               value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value})}
-              />
+              error={fieldErrors.password}
+              disabled={loading}
+              autoComplete="new-password"
+              onChange={(e) => {
+                setFormData({ ...formData, password: e.target.value });
+                if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+              }}
+            />
             {error && (
-              <p className="text-sm text-destructive">
+              <Alert variant="destructive" role="alert">
                 {error}
-              </p>
+              </Alert>
             )}
 
-            {success && (
-              <p className="text-sm text-primary">
-                {success}
-              </p>
+            {successEmail && (
+              <Alert variant="success" role="status">
+                Đăng ký thành công! Vui lòng kiểm tra email để xác thực.{' '}
+                <Link
+                  href={`/verify-email?email=${encodeURIComponent(successEmail)}`}
+                  className="font-semibold underline"
+                >
+                  Đi tới trang xác minh
+                </Link>
+              </Alert>
             )}
-            <Button type="submit" variant="primary" className="w-full" disabled={loading}>
+            <Button type="submit" variant="primary" className="w-full" isLoading={loading} disabled={loading}>
               {loading ? 'Đang đăng ký...' : 'Đăng ký tài khoản'}
             </Button>
           </form>
@@ -124,6 +185,6 @@ export default function RegisterPage() {
           </Link>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShell>
   );
 }
