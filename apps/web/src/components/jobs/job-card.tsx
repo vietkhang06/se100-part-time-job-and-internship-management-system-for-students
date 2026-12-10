@@ -9,6 +9,7 @@ import { JOB_TYPE_MAP, formatSalary } from '@/lib/m03-labels';
 
 export interface JobCardProps {
   job: PublicJobPostingDto;
+  detailHref?: string;
   isSaved?: boolean;
   onToggleSave?: (jobId: string) => void;
   isSaving?: boolean;
@@ -19,6 +20,7 @@ export interface JobCardProps {
 
 export function JobCard({
   job,
+  detailHref,
   isSaved = false,
   onToggleSave,
   isSaving = false,
@@ -26,6 +28,7 @@ export function JobCard({
   onApply,
   isApplying = false,
 }: JobCardProps) {
+  const targetDetailHref = detailHref || `/jobs/${job.id}`;
   const salaryText = formatSalary(
     job.salaryMin,
     job.salaryMax,
@@ -68,23 +71,21 @@ export function JobCard({
                 <span className="hidden sm:inline">{isSaved ? 'Đã lưu' : 'Lưu tin'}</span>
               </Button>
             ) : (
-              <Link href="/login" title="Đăng nhập với tài khoản sinh viên để lưu tin">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 px-2.5 shrink-0 gap-1 text-xs text-muted-foreground"
-                  aria-label="Đăng nhập để lưu tin"
-                >
-                  <Bookmark className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Lưu tin</span>
-                </Button>
+              <Link
+                href="/login"
+                title="Đăng nhập với tài khoản sinh viên để lưu tin"
+                aria-label="Đăng nhập để lưu tin"
+                className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-muted-foreground shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+              >
+                <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Lưu tin</span>
               </Link>
             )}
           </div>
 
           {/* Job Title */}
           <Link
-            href={`/jobs/${job.id}`}
+            href={targetDetailHref}
             className="group block mt-2"
           >
             <h3 className="font-semibold text-base text-foreground group-hover:text-primary transition-colors line-clamp-2">
@@ -153,7 +154,7 @@ export function JobCard({
         <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
           <span>{job.branchName || 'Chi nhánh'}</span>
           <Link
-            href={`/jobs/${job.id}`}
+            href={targetDetailHref}
             className="font-medium text-primary hover:underline"
           >
             Xem chi tiết &rarr;
