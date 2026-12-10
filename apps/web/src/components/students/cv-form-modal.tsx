@@ -345,7 +345,7 @@ export function CvFormModal({
           <span>Đặt làm CV mặc định khi ứng tuyển</span>
         </label>
         {lockDefaultChecked && lockDefaultReason && (
-          <p className="text-[11px] text-[#626976]">{lockDefaultReason}</p>
+          <p className="text-[11px] text-muted-foreground">{lockDefaultReason}</p>
         )}
       </div>
 
@@ -483,8 +483,8 @@ export function CvFormModal({
                 }}
                 className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   flowMode === 'quick_upload'
-                    ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
-                    : 'border-border bg-background hover:border-primary/40'
+                    ? 'border-primary bg-accent ring-1 ring-primary'
+                    : 'border-border bg-background hover:border-primary'
                 }`}
               >
                 <div
@@ -517,8 +517,8 @@ export function CvFormModal({
                 }}
                 className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   flowMode === 'detailed_builder'
-                    ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
-                    : 'border-border bg-background hover:border-primary/40'
+                    ? 'border-primary bg-accent ring-1 ring-primary'
+                    : 'border-border bg-background hover:border-primary'
                 }`}
               >
                 <div
@@ -649,10 +649,10 @@ export function CvFormModal({
                           disabled={step > builderStep + 1}
                           className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                             isCurrent
-                              ? 'border-primary bg-primary/10 text-primary'
+                              ? 'border-primary bg-accent text-accent-foreground'
                               : isCompleted
                                 ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70'
-                                : 'border-border bg-muted/30 text-muted-foreground disabled:opacity-60'
+                                : 'border-border bg-muted text-muted-foreground disabled:opacity-60'
                           }`}
                         >
                           <span
@@ -696,7 +696,7 @@ export function CvFormModal({
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                           isActive
                             ? 'bg-primary text-primary-foreground shadow-sm'
-                            : 'bg-secondary/70 text-foreground hover:bg-secondary'
+                            : 'bg-secondary text-foreground hover:bg-muted'
                         }`}
                       >
                         <span>{shortLabel.replace(/^\d+\.\s*/, '')}</span>
@@ -818,7 +818,7 @@ export function CvFormModal({
                       form.educations.map((edu, idx) => (
                         <div
                           key={edu.id || `edu-${idx}`}
-                          className="rounded-lg border border-border bg-muted/10 p-3 space-y-3"
+                          className="rounded-lg border border-border bg-background p-3 space-y-3"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-muted-foreground">
@@ -943,7 +943,7 @@ export function CvFormModal({
                       form.experiences.map((exp, idx) => (
                         <div
                           key={exp.id || `exp-${idx}`}
-                          className="rounded-lg border border-border bg-muted/10 p-3 space-y-3"
+                          className="rounded-lg border border-border bg-background p-3 space-y-3"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-muted-foreground">
@@ -1055,7 +1055,7 @@ export function CvFormModal({
                       form.projects.map((proj, idx) => (
                         <div
                           key={proj.id || `proj-${idx}`}
-                          className="rounded-lg border border-border bg-muted/10 p-3 space-y-3"
+                          className="rounded-lg border border-border bg-background p-3 space-y-3"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-muted-foreground">
@@ -1160,7 +1160,7 @@ export function CvFormModal({
                       form.certifications.map((cert, idx) => (
                         <div
                           key={cert.id || `cert-${idx}`}
-                          className="rounded-lg border border-border bg-muted/10 p-3 space-y-3"
+                          className="rounded-lg border border-border bg-background p-3 space-y-3"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-muted-foreground">

@@ -25,6 +25,7 @@ import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
 import {
   CAMPUS_VERIFICATION_LIMITS,
+  JOB_SEEKING_OPTIONS,
   formatM02ErrorMessage,
   isTransientRetryableError,
   PROFILE_LIMITS,
@@ -40,12 +41,6 @@ import {
   UpdateStudentProfileRequestDto,
   UserRole,
 } from '@campusjob/contracts';
-
-const JOB_SEEKING_OPTIONS = [
-  { value: JobSeekingStatus.ACTIVELY_LOOKING, label: 'Đang tích cực tìm việc / thực tập' },
-  { value: JobSeekingStatus.OPEN_FOR_OPPORTUNITIES, label: 'Sẵn sàng với cơ hội phù hợp' },
-  { value: JobSeekingStatus.NOT_LOOKING, label: 'Chưa tìm việc' },
-];
 
 const PROFILE_FIELD_LABELS: Record<string, string> = {
   studentCode: 'Mã số sinh viên',
@@ -594,7 +589,7 @@ function CandidateProfileContent() {
                           variant="outline"
                           size="sm"
                           onClick={() => focusField(key)}
-                          className="h-7 bg-background/80 text-xs"
+                          className="h-7 bg-background text-xs"
                         >
                           Sửa {PROFILE_FIELD_LABELS[key] || key}
                         </Button>
@@ -780,7 +775,7 @@ function CandidateProfileContent() {
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Học vấn
                     </p>
-                    <p className="text-xs sm:text-[13px] leading-relaxed text-foreground/90 break-words">
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-foreground break-words">
                       {previewEducationLine || 'Chưa có thông tin học vấn'}
                       {form.graduationYear.trim()
                         ? ` · Dự kiến ${form.graduationYear.trim()}`
@@ -792,7 +787,7 @@ function CandidateProfileContent() {
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Giới thiệu
                     </p>
-                    <p className="text-xs sm:text-[13px] leading-relaxed text-foreground/90 whitespace-pre-line break-words">
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-foreground whitespace-pre-line break-words">
                       {form.bio.trim() || 'Chưa có phần giới thiệu bản thân.'}
                     </p>
                   </div>
@@ -820,7 +815,7 @@ function CandidateProfileContent() {
                     )}
                   </div>
 
-                  <p className="rounded-lg border border-border/70 bg-muted/45 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                  <p className="rounded-lg border border-border bg-muted px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
                     {isDirty
                       ? 'Đây là bản xem trước thay đổi chưa lưu. Nhấn “Lưu hồ sơ” để nhà tuyển dụng thấy thông tin mới.'
                       : 'Thông tin khớp với bản đã lưu. Khi ứng tuyển, hệ thống đính kèm cùng họ tên, email tài khoản, số điện thoại và CV bạn chọn.'}
