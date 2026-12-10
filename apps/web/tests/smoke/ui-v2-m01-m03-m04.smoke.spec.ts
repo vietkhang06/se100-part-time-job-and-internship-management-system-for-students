@@ -74,7 +74,7 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/login');
+    await page.goto('/login', { waitUntil: 'networkidle' });
     await expect(page.getByLabel('Giới thiệu nền tảng CampusJob')).toBeVisible();
 
     const pwInput = page.getByLabel('Mật khẩu', { exact: true });
@@ -84,7 +84,7 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
     await togglePwBtn.click();
     await expect(pwInput).toHaveAttribute('type', 'text');
 
-    await page.goto('/register');
+    await page.goto('/register', { waitUntil: 'networkidle' });
     const empRadio = page.getByRole('radio', { name: /Nhà tuyển dụng/i });
     await empRadio.click();
     await expect(empRadio).toHaveAttribute('aria-checked', 'true');
