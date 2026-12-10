@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   Building2,
   MapPin,
@@ -10,81 +10,176 @@ import {
   CheckCircle2,
   ArrowLeft,
   Share2,
+  Flag,
 } from 'lucide-react';
 import { UserRole } from '@campusjob/contracts';
-import type { PublicJobPostingDto } from '@campusjob/contracts';
+import type { CvListItemDto, PublicJobPostingDto } from '@campusjob/contracts';
 import { resumeApplicationHref } from '@/lib/application-cv-navigation';
 import { AppHeader } from '@/components/layout/app-header';
 import { PageContainer } from '@/components/layout/page-container';
+import { SkillGapNotice } from '@/components/students/cv-snapshot-viewer';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
 import { useAuth } from '@/lib/auth-context';
+import { m02Api } from '@/lib/m02-api';
 import {
   fetchPublicJobDetail,
   fetchSavedJobIds,
   saveJob,
   unsaveJob,
 } from '@/lib/m03-api';
-import { JOB_TYPE_MAP, formatSalary, getM03ErrorMessage } from '@/lib/m03-labels';
+import {
+  JOB_TYPE_MAP,
+  formatSalary,
+  getM03ErrorMessage,
+  resolveSafeJobsReturnUrl,
+} from '@/lib/m03-labels';
 
-export default function JobDetailPage() {
+function JobDetailContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const isStudent = user?.role === UserRole.STUDENT;
+  const studentUserId = user?.id ?? null;
 
   const jobId = typeof params?.id === 'string' ? params.id : '';
+  const backHref = React.useMemo(
+    () => resolveSafeJobsReturnUrl(searchParams.get('returnTo')),
+    [searchParams],
+  );
+  const backLabel = backHref.startsWith('/candidate/saved-jobs')
+    ? 'Quay lại việc làm đã lưu'
+    : 'Quay lại tìm kiếm việc làm';
 
   const [loading, setLoading] = React.useState(true);
   const [notFound, setNotFound] = React.useState(false);
-  const [_errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [shareError, setShareError] = React.useState<string | null>(null);
   const [job, setJob] = React.useState<PublicJobPostingDto | null>(null);
+  const [cvState, setCvState] = React.useState<{
+    status: 'idle' | 'loading' | 'ready' | 'error';
+    chosenCv: CvListItemDto | null;
+    isDefaultCv: boolean;
+    hasCvs: boolean;
+    error: string | null;
+  }>({
+    status: 'idle',
+    chosenCv: null,
+    isDefaultCv: false,
+    hasCvs: false,
+    error: null,
+  });
   const [isSaved, setIsSaved] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
 
+  const jobSeqRef = React.useRef(0);
+  const studentOverlaySeqRef = React.useRef(0);
+
   React.useEffect(() => {
     if (!jobId) return;
+    const reqSeq = ++jobSeqRef.current;
 
-    let cancelled = false;
-
-    async function loadData() {
+    async function loadJob() {
       try {
         setLoading(true);
         setNotFound(false);
         setErrorMessage(null);
 
         const res = await fetchPublicJobDetail(jobId);
-        if (!cancelled) {
+        if (reqSeq === jobSeqRef.current) {
           setJob(res.job);
         }
-
-        if (isStudent && !cancelled) {
-          const ids = await fetchSavedJobIds();
-          setIsSaved(ids.includes(jobId));
-        }
-      } catch (err: any) {
-        if (!cancelled) {
-          if (err.status === 404 || err.errorResponse?.statusCode === 404) {
+      } catch (err: unknown) {
+        if (reqSeq === jobSeqRef.current) {
+          const errObj = err as { status?: number; errorResponse?: { statusCode?: number } };
+          if (errObj?.status === 404 || errObj?.errorResponse?.statusCode === 404) {
             setNotFound(true);
           } else {
             setErrorMessage(getM03ErrorMessage(err, 'Không thể tải thông tin tin tuyển dụng.'));
           }
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (reqSeq === jobSeqRef.current) {
+          setLoading(false);
+        }
       }
     }
 
-    void loadData();
+    void loadJob();
+  }, [jobId]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [jobId, isStudent]);
+  const loadStudentOverlays = React.useCallback(async () => {
+    const reqSeq = ++studentOverlaySeqRef.current;
+    setIsSaved(false);
+    setSaveError(null);
+    if (!jobId || !isStudent || !studentUserId) {
+      setCvState({
+        status: 'idle',
+        chosenCv: null,
+        isDefaultCv: false,
+        hasCvs: false,
+        error: null,
+      });
+      return;
+    }
+
+    setCvState((prev) => ({
+      ...prev,
+      status: 'loading',
+      chosenCv: null,
+      isDefaultCv: false,
+      error: null,
+    }));
+
+    const [savedResult, cvListResult] = await Promise.allSettled([
+      fetchSavedJobIds(),
+      m02Api.listCvs(),
+    ]);
+
+    if (reqSeq !== studentOverlaySeqRef.current) return;
+
+    if (savedResult.status === 'fulfilled') {
+      setIsSaved(savedResult.value.includes(jobId));
+    } else {
+      setIsSaved(false);
+    }
+
+    if (cvListResult.status === 'fulfilled') {
+      const list = cvListResult.value.data || [];
+      const defaultCv = list.find((cv) => cv.isDefault) ?? null;
+      const chosenCv = defaultCv ?? list[0] ?? null;
+      setCvState({
+        status: 'ready',
+        chosenCv,
+        isDefaultCv: Boolean(defaultCv),
+        hasCvs: list.length > 0,
+        error: null,
+      });
+    } else {
+      setCvState({
+        status: 'error',
+        chosenCv: null,
+        isDefaultCv: false,
+        hasCvs: false,
+        error: getM03ErrorMessage(
+          cvListResult.reason,
+          'Không thể tải danh sách CV để đối chiếu kỹ năng.',
+        ),
+      });
+    }
+  }, [jobId, isStudent, studentUserId]);
+
+  React.useEffect(() => {
+    void loadStudentOverlays();
+  }, [loadStudentOverlays]);
 
   const handleToggleSave = async () => {
     if (!isStudent) {
@@ -93,6 +188,7 @@ export default function JobDetailPage() {
     }
     try {
       setSaving(true);
+      setSaveError(null);
       if (isSaved) {
         await unsaveJob(jobId);
         setIsSaved(false);
@@ -101,44 +197,59 @@ export default function JobDetailPage() {
         setIsSaved(true);
       }
     } catch (err) {
-      alert(getM03ErrorMessage(err, 'Không thể cập nhật trạng thái lưu tin.'));
+      setSaveError(getM03ErrorMessage(err, 'Không thể cập nhật trạng thái lưu tin.'));
     } finally {
       setSaving(false);
     }
   };
 
-  const handleShare = () => {
-    if (typeof window !== 'undefined') {
-      void navigator.clipboard.writeText(window.location.href);
+  const handleShare = async () => {
+    if (typeof window === 'undefined') return;
+    setShareError(null);
+    const canonicalUrl = `${window.location.origin}/jobs/${encodeURIComponent(jobId)}`;
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard API unavailable');
+      }
+      await navigator.clipboard.writeText(canonicalUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+      setShareError('Trình duyệt chưa cấp quyền sao chép tự động. Bạn có thể sao chép trực tiếp địa chỉ trên thanh URL.');
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col bg-background">
-        <AppHeader />
-        <PageContainer className="flex-1 py-16 flex items-center justify-center">
-          <Spinner className="w-8 h-8 text-primary" />
-        </PageContainer>
-      </div>
+      <PageContainer className="flex-1 py-16 flex items-center justify-center">
+        <Spinner className="w-8 h-8 text-primary" />
+      </PageContainer>
+    );
+  }
+
+  if (errorMessage) {
+    return (
+      <PageContainer className="flex-1 py-12 max-w-2xl">
+        <ErrorState
+          title="Không thể tải tin tuyển dụng"
+          message={errorMessage}
+          onRetry={() => window.location.reload()}
+        />
+      </PageContainer>
     );
   }
 
   if (notFound || !job) {
     return (
-      <div className="min-h-screen flex flex-col bg-background">
-        <AppHeader />
-        <PageContainer className="flex-1 py-12 max-w-2xl">
-          <EmptyState
-            title="Tin tuyển dụng không tồn tại hoặc đã ngừng công khai"
-            description="Vị trí tuyển dụng này có thể đã hết hạn nhận hồ sơ, tạm dừng tuyển hoặc không đủ điều kiện hiển thị công khai trên hệ thống."
-            actionLabel="Quay lại danh sách việc làm"
-            onAction={() => router.push('/jobs')}
-          />
-        </PageContainer>
-      </div>
+      <PageContainer className="flex-1 py-12 max-w-2xl">
+        <EmptyState
+          title="Tin tuyển dụng không tồn tại hoặc đã ngừng công khai"
+          description="Vị trí tuyển dụng này có thể đã hết hạn nhận hồ sơ, tạm dừng tuyển hoặc không đủ điều kiện hiển thị công khai trên hệ thống."
+          actionLabel={backLabel}
+          onAction={() => router.push(backHref)}
+        />
+      </PageContainer>
     );
   }
 
@@ -153,6 +264,7 @@ export default function JobDetailPage() {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
+        timeZone: 'Asia/Ho_Chi_Minh',
       })
     : null;
 
@@ -161,24 +273,25 @@ export default function JobDetailPage() {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
+        timeZone: 'Asia/Ho_Chi_Minh',
       })
     : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <AppHeader />
+    <PageContainer className="flex-1 py-8 space-y-6 max-w-5xl">
+      {/* Breadcrumb / Back button */}
+      <div>
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>{backLabel}</span>
+        </Link>
+      </div>
 
-      <PageContainer className="flex-1 py-8 space-y-6 max-w-5xl">
-        {/* Breadcrumb / Back button */}
-        <div>
-          <Link
-            href="/jobs"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại tìm kiếm việc làm</span>
-          </Link>
-        </div>
+      {saveError && <Alert variant="destructive">{saveError}</Alert>}
+      {shareError && <Alert variant="warning">{shareError}</Alert>}
 
         {/* Top Hero Card */}
         <Card className="border-border shadow-sm">
@@ -250,11 +363,13 @@ export default function JobDetailPage() {
                     <span>{isSaved ? 'Đã lưu' : 'Lưu tin'}</span>
                   </Button>
                 ) : (
-                  <Link href="/login" title="Đăng nhập tài khoản sinh viên để lưu tin">
-                    <Button variant="outline" size="sm" className="gap-1.5">
-                      <Bookmark className="w-4 h-4" />
-                      <span>Lưu tin</span>
-                    </Button>
+                  <Link
+                    href="/login"
+                    title="Đăng nhập tài khoản sinh viên để lưu tin"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <Bookmark className="w-4 h-4" aria-hidden="true" />
+                    <span>Lưu tin</span>
                   </Link>
                 )}
               </div>
@@ -312,30 +427,92 @@ export default function JobDetailPage() {
               </Card>
             )}
 
-            {/* Required Skills */}
-            {job.skills && job.skills.length > 0 && (
+            {/* Required Skills & Candidate Skill Match Preview */}
+            {((job.skills && job.skills.length > 0) || isStudent) && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Kỹ năng yêu cầu</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <div className="flex flex-wrap gap-2">
-                    {job.skills.map((skill: string, idx: number) => (
-                      <span
-                        key={idx}
-                        className="bg-secondary text-secondary-foreground text-xs font-medium px-3 py-1 rounded-md"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+                <CardContent className="space-y-4">
+                  {job.skills && job.skills.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {job.skills.map((skill: string, idx: number) => (
+                        <span
+                          key={idx}
+                          className="bg-secondary text-secondary-foreground text-xs font-medium px-3 py-1 rounded-md"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Tin tuyển dụng chưa khai báo danh sách kỹ năng bắt buộc.
+                    </p>
+                  )}
+
+                  {isStudent && (
+                    <div className="border-t border-border pt-4 space-y-2.5">
+                      {cvState.status === 'loading' ? (
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Spinner className="w-3.5 h-3.5 text-primary" />
+                          <span>Đang tải CV để đối chiếu kỹ năng...</span>
+                        </div>
+                      ) : cvState.status === 'error' ? (
+                        <Alert variant="warning" className="space-y-2">
+                          <p>{cvState.error}</p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void loadStudentOverlays()}
+                          >
+                            Thử lại tải CV
+                          </Button>
+                        </Alert>
+                      ) : cvState.status === 'ready' && cvState.chosenCv ? (
+                        <>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-medium text-foreground">
+                              {cvState.isDefaultCv
+                                ? `Đối chiếu với CV mặc định: ${cvState.chosenCv.title}`
+                                : `Chưa có CV mặc định — đối chiếu với CV: ${cvState.chosenCv.title}`}
+                            </span>
+                            <Link
+                              href="/candidate/cvs"
+                              className="text-primary hover:underline underline-offset-2"
+                            >
+                              Quản lý CV
+                            </Link>
+                          </div>
+                          <SkillGapNotice
+                            cvSkills={cvState.chosenCv.skills}
+                            requiredSkills={job.skills}
+                            emptyCvLabel={
+                              cvState.isDefaultCv
+                                ? 'CV mặc định của bạn chưa khai báo kỹ năng — hãy cập nhật để đối chiếu mức độ phù hợp trước khi ứng tuyển.'
+                                : 'CV đang đối chiếu chưa khai báo kỹ năng — hãy cập nhật để đối chiếu mức độ phù hợp trước khi ứng tuyển.'
+                            }
+                          />
+                        </>
+                      ) : cvState.status === 'ready' && !cvState.hasCvs ? (
+                        <Alert variant="info">
+                          Bạn chưa có CV nào.{' '}
+                          <Link href="/candidate/cvs" className="font-semibold underline underline-offset-2">
+                            Tạo hoặc tải lên CV ngay
+                          </Link>{' '}
+                          để ứng tuyển nhanh cho vị trí này.
+                        </Alert>
+                      ) : null}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )}
           </div>
 
-          {/* Sidebar Column: Branch & Company Info */}
-          <div className="space-y-6">
+          {/* Sidebar Column: Branch, Company Info & Sticky CTA */}
+          <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
             {/* Branch info */}
             {job.branchName && (
               <Card>
@@ -387,16 +564,27 @@ export default function JobDetailPage() {
                   Nộp hồ sơ trực tuyến để được nhà tuyển dụng liên hệ và phản hồi sớm nhất.
                 </p>
                 {isStudent ? (
-                  <Link href={resumeApplicationHref(job.id)} className="block w-full">
-                    <Button variant="primary" className="w-full">
+                  <>
+                    <Link
+                      href={resumeApplicationHref(job.id)}
+                      className="inline-flex h-10 w-full items-center justify-center rounded-md border border-blue-600 bg-blue-600 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-700 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
                       Ứng tuyển ngay
-                    </Button>
-                  </Link>
+                    </Link>
+                    <Link
+                      href={`/candidate/reports?targetType=JOB&targetId=${encodeURIComponent(job.id)}`}
+                      className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-destructive transition-colors pt-1"
+                    >
+                      <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Báo cáo tin tuyển dụng vi phạm</span>
+                    </Link>
+                  </>
                 ) : (
-                  <Link href="/login" className="block w-full">
-                    <Button variant="primary" className="w-full">
-                      Đăng nhập để ứng tuyển
-                    </Button>
+                  <Link
+                    href="/login"
+                    className="inline-flex h-10 w-full items-center justify-center rounded-md border border-blue-600 bg-blue-600 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-700 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  >
+                    Đăng nhập để ứng tuyển
                   </Link>
                 )}
               </CardContent>
@@ -404,6 +592,22 @@ export default function JobDetailPage() {
           </div>
         </div>
       </PageContainer>
+  );
+}
+
+export default function JobDetailPage() {
+  return (
+    <div className="min-h-screen flex flex-col bg-background">
+      <AppHeader />
+      <React.Suspense
+        fallback={
+          <PageContainer className="flex-1 py-16 flex items-center justify-center">
+            <Spinner className="w-8 h-8 text-primary" />
+          </PageContainer>
+        }
+      >
+        <JobDetailContent />
+      </React.Suspense>
     </div>
   );
 }

@@ -37,7 +37,13 @@ import {
   unsaveJob,
   type PublicJobFilterParams,
 } from '@/lib/m03-api';
-import { getM03ErrorMessage } from '@/lib/m03-labels';
+import {
+  buildJobDetailHref,
+  getM03ErrorMessage,
+  normalizeCityQuery,
+  parseSalaryQueryParam,
+  runSavedJobIdsLoad,
+} from '@/lib/m03-labels';
 import { m04Api } from '@/lib/m04-api';
 
 function JobsContent() {
@@ -45,12 +51,14 @@ function JobsContent() {
   const searchParams = useSearchParams();
   const { user, isLoading: authLoading } = useAuth();
   const isStudent = user?.role === UserRole.STUDENT;
+  const studentUserId = user?.id ?? null;
   const { jobId: resumeJobId, cvId: resumeCvId } = applicationCvContext(searchParams);
   const resumed = React.useRef<string | null>(null);
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const [applyError, setApplyError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [jobs, setJobs] = React.useState<PublicJobPostingDto[]>([]);
   const [meta, setMeta] = React.useState<PaginationMeta>({
@@ -73,17 +81,27 @@ function JobsContent() {
   const [applyingJobId, setApplyingJobId] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
-  const filters: PublicJobFilterParams = React.useMemo(() => ({
-    keyword: searchParams.get('keyword') || undefined,
-    industry: searchParams.get('industry') || undefined,
-    city: searchParams.get('city') || undefined,
-    type: searchParams.get('type') || undefined,
-    salaryMin: searchParams.get('salaryMin') ? Number(searchParams.get('salaryMin')) : undefined,
-    salaryMax: searchParams.get('salaryMax') ? Number(searchParams.get('salaryMax')) : undefined,
-    schedule: searchParams.get('schedule') || undefined,
-    page: searchParams.get('page') ? Number(searchParams.get('page')) : 1,
-    limit: 10,
-  }), [searchParams]);
+  const jobsLoadSeqRef = React.useRef(0);
+  const savedIdsSeqRef = React.useRef(0);
+  const applyOpenSeqRef = React.useRef(0);
+
+  const filters: PublicJobFilterParams = React.useMemo(() => {
+    const rawPage = Number(searchParams.get('page') || '1');
+    const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+    const salaryMin = parseSalaryQueryParam(searchParams.get('salaryMin'));
+    const salaryMax = parseSalaryQueryParam(searchParams.get('salaryMax'));
+    return {
+      keyword: searchParams.get('keyword')?.trim() || undefined,
+      industry: searchParams.get('industry')?.trim() || undefined,
+      city: normalizeCityQuery(searchParams.get('city')),
+      type: searchParams.get('type')?.trim() || undefined,
+      salaryMin,
+      salaryMax: salaryMin != null && salaryMax != null && salaryMax < salaryMin ? undefined : salaryMax,
+      schedule: searchParams.get('schedule')?.trim() || undefined,
+      page,
+      limit: 10,
+    };
+  }, [searchParams]);
 
   const updateUrl = React.useCallback((newFilters: PublicJobFilterParams) => {
     const params = new URLSearchParams();
@@ -101,10 +119,12 @@ function JobsContent() {
   }, [router]);
 
   const loadJobs = React.useCallback(async () => {
+    const requestId = ++jobsLoadSeqRef.current;
     try {
       setLoading(true);
       setError(null);
       const response = await fetchPublicJobs(filters);
+      if (requestId !== jobsLoadSeqRef.current) return;
       setJobs(response.jobs || []);
       setMeta({
         page: response.page,
@@ -115,19 +135,31 @@ function JobsContent() {
         hasPrevPage: response.page > 1,
       });
     } catch (err) {
+      if (requestId !== jobsLoadSeqRef.current) return;
       setError(getM03ErrorMessage(err, 'Không thể tải danh sách việc làm. Vui lòng thử lại.'));
     } finally {
-      setLoading(false);
+      if (requestId === jobsLoadSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [filters]);
 
   const loadSavedIds = React.useCallback(async () => {
-    if (!isStudent) {
-      setSavedJobIds(new Set());
-      return;
-    }
-    setSavedJobIds(new Set(await fetchSavedJobIds()));
-  }, [isStudent]);
+    const requestId = ++savedIdsSeqRef.current;
+    await runSavedJobIdsLoad({
+      enabled: Boolean(isStudent && studentUserId),
+      fetchIds: fetchSavedJobIds,
+      isCurrent: () => requestId === savedIdsSeqRef.current,
+      onReset: () => {
+        setSavedJobIds(new Set());
+        setSavingJobId(null);
+      },
+      onLoaded: (ids) => setSavedJobIds(ids),
+      onError: (err) => {
+        setActionError(getM03ErrorMessage(err, 'Không thể tải danh sách việc làm đã lưu.'));
+      },
+    });
+  }, [isStudent, studentUserId]);
 
   React.useEffect(() => {
     void loadJobs();
@@ -135,20 +167,26 @@ function JobsContent() {
 
   React.useEffect(() => {
     void loadSavedIds();
+    return () => {
+      savedIdsSeqRef.current += 1;
+    };
   }, [loadSavedIds]);
 
   const openApply = React.useCallback(
     async (job: PublicJobPostingDto, preferredCvId?: string | null) => {
       setActionError(null);
+      setApplyError(null);
       setNotice(null);
       if (!isStudent) {
         setActionError('Đăng nhập bằng tài khoản sinh viên để ứng tuyển.');
         return;
       }
 
+      const openSeq = ++applyOpenSeqRef.current;
       setApplyingJobId(job.id);
       try {
         const response = await m04Api.cvs();
+        if (openSeq !== applyOpenSeqRef.current) return;
         setCvs(response.data);
         setCvId(
           response.data.find((cv) => cv.id === preferredCvId)?.id ||
@@ -160,9 +198,12 @@ function JobsContent() {
         setCoverLetter('');
         setTarget(job);
       } catch (err) {
+        if (openSeq !== applyOpenSeqRef.current) return;
         setActionError(err instanceof ApiClientError ? err.message : 'Không thể tải danh sách CV.');
       } finally {
-        setApplyingJobId(null);
+        if (openSeq === applyOpenSeqRef.current) {
+          setApplyingJobId(null);
+        }
       }
     },
     [isStudent],
@@ -224,11 +265,13 @@ function JobsContent() {
       return;
     }
 
+    const ownerSeq = savedIdsSeqRef.current;
     const isCurrentlySaved = savedJobIds.has(jobId);
     setSavingJobId(jobId);
     try {
       if (isCurrentlySaved) {
         await unsaveJob(jobId);
+        if (ownerSeq !== savedIdsSeqRef.current) return;
         setSavedJobIds((previous) => {
           const next = new Set(previous);
           next.delete(jobId);
@@ -236,12 +279,16 @@ function JobsContent() {
         });
       } else {
         await saveJob(jobId);
+        if (ownerSeq !== savedIdsSeqRef.current) return;
         setSavedJobIds((previous) => new Set(previous).add(jobId));
       }
     } catch (err) {
+      if (ownerSeq !== savedIdsSeqRef.current) return;
       setActionError(getM03ErrorMessage(err, 'Không thể cập nhật trạng thái lưu tin.'));
     } finally {
-      setSavingJobId(null);
+      if (ownerSeq === savedIdsSeqRef.current) {
+        setSavingJobId(null);
+      }
     }
   };
 
@@ -250,7 +297,7 @@ function JobsContent() {
     if (!target || !cvId) return;
 
     setSubmitting(true);
-    setActionError(null);
+    setApplyError(null);
     try {
       await m04Api.apply(target.id, cvId, coverLetter);
       setNotice(`Đã nộp hồ sơ vào ${target.title}.`);
@@ -258,7 +305,7 @@ function JobsContent() {
       setPreview(null);
       setCoverLetter('');
     } catch (err) {
-      setActionError(err instanceof ApiClientError ? err.message : 'Không thể nộp hồ sơ.');
+      setApplyError(err instanceof ApiClientError ? err.message : 'Không thể nộp hồ sơ.');
     } finally {
       setSubmitting(false);
     }
@@ -268,6 +315,14 @@ function JobsContent() {
     () => cvs.find((cv) => cv.id === cvId) ?? null,
     [cvs, cvId],
   );
+
+  const currentJobsUrl = React.useMemo(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('applyTo');
+    params.delete('cvId');
+    const qs = params.toString();
+    return qs ? `/jobs?${qs}` : '/jobs';
+  }, [searchParams]);
 
   const resetFilters = () => router.push('/jobs');
 
@@ -279,72 +334,83 @@ function JobsContent() {
       />
 
       {notice && <Alert variant="success">{notice}</Alert>}
-      {actionError && !target && <Alert variant="destructive">{actionError}</Alert>}
+      {actionError && <Alert variant="destructive">{actionError}</Alert>}
 
-      <JobFilterBar
-        filters={filters}
-        onFilterChange={updateUrl}
-        onReset={resetFilters}
-        isLoading={loading}
-      />
-
-      {loading && (
-        <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <Spinner className="h-8 w-8 text-primary" />
-          <p className="text-sm text-muted-foreground">Đang tải danh sách việc làm công khai...</p>
-        </div>
-      )}
-
-      {error && !loading && (
-        <ErrorState title="Không thể tải dữ liệu" message={error} onRetry={loadJobs} />
-      )}
-
-      {!loading && !error && jobs.length === 0 && (
-        <EmptyState
-          title="Chưa có tin tuyển dụng nào phù hợp"
-          description="Hiện tại không có tin tuyển dụng nào khớp với tiêu chí tìm kiếm của bạn. Hãy thử thay đổi bộ lọc."
-          actionLabel="Xóa bộ lọc"
-          onAction={resetFilters}
-        />
-      )}
-
-      {!loading && !error && jobs.length > 0 && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Tìm thấy <strong className="text-foreground">{meta.totalItems}</strong> tin tuyển dụng phù hợp</span>
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {jobs.map((job) => (
-              <JobCard
-                key={job.id}
-                job={job}
-                isSaved={savedJobIds.has(job.id)}
-                onToggleSave={handleToggleSave}
-                isSaving={savingJobId === job.id}
-                isStudent={isStudent}
-                onApply={(selectedJob) => void openApply(selectedJob)}
-                isApplying={applyingJobId === job.id}
-              />
-            ))}
-          </div>
-          <Pager
-            meta={meta}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[290px_minmax(0,1fr)] items-start">
+        <aside className="lg:sticky lg:top-24" aria-label="Bộ lọc việc làm">
+          <JobFilterBar
+            filters={filters}
+            onFilterChange={updateUrl}
+            onReset={resetFilters}
             isLoading={loading}
-            onPage={(page) => updateUrl({ ...filters, page })}
+            layout="sidebar"
           />
+        </aside>
+
+        <div className="min-w-0 space-y-6">
+          {loading && (
+            <div className="flex flex-col items-center justify-center gap-3 py-16">
+              <Spinner className="h-8 w-8 text-primary" />
+              <p className="text-sm text-muted-foreground">Đang tải danh sách việc làm công khai...</p>
+            </div>
+          )}
+
+          {error && !loading && (
+            <ErrorState title="Không thể tải dữ liệu" message={error} onRetry={loadJobs} />
+          )}
+
+          {!loading && !error && jobs.length === 0 && (
+            <EmptyState
+              title="Chưa có tin tuyển dụng nào phù hợp"
+              description="Hiện tại không có tin tuyển dụng nào khớp với tiêu chí tìm kiếm của bạn. Hãy thử thay đổi bộ lọc."
+              actionLabel="Xóa bộ lọc"
+              onAction={resetFilters}
+            />
+          )}
+
+          {!loading && !error && jobs.length > 0 && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Tìm thấy <strong className="text-foreground">{meta.totalItems}</strong> tin tuyển dụng phù hợp</span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {jobs.map((job) => (
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    detailHref={buildJobDetailHref(job.id, currentJobsUrl)}
+                    isSaved={savedJobIds.has(job.id)}
+                    onToggleSave={handleToggleSave}
+                    isSaving={savingJobId === job.id}
+                    isStudent={isStudent}
+                    onApply={(selectedJob) => void openApply(selectedJob)}
+                    isApplying={applyingJobId === job.id}
+                  />
+                ))}
+              </div>
+              <Pager
+                meta={meta}
+                isLoading={loading}
+                onPage={(page) => updateUrl({ ...filters, page })}
+              />
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       <Dialog
         isOpen={target !== null}
         onClose={() => {
-          if (!previewBusy && !submitting) setTarget(null);
+          if (!previewBusy && !submitting) {
+            setTarget(null);
+            setApplyError(null);
+          }
         }}
         title={`Ứng tuyển ${target?.title || ''}`}
         description="CV được lưu thành snapshot tại thời điểm nộp."
       >
         <form onSubmit={handleSubmitApplication} className="space-y-4">
-          {actionError && <Alert variant="destructive">{actionError}</Alert>}
+          {applyError && <Alert variant="destructive">{applyError}</Alert>}
           {cvs.length === 0 ? (
             <EmptyState
               title="Bạn chưa có CV"
@@ -362,11 +428,11 @@ function JobsContent() {
                 onClick={async () => {
                   if (!target) return;
                   setPreviewBusy(true);
-                  setActionError(null);
+                  setApplyError(null);
                   try {
                     setPreview(await m04Api.previewMatching(target.id, cvId));
                   } catch (err) {
-                    setActionError(err instanceof ApiClientError ? err.message : 'Không thể xem điểm tạm.');
+                    setApplyError(err instanceof ApiClientError ? err.message : 'Không thể xem điểm tạm.');
                   } finally {
                     setPreviewBusy(false);
                   }
