@@ -18,12 +18,14 @@ export interface AdminCompaniesState {
   error: string | null;
   selectedId: string | null;
   detail: AdminCompanyDetail | null;
+  detailSynced: boolean;
   isDetailLoading: boolean;
   detailError: string | null;
   rejectionReason: string;
   isSubmitting: boolean;
   actionError: string | null;
   actionSuccess: string | null;
+  mutationWarning: string | null;
   openingDocId: string | null;
   docError: string | null;
 }
@@ -40,12 +42,14 @@ export function createInitialAdminCompaniesState(): AdminCompaniesState {
     error: null,
     selectedId: null,
     detail: null,
+    detailSynced: false,
     isDetailLoading: false,
     detailError: null,
     rejectionReason: '',
     isSubmitting: false,
     actionError: null,
     actionSuccess: null,
+    mutationWarning: null,
     openingDocId: null,
     docError: null,
   };
@@ -74,7 +78,9 @@ export function createAdminCompaniesController(
 ) {
   let listSeq = 0;
   let detailSeq = 0;
+  let modalSessionId = 0;
   let isSubmittingSync = false;
+  let isDownloadingSync = false;
   let isDisposed = false;
 
   const safeSetState = (updater: (prev: AdminCompaniesState) => AdminCompaniesState) => {
@@ -139,24 +145,33 @@ export function createAdminCompaniesController(
 
   async function loadDetail(companyId: string) {
     const seq = ++detailSeq;
+    const sessionAtStart = modalSessionId;
     safeSetState((prev) => ({
       ...prev,
       isDetailLoading: true,
       detailError: null,
+      mutationWarning: null,
     }));
 
     try {
       const res = await deps.getAdminCompanyDetail(companyId);
-      if (isDisposed || seq !== detailSeq || getState().selectedId !== companyId) return;
+      if (isDisposed || seq !== detailSeq || sessionAtStart !== modalSessionId || getState().selectedId !== companyId) {
+        return;
+      }
       safeSetState((prev) => ({
         ...prev,
         detail: res.company,
+        detailSynced: true,
         isDetailLoading: false,
+        mutationWarning: null,
       }));
     } catch (err) {
-      if (isDisposed || seq !== detailSeq || getState().selectedId !== companyId) return;
+      if (isDisposed || seq !== detailSeq || sessionAtStart !== modalSessionId || getState().selectedId !== companyId) {
+        return;
+      }
       safeSetState((prev) => ({
         ...prev,
+        detailSynced: false,
         isDetailLoading: false,
         detailError: err instanceof Error ? err.message : 'Không thể tải chi tiết doanh nghiệp.',
       }));
@@ -165,14 +180,18 @@ export function createAdminCompaniesController(
 
   function openDetail(companyId: string) {
     detailSeq += 1;
+    modalSessionId += 1;
+    isDownloadingSync = false;
     safeSetState((prev) => ({
       ...prev,
       selectedId: companyId,
       detail: null,
+      detailSynced: false,
       detailError: null,
       rejectionReason: '',
       actionError: null,
       actionSuccess: null,
+      mutationWarning: null,
       openingDocId: null,
       docError: null,
     }));
@@ -181,15 +200,19 @@ export function createAdminCompaniesController(
 
   function closeDetail() {
     detailSeq += 1;
+    modalSessionId += 1;
+    isDownloadingSync = false;
     safeSetState((prev) => ({
       ...prev,
       selectedId: null,
       detail: null,
+      detailSynced: false,
       isDetailLoading: false,
       detailError: null,
       rejectionReason: '',
       actionError: null,
       actionSuccess: null,
+      mutationWarning: null,
       openingDocId: null,
       docError: null,
     }));
@@ -212,6 +235,14 @@ export function createAdminCompaniesController(
       return;
     }
 
+    if (!current.detailSynced || current.isDetailLoading || current.detailError) {
+      safeSetState((prev) => ({
+        ...prev,
+        actionError: 'Chi tiết doanh nghiệp chưa được đồng bộ. Vui lòng thử lại.',
+      }));
+      return;
+    }
+
     if (detail.verificationStatus !== CompanyVerificationStatus.PENDING_REVIEW) {
       safeSetState((prev) => ({
         ...prev,
@@ -230,11 +261,13 @@ export function createAdminCompaniesController(
     }
 
     isSubmittingSync = true;
+    const sessionAtStart = modalSessionId;
     safeSetState((prev) => ({
       ...prev,
       isSubmitting: true,
       actionError: null,
       actionSuccess: null,
+      mutationWarning: null,
     }));
 
     try {
@@ -245,24 +278,40 @@ export function createAdminCompaniesController(
 
       if (isDisposed) return;
 
-      // Luôn làm mới danh sách theo bộ lọc hiện hành dù modal đã đóng hay chuyển doanh nghiệp khác
       const listRefresh = loadCompanies();
 
-      if (getState().selectedId === targetId) {
+      if (sessionAtStart === modalSessionId && getState().selectedId === targetId) {
         safeSetState((prev) => ({
           ...prev,
+          detail: prev.detail ? { ...prev.detail, verificationStatus: decision } : prev.detail,
+          detailSynced: false,
           actionSuccess:
             decision === CompanyVerificationStatus.VERIFIED
               ? 'Đã duyệt xác thực doanh nghiệp.'
               : 'Đã từ chối xác thực doanh nghiệp.',
         }));
-        await Promise.all([loadDetail(targetId), listRefresh]);
+        await Promise.all([
+          loadDetail(targetId).then(() => {
+            if (
+              !isDisposed &&
+              sessionAtStart === modalSessionId &&
+              getState().selectedId === targetId &&
+              getState().detailError
+            ) {
+              safeSetState((prev) => ({
+                ...prev,
+                mutationWarning: 'Đã cập nhật trạng thái, nhưng chưa thể đồng bộ lại chi tiết mới nhất.',
+              }));
+            }
+          }),
+          listRefresh,
+        ]);
       } else {
         await listRefresh;
       }
     } catch (err) {
       if (isDisposed) return;
-      if (getState().selectedId === targetId) {
+      if (sessionAtStart === modalSessionId && getState().selectedId === targetId) {
         safeSetState((prev) => ({
           ...prev,
           actionError: err instanceof Error ? err.message : 'Không thể cập nhật trạng thái xác thực.',
@@ -278,26 +327,38 @@ export function createAdminCompaniesController(
   }
 
   async function handleDownloadDocument(documentId: string, filename?: string) {
+    if (isDownloadingSync) return;
+
     const targetId = getState().selectedId;
+    const sessionAtStart = modalSessionId;
+    if (!targetId) return;
+
+    isDownloadingSync = true;
     safeSetState((prev) => ({
       ...prev,
       openingDocId: documentId,
       docError: null,
     }));
+
     try {
       await deps.downloadCompanyDocument(documentId, filename);
     } catch (err) {
-      if (isDisposed || getState().selectedId !== targetId) return;
+      if (isDisposed || sessionAtStart !== modalSessionId || getState().selectedId !== targetId) {
+        return;
+      }
       safeSetState((prev) => ({
         ...prev,
         docError: err instanceof Error ? err.message : 'Không thể tải giấy phép kinh doanh.',
       }));
     } finally {
-      if (!isDisposed && getState().selectedId === targetId) {
-        safeSetState((prev) => ({
-          ...prev,
-          openingDocId: null,
-        }));
+      if (sessionAtStart === modalSessionId) {
+        isDownloadingSync = false;
+        if (!isDisposed && getState().selectedId === targetId) {
+          safeSetState((prev) => ({
+            ...prev,
+            openingDocId: null,
+          }));
+        }
       }
     }
   }
@@ -306,6 +367,8 @@ export function createAdminCompaniesController(
     isDisposed = true;
     listSeq += 1;
     detailSeq += 1;
+    modalSessionId += 1;
+    isDownloadingSync = false;
   }
 
   return {

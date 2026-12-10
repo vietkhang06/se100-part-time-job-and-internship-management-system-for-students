@@ -101,6 +101,9 @@ function AdminCompaniesContent() {
   };
 
   const canDecide =
+    state.detailSynced &&
+    !state.isDetailLoading &&
+    !state.detailError &&
     state.detail !== null &&
     state.detail.id === state.selectedId &&
     state.detail.verificationStatus === CompanyVerificationStatus.PENDING_REVIEW;
@@ -328,7 +331,7 @@ function AdminCompaniesContent() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              disabled={state.openingDocId === doc.id}
+                              disabled={state.openingDocId !== null}
                               onClick={() =>
                                 void controller.handleDownloadDocument(
                                   doc.id,
@@ -349,6 +352,26 @@ function AdminCompaniesContent() {
               )}
             </div>
 
+            {state.actionSuccess && (
+              <p className="rounded-md bg-emerald-500/10 p-2 text-xs text-emerald-700" role="status">
+                {state.actionSuccess}
+              </p>
+            )}
+
+            {state.mutationWarning && (
+              <div className="flex items-center justify-between gap-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-800">
+                <span>{state.mutationWarning}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => state.selectedId && void controller.loadDetail(state.selectedId)}
+                >
+                  Thử lại
+                </Button>
+              </div>
+            )}
+
             {canDecide && (
               <div className="space-y-3 border-t border-border pt-4">
                 <h3 className="font-semibold text-foreground">Quyết định xác thực</h3>
@@ -365,11 +388,6 @@ function AdminCompaniesContent() {
                 {state.actionError && (
                   <p className="text-xs text-destructive" role="alert">
                     {state.actionError}
-                  </p>
-                )}
-                {state.actionSuccess && (
-                  <p className="text-xs text-emerald-600" role="status">
-                    {state.actionSuccess}
                   </p>
                 )}
               </div>

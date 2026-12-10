@@ -121,6 +121,7 @@ describe('W-M05-04 — Admin Companies Controller (P1 & P2 Regression)', () => {
       ...prev,
       selectedId: 'A',
       detail: makeDetail('A'),
+      detailSynced: true,
     }));
 
     const p1 = controller.handleDecision(CompanyVerificationStatus.VERIFIED);
@@ -143,6 +144,7 @@ describe('W-M05-04 — Admin Companies Controller (P1 & P2 Regression)', () => {
       ...prev,
       selectedId: 'A',
       detail: makeDetail('A'),
+      detailSynced: true,
     }));
 
     const mutPromise = controller.handleDecision(CompanyVerificationStatus.VERIFIED);
@@ -209,6 +211,7 @@ describe('W-M05-04 — Admin Companies Controller (P1 & P2 Regression)', () => {
       ...prev,
       selectedId: 'A',
       detail: makeDetail('A'),
+      detailSynced: true,
       rejectionReason: '   ',
     }));
 
@@ -290,6 +293,7 @@ describe('W-M05-04 — Admin Companies Controller (P1 & P2 Regression)', () => {
       ...prev,
       selectedId: 'A',
       detail: makeDetail('A'),
+      detailSynced: true,
       statusFilter: CompanyVerificationStatus.PENDING_REVIEW,
       keyword: 'ACME',
       page: 1,
@@ -340,5 +344,73 @@ describe('W-M05-04 — Admin Companies Controller (P1 & P2 Regression)', () => {
     expect(state.isLoading).toBe(false);
     expect(state.items).toHaveLength(1);
     expect(state.items[0].id).toBe('fresh-1');
+  });
+
+  it('P2-01: preserves actionSuccess, sets mutationWarning, blocks second PATCH on reload failure, and retries GET only', async () => {
+    const getAdminCompanyDetail = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Reload failed'))
+      .mockResolvedValueOnce({ company: makeDetail('A', CompanyVerificationStatus.VERIFIED) });
+    const updateCompanyVerificationStatus = jest.fn().mockResolvedValue({});
+    const { controller, getState, setState } = setup({
+      getAdminCompanyDetail,
+      updateCompanyVerificationStatus,
+    });
+
+    setState((prev) => ({
+      ...prev,
+      selectedId: 'A',
+      detail: makeDetail('A', CompanyVerificationStatus.PENDING_REVIEW),
+      detailSynced: true,
+    }));
+
+    await controller.handleDecision(CompanyVerificationStatus.VERIFIED);
+
+    expect(updateCompanyVerificationStatus).toHaveBeenCalledTimes(1);
+    expect(getState().actionSuccess).toContain('Đã duyệt');
+    expect(getState().mutationWarning).toContain('chưa thể đồng bộ');
+    expect(getState().detailSynced).toBe(false);
+    expect(getState().detail?.verificationStatus).toBe(CompanyVerificationStatus.VERIFIED);
+
+    // Attempting another decision while unsynced must not call PATCH
+    await controller.handleDecision(CompanyVerificationStatus.VERIFIED);
+    expect(updateCompanyVerificationStatus).toHaveBeenCalledTimes(1);
+
+    // Retry GET detail succeeds without calling PATCH
+    await controller.loadDetail('A');
+    expect(updateCompanyVerificationStatus).toHaveBeenCalledTimes(1);
+    expect(getState().detailSynced).toBe(true);
+    expect(getState().mutationWarning).toBeNull();
+  });
+
+  it('P2-02: enforces single-flight download and isolates stale download errors across modal reopen', async () => {
+    const defDoc1 = deferred<void>();
+    const downloadCompanyDocument = jest.fn().mockReturnValueOnce(defDoc1.promise);
+    const { controller, getState, setState } = setup({ downloadCompanyDocument });
+
+    setState((prev) => ({
+      ...prev,
+      selectedId: 'A',
+      detail: makeDetail('A'),
+      detailSynced: true,
+    }));
+
+    const p1 = controller.handleDownloadDocument('doc-1', 'a.pdf');
+    // Duplicate click on doc-1 and request for doc-2 while doc-1 is pending must be ignored
+    const p2 = controller.handleDownloadDocument('doc-1', 'a.pdf');
+    const p3 = controller.handleDownloadDocument('doc-2', 'b.pdf');
+
+    expect(downloadCompanyDocument).toHaveBeenCalledTimes(1);
+    expect(getState().openingDocId).toBe('doc-1');
+
+    // Close and reopen same company A before doc-1 rejects
+    controller.closeDetail();
+    controller.openDetail('A');
+
+    defDoc1.reject(new Error('Old download failed'));
+    await Promise.all([p1, p2, p3]);
+
+    expect(getState().docError).toBeNull();
+    expect(getState().openingDocId).toBeNull();
   });
 });
