@@ -60,7 +60,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
     <aside
       className={twMerge(
         clsx(
-          'w-full shrink-0 border-b border-border bg-card/60 p-2.5 md:min-h-[calc(100vh-4rem)] md:border-b-0 md:border-r md:p-4 flex flex-col justify-between transition-[width] duration-150 print:hidden',
+          'w-full shrink-0 border-b border-border bg-card/60 p-2.5 md:min-h-[calc(100vh-4rem)] md:border-b-0 md:border-r md:p-4 flex flex-col justify-between md:transition-[width] duration-150 print:hidden',
           desktopCollapsed ? 'md:w-16 md:px-2' : 'md:w-56 lg:w-64',
         ),
       )}

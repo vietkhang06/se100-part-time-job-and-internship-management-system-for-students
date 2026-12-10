@@ -57,16 +57,27 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
     const widths = testInfo.project.name === 'Mobile Chrome' ? [360] : [360, 768, 1440];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
-      const dims = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth,
-      }));
-      expect({ width, overflow: dims.scrollWidth > dims.clientWidth, ...dims }).toEqual({
-        width,
-        overflow: false,
-        scrollWidth: dims.clientWidth,
-        clientWidth: dims.clientWidth,
-      });
+      await expect
+        .poll(
+          async () => {
+            const dims = await page.evaluate(() => ({
+              scrollWidth: document.documentElement.scrollWidth,
+              clientWidth: document.documentElement.clientWidth,
+            }));
+            return {
+              width,
+              overflow: dims.scrollWidth > dims.clientWidth,
+              ...dims,
+            };
+          },
+          { timeout: 3000 },
+        )
+        .toEqual({
+          width,
+          overflow: false,
+          scrollWidth: width,
+          clientWidth: width,
+        });
     }
   });
 
