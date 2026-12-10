@@ -26,7 +26,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { JobCard } from '@/components/jobs/job-card';
 import { JobFilterBar } from '@/components/jobs/job-filter-bar';
 import { Pager } from '@/components/m05/pager';
-import { ApiClientError } from '@/lib/api-client';
 import { applicationCvContext } from '@/lib/application-cv-navigation';
 import { useAuth } from '@/lib/auth-context';
 import {
@@ -44,7 +43,7 @@ import {
   parseSalaryQueryParam,
   runSavedJobIdsLoad,
 } from '@/lib/m03-labels';
-import { m04Api } from '@/lib/m04-api';
+import { getM04ErrorMessage, m04Api } from '@/lib/m04-api';
 
 function JobsContent() {
   const router = useRouter();
@@ -199,7 +198,7 @@ function JobsContent() {
         setTarget(job);
       } catch (err) {
         if (openSeq !== applyOpenSeqRef.current) return;
-        setActionError(err instanceof ApiClientError ? err.message : 'Không thể tải danh sách CV.');
+        setActionError(getM04ErrorMessage(err, 'Không thể tải danh sách CV.', 'cv'));
       } finally {
         if (openSeq === applyOpenSeqRef.current) {
           setApplyingJobId(null);
@@ -294,7 +293,7 @@ function JobsContent() {
 
   const handleSubmitApplication = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!target || !cvId) return;
+    if (!target || !cvId || submitting) return;
 
     setSubmitting(true);
     setApplyError(null);
@@ -305,7 +304,7 @@ function JobsContent() {
       setPreview(null);
       setCoverLetter('');
     } catch (err) {
-      setApplyError(err instanceof ApiClientError ? err.message : 'Không thể nộp hồ sơ.');
+      setApplyError(getM04ErrorMessage(err, 'Không thể nộp hồ sơ.', 'job'));
     } finally {
       setSubmitting(false);
     }
@@ -315,6 +314,13 @@ function JobsContent() {
     () => cvs.find((cv) => cv.id === cvId) ?? null,
     [cvs, cvId],
   );
+
+  const closeApplyModal = () => {
+    if (previewBusy || submitting) return;
+    applyOpenSeqRef.current += 1;
+    setTarget(null);
+    setApplyError(null);
+  };
 
   const currentJobsUrl = React.useMemo(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -400,12 +406,7 @@ function JobsContent() {
 
       <Dialog
         isOpen={target !== null}
-        onClose={() => {
-          if (!previewBusy && !submitting) {
-            setTarget(null);
-            setApplyError(null);
-          }
-        }}
+        onClose={closeApplyModal}
         title={`Ứng tuyển ${target?.title || ''}`}
         description="CV được lưu thành snapshot tại thời điểm nộp."
       >
@@ -432,7 +433,7 @@ function JobsContent() {
                   try {
                     setPreview(await m04Api.previewMatching(target.id, cvId));
                   } catch (err) {
-                    setApplyError(err instanceof ApiClientError ? err.message : 'Không thể xem điểm tạm.');
+                    setApplyError(getM04ErrorMessage(err, 'Không thể xem điểm tạm.', 'job'));
                   } finally {
                     setPreviewBusy(false);
                   }
@@ -481,7 +482,7 @@ function JobsContent() {
                 <Textarea value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} />
               </label>
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setTarget(null)}>Hủy</Button>
+                <Button type="button" variant="outline" disabled={previewBusy || submitting} onClick={closeApplyModal}>Hủy</Button>
                 <Button type="submit" disabled={previewBusy} isLoading={submitting}>Nộp hồ sơ</Button>
               </div>
             </>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import * as React from 'react';
+import { useSearchParams } from 'next/navigation';
 import type { PublicJobPostingDto } from '@campusjob/contracts';
 import { MatchingScoreDetails, matchingLabel } from '@/components/m04/matching-score';
 import { CvSnapshotViewer } from '@/components/students/cv-snapshot-viewer';
@@ -13,104 +14,288 @@ import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
-import { ApiClientError } from '@/lib/api-client';
 import { analyzeCvSkillGap } from '@/lib/cv-skill-match';
-import { ApplicationItem, applicationJobTitle, applicationStatusLabels, formatDateTime, m04Api } from '@/lib/m04-api';
+import { ApplicationItem, applicationJobTitle, applicationStatusLabels, formatDateTime, getM04ErrorMessage, m04Api } from '@/lib/m04-api';
 
-export default function CandidateApplicationsPage() {
-  const [items, setItems] = useState<ApplicationItem[]>([]);
-  const [jobsById, setJobsById] = useState<Record<string, PublicJobPostingDto>>({});
-  const [detail, setDetail] = useState<ApplicationItem | null>(null);
-  const [withdrawTarget, setWithdrawTarget] = useState<ApplicationItem | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+function CandidateApplicationsContent() {
+  const searchParams = useSearchParams();
+  const initialApplicationId = searchParams.get('applicationId');
 
-  const load = useCallback(async () => {
-    setLoading(true); setError(null);
+  const [items, setItems] = React.useState<ApplicationItem[]>([]);
+  const [jobsById, setJobsById] = React.useState<Record<string, PublicJobPostingDto>>({});
+  const [detail, setDetail] = React.useState<ApplicationItem | null>(null);
+  const [withdrawTarget, setWithdrawTarget] = React.useState<ApplicationItem | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [detailBusyId, setDetailBusyId] = React.useState<string | null>(null);
+  const [withdrawBusyId, setWithdrawBusyId] = React.useState<string | null>(null);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [refreshWarning, setRefreshWarning] = React.useState<string | null>(null);
+  const [detailError, setDetailError] = React.useState<string | null>(null);
+  const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
+
+  const hasLoadedRef = React.useRef(false);
+  const loadSeqRef = React.useRef(0);
+  const detailSeqRef = React.useRef(0);
+  const autoOpenedAppIdRef = React.useRef<string | null>(null);
+
+  const load = React.useCallback(async (options?: { preserveItems?: boolean; successPrefix?: string }) => {
+    const reqSeq = ++loadSeqRef.current;
+    const preserve = options?.preserveItems ?? hasLoadedRef.current;
+    if (!preserve) {
+      setLoading(true);
+    }
+    setLoadError(null);
+    setRefreshWarning(null);
     try {
       const [mineItems, publicJobRes] = await Promise.all([
         m04Api.mine(),
         m04Api.publicJobs().catch(() => ({ jobs: [] as PublicJobPostingDto[] })),
       ]);
+      if (reqSeq !== loadSeqRef.current) return true;
+      hasLoadedRef.current = true;
       setItems(mineItems);
-      setJobsById(
-        Object.fromEntries(publicJobRes.jobs.map((job) => [job.id, job])),
-      );
+      setJobsById(Object.fromEntries(publicJobRes.jobs.map((job) => [job.id, job])));
+      return true;
+    } catch (e) {
+      if (reqSeq !== loadSeqRef.current) return false;
+      const msg = getM04ErrorMessage(e, 'Không thể tải hồ sơ ứng tuyển.', 'application');
+      if (hasLoadedRef.current) {
+        setRefreshWarning(
+          options?.successPrefix
+            ? `${options.successPrefix} Tuy nhiên, chưa thể đồng bộ lại danh sách mới nhất: ${msg}`
+            : `Chưa thể đồng bộ lại danh sách hồ sơ: ${msg}`,
+        );
+      } else {
+        setLoadError(msg);
+      }
+      return false;
+    } finally {
+      if (reqSeq === loadSeqRef.current) {
+        setLoading(false);
+      }
     }
-    catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể tải hồ sơ ứng tuyển.'); }
-    finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  React.useEffect(() => {
+    void load({ preserveItems: false });
+  }, [load]);
 
-  const openDetail = async (id: string) => {
-    setBusyId(id); setError(null);
-    try { setDetail(await m04Api.mineDetail(id)); }
-    catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể tải chi tiết hồ sơ.'); }
-    finally { setBusyId(null); }
-  };
+  const openDetail = React.useCallback(async (id: string) => {
+    const reqSeq = ++detailSeqRef.current;
+    setDetailBusyId(id);
+    setDetailError(null);
+    try {
+      const loadedDetail = await m04Api.mineDetail(id);
+      if (reqSeq !== detailSeqRef.current) return;
+      setDetail(loadedDetail);
+    } catch (e) {
+      if (reqSeq !== detailSeqRef.current) return;
+      setDetailError(getM04ErrorMessage(e, 'Không thể tải chi tiết hồ sơ.', 'application'));
+    } finally {
+      if (reqSeq === detailSeqRef.current) {
+        setDetailBusyId(null);
+      }
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (
+      !initialApplicationId ||
+      loading ||
+      loadError ||
+      autoOpenedAppIdRef.current === initialApplicationId
+    ) {
+      return;
+    }
+    if (items.some((item) => item.id === initialApplicationId)) {
+      autoOpenedAppIdRef.current = initialApplicationId;
+      void openDetail(initialApplicationId);
+    }
+  }, [initialApplicationId, loading, loadError, items, openDetail]);
 
   const withdraw = async (id: string) => {
-    setBusyId(id); setError(null);
+    if (withdrawBusyId) return;
+    setWithdrawBusyId(id);
+    setWithdrawError(null);
+    setNotice(null);
     try {
-      await m04Api.withdraw(id);
+      const updated = await m04Api.withdraw(id);
+      setItems((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, status: updated?.status ?? 'WITHDRAWN' } : item)),
+      );
       setNotice('Đã rút hồ sơ ứng tuyển.');
-      setDetail(null);
+      setDetail((prev) => (prev?.id === id ? null : prev));
       setWithdrawTarget(null);
-      await load();
-    } catch (e) { setError(e instanceof ApiClientError ? e.message : 'Không thể rút hồ sơ.'); }
-    finally { setBusyId(null); }
+      await load({ preserveItems: true, successPrefix: 'Đã rút hồ sơ thành công.' });
+    } catch (e) {
+      setWithdrawError(getM04ErrorMessage(e, 'Không thể rút hồ sơ.', 'application'));
+    } finally {
+      setWithdrawBusyId(null);
+    }
   };
 
-  return <div className="space-y-6">
-    <PageHeader title="Lịch sử ứng tuyển" description="Theo dõi trạng thái, CV snapshot và lịch sử xử lý hồ sơ." />
-    {notice && <Alert variant="success">{notice}</Alert>}
-    {error && !loading && <ErrorState message={error} onRetry={load} />}
-    {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && items.length === 0 ?
-      <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Hồ sơ đã nộp sẽ xuất hiện tại đây." /> :
-      !error && <div className="grid gap-4 md:grid-cols-2">
-        {items.map((item) => {
-          const matchedJob = jobsById[item.jobId];
-          const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, matchedJob?.skills);
-          return <Card key={item.id} className="space-y-4">
-          <CardHeader className="pb-0"><div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 break-words"><CardTitle>{applicationJobTitle(item)}</CardTitle><p className="mt-1 text-sm">{item.companyName || 'Doanh nghiệp không còn khả dụng'}</p><p className="mt-2 text-sm text-muted-foreground">Nộp {formatDateTime(item.createdAt)}</p></div>
-            <Badge variant={item.status === 'ACCEPTED' ? 'success' : item.status === 'REJECTED' ? 'destructive' : 'secondary'}>{applicationStatusLabels[item.status]}</Badge>
-          </div></CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm"><span className="font-medium">CV đã nộp:</span> {item.cvSnapshot.title}</p>
-            {!skillGap.cvHasSkills && <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}
-            {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}</p>}
-            {item.rejectionReason && <p className="text-sm text-destructive">Lý do: {item.rejectionReason}</p>}
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" isLoading={busyId === item.id} onClick={() => openDetail(item.id)}>Xem chi tiết</Button>
-              {['SUBMITTED', 'REVIEWING'].includes(item.status) && <Button variant="ghost" size="sm" disabled={busyId !== null} onClick={() => { setError(null); setWithdrawTarget(item); }}>Rút hồ sơ</Button>}
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Lịch sử ứng tuyển" description="Theo dõi trạng thái, CV snapshot và lịch sử xử lý hồ sơ." />
+      {notice && <Alert variant="success">{notice}</Alert>}
+      {detailError && <Alert variant="destructive">{detailError}</Alert>}
+      {refreshWarning && (
+        <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-2">
+          <span>{refreshWarning}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void load({ preserveItems: true })}>
+            Tải lại dữ liệu
+          </Button>
+        </Alert>
+      )}
+      {loadError && !loading && <ErrorState message={loadError} onRetry={() => void load({ preserveItems: false })} />}
+      {loading ? (
+        <div className="flex justify-center py-12"><Spinner /></div>
+      ) : !loadError && items.length === 0 ? (
+        <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Hồ sơ đã nộp sẽ xuất hiện tại đây." />
+      ) : !loadError ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {items.map((item) => {
+            const matchedJob = jobsById[item.jobId];
+            const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, matchedJob?.skills);
+            return (
+              <Card key={item.id} className="space-y-4">
+                <CardHeader className="pb-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 break-words">
+                      <CardTitle>{applicationJobTitle(item)}</CardTitle>
+                      <p className="mt-1 text-sm">{item.companyName || 'Doanh nghiệp không còn khả dụng'}</p>
+                      <p className="mt-2 text-sm text-muted-foreground">Nộp {formatDateTime(item.createdAt)}</p>
+                    </div>
+                    <Badge variant={item.status === 'ACCEPTED' ? 'success' : item.status === 'REJECTED' ? 'destructive' : 'secondary'}>
+                      {applicationStatusLabels[item.status]}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm"><span className="font-medium">CV đã nộp:</span> {item.cvSnapshot.title}</p>
+                  {!skillGap.cvHasSkills && <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}
+                  {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && (
+                    <p className="text-xs text-amber-800 dark:text-amber-300">
+                      Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}
+                    </p>
+                  )}
+                  {item.rejectionReason && <p className="text-sm text-destructive">Lý do: {item.rejectionReason}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isLoading={detailBusyId === item.id}
+                      onClick={() => void openDetail(item.id)}
+                    >
+                      Xem chi tiết
+                    </Button>
+                    {['SUBMITTED', 'REVIEWING'].includes(item.status) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={withdrawBusyId !== null || Boolean(refreshWarning)}
+                        onClick={() => {
+                          setWithdrawError(null);
+                          setWithdrawTarget(item);
+                        }}
+                      >
+                        Rút hồ sơ
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <Dialog
+        isOpen={withdrawTarget !== null}
+        onClose={() => {
+          if (!withdrawBusyId) {
+            setWithdrawTarget(null);
+            setWithdrawError(null);
+          }
+        }}
+        title="Xác nhận rút hồ sơ"
+      >
+        {withdrawTarget && (
+          <div className="space-y-4">
+            <p className="break-words font-semibold">
+              {applicationJobTitle(withdrawTarget)} · {withdrawTarget.companyName || 'Doanh nghiệp không còn khả dụng'}
+            </p>
+            <Alert variant="warning">
+              Sau khi rút, bạn không thể ứng tuyển lại vào tin tuyển dụng này. Bạn có chắc muốn rút hồ sơ?
+            </Alert>
+            {withdrawError && <Alert variant="destructive">{withdrawError}</Alert>}
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                disabled={withdrawBusyId !== null}
+                onClick={() => {
+                  setWithdrawTarget(null);
+                  setWithdrawError(null);
+                }}
+              >
+                Hủy
+              </Button>
+              <Button isLoading={withdrawBusyId === withdrawTarget.id} onClick={() => void withdraw(withdrawTarget.id)}>
+                Xác nhận rút hồ sơ
+              </Button>
             </div>
-          </CardContent>
-        </Card>;
-        })}
-      </div>}
-    <Dialog isOpen={withdrawTarget !== null} onClose={() => { if (!busyId) setWithdrawTarget(null); }} title="Xác nhận rút hồ sơ">
-      {withdrawTarget && <div className="space-y-4">
-        <p className="break-words font-semibold">{applicationJobTitle(withdrawTarget)} · {withdrawTarget.companyName || 'Doanh nghiệp không còn khả dụng'}</p>
-        <Alert variant="warning">Sau khi rút, bạn không thể ứng tuyển lại vào tin tuyển dụng này. Bạn có chắc muốn rút hồ sơ?</Alert>
-        {error && <Alert variant="destructive">{error}</Alert>}
-        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busyId !== null} onClick={() => setWithdrawTarget(null)}>Hủy</Button><Button isLoading={busyId === withdrawTarget.id} onClick={() => withdraw(withdrawTarget.id)}>Xác nhận rút hồ sơ</Button></div>
-      </div>}
-    </Dialog>
-    <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="Chi tiết hồ sơ ứng tuyển" description={detail ? `${applicationJobTitle(detail)} · ${detail.companyName || 'Doanh nghiệp không còn khả dụng'}` : undefined} className="max-w-3xl">
-      {detail && <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
-        <details><summary className="cursor-pointer font-semibold">Xem điểm phù hợp: {matchingLabel(detail.matchingScore)}</summary><div className="mt-3"><MatchingScoreDetails score={detail.matchingScore} /></div></details>
-        <CvSnapshotViewer key={detail.id} snapshot={detail.cvSnapshot} applicationId={detail.id} requiredSkills={jobsById[detail.jobId]?.skills} coverLetter={detail.coverLetter} />
-        <section><h3 className="font-semibold">Lịch sử trạng thái</h3><ol className="mt-2 space-y-2">
-          {detail.history?.map((history) => <li key={history.id} className="rounded-lg border p-3 text-sm">
-            <div className="font-medium">{applicationStatusLabels[history.toStatus]}</div>
-            <div className="text-muted-foreground">{formatDateTime(history.createdAt)}{history.reason ? ` · ${history.reason}` : ''}</div>
-          </li>)}
-        </ol></section>
-      </div>}
-    </Dialog>
-  </div>;
+          </div>
+        )}
+      </Dialog>
+
+      <Dialog
+        isOpen={detail !== null}
+        onClose={() => {
+          detailSeqRef.current += 1;
+          setDetail(null);
+        }}
+        title="Chi tiết hồ sơ ứng tuyển"
+        description={detail ? `${applicationJobTitle(detail)} · ${detail.companyName || 'Doanh nghiệp không còn khả dụng'}` : undefined}
+        className="max-w-3xl"
+      >
+        {detail && (
+          <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
+            <details>
+              <summary className="cursor-pointer font-semibold">Xem điểm phù hợp: {matchingLabel(detail.matchingScore)}</summary>
+              <div className="mt-3"><MatchingScoreDetails score={detail.matchingScore} /></div>
+            </details>
+            <CvSnapshotViewer
+              key={detail.id}
+              snapshot={detail.cvSnapshot}
+              applicationId={detail.id}
+              requiredSkills={jobsById[detail.jobId]?.skills}
+              coverLetter={detail.coverLetter}
+            />
+            <section>
+              <h3 className="font-semibold">Lịch sử trạng thái</h3>
+              <ol className="mt-2 space-y-2">
+                {detail.history?.map((history) => (
+                  <li key={history.id} className="rounded-lg border p-3 text-sm">
+                    <div className="font-medium">{applicationStatusLabels[history.toStatus]}</div>
+                    <div className="text-muted-foreground">
+                      {formatDateTime(history.createdAt)}{history.reason ? ` · ${history.reason}` : ''}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+        )}
+      </Dialog>
+    </div>
+  );
+}
+
+export default function CandidateApplicationsPage() {
+  return (
+    <React.Suspense fallback={<div className="flex justify-center py-12"><Spinner /></div>}>
+      <CandidateApplicationsContent />
+    </React.Suspense>
+  );
 }

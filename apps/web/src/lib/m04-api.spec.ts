@@ -1,4 +1,14 @@
-import { applicationJobTitle, applicationStatusLabels, changeRequestLabels, formatDateTime, InterviewView, interviewActions, vietnamInputToIso } from './m04-api';
+import {
+  applicationJobTitle,
+  applicationStatusLabels,
+  changeRequestLabels,
+  formatDateTime,
+  getM04ErrorMessage,
+  InterviewView,
+  interviewActions,
+  vietnamInputToIso,
+} from './m04-api';
+import { ApiClientError } from './api-client';
 
 describe('M04 Vietnam interview times and allowed actions', () => {
   it('uses the job title and a stable fallback for historical jobs, rather than the shared CV title', () => {
@@ -30,5 +40,51 @@ describe('M04 Vietnam interview times and allowed actions', () => {
       decision: 'PENDING' as const, proposedAt: '2026-12-02T00:00:00Z', message: null } };
     expect(interviewActions(request, now)).toEqual({ confirm: true, requestChange: false,
       approveChange: false, rejectChange: true, recordResult: false });
+  });
+
+  it('maps all M04 error codes and malformed payloads to safe Vietnamese messages', () => {
+    const duplicate = new ApiClientError(
+      { statusCode: 409, error: 'Conflict', message: 'Duplicate', code: 'DUPLICATE_APPLICATION', timestamp: '', path: '' },
+      409,
+    );
+    expect(getM04ErrorMessage(duplicate)).toContain('nộp trùng');
+
+    const quota = new ApiClientError(
+      { statusCode: 409, error: 'Conflict', message: 'Quota reached', code: 'QUOTA_EXCEEDED', timestamp: '', path: '' },
+      409,
+    );
+    expect(getM04ErrorMessage(quota)).toContain('5 hồ sơ ứng tuyển được xử lý đồng thời');
+
+    const notAccepting = new ApiClientError(
+      { statusCode: 409, error: 'Conflict', message: 'Job closed', code: 'JOB_NOT_ACCEPTING_APPLICATIONS', timestamp: '', path: '' },
+      409,
+    );
+    expect(getM04ErrorMessage(notAccepting)).toContain('không còn tiếp nhận hồ sơ');
+
+    const lockedWithDate = {
+      errorResponse: {
+        code: 'APPLICATION_LOCKED',
+        lockedUntil: '2026-12-10T07:30:00Z',
+        message: 'Locked',
+      },
+    };
+    const lockedMsg = getM04ErrorMessage(lockedWithDate);
+    expect(lockedMsg).toContain('tạm khóa quyền nộp hồ sơ');
+    expect(lockedMsg).toContain('14:30');
+
+    expect(getM04ErrorMessage({ code: 'APPLICATION_LOCKED' })).toContain('tạm khóa quyền nộp hồ sơ');
+    expect(getM04ErrorMessage({ code: 'APPLICATION_LOCKED', lockedUntil: 'invalid-date' })).toContain('tạm khóa quyền nộp hồ sơ');
+    expect(getM04ErrorMessage({ code: 'CONCURRENT_CHANGE' })).toContain('vừa thay đổi');
+    expect(getM04ErrorMessage({ code: 'FORBIDDEN' })).toContain('không có quyền');
+    expect(getM04ErrorMessage({ code: 'NOT_FOUND' }, undefined, 'interview')).toContain('lịch phỏng vấn');
+    expect(getM04ErrorMessage({ code: 'INVALID_INPUT', message: ['Thiếu lý do', 123 as unknown as string] })).toBe('Thiếu lý do');
+    expect(getM04ErrorMessage({ status: 500, message: 'Internal Prisma Error' }, 'Lỗi máy chủ')).toBe('Lỗi máy chủ');
+    expect(getM04ErrorMessage(new TypeError('Failed to fetch'), 'Lỗi mạng')).toBe('Lỗi mạng');
+    expect(getM04ErrorMessage(null, 'Lỗi dự phòng')).toBe('Lỗi dự phòng');
+  });
+
+  it('converts Vietnam wall time 15:30 11/01/2027 to UTC 2027-01-11T08:30:00.000Z and formats 02:00Z as 09:00', () => {
+    expect(vietnamInputToIso('2027-01-11T15:30')).toBe('2027-01-11T08:30:00.000Z');
+    expect(formatDateTime('2027-01-10T02:00:00.000Z')).toContain('09:00');
   });
 });
