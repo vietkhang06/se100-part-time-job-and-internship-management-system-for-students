@@ -13,6 +13,18 @@ import {
 import { IJobBranchUsageChecker } from '../../domain/ports/job-branch-usage-checker.port';
 import { findLockedPublicJob } from './lock-public-job';
 
+export function buildPublicJobVisibilityWhere(now: Date): Prisma.JobPostingWhereInput {
+  return {
+    status: JobStatus.OPEN as any,
+    deadline: { gt: now },
+    hiddenByModeration: false,
+    company: {
+      verificationStatus: CompanyVerificationStatus.VERIFIED as any,
+      suspensions: { none: { liftedAt: null } },
+    },
+  };
+}
+
 @Injectable()
 export class PrismaJobPostingRepository
   implements IJobPostingRepository, IJobBranchUsageChecker
@@ -178,15 +190,7 @@ export class PrismaJobPostingRepository
     const limit = Math.min(Math.max(1, options.limit ?? 10), 50);
     const skip = (page - 1) * limit;
 
-    const where: Prisma.JobPostingWhereInput = {
-      status: JobStatus.OPEN as any,
-      deadline: { gt: now },
-      hiddenByModeration: false,
-      company: {
-        verificationStatus: CompanyVerificationStatus.VERIFIED as any,
-        suspensions: { none: { liftedAt: null } },
-      },
-    };
+    const where: Prisma.JobPostingWhereInput = buildPublicJobVisibilityWhere(now);
 
     if (options.keyword) {
       where.OR = [
