@@ -13,8 +13,9 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
-import type { CvListItemDto, StudentProfileDto } from '@campusjob/contracts';
+import type { CvListItemDto, JobRecommendationsResponseDto, StudentProfileDto } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
+import { JobRecommendationsSection } from '@/components/m02/job-recommendations-section';
 import { RoleGate } from '@/components/m05/role-gate';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -32,7 +33,7 @@ import {
   type DashboardSourceStatus,
 } from '@/lib/m02-dashboard';
 import { CV_LIMITS, JOB_SEEKING_LABELS } from '@/lib/m02-validation';
-import { fetchSavedJobs } from '@/lib/m03-api';
+import { fetchSavedJobIds, fetchSavedJobs } from '@/lib/m03-api';
 import {
   ApplicationItem,
   InterviewView,
@@ -80,6 +81,9 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
   const [profileSlice, setProfileSlice] = React.useState<SourceSlice<StudentProfileDto>>(initialSlice);
   const [cvsSlice, setCvsSlice] = React.useState<SourceSlice<CvListItemDto[]>>(initialSlice);
   const [savedCountSlice, setSavedCountSlice] = React.useState<SourceSlice<number>>(initialSlice);
+  const [recommendationsSlice, setRecommendationsSlice] =
+    React.useState<SourceSlice<JobRecommendationsResponseDto>>(initialSlice);
+  const [savedJobIds, setSavedJobIds] = React.useState<Set<string>>(() => new Set());
   const [isRefreshing, setIsRefreshing] = React.useState(false);
 
   const loadSeqRef = React.useRef(0);
@@ -129,6 +133,32 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
         setSavedCountSlice,
         'Không thể tải số lượng việc làm đã lưu.',
       ),
+      runSlice(
+        async () => {
+          const rec = await m02Api.getJobRecommendations(6);
+          if (!rec || !Array.isArray(rec.items)) {
+            return {
+              mode: 'RECENT' as const,
+              algorithmVersion: 'uc15-mvp-v1.0',
+              candidatePoolSize: 0,
+              candidatePoolLimit: 100,
+              totalEligibleInPool: 0,
+              advisoryNotice: '',
+              items: [],
+            };
+          }
+          return rec;
+        },
+        setRecommendationsSlice,
+        'Không thể tải gợi ý việc làm.',
+      ),
+      fetchSavedJobIds()
+        .then((ids) => {
+          if (reqSeq === loadSeqRef.current) {
+            setSavedJobIds(new Set(ids));
+          }
+        })
+        .catch(() => {}),
     ]);
 
     if (reqSeq === loadSeqRef.current) {
@@ -393,6 +423,14 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
               </Link>
             </Card>
           </div>
+
+          {/* UC15: Job Recommendations */}
+          <JobRecommendationsSection
+            slice={recommendationsSlice}
+            savedJobIds={savedJobIds}
+            onSavedJobIdsChange={setSavedJobIds}
+            onRetry={() => void loadAll()}
+          />
 
           {/* Recent Activity */}
           {applications && (
