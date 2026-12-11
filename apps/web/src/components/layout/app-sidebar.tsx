@@ -31,6 +31,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = React.useState(false);
+  const [animateDesktopWidth, setAnimateDesktopWidth] = React.useState(false);
   const mobileMenuId = React.useId();
   const desktopNavId = React.useId();
   const mobileToggleRef = React.useRef<HTMLButtonElement | null>(null);
@@ -60,7 +61,8 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
     <aside
       className={twMerge(
         clsx(
-          'w-full shrink-0 border-b border-border bg-card/60 p-2.5 md:min-h-[calc(100vh-4rem)] md:border-b-0 md:border-r md:p-4 flex flex-col justify-between md:transition-[width] duration-150 print:hidden',
+          'w-full shrink-0 border-b border-border bg-card/60 p-2.5 md:min-h-[calc(100vh-4rem)] md:border-b-0 md:border-r md:p-4 flex flex-col justify-between print:hidden',
+          animateDesktopWidth && 'md:transition-[width] md:duration-150',
           desktopCollapsed ? 'md:w-16 md:px-2' : 'md:w-56 lg:w-64',
         ),
       )}
@@ -156,7 +158,10 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
               aria-controls={desktopNavId}
               aria-label={desktopCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
               title={desktopCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-              onClick={() => setDesktopCollapsed((prev) => !prev)}
+              onClick={() => {
+                setAnimateDesktopWidth(true);
+                setDesktopCollapsed((prev) => !prev);
+              }}
               className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {desktopCollapsed ? (
