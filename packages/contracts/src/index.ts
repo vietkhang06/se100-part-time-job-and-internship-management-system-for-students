@@ -1342,3 +1342,4 @@ export interface AdminOverviewDto {
 
 export * from './matching';
 export * from './analytics';
+export * from './recommendations';

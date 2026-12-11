@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MailModule } from '../../shared/mail/mail.module';
+import { CompaniesModule } from '../companies/companies.module';
 import { StudentsController } from './presentation/controllers/students.controller';
 import { CvsController } from './presentation/controllers/cvs.controller';
 import { GetStudentProfileUseCase } from './application/use-cases/get-student-profile.use-case';
@@ -18,6 +19,7 @@ import { SetDefaultCvUseCase } from './application/use-cases/set-default-cv.use-
 import { DeleteCvUseCase } from './application/use-cases/delete-cv.use-case';
 import { UploadCvFileUseCase } from './application/use-cases/upload-cv-file.use-case';
 import { DownloadCvFileUseCase } from './application/use-cases/download-cv-file.use-case';
+import { GetJobRecommendationsUseCase } from './application/use-cases/get-job-recommendations.use-case';
 import { PrismaStudentProfileRepository } from './infrastructure/persistence/prisma-student-profile.repository';
 import { PrismaCampusVerificationRepository } from './infrastructure/persistence/prisma-campus-verification.repository';
 import { PrismaCvRepository } from './infrastructure/persistence/prisma-cv.repository';
@@ -38,7 +40,7 @@ import { PrismaAdminReportStudentProfileSource } from './infrastructure/adapters
  * Cung cấp Snapshot CV cho Module M04 khi sinh viên nộp hồ sơ (Contract C-03 / UC37–UC38)
  */
 @Module({
-  imports: [MailModule],
+  imports: [MailModule, CompaniesModule],
   controllers: [StudentsController, CvsController],
   providers: [
     // Profile & Campus Verification Use Cases
@@ -59,6 +61,7 @@ import { PrismaAdminReportStudentProfileSource } from './infrastructure/adapters
     DeleteCvUseCase,
     UploadCvFileUseCase,
     DownloadCvFileUseCase,
+    GetJobRecommendationsUseCase,
 
     // Snapshot Use Cases & Adapters (UC37–UC38 / Contract C-03)
     GetCvSnapshotUseCase,
@@ -96,6 +99,7 @@ import { PrismaAdminReportStudentProfileSource } from './infrastructure/adapters
     ListCvsUseCase,
     UploadCvFileUseCase,
     DownloadCvFileUseCase,
+    GetJobRecommendationsUseCase,
     GetCvSnapshotUseCase,
     CvSnapshotSourceAdapter,
     CV_SNAPSHOT_SOURCE_TOKEN,
