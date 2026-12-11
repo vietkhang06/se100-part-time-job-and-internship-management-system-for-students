@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import * as React from 'react';
+import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -65,8 +66,8 @@ export default function ForgotPasswordPage() {
     }
   };
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-md">
+    <AuthShell badgeText="Khôi phục mật khẩu">
+      <Card className="w-full">
         <CardHeader className="text-center">
           <CardTitle>Khôi phục mật khẩu</CardTitle>
           <CardDescription>
@@ -109,6 +110,6 @@ export default function ForgotPasswordPage() {
           </Link>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShell>
   );
 }

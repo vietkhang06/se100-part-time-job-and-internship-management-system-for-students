@@ -7,6 +7,7 @@ import type { UserRole } from '@campusjob/contracts';
 import { PUBLIC_NAV_ITEMS } from '@/config/navigation.config';
 import { getDashboardPath, useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export interface AppHeaderProps {
   userRole?: 'STUDENT' | 'EMPLOYER' | 'MODERATOR' | 'ADMIN';
@@ -67,7 +68,7 @@ export function AppHeader({
       aria-label="Điều hướng chính"
       className={
         isDashboard
-          ? 'hidden sm:flex shrink-0 items-center gap-5 lg:gap-6 text-sm font-medium text-muted-foreground'
+          ? 'hidden lg:flex shrink-0 items-center gap-5 xl:gap-6 text-sm font-medium text-muted-foreground'
           : 'hidden sm:flex shrink-0 items-center gap-6 text-sm font-medium text-muted-foreground'
       }
     >
@@ -154,13 +155,14 @@ export function AppHeader({
     <header className="sticky top-0 z-40 w-full border-b border-border bg-card print:hidden">
       {isDashboard ? (
         <div className="flex h-16 w-full items-center">
-          <div className="flex h-full shrink-0 items-center pl-3 pr-2 sm:pl-6 md:w-64 md:border-r md:border-border md:px-4">
+          <div className="flex h-full shrink-0 items-center pl-3 pr-2 sm:pl-6 md:w-56 lg:w-64 md:border-r md:border-border md:px-4">
             {brandLink}
           </div>
 
-          <div className="flex h-full min-w-0 flex-1 items-center justify-between gap-2 pl-1 pr-3 sm:gap-4 sm:pl-4 sm:pr-6 md:px-8">
+          <div className="flex h-full min-w-0 flex-1 items-center justify-between gap-2 pl-1 pr-3 sm:gap-3 sm:pl-4 sm:pr-4 md:px-4 lg:px-8">
             {desktopNav}
             <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3">
+              <ThemeToggle />
               {accountSection}
             </div>
           </div>
@@ -173,6 +175,7 @@ export function AppHeader({
           </div>
 
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3">
+            <ThemeToggle />
             {accountSection}
           </div>
         </div>

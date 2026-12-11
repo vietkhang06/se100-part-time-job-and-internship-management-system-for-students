@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
+import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { getAuthErrorMessage, getDashboardPath, useAuth } from '@/lib/auth-context';
 import {validateEmail } from '@/lib/validation';
@@ -45,10 +47,10 @@ export default function LoginPage() {
   const isBusy = isSubmitting || isAuthLoading;
     
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-md">
+    <AuthShell badgeText="Đăng nhập hệ thống">
+      <Card className="w-full">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white font-bold">
+          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold">
             CJ
           </div>
           <CardTitle>Đăng nhập CampusJob</CardTitle>
@@ -67,9 +69,8 @@ export default function LoginPage() {
               error={errors.email}
               disabled={isSubmitting || isAuthLoading}
               autoComplete="email"/>
-            <Input 
+            <PasswordInput
               label="Mật khẩu" 
-              type="password" 
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -97,6 +98,6 @@ export default function LoginPage() {
           </Link>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShell>
   );
 }

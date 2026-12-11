@@ -17,7 +17,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       [ariaDescribedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined;
 
     return (
-      <div className="w-full flex flex-col gap-1.5">
+      <div className="w-full min-w-0 flex flex-col gap-1.5">
         {label && (
           <label htmlFor={selectId} className="text-[13px] font-medium leading-snug text-foreground">
             {label}
@@ -30,7 +30,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           aria-describedby={describedBy}
           className={twMerge(
             clsx(
-              'scroll-mt-24 scroll-mb-24 flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-foreground shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:border-primary disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:border-border dark:bg-slate-950/60 transition-colors',
+              'scroll-mt-24 scroll-mb-24 flex h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-foreground shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:border-primary disabled:cursor-not-allowed disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:opacity-60 dark:border-border dark:bg-slate-950/60 transition-colors',
               error && 'border-destructive focus-visible:ring-destructive/25 focus-visible:border-destructive',
               className,
             ),
