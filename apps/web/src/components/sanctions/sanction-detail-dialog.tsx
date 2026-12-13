@@ -46,12 +46,14 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
   const [reason, setReason] = React.useState('');
   const [reasonError, setReasonError] = React.useState<string | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [isLifting, setIsLifting] = React.useState(false);
 
   React.useEffect(() => {
     setReason('');
     setReasonError(null);
     setFormError(null);
+    setSuccessMessage(null);
   }, [sanctionId]);
 
   const handleLift = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -63,10 +65,12 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
     }
     setReasonError(null);
     setFormError(null);
+    setSuccessMessage(null);
     setIsLifting(true);
     try {
       await liftSanction(sanctionId, reason.trim());
       setReason('');
+      setSuccessMessage('Đã gỡ chế tài thành công.');
       onChanged();
       await reload();
     } catch (err) {
@@ -88,6 +92,7 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
             <Spinner />
           </div>
         )}
+        {successMessage && <Alert variant="success">{successMessage}</Alert>}
         {error && <Alert variant="destructive">{error}</Alert>}
         {data && (
           <>

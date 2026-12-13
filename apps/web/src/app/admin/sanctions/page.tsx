@@ -3,6 +3,7 @@
 import * as React from 'react';
 import type { ViolationReportDetailDto } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -64,11 +65,13 @@ function AdminSanctionsContent() {
 function VerdictTab() {
   const [page, setPage] = React.useState(1);
   const [selected, setSelected] = React.useState<ViolationReportDetailDto | null>(null);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const load = React.useCallback(() => listReportsAwaitingVerdict(page), [page]);
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải danh sách báo cáo.');
   const reports = data?.data ?? [];
 
   const handleDone = React.useCallback(() => {
+    setSuccessMessage('Đã ghi nhận phán quyết thành công.');
     // Trang hiện tại có thể vừa hết mục; lùi về trang trước nếu cần.
     if (data && data.data.length <= 1 && page > 1) {
       setPage(page - 1);
@@ -79,6 +82,7 @@ function VerdictTab() {
 
   return (
     <div className="space-y-4">
+      {successMessage && <Alert variant="success">{successMessage}</Alert>}
       {error ? (
         <ErrorState message={error} onRetry={() => void reload()} />
       ) : isLoading && !data ? (
