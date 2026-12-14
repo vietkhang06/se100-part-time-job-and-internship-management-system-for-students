@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { getAuthErrorMessage, getDashboardPath, useAuth } from '@/lib/auth-context';
-import {validateEmail } from '@/lib/validation';
+import { validateEmail } from '@/lib/validation';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,6 +18,13 @@ export default function LoginPage() {
   const [password, setPassword] = React.useState('');
   const [errors, setErrors] = React.useState<{ email?: string; password?: string; form?: string }>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const emailRef = React.useRef<HTMLInputElement>(null);
+  const passwordRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    if (errors.email) emailRef.current?.focus();
+    else if (errors.password || errors.form) passwordRef.current?.focus();
+  }, [errors]);
 
   const validate = () => {
     const next: typeof errors = {};
@@ -30,7 +37,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting || !validate()) return;
+    if (isSubmitting || isAuthLoading || !validate()) return;
 
     setIsSubmitting(true);
     setErrors({});
@@ -60,7 +67,8 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={handleSubmit} noValidate aria-busy={isBusy}>
-            <Input 
+            <Input
+              ref={emailRef}
               label="Email đăng nhập" 
               type="email" 
               placeholder="name@domain.com" 
@@ -70,6 +78,7 @@ export default function LoginPage() {
               disabled={isSubmitting || isAuthLoading}
               autoComplete="email"/>
             <PasswordInput
+              ref={passwordRef}
               label="Mật khẩu" 
               placeholder="••••••••"
               value={password}

@@ -58,13 +58,14 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   const [widthAnimation, setWidthAnimation] = React.useState<'md' | 'lg' | null>(null);
   const widthTimer = React.useRef<number | undefined>(undefined);
   React.useEffect(() => {
-    const stopWidthAnimation = () => {
+    const handleResize = () => {
+      if (window.matchMedia('(min-width: 768px)').matches) setMobileOpen(false);
       window.clearTimeout(widthTimer.current);
       setWidthAnimation(null);
     };
-    window.addEventListener('resize', stopWidthAnimation);
+    window.addEventListener('resize', handleResize);
     return () => {
-      window.removeEventListener('resize', stopWidthAnimation);
+      window.removeEventListener('resize', handleResize);
       window.clearTimeout(widthTimer.current);
     };
   }, []);
@@ -91,7 +92,12 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileOpen]);
 
-  const activeItem = items.find((item) => item.href === pathname) ?? items[0];
+  // Dashboard roots are exact-only. Nested pages inherit the closest section.
+  const activeItem = items.reduce<NavItem | undefined>((best, item) => {
+    const nested = item.href.lastIndexOf('/') > 0 && pathname.startsWith(item.href + '/');
+    if (pathname !== item.href && !nested) return best;
+    return !best || item.href.length > best.href.length ? item : best;
+  }, undefined);
   const groupedItems = React.useMemo(() => groupNavItems(items), [items]);
 
   return (
@@ -151,7 +157,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
                     {group.items.map((item) => {
-                      const isActive = pathname === item.href;
+                      const isActive = activeItem === item;
                       return (
                         <Link
                           key={item.href}
@@ -187,7 +193,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
             )}
           >
             {!desktopCollapsed && (
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+              <h2 className="min-w-0 break-words text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {roleTitle}
               </h2>
             )}
@@ -221,7 +227,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                   </p>
                 )}
                 {group.items.map((item) => {
-                  const isActive = pathname === item.href;
+                  const isActive = activeItem === item;
                   const Icon = item.icon ? NAV_ICONS[item.icon] : null;
                   return (
                     <Link
