@@ -1,0 +1,209 @@
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { CANDIDATE_NAV_ITEMS } from '../../src/config/navigation.config';
+
+const user = {
+  id: 'student-fixture', role: 'STUDENT', status: 'ACTIVE', emailVerified: true,
+  fullName: 'Nguyễn Minh An', email: 'candidate@example.test',
+};
+const session = { user, accessToken: 'mock-session' };
+const saved = { savedJobs: [], total: 0, page: 1, limit: 10, totalPages: 0 };
+
+async function mockStudent(page: Page) {
+  await page.route('**/api/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname.split('/api/v1')[1];
+    const responses: Record<string, unknown> = {
+      '/auth/refresh': session,
+      '/admin/overview': { groups: [], generatedAt: '2026-12-01T00:00:00Z' },
+      '/students/profile': { profile: { ...user, userId: user.id, skills: [], university: 'UIT' } },
+      '/students/cvs': { data: [], total: 0 },
+      '/student/saved-jobs': saved,
+      '/students/job-recommendations': { mode: 'RECENT', items: [], candidatePoolSize: 0, totalEligibleInPool: 0, candidatePoolLimit: 100, advisoryNotice: 'Gợi ý chỉ mang tính tham khảo.' },
+      '/applications/me': [],
+      '/interviews/me': [],
+    };
+    await route.fulfill({ json: responses[path] ?? { data: [], items: [], total: 0, totalUnread: 0, meta: { page: 1, totalPages: 1, total: 0 } } });
+  });
+}
+
+async function capture(page: Page, info: TestInfo, name: string) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: info.outputPath(name + '.png'), fullPage: true, animations: 'disabled', scale: 'css' });
+}
+
+test('Login validation, keyboard, failed request and retry', async ({ page }, info) => {
+  await mockStudent(page);
+  let loggedIn = false;
+  let attempts = 0;
+  await page.route('**/auth/refresh', route => loggedIn
+    ? route.fulfill({ json: session }) : route.fulfill({ status: 401, json: {} }));
+  await page.route('**/auth/login', route => {
+    if (++attempts === 1) return route.abort();
+    loggedIn = true;
+    return route.fulfill({ json: session });
+  });
+  await page.goto('/login');
+  const email = page.locator('input[type=email]');
+  const password = page.locator('input[autocomplete=current-password]');
+  const submit = page.locator('button[type=submit]');
+  await expect(email).toBeEnabled();
+  await expect(page.locator('a[href="/forgot-password"]')).toBeVisible();
+  await expect(page.locator('a[href="/register"]')).toBeVisible();
+  await capture(page, info, 'login-light');
+  await page.getByRole('button', { name: /Chuyển sang giao diện tối/ }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await capture(page, info, 'login-dark');
+  await submit.click();
+  await expect(email).toBeFocused();
+  await expect(password).toHaveAttribute('aria-invalid', 'true');
+  await capture(page, info, 'validation');
+  await email.fill('invalid');
+  await submit.click();
+  await expect(email).toBeFocused();
+  await email.fill(user.email);
+  await submit.click();
+  await expect(password).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(email).toBeFocused();
+  await page.keyboard.press('Tab');
+  await password.fill('fixture-only');
+  await page.getByRole('button', { name: 'Hiện mật khẩu' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Ẩn mật khẩu' }).click();
+  await password.press('Enter');
+  await expect(page.locator('form [role=alert]')).toBeVisible();
+  await expect(password).toBeFocused();
+  await expect(password).toHaveValue('');
+  await password.fill('fixture-only');
+  await password.press('Enter');
+  await expect(page).toHaveURL(/\/candidate$/);
+  expect(attempts).toBe(2);
+});
+
+test('Switch accounts and show only the signed-in role menu', async ({ page }) => {
+  test.setTimeout(120_000);
+  await mockStudent(page);
+  let role = '';
+  let signedIn = false;
+  await page.route('**/auth/refresh', route => signedIn
+    ? route.fulfill({ json: { ...session, user: { ...user, role } } })
+    : route.fulfill({ status: 401, json: {} }));
+  await page.route('**/auth/login', route => {
+    signedIn = true;
+    return route.fulfill({ json: { ...session, user: { ...user, role } } });
+  });
+  await page.route('**/auth/logout', route => {
+    signedIn = false;
+    return route.fulfill({ json: {} });
+  });
+  await page.goto('/login');
+  for (const [nextRole, path] of [
+    ['EMPLOYER', '/employer'], ['ADMIN', '/admin'],
+    ['MODERATOR', '/moderator/moderation'], ['STUDENT', '/candidate'],
+  ]) {
+    role = nextRole;
+    await page.locator('input[type=email]').fill(user.email);
+    await page.locator('input[autocomplete=current-password]').fill('fixture-only');
+    await page.locator('button[type=submit]').click();
+    await expect(page).toHaveURL(new RegExp(path + '$'));
+    const sidebar = page.locator('[data-dashboard-sidebar]');
+    if (page.viewportSize()!.width < 768) await sidebar.getByRole('button', { name: 'Danh mục' }).click();
+    await expect(sidebar.locator('a[aria-current=page]:visible')).toHaveAttribute('href', path);
+    const links = await sidebar.getByRole('link').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+    expect(links.every(href => href?.split('/')[1] === path.split('/')[1])).toBe(true);
+    await page.getByRole('button', { name: /Đăng xuất/ }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(sidebar).toHaveCount(0);
+  }
+});
+
+test('Candidate menu, theme, keyboard and history', async ({ page }, info) => {
+  test.setTimeout(180_000);
+  await mockStudent(page);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/candidate');
+  const sidebar = page.locator('[data-dashboard-sidebar]');
+  const toggle = sidebar.getByRole('button', { name: 'Danh mục' });
+  const mobile = page.viewportSize()!.width < 768;
+  const current = sidebar.locator('a[aria-current=page]:visible');
+  await expect(sidebar).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hồ sơ gần đây' })).toBeVisible();
+  await expect(page.locator('header a[href="/jobs"]:visible')).toHaveCount(1);
+  await expect(page.locator('header a[href="/companies"]:visible')).toHaveCount(1);
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') {
+      await page.getByRole('button', { name: /Chuyển sang giao diện tối/ }).click();
+      await expect(page.locator('html')).toHaveClass(/dark/);
+    }
+    await capture(page, info, 'dashboard-' + theme);
+    if (mobile) {
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+      await expect(current).toBeFocused();
+      await capture(page, info, 'navigation-' + theme);
+      await page.keyboard.press('Escape');
+      await expect(toggle).toBeFocused();
+      await expect(sidebar.getByRole('link')).toHaveCount(0);
+    } else {
+      await sidebar.getByRole('button', { name: /Thu gọn/ }).click();
+      await expect(current).toHaveAccessibleName('Tổng quan');
+      await capture(page, info, 'navigation-' + theme);
+      await sidebar.getByRole('button', { name: /Mở rộng/ }).click();
+    }
+  }
+  if (mobile) {
+    await toggle.click();
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(sidebar.locator('button[aria-controls]').first()).toHaveAttribute('aria-expanded', 'false');
+    await page.setViewportSize({ width: 360, height: 740 });
+  }
+  for (const item of CANDIDATE_NAV_ITEMS) {
+    if (mobile) await toggle.click();
+    await expect(sidebar.getByRole('link')).toHaveCount(10);
+    await sidebar.getByRole('link', { name: item.title, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(item.href + '$'), { timeout: 30000 });
+    if (mobile) {
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.click();
+    }
+    await expect(current).toHaveAttribute('href', item.href);
+    if (mobile) await toggle.click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sanctions$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.goto('/candidate/saved');
+  await expect(page).toHaveURL(/\/saved-jobs$/);
+  await page.reload();
+  if (mobile) await toggle.click();
+  await expect(current).toHaveAttribute('href', '/candidate/saved-jobs');
+  expect(errors).toEqual([]);
+});
+
+test('Saved jobs loading, error, retry and empty state', async ({ page }, info) => {
+  await mockStudent(page);
+  let release!: () => void;
+  const loading = new Promise<void>(resolve => { release = resolve; });
+  let fail = true;
+  await page.route('**/student/saved-jobs*', async route => {
+    await loading;
+    if (fail) return route.fulfill({ status: 500, json: { message: 'Không thể tải dữ liệu' } });
+    return route.fulfill({ json: saved });
+  });
+  await page.goto('/candidate/saved-jobs');
+  await expect(page.getByText(/Đang tải danh sách việc làm/)).toBeVisible();
+  await capture(page, info, 'loading');
+  release();
+  const retry = page.getByRole('button', { name: 'Thử lại' });
+  await expect(retry).toBeVisible();
+  await capture(page, info, 'error');
+  fail = false;
+  await retry.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Chưa lưu tin tuyển dụng nào' })).toBeVisible();
+  await expect(retry).toBeHidden();
+  await capture(page, info, 'empty-after-retry');
+});
