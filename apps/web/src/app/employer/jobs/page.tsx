@@ -51,6 +51,19 @@ import {
   getM03ErrorMessage,
 } from '@/lib/m03-labels';
 
+function jobSalary(job: JobPostingDto) {
+  if (job.isSalaryNegotiable || job.salaryMin != null || job.salaryMax != null) {
+    return formatSalary(job.salaryMin, job.salaryMax, job.isSalaryNegotiable);
+  }
+  return job.salary?.trim() || 'Thỏa thuận';
+}
+
+function jobDeadline(value: string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('vi-VN');
+}
+
 export default function EmployerJobsPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [loading, setLoading] = React.useState(true);
@@ -62,9 +75,10 @@ export default function EmployerJobsPage() {
   // Action loading state
   const [actionInProgress, setActionInProgress] = React.useState<string | null>(null);
 
-  // Create / Edit modal
+  // Create / Edit / Preview modals
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [editingJob, setEditingJob] = React.useState<JobPostingDto | null>(null);
+  const [previewJob, setPreviewJob] = React.useState<JobPostingDto | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -140,7 +154,7 @@ export default function EmployerJobsPage() {
     setSalaryMin(job.salaryMin != null ? String(job.salaryMin) : '');
     setSalaryMax(job.salaryMax != null ? String(job.salaryMax) : '');
     setIsSalaryNegotiable(Boolean(job.isSalaryNegotiable));
-    setDeadline(job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : '');
+    setDeadline(jobDeadline(job.deadline) ? new Date(job.deadline).toISOString().split('T')[0] : '');
     setDescription(job.description);
     setBenefits(job.benefits || '');
     setSkills(job.skills?.join(', ') || '');
@@ -342,15 +356,8 @@ export default function EmployerJobsPage() {
                 variant: 'outline' as const,
               };
 
-              const salaryText = formatSalary(
-                job.salaryMin,
-                job.salaryMax,
-                job.isSalaryNegotiable,
-              );
-
-              const deadlineFormatted = job.deadline
-                ? new Date(job.deadline).toLocaleDateString('vi-VN')
-                : null;
+              const salaryText = jobSalary(job);
+              const deadlineFormatted = jobDeadline(job.deadline);
 
               const isActionLoading = (act: string) => actionInProgress === `${act}-${job.id}`;
 
@@ -432,6 +439,16 @@ export default function EmployerJobsPage() {
 
                     {/* Action Bar (State-aware) */}
                     <div className="pt-3 border-t border-border flex flex-wrap items-center justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPreviewJob(job)}
+                        className="gap-1.5 text-xs"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Xem trước</span>
+                      </Button>
+
                       {/* Edit Button (Available unless closed) */}
                       {job.status !== JobStatus.CLOSED && (
                         <Button
@@ -684,6 +701,100 @@ export default function EmployerJobsPage() {
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      {/* Draft / Job Preview Modal */}
+      <Dialog
+        isOpen={previewJob !== null}
+        onClose={() => setPreviewJob(null)}
+        title="Xem trước tin tuyển dụng"
+        description={previewJob ? `Trạng thái hiện tại: ${JOB_STATUS_MAP[previewJob.status]?.label ?? previewJob.status}` : undefined}
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+      >
+        {previewJob && (
+          <div className="space-y-4 py-2 text-sm">
+            <div className="space-y-2 border-b border-border pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg font-bold text-foreground">{previewJob.title}</h3>
+                <Badge variant={JOB_STATUS_MAP[previewJob.status]?.variant ?? 'secondary'}>
+                  {JOB_STATUS_MAP[previewJob.status]?.label ?? previewJob.status}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                <span>Hình thức: {JOB_TYPE_MAP[previewJob.type] ?? previewJob.type}</span>
+                <span>Ngành nghề: {previewJob.industry}</span>
+                <span>Số lượng: {previewJob.quantity}</span>
+                <span>
+                  Hạn nộp: {jobDeadline(previewJob.deadline) ?? 'Chưa có hạn hợp lệ'}
+                </span>
+              </div>
+              <p className="text-xs font-medium text-foreground">
+                Mức lương:{' '}
+                {jobSalary(previewJob)}
+              </p>
+              {(() => {
+                const matchedBranch = branches.find((b) => b.id === previewJob.branchId);
+                return matchedBranch ? (
+                  <p className="text-xs text-muted-foreground">
+                    Địa điểm: {matchedBranch.branchName} · {matchedBranch.city}
+                  </p>
+                ) : null;
+              })()}
+            </div>
+
+            <div className="space-y-1.5">
+              <h4 className="font-semibold text-foreground">Mô tả công việc</h4>
+              <p className="whitespace-pre-line text-muted-foreground">{previewJob.description}</p>
+            </div>
+
+            {previewJob.schedule && <p>Lịch làm việc: {previewJob.schedule}</p>}
+            {!!previewJob.preferredSkills?.length && <p>Kỹ năng ưu tiên: {previewJob.preferredSkills.join(', ')}</p>}
+            {previewJob.rejectionReason && <p className="text-destructive">Lý do từ chối: {previewJob.rejectionReason}</p>}
+            {previewJob.hiddenByModeration && <p className="text-destructive">Tin đang bị tạm ẩn bởi ban kiểm duyệt.</p>}
+
+            {previewJob.benefits && (
+              <div className="space-y-1.5">
+                <h4 className="font-semibold text-foreground">Quyền lợi</h4>
+                <p className="whitespace-pre-line text-muted-foreground">{previewJob.benefits}</p>
+              </div>
+            )}
+
+            {previewJob.skills?.length > 0 && (
+              <div className="space-y-1.5">
+                <h4 className="font-semibold text-foreground">Kỹ năng yêu cầu</h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {previewJob.skills.map((skill) => (
+                    <Badge key={skill} variant="outline">
+                      {skill}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+              {previewJob.status === JobStatus.PENDING_APPROVAL && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  disabled={actionInProgress !== null}
+                  onClick={() => {
+                    const targetId = previewJob.id;
+                    setPreviewJob(null);
+                    void handleAction(targetId, 'submit');
+                  }}
+                >
+                  <Send className="w-3.5 h-3.5 mr-1.5" />
+                  {previewJob.rejectionReason ? 'Nộp duyệt lại' : 'Gửi kiểm duyệt'}
+                </Button>
+              )}
+              <Button type="button" variant="outline" size="sm" onClick={() => setPreviewJob(null)}>
+                Đóng
+              </Button>
+            </div>
+          </div>
+        )}
       </Dialog>
     </div>
   );
