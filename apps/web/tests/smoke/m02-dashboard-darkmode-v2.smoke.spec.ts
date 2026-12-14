@@ -100,8 +100,12 @@ async function assertNoHorizontalOverflow(page: Page) {
   const metrics = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
+    overflow: [...document.querySelectorAll('body *')]
+      .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 2)
+      .slice(0, 10)
+      .map((element) => element.tagName + ':' + element.getAttribute('class') + ':' + element.getBoundingClientRect().right),
   }));
-  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth + 2);
+  expect(metrics.scrollWidth, metrics.overflow.join('\n')).toBeLessThanOrEqual(metrics.innerWidth + 2);
 }
 
 test.describe('M02 Dashboard & CV Studio Dark Mode V2 (UI-M02-01, UI-M02-02)', () => {
@@ -242,6 +246,21 @@ test.describe('M02 Dashboard & CV Studio Dark Mode V2 (UI-M02-01, UI-M02-02)', (
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: 'Hiển thị dạng danh sách' }).click();
     await expect(page.locator('text="CV Frontend React" >> visible=true').first()).toBeVisible();
+
+    const brand = page.locator('[data-dashboard-brand]');
+    const sidebar = page.locator('[data-dashboard-sidebar]');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByRole('button', { name: 'Thu gọn thanh điều hướng' }).click();
+    await page.setViewportSize({ width: 360, height: 900 });
+    await assertNoHorizontalOverflow(page);
+    await page.setViewportSize({ width: 768, height: 900 });
+    await expect.poll(async () => (await brand.boundingBox())!.width).toBe(64);
+    await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(64);
+    const cvLink = sidebar.getByRole('link', { name: 'Quản lý CV', exact: true });
+    await expect(cvLink).toHaveAttribute('aria-current', 'page');
+    await cvLink.focus();
+    await expect(cvLink).toBeFocused();
+    await page.getByRole('button', { name: 'Mở rộng thanh điều hướng' }).click();
 
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });

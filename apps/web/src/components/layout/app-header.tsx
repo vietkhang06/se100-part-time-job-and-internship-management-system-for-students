@@ -50,6 +50,7 @@ export function AppHeader({
   const brandLink = (
     <Link
       href="/"
+      aria-label="CampusJob"
       className={
         isDashboard
           ? 'flex shrink-0 items-center gap-2 rounded-lg px-0 py-1 md:px-3 text-lg sm:text-xl font-bold tracking-tight text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-card'
@@ -59,7 +60,7 @@ export function AppHeader({
       <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white font-black text-sm">
         CJ
       </span>
-      <span className="hidden sm:inline">CampusJob</span>
+      <span className={isDashboard ? "dashboard-brand-name hidden sm:inline" : "hidden sm:inline"}>CampusJob</span>
     </Link>
   );
 
@@ -155,7 +156,7 @@ export function AppHeader({
     <header className="sticky top-0 z-40 w-full border-b border-border bg-card print:hidden">
       {isDashboard ? (
         <div className="flex h-16 w-full items-center">
-          <div className="flex h-full shrink-0 items-center pl-3 pr-2 sm:pl-6 md:w-56 lg:w-64 md:border-r md:border-border md:px-4">
+          <div data-dashboard-brand className="flex h-full shrink-0 items-center pl-3 pr-2 sm:pl-6 md:border-r md:border-border md:px-4">
             {brandLink}
           </div>
 

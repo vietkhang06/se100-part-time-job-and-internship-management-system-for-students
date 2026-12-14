@@ -51,6 +51,19 @@ import {
   getM03ErrorMessage,
 } from '@/lib/m03-labels';
 
+function jobSalary(job: JobPostingDto) {
+  if (job.isSalaryNegotiable || job.salaryMin != null || job.salaryMax != null) {
+    return formatSalary(job.salaryMin, job.salaryMax, job.isSalaryNegotiable);
+  }
+  return job.salary?.trim() || 'Thỏa thuận';
+}
+
+function jobDeadline(value: string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('vi-VN');
+}
+
 export default function EmployerJobsPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [loading, setLoading] = React.useState(true);
@@ -141,7 +154,7 @@ export default function EmployerJobsPage() {
     setSalaryMin(job.salaryMin != null ? String(job.salaryMin) : '');
     setSalaryMax(job.salaryMax != null ? String(job.salaryMax) : '');
     setIsSalaryNegotiable(Boolean(job.isSalaryNegotiable));
-    setDeadline(job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : '');
+    setDeadline(jobDeadline(job.deadline) ? new Date(job.deadline).toISOString().split('T')[0] : '');
     setDescription(job.description);
     setBenefits(job.benefits || '');
     setSkills(job.skills?.join(', ') || '');
@@ -343,15 +356,8 @@ export default function EmployerJobsPage() {
                 variant: 'outline' as const,
               };
 
-              const salaryText = formatSalary(
-                job.salaryMin,
-                job.salaryMax,
-                job.isSalaryNegotiable,
-              );
-
-              const deadlineFormatted = job.deadline
-                ? new Date(job.deadline).toLocaleDateString('vi-VN')
-                : null;
+              const salaryText = jobSalary(job);
+              const deadlineFormatted = jobDeadline(job.deadline);
 
               const isActionLoading = (act: string) => actionInProgress === `${act}-${job.id}`;
 
@@ -719,14 +725,12 @@ export default function EmployerJobsPage() {
                 <span>Ngành nghề: {previewJob.industry}</span>
                 <span>Số lượng: {previewJob.quantity}</span>
                 <span>
-                  Hạn nộp: {new Date(previewJob.deadline).toLocaleDateString('vi-VN')}
+                  Hạn nộp: {jobDeadline(previewJob.deadline) ?? 'Chưa có hạn hợp lệ'}
                 </span>
               </div>
               <p className="text-xs font-medium text-foreground">
                 Mức lương:{' '}
-                {previewJob.isSalaryNegotiable
-                  ? 'Thỏa thuận'
-                  : previewJob.salary || 'Theo chính sách doanh nghiệp'}
+                {jobSalary(previewJob)}
               </p>
               {(() => {
                 const matchedBranch = branches.find((b) => b.id === previewJob.branchId);
@@ -742,6 +746,11 @@ export default function EmployerJobsPage() {
               <h4 className="font-semibold text-foreground">Mô tả công việc</h4>
               <p className="whitespace-pre-line text-muted-foreground">{previewJob.description}</p>
             </div>
+
+            {previewJob.schedule && <p>Lịch làm việc: {previewJob.schedule}</p>}
+            {!!previewJob.preferredSkills?.length && <p>Kỹ năng ưu tiên: {previewJob.preferredSkills.join(', ')}</p>}
+            {previewJob.rejectionReason && <p className="text-destructive">Lý do từ chối: {previewJob.rejectionReason}</p>}
+            {previewJob.hiddenByModeration && <p className="text-destructive">Tin đang bị tạm ẩn bởi ban kiểm duyệt.</p>}
 
             {previewJob.benefits && (
               <div className="space-y-1.5">

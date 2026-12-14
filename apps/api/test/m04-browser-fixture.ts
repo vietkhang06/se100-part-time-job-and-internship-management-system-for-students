@@ -4,8 +4,8 @@ import { PasswordHasher } from '../src/modules/auth/infrastructure/security/pass
 const raw = process.env.M04_TEST_DATABASE_URL;
 if (!raw) throw new Error('M04_TEST_DATABASE_URL is required.');
 const target = new URL(raw);
-if (!['localhost', '127.0.0.1'].includes(target.hostname) || target.pathname !== '/campusjob_m04_test') {
-  throw new Error('Browser fixture only supports the local campusjob_m04_test database.');
+if (!['localhost', '127.0.0.1'].includes(target.hostname) || !/^\/campusjob_m04(?:_pr93(?:_[a-z0-9]+)*)?_test$/.test(target.pathname)) {
+  throw new Error('Browser fixture only supports a designated local M04 browser test database.');
 }
 process.env.DATABASE_URL = raw;
 

@@ -37,6 +37,7 @@ const config: Config = {
         ring: 'var(--ring)',
         destructive: {
           DEFAULT: 'var(--destructive)',
+          fill: 'var(--destructive-fill)',
           foreground: 'var(--destructive-foreground)',
         },
       },

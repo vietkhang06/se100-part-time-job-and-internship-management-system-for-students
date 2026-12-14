@@ -8,7 +8,7 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { apiClient, ApiClientError } from '@/lib/api-client';
-import { validateEmail } from '@/lib/validation';
+import { PASSWORD_RULES, validateEmail, validateNewPassword } from '@/lib/validation';
 import { UserRole, type RegisterRequestDto, type RegisterResponseDto } from '@campusjob/contracts';
 
 const ROLE_CHOICES: Array<{ value: UserRole.STUDENT | UserRole.EMPLOYER; title: string; subtitle: string }> = [
@@ -31,14 +31,13 @@ export default function RegisterPage() {
 
   const validate = () => {
     const next: { fullName?: string; email?: string; password?: string } = {};
-    if (!formData.fullName.trim()) {
-      next.fullName = 'Vui lòng nhập họ và tên.';
+    if (formData.fullName.trim().length < 2) {
+      next.fullName = 'Họ và tên phải có ít nhất 2 ký tự.';
     }
     const emailError = validateEmail(formData.email);
     if (emailError) next.email = emailError;
-    if (formData.password.length < 8) {
-      next.password = 'Mật khẩu phải có ít nhất 8 ký tự.';
-    }
+    const passwordError = validateNewPassword(formData.password);
+    if (passwordError) next.password = passwordError;
     setFieldErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -156,6 +155,11 @@ export default function RegisterPage() {
                 if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
               }}
             />
+            {fieldErrors.password && (
+              <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                {PASSWORD_RULES.map((rule) => <li key={rule.id}>{rule.label}</li>)}
+              </ul>
+            )}
             {error && (
               <Alert variant="destructive" role="alert">
                 {error}

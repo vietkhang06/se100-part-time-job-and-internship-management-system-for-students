@@ -65,8 +65,8 @@ export function CvStudioHeader({
   const isAtLimit = cvCount >= MAX_CVS_LIMIT;
 
   return (
-    <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0 space-y-1.5">
+    <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="min-w-0 space-y-1.5 sm:flex-1 sm:basis-52">
         <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-tight leading-tight text-foreground">
           Quản lý CV
         </h1>
@@ -75,7 +75,7 @@ export function CvStudioHeader({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end max-w-full">
         {!loading && <CvCapacityIndicator currentCount={cvCount} />}
 
         <div className="flex items-center gap-2">

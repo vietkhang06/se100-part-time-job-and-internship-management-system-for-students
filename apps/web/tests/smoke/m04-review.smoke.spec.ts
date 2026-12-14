@@ -22,6 +22,7 @@ async function setup(page: Page, operation?: Operation, failure = false, workerE
   const started = deferred(), finish = deferred();
   const lists: string[] = [];
   let candidateReads = 0;
+  let retryRequests = 0;
   await page.route('**/api/v1/**', async route => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
     let json: unknown = {};
@@ -37,6 +38,7 @@ async function setup(page: Page, operation?: Operation, failure = false, workerE
       const requested = path.endsWith('/viewed') ? 'viewed' : path.endsWith('/reject') ? 'reject'
         : path.endsWith('/interviews') ? 'invite' : path.endsWith('/matching-retry') ? 'retry' : 'detail';
       if (requested === 'detail') candidateReads++;
+      if (requested === 'retry') retryRequests++;
       if (path.includes('app-A') && requested === operation) {
         started.release();
         await finish.promise;
@@ -51,7 +53,7 @@ async function setup(page: Page, operation?: Operation, failure = false, workerE
   });
   await page.goto('/employer/applications');
   await expect(page.getByRole('heading', { name: 'Candidate A', exact: true })).toBeVisible();
-  return { started, finish, lists, candidateReads: () => candidateReads };
+  return { started, finish, lists, candidateReads: () => candidateReads, retryRequests: () => retryRequests };
 }
 
 async function begin(page: Page, operation: Operation) {
@@ -148,3 +150,24 @@ for (const workerEnabled of [false, true]) {
       : 'Đang chờ quản trị viên cấu hình dịch vụ Matching.' })).toBeVisible();
   });
 }
+
+test('PR93: Board keeps Match Score retry pending and sends one request', async ({ page }) => {
+  const state = await setup(page, 'retry');
+  await page.getByRole('button', { name: 'Bảng trạng thái' }).click();
+  const column = page.getByRole('region', { name: 'Đang xem xét' });
+  const retry = column.getByRole('button', { name: 'Thử xử lý điểm lại' });
+
+  try {
+    await retry.click();
+    await state.started.promise;
+    await expect(retry).toBeDisabled();
+    await retry.evaluate((button: HTMLButtonElement) => button.click());
+    expect(state.retryRequests()).toBe(1);
+  } finally {
+    state.finish.release();
+  }
+
+  await expect(page.getByText('Đã xếp hàng xử lý điểm.', { exact: true })).toBeVisible();
+  await expect(column.getByRole('heading', { name: 'Candidate A', exact: true })).toBeVisible();
+  expect(state.retryRequests()).toBe(1);
+});

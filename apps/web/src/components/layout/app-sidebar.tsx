@@ -3,10 +3,34 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { LayoutDashboard, Bookmark, UserRound, FileText, History, CalendarDays, Star, Flag, ShieldAlert, Bell, Building2, MapPin, Briefcase, Users, CalendarClock, MessageSquare, ShieldCheck, ClipboardList, ChartNoAxesColumn, Gavel, type LucideIcon } from 'lucide-react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Menu } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { NavItem } from '@/config/navigation.config';
+import type { NavIconName, NavItem } from '@/config/navigation.config';
+
+const NAV_ICONS: Record<NavIconName, LucideIcon> = {
+  LayoutDashboard,
+  Bookmark,
+  UserRound,
+  FileText,
+  History,
+  CalendarDays,
+  Star,
+  Flag,
+  ShieldAlert,
+  Bell,
+  Building2,
+  MapPin,
+  Briefcase,
+  Users,
+  CalendarClock,
+  MessageSquare,
+  ShieldCheck,
+  ClipboardList,
+  ChartNoAxesColumn,
+  Gavel,
+};
 
 export interface AppSidebarProps {
   items: NavItem[];
@@ -31,7 +55,20 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = React.useState(false);
-  const [animateDesktopWidth, setAnimateDesktopWidth] = React.useState(false);
+  const [widthAnimation, setWidthAnimation] = React.useState<'md' | 'lg' | null>(null);
+  const widthTimer = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => {
+    const stopWidthAnimation = () => {
+      window.clearTimeout(widthTimer.current);
+      setWidthAnimation(null);
+    };
+    window.addEventListener('resize', stopWidthAnimation);
+    return () => {
+      window.removeEventListener('resize', stopWidthAnimation);
+      window.clearTimeout(widthTimer.current);
+    };
+  }, []);
+
   const mobileMenuId = React.useId();
   const desktopNavId = React.useId();
   const mobileToggleRef = React.useRef<HTMLButtonElement | null>(null);
@@ -59,11 +96,13 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
 
   return (
     <aside
+      data-dashboard-sidebar
+      data-collapsed={desktopCollapsed}
+      data-animate-width={widthAnimation ?? undefined}
       className={twMerge(
         clsx(
           'w-full shrink-0 border-b border-border bg-card/60 p-2.5 md:min-h-[calc(100vh-4rem)] md:border-b-0 md:border-r md:p-4 flex flex-col justify-between print:hidden',
-          animateDesktopWidth && 'md:transition-[width] md:duration-150',
-          desktopCollapsed ? 'md:w-16 md:px-2' : 'md:w-56 lg:w-64',
+          desktopCollapsed && 'md:px-2',
         ),
       )}
     >
@@ -159,7 +198,9 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
               aria-label={desktopCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
               title={desktopCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
               onClick={() => {
-                setAnimateDesktopWidth(true);
+                window.clearTimeout(widthTimer.current);
+                setWidthAnimation(window.matchMedia('(min-width: 1024px)').matches ? 'lg' : 'md');
+                widthTimer.current = window.setTimeout(() => setWidthAnimation(null), 150);
                 setDesktopCollapsed((prev) => !prev);
               }}
               className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -181,12 +222,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                 )}
                 {group.items.map((item) => {
                   const isActive = pathname === item.href;
-                  const shortCode = item.title
-                    .split(' ')
-                    .slice(0, 2)
-                    .map((w) => w[0])
-                    .join('')
-                    .toUpperCase();
+                  const Icon = item.icon ? NAV_ICONS[item.icon] : null;
                   return (
                     <Link
                       key={item.href}
@@ -205,7 +241,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                       )}
                     >
                       {desktopCollapsed ? (
-                        <span className="text-xs font-bold">{shortCode}</span>
+                        Icon && <Icon className="size-4" aria-hidden="true" />
                       ) : (
                         <span className="truncate">{item.title}</span>
                       )}

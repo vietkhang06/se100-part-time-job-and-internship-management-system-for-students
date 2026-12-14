@@ -1,6 +1,7 @@
 'use client';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { validateEmail } from '@/lib/validation';
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -8,14 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { apiClient, ApiClientError } from '@/lib/api-client';
 
-function VerifyEmailContent() {
-
-  const searchParams = useSearchParams();
-  const token = searchParams.get('token');
-  const emailFromUrl = searchParams.get('email');
-  const [loading, setLoading] = useState(true);
+function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; emailFromUrl: string | null }) {
+  const [loading, setLoading] = useState(Boolean(token));
   const [verifySuccess, setVerifySuccess] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(!token && !emailFromUrl ? 'Nhập email đã đăng ký để yêu cầu liên kết xác minh.' : '');
+  const [emailError, setEmailError] = useState<string>();
   const [resendEmail, setResendEmail] = useState(emailFromUrl || '');
   const [resendLoading, setResendLoading] = useState(false);
   const [resendMessage, setResendMessage] = useState('');
@@ -34,11 +32,8 @@ function VerifyEmailContent() {
 
   //verify email
   useEffect(() => {
-    if (!token) {
-      setError('Liên kết xác minh không hợp lệ.');
-      setLoading(false);
-      return;
-    }
+    if (!token) return;
+    let active = true;
 
     const verifyEmail = async () => {
       try {
@@ -47,28 +42,31 @@ function VerifyEmailContent() {
           body: JSON.stringify({ token }),
         });
 
+        if (!active) return;
         setVerifySuccess(true);
         setError('');
       } catch (error) {
+        if (!active) return;
         if (error instanceof ApiClientError) {
           setError(error.message);
         } else {
           setError('Đã xảy ra lỗi. Vui lòng thử lại.');
         }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    verifyEmail();
+    void verifyEmail();
+    return () => { active = false; };
   }, [token]);
 
   const handleResend = async () => {
-    const targetEmail = (emailFromUrl || resendEmail).trim();
-    if (!targetEmail) {
-      setError('Vui lòng nhập email đã đăng ký để gửi lại liên kết xác minh.');
-      return;
-    }
+    if (resendLoading || cooldown > 0) return;
+    const targetEmail = resendEmail.trim();
+    const validationError = validateEmail(targetEmail);
+    setEmailError(validationError);
+    if (validationError) return;
     setResendLoading(true);
     setError('');
     setResendMessage('');
@@ -128,13 +126,15 @@ function VerifyEmailContent() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-left">
-          {!loading && !verifySuccess && !emailFromUrl && (
+          {!loading && !verifySuccess && (
             <Input
               label="Email nhận lại liên kết xác minh"
               type="email"
               placeholder="name@domain.com"
               value={resendEmail}
-              onChange={(e) => setResendEmail(e.target.value)}
+              error={emailError}
+              disabled={resendLoading}
+              onChange={(e) => { setResendEmail(e.target.value); setEmailError(undefined); }}
             />
           )}
           <p className="text-xs text-muted-foreground text-center">
@@ -171,10 +171,17 @@ function VerifyEmailFallback() {
   );
 }
 
+function VerifyEmailRoute() {
+  const params = useSearchParams();
+  const token = params.get('token');
+  const email = params.get('email');
+  return <VerifyEmailContent key={JSON.stringify([token, email])} token={token} emailFromUrl={email} />;
+}
+
 export default function VerifyEmailPage(){
   return (
     <Suspense fallback={<VerifyEmailFallback />}>
-      <VerifyEmailContent />
+      <VerifyEmailRoute />
     </Suspense>
   );
 }

@@ -139,7 +139,25 @@ export default function EmployerApplicationsPage() {
   const selectedJob = jobs.find((job) => job.id === jobId) ?? null;
   const filteredItems =
     statusFilter === 'ALL' ? items : items.filter((item) => item.status === statusFilter);
-  const boardStatuses = ['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED', 'ACCEPTED', 'REJECTED'] as const;
+  const boardStatuses = (['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'] as const)
+    .filter((status) => status !== 'WITHDRAWN' || statusFilter === status || items.some((item) => item.status === status));
+
+  const renderCandidate = (item: ApplicationItem) => {
+        const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, selectedJob?.skills);
+        return <Card key={item.id} className="space-y-4">
+        <CardHeader className="pb-0"><div className="flex items-start justify-between gap-3"><CardTitle>{item.cvSnapshot.fullName}</CardTitle><Badge variant="secondary">{applicationStatusLabels[item.status]}</Badge></div></CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p>{item.cvSnapshot.title} · {formatDateTime(item.createdAt)}</p>
+          <div className="flex flex-wrap gap-1">{item.cvSnapshot.skills.length ? item.cvSnapshot.skills.slice(0, 6).map((skill) => <Badge key={skill} variant="outline">{skill}</Badge>) : <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}</div>
+          {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}</p>}
+          <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.matchingScore)}</p>
+          <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
+            {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && <Button size="sm" variant="outline" disabled={busy} onClick={() => retryMatching(item)}>Thử xử lý điểm lại</Button>}
+            {item.status === 'REVIEWING'  && <><Button size="sm" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'invite', item }); }}>Mời phỏng vấn</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'reject', item }); }}>Từ chối</Button></>}
+          </div>
+        </CardContent>
+      </Card>;
+  };
 
   return <div className="space-y-6">
     <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp." />
@@ -197,76 +215,28 @@ export default function EmployerApplicationsPage() {
     {notice && <Alert>{notice}</Alert>}
     {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && !jobId ?
       <EmptyState title="Chưa có tin tuyển dụng" description="Tạo tin trước khi quản lý hồ sơ." /> :
-      !error && filteredItems.length === 0 ? <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Ứng viên của tin đã chọn sẽ xuất hiện tại đây." /> :
-      !error && viewMode === 'board' ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
-          {boardStatuses.map((statusKey) => {
-            const colItems = filteredItems.filter((item) => item.status === statusKey);
+      !error && items.length === 0 ? <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Ứng viên của tin đã chọn sẽ xuất hiện tại đây." /> :
+      !error && filteredItems.length === 0 ? (
+        <div className="space-y-3">
+          <EmptyState title="Không có hồ sơ khớp bộ lọc" description="Bộ lọc áp dụng cho trang hiện tại." />
+          <Button variant="outline" onClick={() => setStatusFilter('ALL')}>Đặt lại bộ lọc</Button>
+        </div>
+      ) : !error && viewMode === 'board' ? (
+        <div className="flex max-w-full gap-4 overflow-x-auto pb-2">
+          {boardStatuses.map((status) => {
+            const column = filteredItems.filter((item) => item.status === status);
             return (
-              <div key={statusKey} className="rounded-xl border border-border bg-card/70 p-3 space-y-3">
+              <section key={status} aria-label={applicationStatusLabels[status]} className="w-72 shrink-0 space-y-3 rounded-xl border border-border bg-card/70 p-3">
                 <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
-                    {applicationStatusLabels[statusKey]}
-                  </h3>
-                  <Badge variant="secondary">{colItems.length}</Badge>
+                  <h3 className="text-sm font-semibold">{applicationStatusLabels[status]}</h3>
+                  <Badge variant="secondary">{column.length}</Badge>
                 </div>
-                {colItems.length === 0 ? (
-                  <p className="text-xs text-muted-foreground py-4 text-center">Không có hồ sơ</p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {colItems.map((item) => {
-                      const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, selectedJob?.skills);
-                      return (
-                        <Card key={item.id} className="p-3 space-y-2">
-                          <div className="font-semibold text-sm text-foreground">{item.cvSnapshot.fullName}</div>
-                          <p className="text-xs text-muted-foreground">{item.cvSnapshot.title}</p>
-                          <p className="text-[11px] text-muted-foreground">{formatDateTime(item.createdAt)}</p>
-                          {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && (
-                            <p className="text-[11px] text-amber-800 dark:text-amber-300">
-                              Thiếu kỹ năng ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}
-                            </p>
-                          )}
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            <Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>
-                              Xem CV
-                            </Button>
-                            {item.status === 'REVIEWING' && (
-                              <>
-                                <Button size="sm" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'invite', item }); }}>
-                                  Mời phỏng vấn
-                                </Button>
-                                <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'reject', item }); }}>
-                                  Từ chối
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                {column.length ? column.map(renderCandidate) : <p className="text-sm text-muted-foreground">Không có hồ sơ</p>}
+              </section>
             );
           })}
         </div>
-      ) :
-      !error && <div className="grid gap-4 md:grid-cols-2">{filteredItems.map((item) => {
-        const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, selectedJob?.skills);
-        return <Card key={item.id} className="space-y-4">
-        <CardHeader className="pb-0"><div className="flex items-start justify-between gap-3"><CardTitle>{item.cvSnapshot.fullName}</CardTitle><Badge variant="secondary">{applicationStatusLabels[item.status]}</Badge></div></CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <p>{item.cvSnapshot.title} · {formatDateTime(item.createdAt)}</p>
-          <div className="flex flex-wrap gap-1">{item.cvSnapshot.skills.length ? item.cvSnapshot.skills.slice(0, 6).map((skill) => <Badge key={skill} variant="outline">{skill}</Badge>) : <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}</div>
-          {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}</p>}
-          <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.matchingScore)}</p>
-          <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
-            {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && <Button size="sm" variant="outline" disabled={busy} onClick={() => retryMatching(item)}>Thử xử lý điểm lại</Button>}
-            {item.status === 'REVIEWING'  && <><Button size="sm" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'invite', item }); }}>Mời phỏng vấn</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'reject', item }); }}>Từ chối</Button></>}
-          </div>
-        </CardContent>
-      </Card>;
-      })}</div>}
+      ) : !error && <div className="grid gap-4 md:grid-cols-2">{filteredItems.map(renderCandidate)}</div>}
     {!loading && !error && meta && <Pager meta={{ ...meta, totalItems: meta.total,
       hasPrevPage: meta.page > 1, hasNextPage: meta.page < meta.totalPages }} isLoading={busy} onPage={setPage} />}
     <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="CV snapshot ứng viên" description={detail ? `${detail.cvSnapshot.fullName} · ${applicationJobTitle(detail)}` : undefined} className="max-w-3xl">
