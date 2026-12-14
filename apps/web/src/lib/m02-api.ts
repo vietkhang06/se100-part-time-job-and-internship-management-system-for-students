@@ -8,6 +8,7 @@ import type {
   CvResponseDto,
   DeleteCvResponseDto,
   FileAssetDto,
+  JobRecommendationsResponseDto,
   RequestCampusVerificationRequestDto,
   RequestCampusVerificationResponseDto,
   SetDefaultCvResponseDto,
@@ -271,6 +272,12 @@ export const m02Api = {
     anchor.click();
     anchor.remove();
     window.URL.revokeObjectURL(blobUrl);
+  },
+
+  /** FIN-AI-01 / UC15: Lấy danh sách gợi ý việc làm cho sinh viên */
+  getJobRecommendations: async (limit = 6): Promise<JobRecommendationsResponseDto> => {
+    const query = `?limit=${encodeURIComponent(String(limit))}`;
+    return request<JobRecommendationsResponseDto>(`/students/job-recommendations${query}`);
   },
 };
 

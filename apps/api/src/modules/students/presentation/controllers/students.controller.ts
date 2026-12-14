@@ -1,11 +1,13 @@
 import {
   Controller,
   Get,
+  Header,
   Post,
   Patch,
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -31,6 +33,7 @@ import {
   StudentProfileErrorCode,
   UserRole,
   CvSnapshotDto,
+  JobRecommendationsResponseDto,
 } from '@campusjob/contracts';
 import { JwtAuthGuard } from '../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../shared/guards/roles.guard';
@@ -52,6 +55,8 @@ import { UploadStudentAvatarUseCase } from '../../application/use-cases/upload-s
 import { GetStudentAvatarUseCase } from '../../application/use-cases/get-student-avatar.use-case';
 import { DeleteStudentAvatarUseCase } from '../../application/use-cases/delete-student-avatar.use-case';
 import { UploadFileInput } from '../../application/use-cases/upload-cv-file.use-case';
+import { GetJobRecommendationsUseCase } from '../../application/use-cases/get-job-recommendations.use-case';
+import { GetJobRecommendationsQueryDto } from '../../application/dto/get-job-recommendations-query.dto';
 
 export const AVATAR_FILE_UPLOAD_LIMITS = {
   fileSize: AVATAR_MAX_FILE_SIZE_BYTES, // 2MB HTTP boundary limit
@@ -140,7 +145,27 @@ export class StudentsController {
     private readonly uploadAvatarUseCase: UploadStudentAvatarUseCase,
     private readonly getAvatarUseCase: GetStudentAvatarUseCase,
     private readonly deleteAvatarUseCase: DeleteStudentAvatarUseCase,
+    private readonly getJobRecommendationsUseCase: GetJobRecommendationsUseCase,
   ) {}
+
+  /**
+   * FIN-AI-01 / UC15 – Nhận gợi ý việc làm cho sinh viên đang đăng nhập
+   * GET /api/v1/students/job-recommendations
+   */
+  @Get('job-recommendations')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'UC15 – Gợi ý việc làm phù hợp cho sinh viên' })
+  @ApiResponse({ status: 200, description: 'Danh sách gợi ý việc làm (PERSONALIZED hoặc RECENT)' })
+  @ApiResponse({ status: 400, description: 'Tham số limit không hợp lệ' })
+  @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
+  @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
+  async getJobRecommendations(
+    @CurrentUser('id') userId: string,
+    @Query() query: GetJobRecommendationsQueryDto,
+  ): Promise<JobRecommendationsResponseDto> {
+    return this.getJobRecommendationsUseCase.execute(userId, query.limit);
+  }
 
   /**
    * UC11 – Xem hồ sơ cá nhân

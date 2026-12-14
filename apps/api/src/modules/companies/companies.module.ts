@@ -91,6 +91,8 @@ import { M04_JOB_SOURCE } from '../applications/m04.module';
 import { RecruitmentReportQueryService } from './application/services/recruitment-report-query.service';
 import { RECRUITMENT_REPORT_REPOSITORY } from './domain/repositories/recruitment-report.repository.interface';
 import { PrismaRecruitmentReportRepository } from './infrastructure/persistence/prisma-recruitment-report.repository';
+import { PUBLIC_JOB_RECOMMENDATION_SOURCE } from './application/ports/public-job-recommendation.source';
+import { PrismaPublicJobRecommendationSource } from './infrastructure/adapters/prisma-public-job-recommendation.source';
 
 @Module({
   imports: [
@@ -203,6 +205,11 @@ import { PrismaRecruitmentReportRepository } from './infrastructure/persistence/
       provide: M04_JOB_SOURCE,
       useExisting: JobAccessSourceAdapter,
     },
+    PrismaPublicJobRecommendationSource,
+    {
+      provide: PUBLIC_JOB_RECOMMENDATION_SOURCE,
+      useExisting: PrismaPublicJobRecommendationSource,
+    },
   ],
   exports: [
     RecruitmentReportQueryService,
@@ -253,6 +260,7 @@ import { PrismaRecruitmentReportRepository } from './infrastructure/persistence/
     SAVED_JOB_REPOSITORY_TOKEN,
     JOB_EXPIRY_REMINDER_LOG_REPOSITORY_TOKEN,
     JOB_EXPIRY_NOTIFIER_TOKEN,
+    PUBLIC_JOB_RECOMMENDATION_SOURCE,
   ],
 })
 export class CompaniesModule implements OnModuleInit {
