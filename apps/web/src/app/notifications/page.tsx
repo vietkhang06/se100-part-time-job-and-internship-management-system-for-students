@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import type { NotificationDto } from '@campusjob/contracts';
 import { RoleGate } from '@/components/m05/role-gate';
 import { Pager } from '@/components/m05/pager';
 import { PageContainer } from '@/components/layout/page-container';
@@ -21,72 +20,61 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from '@/lib/notifications-api';
-import { useAsyncResource } from '@/lib/use-async-resource';
+import {
+  createInitialInboxState,
+  createNotificationsInboxController,
+  type NotificationsInboxState,
+} from '@/lib/notifications-inbox';
 import { useAuth } from '@/lib/auth-context';
 import { formatDateTime } from '@/lib/m05-labels';
 
 function Inbox() {
   const { user } = useAuth();
-  const [page, setPage] = React.useState(1);
-  const [actionError, setActionError] = React.useState<string | null>(null);
-  const [markingId, setMarkingId] = React.useState<string | null>(null);
-  const [isMarkingAll, setIsMarkingAll] = React.useState(false);
+  const [state, setState] = React.useState<NotificationsInboxState>(() => createInitialInboxState(1));
+  const stateRef = React.useRef(state);
+  stateRef.current = state;
 
-  const loadNotifications = React.useCallback(() => listMyNotifications(page, 20), [page]);
-  const {
-    data,
-    isLoading,
-    error,
-    reload: reloadNotifications,
-  } = useAsyncResource(loadNotifications, true, 'Không thể tải danh sách thông báo.');
+  const controller = React.useMemo(
+    () =>
+      createNotificationsInboxController(
+        {
+          listMyNotifications,
+          getUnreadNotificationCount,
+          markNotificationAsRead,
+          markAllNotificationsAsRead,
+        },
+        (updater) => setState(updater),
+        () => stateRef.current,
+      ),
+    [],
+  );
 
-  const loadUnreadCount = React.useCallback(() => getUnreadNotificationCount(), []);
-  const {
-    data: unreadData,
-    reload: reloadUnreadCount,
-  } = useAsyncResource(loadUnreadCount, true, 'Không thể tải số thông báo chưa đọc.');
+  React.useEffect(() => {
+    void controller.loadNotifications(1);
+    void controller.loadUnreadCount();
+  }, [controller]);
 
-  const notifications = data?.data ?? [];
-  const unreadCount = unreadData?.unreadCount ?? notifications.filter((n) => !n.isRead).length;
-  const isBusy = markingId !== null || isMarkingAll;
+  const notifications = state.notificationsData?.data ?? [];
+  const isBusy = state.markingId !== null || state.isMarkingAll;
 
-  async function handleMarkRead(notification: NotificationDto) {
-    if (notification.isRead || isBusy) return;
-    setMarkingId(notification.id);
-    setActionError(null);
-    try {
-      await markNotificationAsRead(notification.id);
-      await Promise.all([reloadNotifications(), reloadUnreadCount()]);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không thể đánh dấu đã đọc.');
-    } finally {
-      setMarkingId(null);
-    }
+  let headerDescription = 'Đang tải số thông báo chưa đọc...';
+  if (state.unreadCountError) {
+    headerDescription = 'Không thể xác định số thông báo chưa đọc.';
+  } else if (!state.isUnreadCountLoading && state.unreadCount !== null) {
+    headerDescription =
+      state.unreadCount > 0
+        ? `Bạn có ${state.unreadCount} thông báo chưa đọc.`
+        : 'Tất cả thông báo đã được đọc.';
   }
 
-  async function handleMarkAllRead() {
-    if (unreadCount === 0 || isBusy) return;
-    setIsMarkingAll(true);
-    setActionError(null);
-    try {
-      await markAllNotificationsAsRead();
-      await Promise.all([reloadNotifications(), reloadUnreadCount()]);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không thể đánh dấu tất cả đã đọc.');
-    } finally {
-      setIsMarkingAll(false);
-    }
-  }
+  // Chỉ ẩn nút "Đánh dấu tất cả đã đọc" khi đã xác nhận chắc chắn unreadCount === 0
+  const showMarkAllButton = state.unreadCount === null || state.unreadCount > 0;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Thông báo"
-        description={
-          unreadCount > 0
-            ? `Bạn có ${unreadCount} thông báo chưa đọc.`
-            : 'Tất cả thông báo đã được đọc.'
-        }
+        description={headerDescription}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {user?.role === 'STUDENT' && (
@@ -94,13 +82,13 @@ function Inbox() {
                 <Button variant="outline">Cài đặt thông báo</Button>
               </Link>
             )}
-            {unreadCount > 0 && (
+            {showMarkAllButton && (
               <Button
                 type="button"
                 variant="outline"
-                isLoading={isMarkingAll}
+                isLoading={state.isMarkingAll}
                 disabled={isBusy}
-                onClick={() => void handleMarkAllRead()}
+                onClick={() => void controller.markAllRead()}
               >
                 Đánh dấu tất cả đã đọc
               </Button>
@@ -109,17 +97,34 @@ function Inbox() {
         }
       />
 
-      {actionError && <Alert variant="destructive">{actionError}</Alert>}
+      {state.actionError && <Alert variant="destructive">{state.actionError}</Alert>}
 
-      {error ? (
+      {state.unreadCountError && (
+        <Alert variant="destructive">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{state.unreadCountError}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={state.isUnreadCountLoading}
+              onClick={() => void controller.loadUnreadCount()}
+            >
+              Thử lại
+            </Button>
+          </div>
+        </Alert>
+      )}
+
+      {state.notificationsError ? (
         <ErrorState
-          message={error}
+          message={state.notificationsError}
           onRetry={() => {
-            void reloadNotifications();
-            void reloadUnreadCount();
+            void controller.loadNotifications(state.page);
+            void controller.loadUnreadCount();
           }}
         />
-      ) : isLoading && !data ? (
+      ) : state.isNotificationsLoading && !state.notificationsData ? (
         <div className="flex justify-center py-16">
           <Spinner />
         </div>
@@ -129,7 +134,7 @@ function Inbox() {
           description="Các thông báo về ứng tuyển, phỏng vấn và đánh giá sẽ hiển thị tại đây."
         />
       ) : (
-        <div className="space-y-3" aria-busy={isLoading}>
+        <div className="space-y-3" aria-busy={state.isNotificationsLoading}>
           {notifications.map((n) => (
             <Card
               key={n.id}
@@ -154,9 +159,9 @@ function Inbox() {
                     type="button"
                     size="sm"
                     variant="outline"
-                    isLoading={markingId === n.id}
+                    isLoading={state.markingId === n.id}
                     disabled={isBusy}
-                    onClick={() => void handleMarkRead(n)}
+                    onClick={() => void controller.markRead(n)}
                   >
                     Đánh dấu đã đọc
                   </Button>
@@ -168,7 +173,13 @@ function Inbox() {
         </div>
       )}
 
-      {data && <Pager meta={data.meta} isLoading={isLoading} onPage={setPage} />}
+      {state.notificationsData && (
+        <Pager
+          meta={state.notificationsData.meta}
+          isLoading={state.isNotificationsLoading}
+          onPage={(nextPage) => void controller.setPage(nextPage)}
+        />
+      )}
     </div>
   );
 }
