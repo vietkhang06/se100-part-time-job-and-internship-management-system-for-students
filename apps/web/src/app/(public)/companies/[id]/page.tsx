@@ -18,6 +18,8 @@ import { PageContainer } from '@/components/layout/page-container';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
+import { ApiClientError } from '@/lib/api-client';
+import { ErrorState } from '@/components/ui/error-state';
 import { EmptyState } from '@/components/ui/empty-state';
 import { JobCard } from '@/components/jobs/job-card';
 import { useAuth } from '@/lib/auth-context';
@@ -39,7 +41,8 @@ export default function CompanyDetailPage() {
 
   const [loading, setLoading] = React.useState(true);
   const [notFound, setNotFound] = React.useState(false);
-  const [_errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = React.useState(0);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [company, setCompany] = React.useState<PublicCompanyDetailDto | null>(null);
   const [savedJobIds, setSavedJobIds] = React.useState<Set<string>>(new Set());
   const [savingJobId, setSavingJobId] = React.useState<string | null>(null);
@@ -60,13 +63,9 @@ export default function CompanyDetailPage() {
           setCompany(res.company as PublicCompanyDetailDto);
         }
 
-        if (isStudent && !cancelled) {
-          const ids = await fetchSavedJobIds();
-          setSavedJobIds(new Set(ids));
-        }
-      } catch (err: any) {
+      } catch (err) {
         if (!cancelled) {
-          if (err.status === 404 || err.errorResponse?.statusCode === 404) {
+          if (err instanceof ApiClientError && err.status === 404) {
             setNotFound(true);
           } else {
             setErrorMessage(getM03ErrorMessage(err, 'Không thể tải thông tin doanh nghiệp.'));
@@ -82,7 +81,19 @@ export default function CompanyDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [companyId, isStudent]);
+  }, [companyId, refreshKey]);
+
+  const studentId = isStudent ? user?.id : undefined;
+  React.useEffect(() => {
+    let current = true;
+    setSavedJobIds(new Set());
+    if (studentId) {
+      void fetchSavedJobIds().then((ids) => {
+        if (current) setSavedJobIds(new Set(ids));
+      });
+    }
+    return () => { current = false; };
+  }, [studentId]);
 
   const handleToggleSave = async (jobId: string) => {
     if (!isStudent) {
@@ -120,6 +131,17 @@ export default function CompanyDetailPage() {
         <AppHeader />
         <PageContainer className="flex-1 py-16 flex items-center justify-center">
           <Spinner className="w-8 h-8 text-primary" />
+        </PageContainer>
+      </div>
+    );
+  }
+
+  if (errorMessage) {
+    return (
+      <div className="min-h-screen flex flex-col bg-background">
+        <AppHeader />
+        <PageContainer className="flex-1 max-w-2xl">
+          <ErrorState title="Không tải được doanh nghiệp" message={errorMessage} onRetry={() => setRefreshKey((key) => key + 1)} />
         </PageContainer>
       </div>
     );
@@ -234,8 +256,12 @@ export default function CompanyDetailPage() {
           </CardContent>
         </Card>
 
-        {/* Branches Section */}
-        <section className="space-y-4">
+        <nav aria-label="Nội dung doanh nghiệp" className="flex flex-wrap gap-2">
+          <a href="#company-open-jobs" className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium hover:text-primary">Tin đang tuyển</a>
+          <a href="#company-branches" className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium hover:text-primary">Chi nhánh</a>
+        </nav>
+
+        <section id="company-branches" className="scroll-mt-32 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
               <MapPin className="w-5 h-5 text-primary" />
@@ -274,8 +300,7 @@ export default function CompanyDetailPage() {
           )}
         </section>
 
-        {/* Open Jobs Section */}
-        <section className="space-y-4">
+        <section id="company-open-jobs" className="scroll-mt-32 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-primary" />
