@@ -9,6 +9,8 @@ import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import type { NavIconName, NavItem } from '@/config/navigation.config';
 
+const DESKTOP_QUERY = '(min-width: 768px)';
+
 const NAV_ICONS: Record<NavIconName, LucideIcon> = {
   LayoutDashboard,
   Bookmark,
@@ -57,17 +59,30 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   const [desktopCollapsed, setDesktopCollapsed] = React.useState(false);
   const [widthAnimation, setWidthAnimation] = React.useState<'md' | 'lg' | null>(null);
   const widthTimer = React.useRef<number | undefined>(undefined);
+  const mobileNavRef = React.useRef<HTMLElement>(null);
+  const desktopNavRef = React.useRef<HTMLElement>(null);
+
+  const focusDesktopLink = React.useCallback((target: Element | null) => {
+    if (!(target instanceof HTMLAnchorElement) || !mobileNavRef.current?.contains(target)) return;
+    const links = desktopNavRef.current?.querySelectorAll('a');
+    if (links) Array.from(links).find(link => link.href === target.href)?.focus();
+  }, []);
+
   React.useEffect(() => {
-    const stopWidthAnimation = () => {
+    const handleResize = () => {
+      if (window.matchMedia(DESKTOP_QUERY).matches) {
+        focusDesktopLink(document.activeElement);
+        setMobileOpen(false);
+      }
       window.clearTimeout(widthTimer.current);
       setWidthAnimation(null);
     };
-    window.addEventListener('resize', stopWidthAnimation);
+    window.addEventListener('resize', handleResize);
     return () => {
-      window.removeEventListener('resize', stopWidthAnimation);
+      window.removeEventListener('resize', handleResize);
       window.clearTimeout(widthTimer.current);
     };
-  }, []);
+  }, [focusDesktopLink]);
 
   const mobileMenuId = React.useId();
   const desktopNavId = React.useId();
@@ -91,7 +106,12 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileOpen]);
 
-  const activeItem = items.find((item) => item.href === pathname) ?? items[0];
+  // Dashboard roots are exact-only. Nested pages inherit the closest section.
+  const activeItem = items.reduce<NavItem | undefined>((best, item) => {
+    const nested = item.href.lastIndexOf('/') > 0 && pathname.startsWith(item.href + '/');
+    if (pathname !== item.href && !nested) return best;
+    return !best || item.href.length > best.href.length ? item : best;
+  }, undefined);
   const groupedItems = React.useMemo(() => groupNavItems(items), [items]);
 
   return (
@@ -138,8 +158,15 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
 
           {mobileOpen && (
             <nav
+              ref={mobileNavRef}
               id={mobileMenuId}
               aria-label={roleTitle}
+              onBlur={(event) => {
+                // Chromium can blur the hidden link before dispatching resize.
+                if (!event.relatedTarget && window.matchMedia(DESKTOP_QUERY).matches) {
+                  focusDesktopLink(event.target);
+                }
+              }}
               className="mt-2.5 space-y-3 border-t border-border pt-2.5"
             >
               {groupedItems.map((group) => (
@@ -151,7 +178,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
                     {group.items.map((item) => {
-                      const isActive = pathname === item.href;
+                      const isActive = activeItem === item;
                       return (
                         <Link
                           key={item.href}
@@ -187,7 +214,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
             )}
           >
             {!desktopCollapsed && (
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+              <h2 className="min-w-0 break-words text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {roleTitle}
               </h2>
             )}
@@ -212,7 +239,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
               )}
             </button>
           </div>
-          <nav id={desktopNavId} aria-label={roleTitle} className="space-y-4">
+          <nav ref={desktopNavRef} id={desktopNavId} aria-label={roleTitle} className="space-y-4">
             {groupedItems.map((group) => (
               <div key={group.label ?? 'default'} className="space-y-1">
                 {group.label && !desktopCollapsed && (
@@ -221,7 +248,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                   </p>
                 )}
                 {group.items.map((item) => {
-                  const isActive = pathname === item.href;
+                  const isActive = activeItem === item;
                   const Icon = item.icon ? NAV_ICONS[item.icon] : null;
                   return (
                     <Link

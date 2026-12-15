@@ -154,7 +154,7 @@ function SavedJobsContent() {
       {actionError && <Alert variant="destructive">{actionError}</Alert>}
 
       {loading && (
-        <div className="py-16 flex flex-col items-center justify-center gap-3">
+        <div role="status" className="py-16 flex flex-col items-center justify-center gap-3">
           <Spinner className="w-8 h-8 text-primary" />
           <p className="text-sm text-muted-foreground">Đang tải danh sách việc làm đã lưu...</p>
         </div>

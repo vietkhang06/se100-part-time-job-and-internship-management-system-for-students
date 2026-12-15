@@ -122,7 +122,8 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
     await togglePwBtn.click();
     await expect(pwInput).toHaveAttribute('type', 'text');
 
-    await page.goto('/register', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('link', { name: 'Đăng ký ngay' }).click();
+    await expect(page).toHaveURL(/\/register$/);
     const empRadio = page.getByRole('radio', { name: /Nhà tuyển dụng/i });
     await empRadio.click();
     await expect(empRadio).toHaveAttribute('aria-checked', 'true');
