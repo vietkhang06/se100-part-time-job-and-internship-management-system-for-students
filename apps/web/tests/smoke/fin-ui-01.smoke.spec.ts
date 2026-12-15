@@ -154,9 +154,26 @@ test('Candidate menu, theme, keyboard and history', async ({ page }, info) => {
     }
   }
   if (mobile) {
-    await toggle.click();
+    const savedJobs = sidebar.getByRole('link', { name: 'Việc làm đã lưu', exact: true });
+    const mobileToggle = sidebar.getByRole('button', { name: 'Danh mục', includeHidden: true });
+    await toggle.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(savedJobs).toBeFocused();
     await page.setViewportSize({ width: 768, height: 1024 });
-    await expect(sidebar.locator('button[aria-controls]').first()).toHaveAttribute('aria-expanded', 'false');
+    await expect(mobileToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(savedJobs).toBeFocused();
+    await expect(current).toHaveAttribute('href', '/candidate');
+    await page.setViewportSize({ width: 360, height: 740 });
+
+    const jobs = page.locator('header a[href="/jobs"]:visible');
+    await toggle.press('Enter');
+    await savedJobs.focus();
+    await jobs.focus();
+    await expect(jobs).toBeFocused();
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(mobileToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(jobs).toBeFocused();
     await page.setViewportSize({ width: 360, height: 740 });
   }
   for (const item of CANDIDATE_NAV_ITEMS) {
