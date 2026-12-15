@@ -35,6 +35,8 @@ test('FIN-UI-02 moves focus to the mobile toggle when a desktop link is hidden',
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.goto('/candidate/profile');
   const sidebar = page.getByRole('complementary');
+  await sidebar.getByRole('button', { name: 'Thu gọn thanh điều hướng' }).click();
+  await expect(sidebar.getByRole('button', { name: 'Mở rộng thanh điều hướng' })).toBeVisible();
   const profile = sidebar.getByRole('link', { name: 'Hồ sơ cá nhân' });
   await profile.focus();
   await expect(profile).toBeFocused();

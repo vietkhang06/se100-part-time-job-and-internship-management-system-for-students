@@ -17,7 +17,7 @@ test('FIN-UI-03 homepage retries and renders the real jobs response shape', asyn
 test('FIN-UI-03 company detail distinguishes a failed service from a missing company', async ({ page }) => {
   const companyId = '11111111-1111-4111-8111-111111111111';
   let requests = 0;
-  await page.route('**/api/v1/public/companies/' + companyId, (route) => {
+  await page.route('**/api/v1/companies/' + companyId, (route) => {
     if (++requests === 1) return route.fulfill({ status: 503, json: { message: 'Dịch vụ doanh nghiệp tạm thời gián đoạn' } });
     return route.fulfill({ json: { company: { id: companyId, name: 'Công ty kiểm thử', branches: [], activeJobs: [] } } });
   });

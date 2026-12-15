@@ -20,7 +20,7 @@ test('FIN-UI-02 live Candidate profile and CV survive reload', async ({ page }, 
   await page.getByRole('link', { name: 'Hồ sơ cá nhân', exact: true }).click();
   await expect(page).toHaveURL(/[/]candidate[/]profile$/);
   await expect(page.getByText('Browser Student', { exact: true }).first()).toBeVisible();
-  await page.getByRole('link', { name: 'Quản lý CV', exact: true }).click();
+  await page.getByRole('complementary').getByRole('link', { name: 'Quản lý CV', exact: true }).click();
   await expect(page).toHaveURL(/[/]candidate[/]cvs$/);
   await page.reload();
   await expect(page.getByText('Browser CV', { exact: true }).first()).toBeVisible();
@@ -37,6 +37,11 @@ test('FIN-UI-03 live search saves and unsaves the correct job across reloads', a
   await expect(page).toHaveURL(new RegExp('/jobs/' + jobId));
   const save = page.getByRole('button', { name: 'Lưu tin', exact: true });
   const saved = page.getByRole('button', { name: 'Đã lưu', exact: true });
+  await expect(save.or(saved)).toBeVisible();
+  if (await saved.isVisible()) {
+    await saved.click();
+    await expect(save).toBeVisible();
+  }
   await save.click();
   await expect(saved).toBeVisible();
   await page.reload();
