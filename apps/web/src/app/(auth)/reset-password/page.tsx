@@ -46,6 +46,8 @@ function ResetPasswordForm() {
 
   const [password, setPassword] = React.useState('');
   const [confirmation, setConfirmation] = React.useState('');
+  const passwordRef = React.useRef<HTMLInputElement>(null);
+  const confirmationRef = React.useRef<HTMLInputElement>(null);
   const [errors, setErrors] = React.useState<ResetErrors>({});
   const [formError, setFormError] = React.useState('');
   const [linkExpired, setLinkExpired] = React.useState(false);
@@ -65,6 +67,8 @@ function ResetPasswordForm() {
     if (passwordError) next.password = passwordError;
     if (confirmationError) next.confirmation = confirmationError;
     setErrors(next);
+    if (next.password) passwordRef.current?.focus();
+    else if (next.confirmation) confirmationRef.current?.focus();
     setFormError('');
     setLinkExpired(false);
     if (Object.keys(next).length > 0) return;
@@ -128,6 +132,7 @@ function ResetPasswordForm() {
                 </Alert>
               )}
               <PasswordInput
+                ref={passwordRef}
                 label="Mật khẩu mới"
                 placeholder="Tối thiểu 8 ký tự"
                 value={password}
@@ -154,6 +159,7 @@ function ResetPasswordForm() {
                 })}
               </ul>
               <PasswordInput
+                ref={confirmationRef}
                 label="Xác nhận mật khẩu"
                 placeholder="••••••••"
                 value={confirmation}

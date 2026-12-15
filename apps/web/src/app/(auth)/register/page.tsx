@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -29,6 +29,10 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [successEmail, setSuccessEmail] = useState('');
 
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
   const validate = () => {
     const next: { fullName?: string; email?: string; password?: string } = {};
     if (formData.fullName.trim().length < 2) {
@@ -39,6 +43,9 @@ export default function RegisterPage() {
     const passwordError = validateNewPassword(formData.password);
     if (passwordError) next.password = passwordError;
     setFieldErrors(next);
+    if (next.fullName) nameRef.current?.focus();
+    else if (next.email) emailRef.current?.focus();
+    else if (next.password) passwordRef.current?.focus();
     return Object.keys(next).length === 0;
   };
 
@@ -120,6 +127,7 @@ export default function RegisterPage() {
             </div>
 
             <Input
+              ref={nameRef}
               label="Họ và tên"
               placeholder="Nguyễn Văn A"
               value={formData.fullName}
@@ -131,6 +139,7 @@ export default function RegisterPage() {
               }}
             />
             <Input
+              ref={emailRef}
               label="Email"
               type="email"
               placeholder="name@domain.com"
@@ -144,6 +153,7 @@ export default function RegisterPage() {
               }}
             />
             <PasswordInput
+              ref={passwordRef}
               label="Mật khẩu"
               placeholder="Tối thiểu 8 ký tự"
               value={formData.password}
