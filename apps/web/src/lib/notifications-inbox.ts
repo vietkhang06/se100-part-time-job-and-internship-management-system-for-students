@@ -94,6 +94,7 @@ export function createNotificationsInboxController(
       if (reqId !== unreadReqId) return;
       onStateChange((prev) => ({
         ...prev,
+        unreadCount: null,
         unreadCountError:
           err instanceof Error ? err.message : 'Không thể tải số thông báo chưa đọc.',
         isUnreadCountLoading: false,
@@ -132,7 +133,9 @@ export function createNotificationsInboxController(
 
   async function markAllRead() {
     const state = getState();
-    if (state.unreadCount === 0 || state.markingId !== null || state.isMarkingAll) return;
+    const hasConfirmedZeroUnread =
+      state.unreadCount === 0 && !state.isUnreadCountLoading && !state.unreadCountError;
+    if (hasConfirmedZeroUnread || state.markingId !== null || state.isMarkingAll) return;
 
     onStateChange((prev) => ({
       ...prev,

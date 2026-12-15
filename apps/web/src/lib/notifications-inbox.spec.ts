@@ -203,7 +203,7 @@ describe('notifications-inbox controller (P2-01 & P2-02 regression)', () => {
       await controller.markAllRead();
       expect(getState().actionError).toBeNull();
       expect(getState().unreadCountError).toBe('Count timeout');
-      expect(getState().unreadCount).toBe(5);
+      expect(getState().unreadCount).toBeNull();
     });
 
     it('7. ignores stale unread count response when requests resolve out of order', async () => {
@@ -230,6 +230,36 @@ describe('notifications-inbox controller (P2-01 & P2-02 regression)', () => {
       first.resolve({ unreadCount: 9 });
       await p1;
       expect(getState().unreadCount).toBe(2);
+    });
+
+    it('8. does not block markAllRead with stale unreadCount = 0 when reload unread count fails', async () => {
+      const countMock = jest
+        .fn<Promise<UnreadCountResponseDto>, []>()
+        .mockResolvedValueOnce({ unreadCount: 0 })
+        .mockRejectedValueOnce(new Error('Count failed'))
+        .mockResolvedValueOnce({ unreadCount: 0 });
+
+      const markAllMock = jest.fn(async () => ({ updatedCount: 1 }));
+
+      const { controller, getState } = setupHarness({
+        getUnreadNotificationCount: countMock,
+        markAllNotificationsAsRead: markAllMock,
+      });
+
+      // Initially confirmed 0
+      await controller.loadUnreadCount();
+      expect(getState().unreadCount).toBe(0);
+
+      // Subsequent reload fails -> stale 0 must be cleared, not kept as confirmed 0
+      await controller.loadUnreadCount();
+      expect(getState().unreadCount).toBeNull();
+      expect(getState().unreadCountError).toBe('Count failed');
+
+      // markAllRead must NOT be blocked by stale 0
+      await controller.markAllRead();
+      expect(markAllMock).toHaveBeenCalledTimes(1);
+      expect(getState().unreadCount).toBe(0);
+      expect(getState().unreadCountError).toBeNull();
     });
   });
 });

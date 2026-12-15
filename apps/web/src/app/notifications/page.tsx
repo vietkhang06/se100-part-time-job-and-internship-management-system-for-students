@@ -67,8 +67,10 @@ function Inbox() {
         : 'Tất cả thông báo đã được đọc.';
   }
 
-  // Chỉ ẩn nút "Đánh dấu tất cả đã đọc" khi đã xác nhận chắc chắn unreadCount === 0
-  const showMarkAllButton = state.unreadCount === null || state.unreadCount > 0;
+  // Chỉ ẩn nút "Đánh dấu tất cả đã đọc" khi đã xác nhận chắc chắn unreadCount === 0 và không loading/error
+  const hasConfirmedZeroUnread =
+    state.unreadCount === 0 && !state.isUnreadCountLoading && !state.unreadCountError;
+  const showMarkAllButton = !hasConfirmedZeroUnread;
 
   return (
     <div className="space-y-6">
