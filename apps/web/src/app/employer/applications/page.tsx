@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { JobPostingDto } from '@campusjob/contracts';
+import { useAsyncResource } from '@/lib/use-async-resource';
 import { MatchingScoreDetails, matchingLabel } from '@/components/m04/matching-score';
 import { CvSnapshotViewer } from '@/components/students/cv-snapshot-viewer';
 import { PageHeader } from '@/components/layout/page-header';
@@ -25,7 +25,13 @@ import { parseVietnamDateTimeLocal } from '@/lib/vietnam-time';
 type Action = { kind: 'reject' | 'invite'; item: ApplicationItem } | null;
 
 export default function EmployerApplicationsPage() {
-  const [jobs, setJobs] = useState<JobPostingDto[]>([]);
+  const {
+    data: jobsResult,
+    isLoading: jobsLoading,
+    error: jobsError,
+    reload: reloadJobs,
+  } = useAsyncResource(m04Api.employerJobs, true, 'Không thể tải tin tuyển dụng.');
+  const jobs = jobsResult?.jobs ?? [];
   const [jobId, setJobId] = useState('');
   const [items, setItems] = useState<ApplicationItem[]>([]);
   const [page, setPage] = useState(1);
@@ -51,12 +57,10 @@ export default function EmployerApplicationsPage() {
   const [location, setLocation] = useState('');
   const [message, setMessage] = useState('');
 
+  const firstJobId = jobsResult?.jobs[0]?.id;
   useEffect(() => {
-    void m04Api.employerJobs().then((result) => {
-      setJobs(result.jobs); setJobId(result.jobs[0]?.id || '');
-    }).catch((e) => setError(e instanceof ApiClientError ? e.message : 'Không thể tải tin tuyển dụng.'))
-      .finally(() => setLoading(false));
-  }, []);
+    if (firstJobId) setJobId((current) => current || firstJobId);
+  }, [firstJobId]);
 
   const load = useCallback(async () => {
     if (jobId !== activeJobId.current) return;
@@ -142,27 +146,58 @@ export default function EmployerApplicationsPage() {
   const boardStatuses = (['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'] as const)
     .filter((status) => status !== 'WITHDRAWN' || statusFilter === status || items.some((item) => item.status === status));
 
-  const renderCandidate = (item: ApplicationItem) => {
-        const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, selectedJob?.skills);
-        return <Card key={item.id} className="space-y-4">
-        <CardHeader className="pb-0"><div className="flex items-start justify-between gap-3"><CardTitle>{item.cvSnapshot.fullName}</CardTitle><Badge variant="secondary">{applicationStatusLabels[item.status]}</Badge></div></CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <p>{item.cvSnapshot.title} · {formatDateTime(item.createdAt)}</p>
-          <div className="flex flex-wrap gap-1">{item.cvSnapshot.skills.length ? item.cvSnapshot.skills.slice(0, 6).map((skill) => <Badge key={skill} variant="outline">{skill}</Badge>) : <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}</div>
-          {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}</p>}
-          <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.matchingScore)}</p>
-          <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
-            {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && <Button size="sm" variant="outline" disabled={busy} onClick={() => retryMatching(item)}>Thử xử lý điểm lại</Button>}
-            {item.status === 'REVIEWING'  && <><Button size="sm" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'invite', item }); }}>Mời phỏng vấn</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'reject', item }); }}>Từ chối</Button></>}
-          </div>
-        </CardContent>
-      </Card>;
+  const renderSnapshot = (item: ApplicationItem) => {
+    const skillGap = analyzeCvSkillGap(item.cvSnapshot.skills, selectedJob?.skills);
+    return (
+      <div className="space-y-2 text-sm">
+        <p className="break-words">{item.cvSnapshot.title}</p>
+        <div className="flex flex-wrap gap-1">
+          {item.cvSnapshot.skills.length
+            ? item.cvSnapshot.skills.slice(0, 6).map((skill) => <Badge key={skill} variant="outline">{skill}</Badge>)
+            : <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}
+        </div>
+        {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && (
+          <p className="text-xs text-amber-800 dark:text-amber-300">
+            Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}
+          </p>
+        )}
+        <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.matchingScore)}</p>
+      </div>
+    );
   };
+
+  const renderActions = (item: ApplicationItem) => (
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
+      {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && (
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => retryMatching(item)}>Thử xử lý điểm lại</Button>
+      )}
+      {item.status === 'REVIEWING' && (
+        <>
+          <Button size="sm" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'invite', item }); }}>Mời phỏng vấn</Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'reject', item }); }}>Từ chối</Button>
+        </>
+      )}
+    </div>
+  );
+
+  const renderCandidate = (item: ApplicationItem) => (
+    <Card key={item.id}>
+      <CardHeader className="pb-0">
+        <CardTitle className="break-words">{item.cvSnapshot.fullName}</CardTitle>
+        <p className="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p>
+      </CardHeader>
+      <CardContent className="space-y-3 pt-3">
+        {renderSnapshot(item)}
+        {renderActions(item)}
+      </CardContent>
+    </Card>
+  );
 
   return <div className="space-y-6">
     <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp." />
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-      <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => {
+    <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-3">
+      <Select label="Tin tuyển dụng" disabled={jobsLoading || !jobs.length} value={jobId} onChange={(e) => {
         selectionVersion.current++; requestVersion.current++;
         listController.current?.abort();
         activeJobId.current = e.target.value;
@@ -211,9 +246,10 @@ export default function EmployerApplicationsPage() {
         </Button>
       </div>
     </div>
-    {error && <ErrorState message={error} onRetry={load} />}
+    {jobsError && <ErrorState title="Không tải được tin tuyển dụng" message={jobsError} onRetry={reloadJobs} />}
+    {!jobsError && error && <ErrorState message={error} onRetry={load} />}
     {notice && <Alert>{notice}</Alert>}
-    {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && !jobId ?
+    {jobsError ? null : !jobsResult || jobsLoading || loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && !jobId ?
       <EmptyState title="Chưa có tin tuyển dụng" description="Tạo tin trước khi quản lý hồ sơ." /> :
       !error && items.length === 0 ? <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Ứng viên của tin đã chọn sẽ xuất hiện tại đây." /> :
       !error && filteredItems.length === 0 ? (
@@ -222,7 +258,7 @@ export default function EmployerApplicationsPage() {
           <Button variant="outline" onClick={() => setStatusFilter('ALL')}>Đặt lại bộ lọc</Button>
         </div>
       ) : !error && viewMode === 'board' ? (
-        <div className="flex max-w-full gap-4 overflow-x-auto pb-2">
+        <div role="region" aria-label="Các cột trạng thái" tabIndex={0} className="flex max-w-full gap-4 overflow-x-auto rounded-lg pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
           {boardStatuses.map((status) => {
             const column = filteredItems.filter((item) => item.status === status);
             return (
@@ -236,7 +272,34 @@ export default function EmployerApplicationsPage() {
             );
           })}
         </div>
-      ) : !error && <div className="grid gap-4 md:grid-cols-2">{filteredItems.map(renderCandidate)}</div>}
+      ) : !error && (
+        <div role="region" aria-label="Bảng hồ sơ ứng tuyển" tabIndex={0} className="overflow-x-auto rounded-xl border border-border bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <table className="w-full min-w-[680px] table-fixed text-left text-sm">
+            <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+              <tr>
+                <th scope="col" className="w-1/4 px-4 py-3">Ứng viên</th>
+                <th scope="col" className="w-1/3 px-4 py-3">CV snapshot</th>
+                <th scope="col" className="px-4 py-3">Trạng thái và thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {filteredItems.map((item) => (
+                <tr key={item.id} className="align-top">
+                  <th scope="row" className="px-4 py-3 text-left font-normal">
+                    <h3 className="break-words font-semibold">{item.cvSnapshot.fullName}</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p>
+                  </th>
+                  <td className="px-4 py-3">{renderSnapshot(item)}</td>
+                  <td className="space-y-2 px-4 py-3">
+                    <Badge variant="secondary">{applicationStatusLabels[item.status]}</Badge>
+                    {renderActions(item)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     {!loading && !error && meta && <Pager meta={{ ...meta, totalItems: meta.total,
       hasPrevPage: meta.page > 1, hasNextPage: meta.page < meta.totalPages }} isLoading={busy} onPage={setPage} />}
     <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="CV snapshot ứng viên" description={detail ? `${detail.cvSnapshot.fullName} · ${applicationJobTitle(detail)}` : undefined} className="max-w-3xl">
