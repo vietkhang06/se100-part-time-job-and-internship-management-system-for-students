@@ -221,9 +221,12 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
         title={`Xin chào, ${fullName || profile?.fullName || 'Sinh viên'}`}
         description="Theo dõi mức độ sẵn sàng hồ sơ, CV mặc định, việc làm đã lưu và lịch sử ứng tuyển thực tế."
         action={
+          <>
+          <Link href="/jobs" className="inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Khám phá việc làm</Link>
           <Button variant="outline" disabled={isRefreshing} onClick={() => void loadAll()}>
             Làm mới
           </Button>
+          </>
         }
       />
 
@@ -506,14 +509,6 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
         </>
       )}
 
-      <div className="flex flex-wrap gap-4 border-t border-border pt-4 text-sm font-medium text-primary">
-        <Link href="/candidate/profile" className="hover:underline">Hồ sơ sinh viên</Link>
-        <Link href="/candidate/cvs" className="hover:underline">Thư viện CV</Link>
-        <Link href="/candidate/saved-jobs" className="hover:underline">Việc làm đã lưu</Link>
-        <Link href="/candidate/applications" className="hover:underline">Lịch sử ứng tuyển</Link>
-        <Link href="/candidate/interviews" className="hover:underline">Lịch phỏng vấn</Link>
-        <Link href="/jobs" className="hover:underline">Tìm việc làm</Link>
-      </div>
     </div>
   );
 }

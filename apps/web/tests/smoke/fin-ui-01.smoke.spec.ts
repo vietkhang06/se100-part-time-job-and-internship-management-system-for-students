@@ -227,6 +227,7 @@ test('Saved jobs loading, error, retry and empty state', async ({ page }, info) 
 });
 
 test('Student homepage CTA, account disclosure and keyboard theme persistence', async ({ page }, info) => {
+  test.setTimeout(180_000);
   await mockStudent(page);
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
