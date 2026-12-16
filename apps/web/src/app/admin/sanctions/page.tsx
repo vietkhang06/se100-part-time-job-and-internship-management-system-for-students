@@ -18,6 +18,7 @@ import { VerdictDialog } from '@/components/sanctions/verdict-dialog';
 import { SanctionDetailDialog } from '@/components/sanctions/sanction-detail-dialog';
 import { SanctionItems } from '@/components/sanctions/sanction-list';
 import { listReportsAwaitingVerdict, listSanctions } from '@/lib/sanctions-api';
+import { refreshVerdictListAfterOutcome } from '@/lib/sanctions-ui-state';
 import { useAsyncResource } from '@/lib/use-async-resource';
 import {
   REPORT_STATUS_LABEL,
@@ -70,14 +71,14 @@ function VerdictTab() {
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải danh sách báo cáo.');
   const reports = data?.data ?? [];
 
-  const handleDone = React.useCallback(() => {
+  const handleSuccess = React.useCallback(() => {
     setSuccessMessage('Đã ghi nhận phán quyết thành công.');
-    // Trang hiện tại có thể vừa hết mục; lùi về trang trước nếu cần.
-    if (data && data.data.length <= 1 && page > 1) {
-      setPage(page - 1);
-    } else {
-      void reload();
-    }
+    refreshVerdictListAfterOutcome(data?.data.length ?? 0, page, setPage, reload);
+  }, [data, page, reload]);
+
+  const handleRefreshNeeded = React.useCallback(() => {
+    setSuccessMessage(null);
+    refreshVerdictListAfterOutcome(data?.data.length ?? 0, page, setPage, reload);
   }, [data, page, reload]);
 
   return (
@@ -112,7 +113,14 @@ function VerdictTab() {
                   </p>
                   <p className="text-xs text-muted-foreground">Thẩm tra lúc {formatDateTime(report.moderatedAt)}</p>
                 </div>
-                <Button type="button" size="sm" onClick={() => setSelected(report)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setSuccessMessage(null);
+                    setSelected(report);
+                  }}
+                >
                   Phán quyết
                 </Button>
               </div>
@@ -122,7 +130,12 @@ function VerdictTab() {
       )}
       {data && <Pager meta={data.meta} isLoading={isLoading} onPage={setPage} />}
 
-      <VerdictDialog report={selected} onClose={() => setSelected(null)} onDone={handleDone} />
+      <VerdictDialog
+        report={selected}
+        onClose={() => setSelected(null)}
+        onSuccess={handleSuccess}
+        onRefreshNeeded={handleRefreshNeeded}
+      />
     </div>
   );
 }
