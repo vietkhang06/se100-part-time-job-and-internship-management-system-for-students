@@ -176,8 +176,8 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardContent className="flex flex-wrap items-center gap-4 p-5">
+      <Card className="bg-gradient-to-br from-accent to-card">
+        <CardContent className="flex flex-wrap items-center gap-3 p-4 sm:gap-4 sm:p-5">
           <StudentIdentityImage name={name} url={profile?.avatarUrl} className="size-14 text-lg" />
           <div className="min-w-0 flex-1">
             <h1 className="break-words text-xl font-bold sm:text-2xl">Chào, {name}</h1>
@@ -185,18 +185,18 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
               {['Sinh viên', profile?.major, profile?.university].filter(Boolean).join(' · ')}
             </p>
           </div>
-          <Link href="/jobs" className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <Link href="/jobs" className="basis-full rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-semibold sm:basis-auto text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
             Tìm việc làm <span aria-hidden="true">→</span>
           </Link>
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {statCards.map(({ label, href, count, status, action }) => (
-          <Link key={href} href={href} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-xl border border-border bg-card p-4 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:grid-cols-1">
-            <span className="text-sm font-medium text-muted-foreground">{label}</span>
+          <Link key={href} href={href} className="flex min-w-0 flex-col items-start gap-1 rounded-xl border border-border bg-card p-2.5 sm:gap-2 sm:p-4 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span className="break-words text-xs font-medium text-muted-foreground sm:text-sm">{label}</span>
             <strong className="text-2xl tabular-nums">{count ?? (status === 'LOADING' ? '…' : '—')}</strong>
-            <span className="text-sm font-semibold text-primary">{action} <span aria-hidden="true">→</span></span>
+            <span className="text-xs font-semibold text-primary sm:text-sm">{action} <span aria-hidden="true">→</span></span>
           </Link>
         ))}
       </div>
@@ -205,7 +205,7 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
         Một số dữ liệu chưa đồng bộ. <Button size="sm" variant="outline" disabled={isRefreshing} onClick={() => void loadAll()}>Thử lại</Button>
       </Alert>}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <Summary title="Hồ sơ ứng tuyển gần đây" href="/candidate/applications" status={applicationsSlice.status}
           empty="Chưa có hồ sơ ứng tuyển." hasItems={recentApplications.length > 0}>
           {recentApplications.map((item) => (

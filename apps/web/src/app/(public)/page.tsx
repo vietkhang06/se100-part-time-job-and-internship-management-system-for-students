@@ -24,7 +24,7 @@ export default function HomePage() {
             </p>
 
             <HeroSearchForm />
-</PageContainer>
+          </PageContainer>
         </section>
 
         <PageContainer className="space-y-10 py-8 sm:py-10">
