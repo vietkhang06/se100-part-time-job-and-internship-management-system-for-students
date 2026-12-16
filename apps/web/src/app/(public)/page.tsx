@@ -20,9 +20,10 @@ export default function HomePage() {
             <p className="mt-5 text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
               Khám phá cơ hội từ doanh nghiệp, chuẩn bị CV và theo dõi hồ sơ ứng tuyển tại CampusJob.
             </p>
+            <StudentHomeLink />
             <HeroSearchForm />
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <StudentHomeLink />
+
               <Link
                 href="/jobs"
                 className="rounded-md border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary transition-colors"
