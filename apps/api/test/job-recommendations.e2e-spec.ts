@@ -1,8 +1,10 @@
+import './local-test-database.cjs';
 import { randomUUID } from 'node:crypto';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { CompanyVerificationStatus, JobStatus, JobType, UserRole, UserStatus } from '@campusjob/contracts';
+import type { JobRecommendationItemDto } from '@campusjob/contracts';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/shared/database/prisma.service';
 import { JwtService } from '@nestjs/jwt';
@@ -10,9 +12,6 @@ import {
   STUDENT_RECOMMENDATION_PROFILE_SOURCE,
   StudentRecommendationProfileSource,
 } from '../src/modules/students/application/ports/student-recommendation-profile.source';
-
-// Guarded test database check
-require('./local-test-database.cjs');
 
 describe('UC15 Job Recommendations (e2e against PostgreSQL)', () => {
   let app: INestApplication;
@@ -342,7 +341,7 @@ describe('UC15 Job Recommendations (e2e against PostgreSQL)', () => {
 
     expect(resA.headers['cache-control']).toBe('private, no-store');
     expect(resA.body.mode).toBe('PERSONALIZED');
-    const idsA = resA.body.items.map((i: any) => i.job.id);
+    const idsA = resA.body.items.map((item: JobRecommendationItemDto) => item.job.id);
     expect(idsA[0]).toBe(eligibleMatchJobId);
     expect(idsA).toContain(eligibleOtherJobId);
     expect(idsA).not.toContain(expiredJobId);
@@ -362,7 +361,7 @@ describe('UC15 Job Recommendations (e2e against PostgreSQL)', () => {
       .set('Authorization', `Bearer ${studentBToken}`)
       .expect(200);
     expect(resB.body.mode).toBe('RECENT');
-    expect(resB.body.items.every((i: any) => i.matchKind === 'RECENT')).toBe(true);
+    expect(resB.body.items.every((item: JobRecommendationItemDto) => item.matchKind === 'RECENT')).toBe(true);
   });
 
   it('FIN-M02-01: changes UC15 skills only when the owner switches the default CV', async () => {
@@ -415,7 +414,7 @@ describe('UC15 Job Recommendations (e2e against PostgreSQL)', () => {
       .set('Authorization', `Bearer ${studentAToken}`)
       .expect(200);
 
-    const idsAfter = resAfter.body.items.map((i: any) => i.job.id);
+    const idsAfter = resAfter.body.items.map((item: JobRecommendationItemDto) => item.job.id);
     expect(idsAfter).not.toContain(eligibleMatchJobId);
   });
 });
