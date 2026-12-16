@@ -59,7 +59,8 @@ import { GetJobRecommendationsUseCase } from '../../application/use-cases/get-jo
 import { GetJobRecommendationsQueryDto } from '../../application/dto/get-job-recommendations-query.dto';
 
 export const AVATAR_FILE_UPLOAD_LIMITS = {
-  fileSize: AVATAR_MAX_FILE_SIZE_BYTES, // 2MB HTTP boundary limit
+  // Busboy signals the limit at equality. Accept files of exactly 2 MiB.
+  fileSize: AVATAR_MAX_FILE_SIZE_BYTES + 1,
   files: 1,
 };
 
