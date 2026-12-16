@@ -67,7 +67,7 @@ function AnalyticsContent() {
   return (
     <div className="space-y-6">
       {header}
-      <form className="space-y-4 rounded-lg border p-4" onSubmit={event => {
+      <form className="space-y-4 rounded-lg border border-border bg-card p-4" onSubmit={event => {
         event.preventDefault(); setExportError(null); setApplied({ id, filters: { ...draft, page: undefined } });
       }}>
         <Select label="Báo cáo" value={id} onChange={e => changeReport(e.target.value as AnalyticsReportId)}
@@ -96,13 +96,20 @@ function AnalyticsContent() {
           {applied.id === 'RPT-03' && <Alert>Lịch sử sự kiện trong kỳ; trạng thái và vai trò là hiện tại. Số chế tài còn hiệu lực tính tại thời điểm tải, không phải tại cuối kỳ. Không bao gồm mọi sự kiện đăng nhập.</Alert>}
           {applied.id === 'RPT-06' && <Alert>Hồ sơ nộp trong kỳ; chỉ đếm lời mời phỏng vấn và trúng tuyển được ghi nhận trước cuối kỳ. Lượt xem là tổng sự kiện trong kỳ, không phải cùng nhóm người. Chỉ hiển thị số đếm.</Alert>}
           {data.status === 'UNAVAILABLE' ? <Alert variant="warning" title="Chưa có tiêu chí được duyệt">Báo cáo sinh viên tích cực chưa khả dụng. Chưa thể xuất CSV.</Alert> : data.data && <>
-            {Object.entries(data.data.summary).filter(([key]) => labels[key]).map(([key, value]) => <p key={key}>{labels[key]}: <strong>{value}</strong></p>)}
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {Object.entries(data.data.summary).filter(([key]) => labels[key]).map(([key, value]) => (
+                <div key={key} className="rounded-lg border border-border bg-card p-4">
+                  <p className="text-xs text-muted-foreground">{labels[key]}</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{typeof value === 'number' ? value.toLocaleString('vi-VN') : value}</p>
+                </div>
+              ))}
+            </div>
             {data.status === 'ZERO' ? <Alert title="Không có dữ liệu phù hợp">Nguồn hoạt động bình thường. CSV xuất ra chỉ có tiêu đề cột.</Alert> : null}
-            {(data.data.items.length > 0 && data.status !== 'ZERO') && <div className="overflow-x-auto rounded-lg border">
+            {(data.data.items.length > 0 && data.status !== 'ZERO') && <div className="overflow-x-auto rounded-lg border border-border bg-card">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">{data.title}</caption>
-                <thead className="bg-muted"><tr>{Object.entries(columns).map(([key, label]) => <th scope="col" key={key} className="whitespace-nowrap px-4 py-3">{label}</th>)}</tr></thead>
-                <tbody>{data.data.items.map((row, index) => <tr key={index} className="border-t">{Object.keys(columns).map(key => <td key={key} className="max-w-sm break-words px-4 py-3">{row[key] === null ? '—' : /At$/.test(key) ? formatDateTime(String(row[key])) : labels[String(row[key])] ?? row[key]}</td>)}</tr>)}</tbody>
+                <thead className="bg-muted"><tr>{Object.entries(columns).map(([key, label]) => <th scope="col" key={key} className="whitespace-nowrap px-4 py-3 font-medium text-foreground">{label}</th>)}</tr></thead>
+                <tbody>{data.data.items.map((row, index) => <tr key={index} className="border-t border-border hover:bg-muted/40">{Object.keys(columns).map(key => <td key={key} className="max-w-sm break-words px-4 py-3 text-foreground">{row[key] === null ? '—' : /At$/.test(key) ? formatDateTime(String(row[key])) : labels[String(row[key])] ?? row[key]}</td>)}</tr>)}</tbody>
               </table>
             </div>}
             {['RPT-02', 'RPT-03'].includes(applied.id) && <Pager isLoading={isLoading} meta={{ page: applied.filters.page ?? 1, totalPages: Math.max(1, Math.ceil(data.data.total / 20)), totalItems: data.data.total, hasNextPage: (applied.filters.page ?? 1) * 20 < data.data.total, hasPrevPage: (applied.filters.page ?? 1) > 1 }} onPage={page => setApplied({ ...applied, filters: { ...applied.filters, page } })} />}
