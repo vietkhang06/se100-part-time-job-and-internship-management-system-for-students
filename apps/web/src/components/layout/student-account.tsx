@@ -11,6 +11,18 @@ export function StudentAccount({ name, logout, busy }: { name: string; logout: (
   const [avatar, setAvatar] = useState<string | null>();
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const account = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !account.current?.contains(event.target)) {
+        setOpen(false);
+        if (account.current?.contains(document.activeElement)) trigger.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
 
   useEffect(() => {
     let active = true;
@@ -33,7 +45,7 @@ export function StudentAccount({ name, logout, busy }: { name: string; logout: (
 
   const item = 'block w-full rounded-md px-3 py-2 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
   return (
-    <div className="relative min-w-0" onBlur={(event) => {
+    <div ref={account} className="relative min-w-0" onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     }} onKeyDown={(event) => {
       if (event.key !== 'Escape' || !open) return;
@@ -43,7 +55,7 @@ export function StudentAccount({ name, logout, busy }: { name: string; logout: (
     }}>
       <button ref={trigger} type="button" aria-label={`Tài khoản ${name}, Sinh viên`} aria-expanded={open}
         aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}
-        className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        className="flex min-h-11 w-full min-w-0 items-center gap-1 rounded-lg px-1 sm:gap-2 sm:px-2 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         <StudentIdentityImage name={name} url={avatar} className="size-8 text-xs" />
         <span className="min-w-0">
           <span className="block max-w-32 truncate text-xs font-semibold sm:max-w-40 sm:text-sm">{name}</span>

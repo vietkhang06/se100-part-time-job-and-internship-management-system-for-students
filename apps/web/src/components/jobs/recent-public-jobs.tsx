@@ -7,10 +7,12 @@ import { JobCard } from '@/components/jobs/job-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
-import { fetchPublicJobs } from '@/lib/m03-api';
+import { fetchPublicJobs, fetchSavedJobIds, saveJob, unsaveJob } from '@/lib/m03-api';
+import { useAuth } from '@/lib/auth-context';
 import { getM03ErrorMessage } from '@/lib/m03-labels';
 
 export function RecentPublicJobs() {
+  const { user } = useAuth();
   const [jobs, setJobs] = useState<PublicJobPostingDto[] | null>(null);
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
@@ -30,7 +32,7 @@ export function RecentPublicJobs() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="recent-jobs-heading" className="text-2xl font-bold tracking-tight text-foreground">Việc làm đang tuyển</h2>
         <Link href="/jobs" className="rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:text-primary">
-          Xem danh sách việc làm
+          Xem tất cả việc làm
         </Link>
       </div>
       {error ? (
@@ -41,9 +43,58 @@ export function RecentPublicJobs() {
         <EmptyState title="Chưa có việc làm đang tuyển" description="Các vị trí đang công khai sẽ xuất hiện tại đây." />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {jobs.map((job) => <JobCard key={job.id} job={job} />)}
+          {jobs.map((job) => <HomeJobCard key={job.id} job={job} studentId={user?.role === 'STUDENT' ? user.id : undefined} />)}
         </div>
       )}
     </section>
+  );
+}
+
+function HomeJobCard({ job, studentId }: { job: PublicJobPostingDto; studentId?: string }) {
+  return studentId
+    ? <StudentJobCard key={studentId} job={job} />
+    : <JobCard job={job} />;
+}
+
+function StudentJobCard({ job }: { job: PublicJobPostingDto }) {
+  const [saved, setSaved] = useState<boolean>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    void fetchSavedJobIds().then((ids) => {
+      if (active) setSaved(ids.includes(job.id));
+    }).catch(() => {
+      if (active) setError('Không tải được trạng thái lưu tin.');
+    });
+    return () => { active = false; };
+  }, [job.id, attempt]);
+
+  const toggle = async () => {
+    if (busy || saved === undefined) return;
+    setBusy(true);
+    setError('');
+    try {
+      await (saved ? unsaveJob(job.id) : saveJob(job.id));
+      setSaved(!saved);
+    } catch (cause) {
+      setError(getM03ErrorMessage(cause, 'Không thể cập nhật tin đã lưu.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="min-w-0">
+      {error && <ErrorState message={error} onRetry={() => {
+        if (saved !== undefined) void toggle();
+        else {
+          setError('');
+          setAttempt((value) => value + 1);
+        }
+      }} />}
+      <JobCard job={job} isStudent isSaved={saved} isSaving={busy || saved === undefined} onToggleSave={() => void toggle()} />
+    </div>
   );
 }

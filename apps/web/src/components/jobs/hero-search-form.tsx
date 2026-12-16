@@ -1,23 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MapPin, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CANONICAL_CITIES, normalizeCityQuery } from '@/lib/m03-labels';
 
-const QUICK_FILTERS = [
-  { label: 'Thực tập sinh', href: '/jobs?type=INTERNSHIP' },
-  { label: 'Bán thời gian', href: '/jobs?type=PART_TIME' },
-  { label: 'Toàn thời gian', href: '/jobs?type=FULL_TIME' },
-  { label: 'Doanh nghiệp đã xác thực', href: '/companies' },
-] as const;
+const QUICK_KEYWORDS = ['Thực tập', 'Bán thời gian', 'Frontend', 'Phân tích dữ liệu'];
 
 /** Biểu mẫu tìm việc nhanh theo từ khóa và địa điểm tại Hero trang chủ (UI-M03-01). */
 export function HeroSearchForm() {
   const router = useRouter();
+  const [keyword, setKeyword] = React.useState('');
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -50,8 +45,8 @@ export function HeroSearchForm() {
           <Input
             id="hero-keyword"
             name="keyword"
-            defaultValue=""
-            placeholder="Tiêu đề hoặc mô tả công việc (VD: Thực tập Backend, Marketing...)"
+            value={keyword} onChange={(event) => setKeyword(event.target.value)}
+            placeholder="Vị trí, kỹ năng hoặc doanh nghiệp"
             className="pl-9 border-transparent bg-transparent dark:border-transparent dark:bg-transparent focus-visible:ring-1"
           />
         </div>
@@ -66,36 +61,25 @@ export function HeroSearchForm() {
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
-          <Input
-            id="hero-city"
-            name="city"
-            list="hero-city-options"
-            defaultValue=""
-            placeholder="Thành phố (VD: TP. Hồ Chí Minh, Hà Nội)"
-            className="pl-9 border-transparent bg-transparent dark:border-transparent dark:bg-transparent focus-visible:ring-1"
-          />
-          <datalist id="hero-city-options">
-            {CANONICAL_CITIES.map((cityName) => (
-              <option key={cityName} value={cityName} />
-            ))}
-          </datalist>
+          <select id="hero-city" name="city" defaultValue="" className="h-10 w-full rounded-md bg-card pl-9 pr-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value="">Tất cả địa điểm</option>
+            {CANONICAL_CITIES.map((cityName) => <option key={cityName}>{cityName}</option>)}
+          </select>
         </div>
 
         <Button type="submit" variant="primary" size="md" className="w-full sm:w-auto shrink-0">
-          Tìm việc ngay
+          Tìm việc
         </Button>
       </form>
 
       <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
         <span className="text-muted-foreground">Gợi ý nhanh:</span>
-        {QUICK_FILTERS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-full border border-border bg-card px-3 py-1 font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary"
-          >
-            {item.label}
-          </Link>
+        {QUICK_KEYWORDS.map((label) => (
+          <button key={label} type="button" aria-pressed={keyword === label}
+            onClick={() => setKeyword((value) => value === label ? '' : label)}
+            className="rounded-full border border-border bg-card px-3 py-1 font-medium aria-pressed:border-primary aria-pressed:text-primary">
+            {label}
+          </button>
         ))}
       </div>
     </div>

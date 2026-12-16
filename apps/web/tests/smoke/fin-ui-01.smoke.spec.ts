@@ -107,7 +107,7 @@ test('Switch accounts and show only the signed-in role menu', async ({ page }) =
     await page.locator('button[type=submit]').click();
     await expect(page).toHaveURL(new RegExp(path + '$'));
     const sidebar = page.locator('[data-dashboard-sidebar]');
-    if (page.viewportSize()!.width < 768) await sidebar.getByRole('button', { name: 'Danh mục' }).click();
+    if (page.viewportSize()!.width < 768) await sidebar.getByRole('button', { name: /^(Danh mục|Điều hướng sinh viên)$/ }).click();
     await expect(sidebar.locator('a[aria-current=page]:visible')).toHaveAttribute('href', path);
     const links = await sidebar.getByRole('link').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
     expect(links.every(href => href?.split('/')[1] === path.split('/')[1])).toBe(true);
@@ -125,11 +125,11 @@ test('Candidate menu, theme, keyboard and history', async ({ page }, info) => {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/candidate');
   const sidebar = page.locator('[data-dashboard-sidebar]');
-  const toggle = sidebar.getByRole('button', { name: 'Danh mục' });
+  const toggle = sidebar.getByRole('button', { name: /^(Danh mục|Điều hướng sinh viên)$/ });
   const mobile = page.viewportSize()!.width < 768;
   const current = sidebar.locator('a[aria-current=page]:visible');
   await expect(sidebar).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Hồ sơ gần đây' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hồ sơ ứng tuyển gần đây' })).toBeVisible();
   await expect(page.locator('header a[href="/jobs"]:visible')).toHaveCount(1);
   await expect(page.locator('header a[href="/companies"]:visible')).toHaveCount(1);
   for (const theme of ['light', 'dark']) {
@@ -156,7 +156,7 @@ test('Candidate menu, theme, keyboard and history', async ({ page }, info) => {
   }
   if (mobile) {
     const savedJobs = sidebar.getByRole('link', { name: 'Việc làm đã lưu', exact: true });
-    const mobileToggle = sidebar.getByRole('button', { name: 'Danh mục', includeHidden: true });
+    const mobileToggle = sidebar.getByRole('button', { name: /^(Danh mục|Điều hướng sinh viên)$/, includeHidden: true });
     await toggle.press('Enter');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
@@ -234,6 +234,8 @@ test('Student homepage CTA, account disclosure and keyboard theme persistence', 
     await page.goto('/');
     const entry = page.getByRole('link', { name: 'Vào trang sinh viên' });
     await expect(entry).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Không gian sinh viên' }).getByRole('link', { name: /Vào trang sinh viên/ })).toHaveAttribute('href', '/candidate');
+    expect(await page.locator('main section').evaluateAll((sections) => sections.slice(0, 5).map((section) => section.getAttribute('aria-label') ?? section.querySelector('h1, h2')?.textContent))).toEqual(['Không gian sinh viên', expect.stringContaining('Tìm việc'), 'Việc làm đang tuyển', 'Doanh nghiệp', 'Khám phá CampusJob']);
     const account = page.getByRole('button', { name: `Tài khoản ${user.fullName}, Sinh viên` });
     await expect(account.getByText('NM')).toBeVisible();
     const toggle = page.getByRole('switch', { name: 'Giao diện tối' });

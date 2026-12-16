@@ -8,8 +8,13 @@ export function StudentHomeLink() {
   if (user?.role !== 'STUDENT') return null;
 
   return (
-    <Link href="/candidate" className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-primary/40 bg-card px-5 text-sm font-semibold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-      Vào trang sinh viên
-    </Link>
+    <section aria-label="Không gian sinh viên" className="border-b border-border bg-card">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
+        <p className="text-sm font-semibold">Không gian sinh viên</p>
+        <Link href="/candidate" className="rounded-lg border border-border px-3 py-2 text-sm font-semibold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          Vào trang sinh viên <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+    </section>
   );
 }

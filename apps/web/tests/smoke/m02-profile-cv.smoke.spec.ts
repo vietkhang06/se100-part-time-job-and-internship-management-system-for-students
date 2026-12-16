@@ -1040,7 +1040,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await assertNoHorizontalOverflow(page);
 
     // Mobile drawer keyboard toggle + Escape focus recovery on 360px
-    const mobileToggle = page.getByRole('button', { name: 'Danh mục' });
+    const mobileToggle = page.getByRole('button', { name: /^(Danh mục|Điều hướng sinh viên)$/ });
     await mobileToggle.focus();
     await page.keyboard.press('Enter');
     await expect(mobileToggle).toHaveAttribute('aria-expanded', 'true');

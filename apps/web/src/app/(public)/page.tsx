@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { HomeCompanies } from '@/components/companies/home-companies';
+import { HomeRoleLinks } from '@/components/layout/home-role-links';
 import { StudentHomeLink } from '@/components/layout/student-home-link';
 import { AppHeader } from '@/components/layout/app-header';
 import { PageContainer } from '@/components/layout/page-container';
@@ -11,8 +12,9 @@ export default function HomePage() {
       <AppHeader />
 
       <main className="flex-1">
+        <StudentHomeLink />
         {/* Hero Section */}
-        <section className="border-b border-border bg-gradient-to-b from-accent via-background to-background py-10 sm:py-16">
+        <section className="border-b border-border bg-gradient-to-b from-accent via-background to-background py-8 sm:py-14">
           <PageContainer className="text-center">
             <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl max-w-4xl mx-auto">
               Tìm việc làm thêm và thực tập <span className="text-primary">phù hợp với lịch học</span>
@@ -20,28 +22,15 @@ export default function HomePage() {
             <p className="mt-5 text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
               Khám phá cơ hội từ doanh nghiệp, chuẩn bị CV và theo dõi hồ sơ ứng tuyển tại CampusJob.
             </p>
-            <StudentHomeLink />
-            <HeroSearchForm />
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
 
-              <Link
-                href="/jobs"
-                className="rounded-md border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary transition-colors"
-              >
-                Xem toàn bộ việc làm
-              </Link>
-              <Link
-                href="/companies"
-                className="rounded-md border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary transition-colors"
-              >
-                Khám phá doanh nghiệp
-              </Link>
-            </div>
-          </PageContainer>
+            <HeroSearchForm />
+</PageContainer>
         </section>
 
-        <PageContainer className="py-10">
+        <PageContainer className="space-y-10 py-8 sm:py-10">
           <RecentPublicJobs />
+          <HomeCompanies />
+          <HomeRoleLinks />
         </PageContainer>
       </main>
 

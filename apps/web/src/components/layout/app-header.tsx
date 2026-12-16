@@ -61,7 +61,7 @@ export function AppHeader({
           : 'flex shrink-0 items-center gap-2 rounded-md px-1 py-0.5 text-lg sm:text-xl font-bold tracking-tight text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-card'
       }
     >
-      <Brand labelClassName={isDashboard ? "dashboard-brand-name hidden sm:inline" : "hidden sm:inline"} />
+      <Brand labelClassName={isDashboard ? "dashboard-brand-name text-xs sm:text-base" : "text-sm sm:text-base"} />
     </Link>
   );
 
