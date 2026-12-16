@@ -1,13 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { JobRecommendationsResponseDto } from '@campusjob/contracts';
 import {
-  IStudentProfileRepository,
-  STUDENT_PROFILE_REPOSITORY_TOKEN,
-} from '../../domain/repositories/student-profile.repository.interface';
-import {
-  CV_REPOSITORY_TOKEN,
-  ICvRepository,
-} from '../../domain/repositories/cv.repository.interface';
+  STUDENT_RECOMMENDATION_PROFILE_SOURCE,
+  StudentRecommendationProfileSource,
+} from '../ports/student-recommendation-profile.source';
 import {
   IPublicJobRecommendationSource,
   PUBLIC_JOB_RECOMMENDATION_SOURCE,
@@ -21,22 +17,15 @@ import {
 @Injectable()
 export class GetJobRecommendationsUseCase {
   constructor(
-    @Inject(STUDENT_PROFILE_REPOSITORY_TOKEN)
-    private readonly studentProfileRepo: IStudentProfileRepository,
-    @Inject(CV_REPOSITORY_TOKEN)
-    private readonly cvRepo: ICvRepository,
+    @Inject(STUDENT_RECOMMENDATION_PROFILE_SOURCE)
+    private readonly profileSource: StudentRecommendationProfileSource,
     @Inject(PUBLIC_JOB_RECOMMENDATION_SOURCE)
     private readonly publicJobSource: IPublicJobRecommendationSource,
   ) {}
 
   async execute(userId: string, limit = UC15_DEFAULT_LIMIT): Promise<JobRecommendationsResponseDto> {
     const now = new Date();
-    const profile = await this.studentProfileRepo.findByUserId(userId);
-    const defaultCv = profile
-      ? await this.cvRepo.findDefaultByStudentProfileId(profile.id)
-      : null;
-
-    const studentSkills = defaultCv?.skills ?? [];
+    const profile = await this.profileSource.findByUserId(userId);
 
     const pool = await this.publicJobSource.listEligiblePublicJobs({
       now,
@@ -44,7 +33,7 @@ export class GetJobRecommendationsUseCase {
     });
 
     return scoreAndRankJobRecommendations({
-      studentSkills,
+      studentSkills: profile?.skills ?? [],
       candidateJobs: pool.jobs,
       totalEligibleInPool: pool.totalEligible,
       limit,
