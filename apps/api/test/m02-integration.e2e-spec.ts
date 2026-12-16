@@ -438,14 +438,18 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
           filename: 'huge-avatar.png',
           contentType: 'image/png',
         })
-        .expect((res) => {
-          expect([400, 413]).toContain(res.status);
-        });
+        .expect(413);
 
       // 4. Upload avatar PNG hợp lệ -> kiểm tra avatarUrl không lộ storageKey & reload GET /profile trả đúng avatar
-      const validPng = Buffer.from([
-        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
-      ]);
+      const validPng = oversizedPng.subarray(0, 2 * 1024 * 1024);
+      await request(app.getHttpServer())
+        .post('/api/v1/students/profile/avatar')
+        .set('Authorization', `Bearer ${accounts.studentA.token}`)
+        .attach('file', validPng.subarray(0, 16), {
+          filename: 'wrong-mime.png',
+          contentType: 'image/jpeg',
+        })
+        .expect(400);
       const uploadRes = await request(app.getHttpServer())
         .post('/api/v1/students/profile/avatar')
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
@@ -511,7 +515,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
         .set('Authorization', `Bearer ${accounts.studentA.token}`)
         .attach('file', validJpeg, {
           filename: 'avatar-new.jpg',
-          contentType: 'image/jpeg',
+          contentType: 'image/jpg',
         })
         .expect(200);
 
@@ -548,6 +552,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
           summary: 'Kinh nghiệm lập trình TypeScript và NestJS',
           fileUrl: 'https://storage.campusjob.vn/cvs/student-a-backend.pdf',
           skills: ['TypeScript', 'NestJS', 'PostgreSQL'],
+          languages: [{ language: 'English', proficiency: 'B2' }],
           educations: [
             {
               school: 'ĐH Bách Khoa',
@@ -744,7 +749,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
   // NHÓM 5: LUỒNG TÍCH HỢP M02 → M04 VÀ TÍNH BẤT BIẾN SNAPSHOT (INT-17 ĐẾN INT-21)
   // ==========================================================================
   describe('Nhóm 5: Luồng tích hợp M02 → M04 & Tính bất biến Snapshot (C-03, C-05, S4-M02-03)', () => {
-    it('INT-17: M04 nộp đơn thành công khi tiêu thụ CvSnapshotSource từ M02 và ghi đủ 16 trường theo C-03', async () => {
+    it('INT-17: M04 nộp đơn thành công khi tiêu thụ CvSnapshotSource từ M02 và ghi đủ 17 trường theo C-03', async () => {
       // Sinh viên A nộp đơn ứng tuyển với cv1Id
       const application = await m04Workflow.submit(
         accounts.studentA.id,
@@ -773,6 +778,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       expect(snap.fileUrl).toBe('https://storage.campusjob.vn/cvs/student-a-backend.pdf');
       expect(snap.fileAssetId).toBeNull();
       expect(snap.skills).toEqual(['TypeScript', 'NestJS', 'PostgreSQL']);
+      expect(snap.languages).toEqual([{ language: 'English', proficiency: 'B2' }]);
       expect(snap.educations).toHaveLength(1);
       expect(snap.educations[0].school).toBe('ĐH Bách Khoa');
       expect(snap.experiences).toHaveLength(1);

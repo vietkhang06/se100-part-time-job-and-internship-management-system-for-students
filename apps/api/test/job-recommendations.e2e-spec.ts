@@ -6,6 +6,10 @@ import { CompanyVerificationStatus, JobStatus, JobType, UserRole, UserStatus } f
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/shared/database/prisma.service';
 import { JwtService } from '@nestjs/jwt';
+import {
+  STUDENT_RECOMMENDATION_PROFILE_SOURCE,
+  StudentRecommendationProfileSource,
+} from '../src/modules/students/application/ports/student-recommendation-profile.source';
 
 // Guarded test database check
 require('./local-test-database.cjs');
@@ -359,6 +363,45 @@ describe('UC15 Job Recommendations (e2e against PostgreSQL)', () => {
       .expect(200);
     expect(resB.body.mode).toBe('RECENT');
     expect(resB.body.items.every((i: any) => i.matchKind === 'RECENT')).toBe(true);
+  });
+
+  it('FIN-M02-01: changes UC15 skills only when the owner switches the default CV', async () => {
+    const source = app.get<StudentRecommendationProfileSource>(STUDENT_RECOMMENDATION_PROFILE_SOURCE);
+    const [userA, userB] = createdUserIds;
+    const profile = await prisma.studentProfile.findUniqueOrThrow({
+      where: { userId: userA },
+      select: { id: true, cvs: { where: { isDefault: true }, select: { id: true } } },
+    });
+    const original = profile.cvs[0];
+    const other = await prisma.cv.create({
+      data: {
+        studentProfileId: profile.id, title: 'Second CV', isDefault: false,
+        skills: ['Java'], educations: [{ school: 'UIT', major: 'Another major' }],
+      },
+    });
+    const setDefault = (id: string, token: string) => request(app.getHttpServer())
+      .patch(`/api/v1/students/cvs/${id}/default`)
+      .set('Authorization', `Bearer ${token}`);
+    try {
+      await expect(source.findByUserId(userB)).resolves.toEqual({ major: 'Khoa học máy tính', skills: [] });
+      await setDefault(other.id, studentBToken).expect(404);
+      await expect(source.findByUserId(userA)).resolves.toEqual({
+        major: 'Kỹ thuật phần mềm', skills: ['React', 'TypeScript'],
+      });
+      await setDefault(other.id, studentAToken).expect(200);
+      await expect(source.findByUserId(userA)).resolves.toEqual({
+        major: 'Kỹ thuật phần mềm', skills: ['Java'],
+      });
+      const recommendations = await request(app.getHttpServer())
+        .get('/api/v1/students/job-recommendations')
+        .set('Authorization', `Bearer ${studentAToken}`).expect(200);
+      expect(recommendations.body.items[0].job.id).toBe(eligibleOtherJobId);
+      await Promise.all([original, other].map(cv => setDefault(cv.id, studentAToken).expect(200)));
+      expect(await prisma.cv.count({ where: { studentProfileId: profile.id, isDefault: true } })).toBe(1);
+    } finally {
+      await setDefault(original.id, studentAToken).expect(200);
+      await prisma.cv.delete({ where: { id: other.id } });
+    }
   });
 
   it('removes an eligible job immediately after moderation hide', async () => {
