@@ -10,7 +10,7 @@ Tài liệu này xác định ma trận kiểm thử tích hợp chính thức c
 - **Hợp đồng quy chiếu:**
   - **C-01 / C-02 (Auth & RBAC):** Xác thực JWT, cấu trúc `AuthContext`, kiểm soát truy cập `@Roles(UserRole.STUDENT)`, từ chối vai trò khác (`FORBIDDEN`).
   - **C-03 (CV → Application Integration):** Port `CvSnapshotSource`, DTO `CvSnapshotDto`, trích xuất snapshot bất biến cho UC38 và UC37.
-  - **C-04 (CV API & Privacy):** Quyền riêng tư của CV (chặn Employer gọi trực tiếp CV API), giới hạn tối đa 5 CV (`CV_LIMIT_EXCEEDED`), quy tắc cờ mặc định.
+  - **C-04 (CV API & Privacy)** Giới hạn tối đa 10 CV (`CV_LIMIT_EXCEEDED`), duy trì một CV mặc định khi còn CV và kiểm tra quyền truy cập của Employer theo đơn ứng tuyển.
   - **C-05 (Student Profile & Anti-IDOR):** Trích xuất `userId` từ token, cấm tuyệt đối truy cập chéo dữ liệu giữa các sinh viên, ném `404 Not Found` (`CV_NOT_FOUND`).
 - **Tiêu chí nghiệm thu cốt lõi (Acceptance Criteria):**
   1. *Không truy cập chéo dữ liệu:* Sinh viên A không thể đọc/sửa/xóa/snapshot CV của Sinh viên B (Anti-IDOR `404 Not Found`).
