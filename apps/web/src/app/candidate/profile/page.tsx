@@ -23,6 +23,7 @@ import { SkillEditor } from '@/components/students/skill-editor';
 import { StudentAvatarUpload } from '@/components/students/student-avatar-upload';
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
+import { ApiClientError } from '@/lib/api-client';
 import {
   CAMPUS_VERIFICATION_LIMITS,
   JOB_SEEKING_OPTIONS,
@@ -38,6 +39,7 @@ import {
 import {
   JobSeekingStatus,
   StudentProfileDto,
+  StudentProfileErrorCode,
   UpdateStudentProfileRequestDto,
   UserRole,
 } from '@campusjob/contracts';
@@ -410,6 +412,16 @@ function CandidateProfileContent() {
     } catch (err) {
       setCampusFailedStep('confirm');
       setCampusCanRetry(isTransientRetryableError(err));
+      if (err instanceof ApiClientError) {
+        if (err.errorResponse.code === StudentProfileErrorCode.CAMPUS_OTP_EXPIRED) {
+          setCampusOtpInput('');
+          setCampusExpiresAt(null);
+          setCampusCooldown(0);
+          focusElementById('campus-send-btn');
+        } else if (err.errorResponse.code === StudentProfileErrorCode.CAMPUS_OTP_INVALID) {
+          focusElementById('campus-otp-input');
+        }
+      }
       setCampusError(
         formatM02ErrorMessage(
           err,
@@ -940,6 +952,7 @@ function CandidateProfileContent() {
                             type="submit"
                             variant="secondary"
                             size="sm"
+                            id="campus-send-btn"
                             isLoading={campusRequesting}
                             disabled={campusConfirming || campusCooldown > 0}
                           >

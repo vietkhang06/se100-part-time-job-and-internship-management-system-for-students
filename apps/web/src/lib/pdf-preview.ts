@@ -34,11 +34,10 @@ export function invalidateCvPdfCache(cvId?: string): void {
     return;
   }
   const prefix = `${cvId}::`;
-  for (const key of Array.from(bufferCache.keys())) {
-    if (key.startsWith(prefix)) bufferCache.delete(key);
-  }
-  for (const key of Array.from(thumbnailCache.keys())) {
-    if (key.startsWith(prefix)) thumbnailCache.delete(key);
+  for (const cache of [bufferCache, thumbnailCache, inflightBufferRequests, inflightThumbnails]) {
+    for (const key of cache.keys()) {
+      if (key.startsWith(prefix)) cache.delete(key);
+    }
   }
 }
 
@@ -70,11 +69,11 @@ export async function fetchCvPdfArrayBuffer(
       .fetchCvFileBlob(cvId)
       .then(async ({ blob }) => {
         const buf = await blob.arrayBuffer();
-        bufferCache.set(cacheKey, buf);
+        if (inflightBufferRequests.get(cacheKey) === pending) bufferCache.set(cacheKey, buf);
         return buf;
       })
       .finally(() => {
-        inflightBufferRequests.delete(cacheKey);
+        if (inflightBufferRequests.get(cacheKey) === pending) inflightBufferRequests.delete(cacheKey);
       });
     inflightBufferRequests.set(cacheKey, pending);
   }
@@ -154,13 +153,13 @@ export async function renderPdfFirstPageThumbnail(
           width: canvas.width,
           height: canvas.height,
         };
-        thumbnailCache.set(cacheKey, result);
+        if (inflightThumbnails.get(cacheKey) === pending) thumbnailCache.set(cacheKey, result);
         return result;
       } finally {
         await pdfDoc.destroy();
       }
     })().finally(() => {
-      inflightThumbnails.delete(cacheKey);
+      if (inflightThumbnails.get(cacheKey) === pending) inflightThumbnails.delete(cacheKey);
     });
 
     inflightThumbnails.set(cacheKey, pending);
