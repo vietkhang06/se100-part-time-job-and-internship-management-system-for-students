@@ -50,7 +50,7 @@ test('Login validation, keyboard, failed request and retry', async ({ page }, in
   await expect(page.locator('a[href="/forgot-password"]')).toBeVisible();
   await expect(page.locator('a[href="/register"]')).toBeVisible();
   await capture(page, info, 'login-light');
-  await page.getByRole('button', { name: /Chuyển sang giao diện tối/ }).click();
+  await page.getByRole('switch', { name: 'Giao diện tối' }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await capture(page, info, 'login-dark');
   await submit.click();
@@ -111,6 +111,7 @@ test('Switch accounts and show only the signed-in role menu', async ({ page }) =
     await expect(sidebar.locator('a[aria-current=page]:visible')).toHaveAttribute('href', path);
     const links = await sidebar.getByRole('link').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
     expect(links.every(href => href?.split('/')[1] === path.split('/')[1])).toBe(true);
+    if (nextRole === 'STUDENT') await page.getByRole('button', { name: /^Tài khoản/ }).click();
     await page.getByRole('button', { name: /Đăng xuất/ }).click();
     await expect(page).toHaveURL(/\/login$/);
     await expect(sidebar).toHaveCount(0);
@@ -133,7 +134,7 @@ test('Candidate menu, theme, keyboard and history', async ({ page }, info) => {
   await expect(page.locator('header a[href="/companies"]:visible')).toHaveCount(1);
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark') {
-      await page.getByRole('button', { name: /Chuyển sang giao diện tối/ }).click();
+      await page.getByRole('switch', { name: 'Giao diện tối' }).click();
       await expect(page.locator('html')).toHaveClass(/dark/);
     }
     await capture(page, info, 'dashboard-' + theme);
@@ -223,4 +224,37 @@ test('Saved jobs loading, error, retry and empty state', async ({ page }, info) 
   await expect(page.getByRole('heading', { name: 'Chưa lưu tin tuyển dụng nào' })).toBeVisible();
   await expect(retry).toBeHidden();
   await capture(page, info, 'empty-after-retry');
+});
+
+test('Student homepage CTA, account disclosure and keyboard theme persistence', async ({ page }, info) => {
+  await mockStudent(page);
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const entry = page.getByRole('link', { name: 'Vào trang sinh viên' });
+    await expect(entry).toBeVisible();
+    const account = page.getByRole('button', { name: `Tài khoản ${user.fullName}, Sinh viên` });
+    await expect(account.getByText('NM')).toBeVisible();
+    const toggle = page.getByRole('switch', { name: 'Giao diện tối' });
+    if (await toggle.getAttribute('aria-checked') === 'true') await toggle.click();
+    await capture(page, info, `home-${width}-light`);
+    await toggle.focus();
+    await toggle.press('Space');
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await entry.click();
+    await expect(page).toHaveURL(/\/candidate$/);
+    await page.reload();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await account.focus();
+    await account.press('Enter');
+    const profile = page.locator('header').getByRole('link', { name: 'Hồ sơ cá nhân' });
+    await expect(profile).toBeVisible();
+    await capture(page, info, `candidate-${width}-dark`);
+    await profile.press('Escape');
+    await expect(account).toBeFocused();
+    await expect(profile).toHaveCount(0);
+    await account.click();
+    await profile.click();
+    await expect(page).toHaveURL(/\/candidate\/profile$/);
+  }
 });

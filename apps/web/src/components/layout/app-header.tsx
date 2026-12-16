@@ -7,6 +7,8 @@ import type { UserRole } from '@campusjob/contracts';
 import { PUBLIC_NAV_ITEMS } from '@/config/navigation.config';
 import { getDashboardPath, useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
+import { Brand } from '@/components/ui/brand';
+import { StudentAccount } from '@/components/layout/student-account';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export interface AppHeaderProps {
@@ -59,10 +61,7 @@ export function AppHeader({
           : 'flex shrink-0 items-center gap-2 rounded-md px-1 py-0.5 text-lg sm:text-xl font-bold tracking-tight text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-card'
       }
     >
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white font-black text-sm">
-        CJ
-      </span>
-      <span className={isDashboard ? "dashboard-brand-name hidden sm:inline" : "hidden sm:inline"}>CampusJob</span>
+      <Brand labelClassName={isDashboard ? "dashboard-brand-name hidden sm:inline" : "hidden sm:inline"} />
     </Link>
   );
 
@@ -72,7 +71,7 @@ export function AppHeader({
       className={
         isDashboard
           ? 'hidden lg:flex shrink-0 items-center gap-5 xl:gap-6 text-sm font-medium text-muted-foreground'
-          : 'hidden sm:flex shrink-0 items-center gap-6 text-sm font-medium text-muted-foreground'
+          : 'hidden lg:flex shrink-0 items-center gap-6 text-sm font-medium text-muted-foreground'
       }
     >
       {PUBLIC_NAV_ITEMS.map((item) => (
@@ -92,7 +91,9 @@ export function AppHeader({
     </nav>
   );
 
-  const accountSection = effectiveName ? (
+  const accountSection = effectiveName && effectiveRole === 'STUDENT' && user ? (
+    <StudentAccount key={user.id} name={effectiveName} busy={loggingOut} logout={() => void handleLogout()} />
+  ) : effectiveName ? (
     <div className="flex min-w-0 max-w-full items-center gap-2 text-xs sm:text-sm">
       <Link
         href={dashboardHref}
@@ -187,7 +188,7 @@ export function AppHeader({
 
       <nav
         aria-label="Điều hướng chính trên di động"
-        className={`flex ${isDashboard ? 'lg:hidden' : 'sm:hidden'} flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 px-3 py-2 text-xs font-medium text-muted-foreground`}
+        className={`flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 px-3 py-2 text-xs font-medium text-muted-foreground`}
       >
         {PUBLIC_NAV_ITEMS.map((item) => (
           <Link

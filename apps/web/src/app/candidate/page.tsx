@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import type { CvListItemDto, JobRecommendationsResponseDto, StudentProfileDto } from '@campusjob/contracts';
+import { StudentIdentityImage } from '@/components/ui/identity-image';
 import { PageHeader } from '@/components/layout/page-header';
 import { JobRecommendationsSection } from '@/components/m02/job-recommendations-section';
 import { RoleGate } from '@/components/m05/role-gate';
@@ -252,6 +253,7 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
           <Card className="border-border">
             <CardContent className="p-5 sm:p-6 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-2.5 min-w-0">
+                <StudentIdentityImage name={fullName || profile?.fullName || 'Sinh viên'} url={profile?.avatarUrl} className="size-14" />
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="secondary" className="gap-1 max-w-full">
                     <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

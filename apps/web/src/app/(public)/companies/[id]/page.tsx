@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { IdentityImage } from '@/components/ui/identity-image';
 import { useParams, useRouter } from 'next/navigation';
 import {
   MapPin,
@@ -187,16 +188,7 @@ export default function CompanyDetailPage() {
           <CardContent className="p-6 md:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row items-start gap-5">
               <div className="w-20 h-20 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-3xl shrink-0">
-                {company.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={company.logoUrl}
-                    alt={company.name}
-                    className="w-full h-full object-cover rounded-xl"
-                  />
-                ) : (
-                  company.name.charAt(0).toUpperCase()
-                )}
+                <IdentityImage name={company.name} src={company.logoUrl} className="size-full" square />
               </div>
 
               <div className="flex-1 space-y-2">

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { StudentHomeLink } from '@/components/layout/student-home-link';
 import { AppHeader } from '@/components/layout/app-header';
 import { PageContainer } from '@/components/layout/page-container';
 import { HeroSearchForm } from '@/components/jobs/hero-search-form';
@@ -20,7 +21,8 @@ export default function HomePage() {
               Khám phá cơ hội từ doanh nghiệp, chuẩn bị CV và theo dõi hồ sơ ứng tuyển tại CampusJob.
             </p>
             <HeroSearchForm />
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <StudentHomeLink />
               <Link
                 href="/jobs"
                 className="rounded-md border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary transition-colors"

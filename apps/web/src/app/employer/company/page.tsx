@@ -15,10 +15,10 @@ import { Button } from '@/components/ui/button';
 
 type CompanyForm = Pick<
   CreateCompanyRequestDto,
-  'name' | 'taxId' | 'legalName' | 'representativeName' | 'website' | 'industry' | 'companySize' | 'email' | 'phone' | 'address' | 'description'
+  'name' | 'taxId' | 'legalName' | 'representativeName' | 'website' | 'logoUrl' | 'industry' | 'companySize' | 'email' | 'phone' | 'address' | 'description'
 >;
 const emptyForm: CompanyForm = {
-  name: '', taxId: '', legalName: '', representativeName: '', website: '', industry: '',
+  name: '', taxId: '', legalName: '', representativeName: '', website: '', logoUrl: '', industry: '',
   companySize: '', email: '', phone: '', address: '', description: '',
 };
 const labels: Record<string, string> = {
@@ -96,6 +96,7 @@ export default function EmployerCompanyPage() {
         legalName: result.company.legalName ?? '',
         representativeName: result.company.representativeName ?? '',
         website: result.company.website ?? '',
+        logoUrl: result.company.logoUrl ?? '',
         industry: result.company.industry ?? '',
         companySize: result.company.companySize ?? '',
         email: result.company.email ?? '',
@@ -285,6 +286,7 @@ export default function EmployerCompanyPage() {
                 {field('legalName', 'Tên pháp lý')}
                 {field('representativeName', 'Người đại diện')}
                 {field('website', 'Website', 'url')}
+                {field('logoUrl', 'URL logo doanh nghiệp', 'url')}
                 {field('industry', 'Lĩnh vực hoạt động')}
                 {field('companySize', 'Quy mô')}
                 {field('email', 'Email liên hệ', 'email')}

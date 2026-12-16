@@ -400,6 +400,7 @@ test.describe('M03 Discovery & UI-M03-01 (W-M03-07)', () => {
     await expect(page.getByRole('button', { name: 'Bỏ lưu tin' })).toHaveCount(1);
 
     // 3. Switch account Student A -> Student B: Student A saved state resets & only Student B saved state renders
+    await page.getByRole('button', { name: /^Tài khoản/ }).click();
     await page.getByRole('button', { name: 'Đăng xuất' }).click();
     await expect(page.getByRole('button', { name: 'Bỏ lưu tin' })).toHaveCount(0);
     activeUser = STUDENT_B;
