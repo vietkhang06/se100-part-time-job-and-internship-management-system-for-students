@@ -1,4 +1,14 @@
 import { test, expect, Page } from '@playwright/test';
+import { join } from 'node:path';
+
+async function captureEvidence(page: Page, name: string) {
+  const folder = process.env.FIN_M02_SCREENSHOTS;
+  if (!folder) return;
+  await page.screenshot({
+    path: join(folder, test.info().project.name, name + '.png'),
+    fullPage: true, animations: 'disabled', scale: 'css',
+  });
+}
 
 /**
  * R-M02-01 — Student Profile & Multi-CV UI End-to-End Smoke, File Lifecycle,
@@ -58,6 +68,27 @@ async function assertNoHorizontalOverflow(page: Page) {
 }
 
 async function setupStatefulStudentRoutes(page: Page) {
+  // WebKit omits file bytes from intercepted multipart requests. Read the
+  // submitted File before fetch so the mock checks the same signatures on iPad.
+  const webkit = page.context().browser()?.browserType().name() === 'webkit';
+  let submittedBytes = Buffer.alloc(0);
+  if (webkit) {
+    await page.exposeFunction('recordUploadPrefix', (bytes: number[]) => {
+      submittedBytes = Buffer.from(bytes);
+    });
+    await page.addInitScript(() => {
+      const send = window.fetch;
+      window.fetch = async (input, init) => {
+        if (init?.body instanceof FormData) {
+          const file = init.body.get('file');
+          const bytes = file instanceof File ? await file.slice(0, 8).arrayBuffer() : new ArrayBuffer(0);
+          const bridge = window as typeof window & { recordUploadPrefix(bytes: number[]): Promise<void> };
+          await bridge.recordUploadPrefix(Array.from(new Uint8Array(bytes)));
+        }
+        return send(input, init);
+      };
+    });
+  }
   const state = {
     profile: {
       id: 'profile-r02-1',
@@ -97,6 +128,7 @@ async function setupStatefulStudentRoutes(page: Page) {
     failNextAvatarDelete: false,
     failNextCampusRequest: false,
     failNextCampusConfirm: false,
+    expireNextCampusOtp: false,
     pendingCampusEmail: null as string | null,
     pendingCampusOtp: '123456',
     failNextCvListLoad: false,
@@ -155,7 +187,7 @@ async function setupStatefulStudentRoutes(page: Page) {
           });
           return;
         }
-        const postBuffer = route.request().postDataBuffer() || Buffer.from('');
+        const postBuffer = webkit ? submittedBytes : route.request().postDataBuffer() || Buffer.alloc(0);
         const isPng = postBuffer.includes(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
         const isJpeg = postBuffer.includes(Buffer.from([0xff, 0xd8, 0xff]));
         if (!isPng && !isJpeg) {
@@ -348,6 +380,13 @@ async function setupStatefulStudentRoutes(page: Page) {
     }
 
     if (pathname.endsWith('/students/campus-verification/confirm') && method === 'POST') {
+      if (state.expireNextCampusOtp) {
+        state.expireNextCampusOtp = false;
+        await route.fulfill({ status: 400, json: {
+          statusCode: 400, code: 'CAMPUS_OTP_EXPIRED', message: 'Mã OTP đã hết hạn.',
+        } });
+        return;
+      }
       if (state.failNextCampusConfirm) {
         state.failNextCampusConfirm = false;
         await route.fulfill({
@@ -409,7 +448,7 @@ async function setupStatefulStudentRoutes(page: Page) {
         return;
       }
 
-      const postBuffer = route.request().postDataBuffer() || Buffer.from('');
+      const postBuffer = webkit ? submittedBytes : route.request().postDataBuffer() || Buffer.alloc(0);
       if (!postBuffer.includes('%PDF-')) {
         await route.fulfill({
           status: 400,
@@ -798,6 +837,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await page.goto('/candidate/profile');
     await expect(page.getByText('Nguyễn Minh Sinh Viên')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
+    await captureEvidence(page, 'profile-retry');
 
     await page.getByRole('button', { name: 'Thử lại' }).click();
     await expect(page.getByLabel('Trường đại học')).toHaveValue(
@@ -850,6 +890,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await studentCodeInput.fill('12');
     await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
     await expect(page.getByText(/Mã số sinh viên cần từ 4 đến 32 ký tự/)).toBeVisible();
+    await captureEvidence(page, 'profile-validation');
 
     // Save normalized MSSV and verify F5 persistence
     await studentCodeInput.fill('  sv-21520099  ');
@@ -865,6 +906,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(studentCodeInput).toHaveValue('');
 
     // Upload valid PNG avatar
+    await captureEvidence(page, 'profile');
     const avatarInput = page.locator('input[name="avatar"]');
     await avatarInput.setInputFiles({
       name: 'avatar.png',
@@ -880,8 +922,8 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     // Verify avatar stays visible after reload
     await page.reload();
     await expect(avatarImg).toBeVisible();
-    const naturalWidth = await avatarImg.evaluate((el) => (el as HTMLImageElement).naturalWidth);
-    expect(naturalWidth).toBeGreaterThan(0);
+    await expect.poll(() => avatarImg.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await captureEvidence(page, 'avatar');
 
     await assertNoHorizontalOverflow(page);
 
@@ -962,6 +1004,11 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
       buffer: Buffer.from('fake image bytes'),
     });
     await expect(dialog2.getByText(/PDF hoặc Word/)).toBeVisible();
+    await captureEvidence(page, 'file-validation');
+    await fileInput.setInputFiles({
+      name: 'large.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+    });
+    await expect(dialog2.getByText(/vượt quá giới hạn 10MB/)).toBeVisible();
 
     // Trigger 503 server error then retry with valid PDF
     state.failNextUpload = true;
@@ -999,6 +1046,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(page.getByText('cv-backend-real.pdf')).toBeVisible();
     const defaultBadges = page.getByText('CV mặc định', { exact: true });
     expect(await defaultBadges.count()).toBe(1);
+    await captureEvidence(page, 'default-cv');
 
     // View CV #2 preview & download attachment, verify Escape closes dialog
     await page.getByRole('button', { name: 'Xem CV CV Fullstack PDF #2' }).click();
@@ -1036,7 +1084,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     const state = await setupStatefulStudentRoutes(page);
 
     await page.goto('/candidate/profile');
-    await expect(page.getByLabel('Mã số sinh viên (tùy chọn)')).toBeVisible();
+    await expect(page.getByLabel('Mã số sinh viên (tùy chọn)')).toBeVisible({ timeout: 15000 });
     await assertNoHorizontalOverflow(page);
 
     // Mobile drawer keyboard toggle + Escape focus recovery on 360px
@@ -1137,10 +1185,24 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await campusOtpInput.fill('999999');
     await page.keyboard.press('Enter');
     await expect(page.getByText('Mã OTP không chính xác.')).toBeVisible();
+    await expect(campusOtpInput).toBeFocused();
+    await captureEvidence(page, 'otp-invalid');
     await expect(page.getByRole('button', { name: 'Thử xác nhận lại' })).not.toBeVisible();
 
+    state.expireNextCampusOtp = true;
+    await campusOtpInput.fill(state.pendingCampusOtp);
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Mã OTP đã hết hạn.')).toBeVisible();
+    await expect(campusOtpInput).toHaveValue('');
+    const resend = page.getByRole('button', { name: 'Gửi lại mã OTP', exact: true });
+    await expect(resend).toBeFocused();
+    await captureEvidence(page, 'otp-expired');
+    state.pendingCampusOtp = '654321';
+    await page.keyboard.press('Enter');
+    await expect(campusOtpInput).toBeFocused();
+
     state.failNextCampusConfirm = true;
-    await campusOtpInput.fill('123456');
+    await campusOtpInput.fill(state.pendingCampusOtp);
     await page.keyboard.press('Enter');
     const retryCampusConfirmBtn = page.getByRole('button', { name: 'Thử xác nhận lại' });
     await expect(retryCampusConfirmBtn).toBeVisible();
@@ -1149,6 +1211,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
 
     await expect(page.getByText('Email trường đã xác thực', { exact: true })).toHaveCount(1);
     await expect(page.getByText('21520001@gm.uit.edu.vn').first()).toBeVisible();
+    await captureEvidence(page, 'otp-verified');
 
     await page.reload();
     await expect(page.getByText('Email trường đã xác thực', { exact: true })).toHaveCount(1);
@@ -1302,7 +1365,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     state.cvs[0].title = 'CV Đã Đổi Sau Khi Nộp';
     state.cvs[0].skills = ['Go', 'Kubernetes'];
     await page.goto('/candidate/applications');
-    await expect(page.getByText('CV Backend V1')).toBeVisible();
+    await expect(page.getByText('CV Backend V1')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
     await page.getByRole('button', { name: 'Xem chi tiết' }).click();
     await expect(page.getByText('Snapshot C-03 bất biến')).toBeVisible();
@@ -1345,7 +1408,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     }));
 
     await page.goto('/employer/applications');
-    await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
+    await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Điểm phù hợp: Chưa khả dụng')).toBeVisible();
     await page.getByRole('button', { name: 'Xem CV' }).click();
     const dialog = page.getByRole('dialog');

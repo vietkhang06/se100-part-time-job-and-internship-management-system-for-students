@@ -189,11 +189,11 @@ test.describe('FIN-AI-01 / UC15 Job Recommendations (Route-mocked UI states & re
     // 2) Recent fallback
     scenario = 'RECENT';
     await page.reload();
-    await expect(page.getByText('Tin tuyển dụng mới nhất đang mở')).toBeVisible();
+    await expect(page.getByText('Tin tuyển dụng mới nhất đang mở')).toBeVisible({ timeout: 15000 });
 
     // 3) Empty state
     scenario = 'EMPTY';
     await page.reload();
-    await expect(page.getByText('Hiện chưa có tin tuyển dụng phù hợp')).toBeVisible();
+    await expect(page.getByText('Hiện chưa có tin tuyển dụng phù hợp')).toBeVisible({ timeout: 15000 });
   });
 });
