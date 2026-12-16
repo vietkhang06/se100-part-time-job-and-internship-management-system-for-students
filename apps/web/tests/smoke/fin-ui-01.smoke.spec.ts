@@ -261,3 +261,32 @@ test('Student homepage CTA, account disclosure and keyboard theme persistence', 
     await expect(page).toHaveURL(/\/candidate\/profile$/);
   }
 });
+test('Approved brand, favicon and responsive home hero', async ({ page }) => {
+  await mockStudent(page);
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const brand = page.getByRole('link', { name: 'CampusJob', exact: true });
+    await expect(brand).toHaveAttribute('href', '/');
+    await expect(brand.getByText('CampusJob', { exact: true })).toBeVisible();
+    await expect(brand.locator('img')).toHaveAttribute('src', '/icon.png');
+    const hero = page.getByRole('img', { name: /Nhóm sinh viên/ });
+    await expect.poll(() => hero.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
+    const search = page.getByRole('search');
+    const [form, photo] = await Promise.all([search.boundingBox(), hero.boundingBox()]);
+    expect(form).not.toBeNull();
+    expect(photo).not.toBeNull();
+    if (width < 1024) expect(photo!.y).toBeGreaterThan(form!.y + form!.height);
+    else expect(photo!.x).toBeGreaterThan(form!.x + form!.width);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const icon = await page.locator('link[rel="icon"]').first().getAttribute('href');
+    expect(icon).toMatch(/\/icon\.png/);
+    const response = await page.request.get(new URL(icon!, page.url()).href);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()['content-type']).toContain('image/png');
+  }
+
+  await page.route('**/icon.png', (route) => route.abort());
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'CampusJob', exact: true })).toBeVisible();
+});

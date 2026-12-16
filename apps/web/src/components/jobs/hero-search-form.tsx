@@ -27,7 +27,7 @@ export function HeroSearchForm() {
   };
 
   return (
-    <div className="mx-auto mt-8 max-w-3xl space-y-4">
+    <div className="mt-4 space-y-3">
       <form
         onSubmit={handleSubmit}
         role="search"
@@ -72,7 +72,7 @@ export function HeroSearchForm() {
         </Button>
       </form>
 
-      <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-muted-foreground">Gợi ý nhanh:</span>
         {QUICK_KEYWORDS.map((label) => (
           <button key={label} type="button" aria-pressed={keyword === label}

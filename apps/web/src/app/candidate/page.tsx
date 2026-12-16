@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { Bookmark, CalendarClock, FileText } from 'lucide-react';
 import type { CvListItemDto, JobRecommendationsResponseDto, StudentProfileDto } from '@campusjob/contracts';
 import { StudentIdentityImage } from '@/components/ui/identity-image';
 import { PageHeader } from '@/components/layout/page-header';
@@ -167,18 +168,18 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
   ).sort((a, b) => Date.parse(a.interview.scheduledAt) - Date.parse(b.interview.scheduledAt));
 
   const statCards = [
-    { label: 'Tin đã lưu', href: '/candidate/saved-jobs', count: savedCountSlice.data?.total, status: savedCountSlice.status, action: 'Xem tin' },
-    { label: 'Hồ sơ ứng tuyển', href: '/candidate/applications', count: applicationsSlice.data?.length, status: applicationsSlice.status, action: 'Xem hồ sơ' },
-    { label: 'Lịch phỏng vấn', href: '/candidate/interviews', count: interviewsSlice.data ? upcomingInterviews.length : undefined, status: interviewsSlice.status, action: 'Xem lịch' },
+    { icon: Bookmark, tone: 'bg-primary/10 text-primary', label: 'Tin đã lưu', href: '/candidate/saved-jobs', count: savedCountSlice.data?.total, status: savedCountSlice.status, action: 'Xem tin' },
+    { icon: FileText, tone: 'bg-violet-500/10 text-violet-700 dark:text-violet-300', label: 'Hồ sơ ứng tuyển', href: '/candidate/applications', count: applicationsSlice.data?.length, status: applicationsSlice.status, action: 'Xem hồ sơ' },
+    { icon: CalendarClock, tone: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', label: 'Lịch phỏng vấn', href: '/candidate/interviews', count: interviewsSlice.data ? upcomingInterviews.length : undefined, status: interviewsSlice.status, action: 'Xem lịch' },
   ];
   const notice = [profileSlice, cvsSlice, applicationsSlice, interviewsSlice, savedCountSlice].some((slice) => slice.error);
   const linkStyle = 'rounded-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
   return (
     <div className="space-y-4">
-      <Card className="bg-gradient-to-br from-accent to-card">
+      <Card className="border-t-[3px] border-t-primary bg-card p-0">
         <CardContent className="flex flex-wrap items-center gap-3 p-4 sm:gap-4 sm:p-5">
-          <StudentIdentityImage name={name} url={profile?.avatarUrl} className="size-14 text-lg" />
+          <StudentIdentityImage name={name} url={profile?.avatarUrl} className="size-10 text-base sm:size-12 sm:text-lg" />
           <div className="min-w-0 flex-1">
             <h1 className="break-words text-xl font-bold sm:text-2xl">Chào, {name}</h1>
             <p className="break-words text-sm text-muted-foreground">
@@ -192,8 +193,11 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
       </Card>
 
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {statCards.map(({ label, href, count, status, action }) => (
+        {statCards.map(({ icon: Icon, tone, label, href, count, status, action }) => (
           <Link key={href} href={href} className="flex min-w-0 flex-col items-start gap-1 rounded-xl border border-border bg-card p-2.5 sm:gap-2 sm:p-4 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span aria-hidden="true" className={`inline-grid size-6 place-items-center rounded-md sm:size-9 ${tone}`}>
+              <Icon className="size-3.5 sm:size-5" />
+            </span>
             <span className="break-words text-xs font-medium text-muted-foreground sm:text-sm">{label}</span>
             <strong className="text-2xl tabular-nums">{count ?? (status === 'LOADING' ? '…' : '—')}</strong>
             <span className="text-xs font-semibold text-primary sm:text-sm">{action} <span aria-hidden="true">→</span></span>
