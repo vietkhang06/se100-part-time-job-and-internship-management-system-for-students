@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import type { UserRole } from '@campusjob/contracts';
 import { PUBLIC_NAV_ITEMS } from '@/config/navigation.config';
 import { getDashboardPath, useAuth } from '@/lib/auth-context';
@@ -29,6 +29,8 @@ export function AppHeader({
   variant = 'public',
 }: AppHeaderProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const navCurrent = (href: string) => pathname === href ? 'page' : pathname.startsWith(href + '/') ? 'location' : undefined;
   const { user, isLoading, logout } = useAuth();
   const [loggingOut, setLoggingOut] = React.useState(false);
 
@@ -77,10 +79,11 @@ export function AppHeader({
         <Link
           key={item.href}
           href={item.href}
+          aria-current={navCurrent(item.href)}
           className={
             isDashboard
-              ? 'shrink-0 whitespace-nowrap rounded-sm px-0 py-1 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-card'
-              : 'shrink-0 whitespace-nowrap rounded-md px-1.5 py-1 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-card'
+              ? 'shrink-0 whitespace-nowrap rounded-sm px-0 py-1 transition-colors hover:text-foreground aria-[current]:font-semibold aria-[current]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-card'
+              : 'shrink-0 whitespace-nowrap rounded-md px-1.5 py-1 transition-colors hover:text-foreground aria-[current]:font-semibold aria-[current]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-card'
           }
         >
           {item.title}
@@ -190,7 +193,8 @@ export function AppHeader({
           <Link
             key={item.href}
             href={item.href}
-            className="shrink-0 whitespace-nowrap rounded py-1 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            aria-current={navCurrent(item.href)}
+            className="shrink-0 whitespace-nowrap rounded py-1 transition-colors hover:text-foreground aria-[current]:font-semibold aria-[current]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           >
             {item.title}
           </Link>

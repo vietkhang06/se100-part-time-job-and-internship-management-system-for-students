@@ -43,10 +43,10 @@ export function AuthShell({ children, badgeText = 'CampusJob SE100' }: AuthShell
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-10">
-        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-[minmax(0,32fr)_minmax(0,68fr)] lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] gap-4 lg:gap-8 items-stretch">
           <section
             aria-label="Giới thiệu nền tảng CampusJob"
-            className="hidden lg:flex lg:col-span-5 flex-col justify-between rounded-2xl border border-border bg-card p-8 shadow-sm"
+            className="hidden md:flex flex-col justify-between rounded-2xl border border-border bg-accent p-5 lg:p-8 shadow-sm"
           >
             <div className="space-y-5">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
@@ -54,7 +54,7 @@ export function AuthShell({ children, badgeText = 'CampusJob SE100' }: AuthShell
                 {badgeText}
               </span>
               <div className="space-y-2">
-                <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                <h1 className="text-xl lg:text-2xl font-bold tracking-tight text-foreground">
                   Kết nối việc làm thêm & thực tập đáng tin cậy cho sinh viên
                 </h1>
                 <p className="text-sm leading-relaxed text-muted-foreground">
@@ -79,7 +79,7 @@ export function AuthShell({ children, badgeText = 'CampusJob SE100' }: AuthShell
             </div>
           </section>
 
-          <section className="lg:col-span-7 flex items-center justify-center">
+          <section className="min-w-0 flex items-center justify-center">
             <div className="w-full max-w-md">{children}</div>
           </section>
         </div>

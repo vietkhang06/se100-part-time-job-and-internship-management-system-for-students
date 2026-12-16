@@ -67,6 +67,7 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
     });
 
     await page.goto('/admin/users');
+    await expect(page.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeVisible();
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(241, 245, 249)');
 
     const toggle = page.getByRole('button', { name: 'Chuyển sang giao diện tối' });

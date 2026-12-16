@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { validateEmail } from '@/lib/validation';
 import Link from 'next/link';
@@ -13,6 +13,7 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
   const [loading, setLoading] = useState(Boolean(token));
   const [verifySuccess, setVerifySuccess] = useState(false);
   const [error, setError] = useState(!token && !emailFromUrl ? 'Nhập email đã đăng ký để yêu cầu liên kết xác minh.' : '');
+  const emailRef = useRef<HTMLInputElement>(null);
   const [emailError, setEmailError] = useState<string>();
   const [resendEmail, setResendEmail] = useState(emailFromUrl || '');
   const [resendLoading, setResendLoading] = useState(false);
@@ -66,7 +67,10 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
     const targetEmail = resendEmail.trim();
     const validationError = validateEmail(targetEmail);
     setEmailError(validationError);
-    if (validationError) return;
+    if (validationError) {
+      emailRef.current?.focus();
+      return;
+    }
     setResendLoading(true);
     setError('');
     setResendMessage('');
@@ -128,6 +132,7 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
         <CardContent className="space-y-3 text-left">
           {!loading && !verifySuccess && (
             <Input
+              ref={emailRef}
               label="Email nhận lại liên kết xác minh"
               type="email"
               placeholder="name@domain.com"

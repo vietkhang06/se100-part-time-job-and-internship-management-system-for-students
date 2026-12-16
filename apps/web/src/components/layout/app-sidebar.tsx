@@ -61,6 +61,13 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   const widthTimer = React.useRef<number | undefined>(undefined);
   const mobileNavRef = React.useRef<HTMLElement>(null);
   const desktopNavRef = React.useRef<HTMLElement>(null);
+  const desktopToggleRef = React.useRef<HTMLButtonElement>(null);
+  const desktopWasFocused = React.useRef(false);
+  const mobileToggleRef = React.useRef<HTMLButtonElement>(null);
+
+  const trackDesktopBlur = (event: React.FocusEvent) => {
+    if (event.relatedTarget) desktopWasFocused.current = false;
+  };
 
   const focusDesktopLink = React.useCallback((target: Element | null) => {
     if (!(target instanceof HTMLAnchorElement) || !mobileNavRef.current?.contains(target)) return;
@@ -71,8 +78,21 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   React.useEffect(() => {
     const handleResize = () => {
       if (window.matchMedia(DESKTOP_QUERY).matches) {
-        focusDesktopLink(document.activeElement);
+        if (document.activeElement === mobileToggleRef.current) desktopToggleRef.current?.focus();
+        else focusDesktopLink(document.activeElement);
         setMobileOpen(false);
+      } else if (
+        desktopWasFocused.current ||
+        desktopToggleRef.current === document.activeElement ||
+        desktopNavRef.current?.contains(document.activeElement)
+      ) {
+        desktopWasFocused.current = false;
+        mobileToggleRef.current?.focus();
+        window.requestAnimationFrame(() => {
+          if (!window.matchMedia(DESKTOP_QUERY).matches && document.activeElement === document.body) {
+            mobileToggleRef.current?.focus();
+          }
+        });
       }
       window.clearTimeout(widthTimer.current);
       setWidthAnimation(null);
@@ -86,7 +106,6 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
 
   const mobileMenuId = React.useId();
   const desktopNavId = React.useId();
-  const mobileToggleRef = React.useRef<HTMLButtonElement | null>(null);
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -140,6 +159,9 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
             </div>
             <button
               ref={mobileToggleRef}
+              onBlur={(event) => {
+                if (!event.relatedTarget && window.matchMedia(DESKTOP_QUERY).matches) desktopToggleRef.current?.focus();
+              }}
               type="button"
               aria-expanded={mobileOpen}
               aria-controls={mobileMenuId}
@@ -220,6 +242,8 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
             )}
             <button
               type="button"
+              ref={desktopToggleRef}
+              onFocus={() => { desktopWasFocused.current = true; }} onBlur={trackDesktopBlur}
               aria-expanded={!desktopCollapsed}
               aria-controls={desktopNavId}
               aria-label={desktopCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
@@ -239,7 +263,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
               )}
             </button>
           </div>
-          <nav ref={desktopNavRef} id={desktopNavId} aria-label={roleTitle} className="space-y-4">
+          <nav ref={desktopNavRef} onFocus={() => { desktopWasFocused.current = true; }} onBlur={trackDesktopBlur} id={desktopNavId} aria-label={roleTitle} className="space-y-4">
             {groupedItems.map((group) => (
               <div key={group.label ?? 'default'} className="space-y-1">
                 {group.label && !desktopCollapsed && (

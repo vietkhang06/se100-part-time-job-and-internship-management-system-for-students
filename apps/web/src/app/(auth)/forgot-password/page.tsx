@@ -14,6 +14,7 @@ import { Alert } from '@/components/ui/alert';
 const DEFAULT_COOLDOWN_SECONDS = 60;
 
 export default function ForgotPasswordPage() {
+  const emailRef = React.useRef<HTMLInputElement>(null);
   const [email, setEmail] = React.useState('');
   const [fieldError, setFieldError] = React.useState('');
   const [formError, setFormError] = React.useState('');
@@ -34,6 +35,7 @@ export default function ForgotPasswordPage() {
     const validationError = validateEmail(email);
     if (validationError) {
       setFieldError(validationError);
+      emailRef.current?.focus();
       return;
     }
 
@@ -84,6 +86,7 @@ export default function ForgotPasswordPage() {
               </Alert>
             )}
             <Input 
+              ref={emailRef}
               label="Email đăng ký" 
               type="email" 
               placeholder="name@domain.com" 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { JobPostingDto } from '@campusjob/contracts';
+import { useAsyncResource } from '@/lib/use-async-resource';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,13 @@ import { ApiClientError } from '@/lib/api-client';
 import { applicationJobTitle, applicationStatusLabels, changeRequestLabels, formatDateTime, interviewActions, InterviewView, m04Api } from '@/lib/m04-api';
 
 export default function EmployerInterviewsPage() {
-  const [jobs, setJobs] = useState<JobPostingDto[]>([]);
+  const {
+    data: jobsResult,
+    isLoading: jobsLoading,
+    error: jobsError,
+    reload: reloadJobs,
+  } = useAsyncResource(m04Api.employerJobs, true, 'Không thể tải tin tuyển dụng.');
+  const jobs = jobsResult?.jobs ?? [];
   const [jobId, setJobId] = useState('');
   const [items, setItems] = useState<InterviewView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,11 +37,11 @@ export default function EmployerInterviewsPage() {
   const activeJobId = useRef(jobId);
   activeJobId.current = jobId;
 
+  const firstJobId = jobsResult?.jobs[0]?.id;
   useEffect(() => {
-    void m04Api.employerJobs().then(({ jobs: data }) => { setJobs(data); setJobId(data[0]?.id || ''); })
-      .catch((e) => setError(e instanceof ApiClientError ? e.message : 'Không thể tải tin tuyển dụng.'))
-      .finally(() => setLoading(false));
-  }, []);
+    if (firstJobId) setJobId((current) => current || firstJobId);
+  }, [firstJobId]);
+
   const load = useCallback(async () => {
     if (jobId !== activeJobId.current) return;
     const selection = selectionVersion.current;
@@ -76,14 +82,17 @@ export default function EmployerInterviewsPage() {
 
   return <div className="space-y-6">
     <PageHeader title="Lịch phỏng vấn ứng viên" description="Quản lý đổi lịch và kết quả qua dữ liệu API thật." />
-    <Select label="Tin tuyển dụng" value={jobId} onChange={(e) => {
+    <div className="max-w-xl rounded-xl border border-border bg-card p-4">
+    <Select label="Tin tuyển dụng" disabled={jobsLoading || !jobs.length} value={jobId} onChange={(e) => {
       selectionVersion.current++; requestVersion.current++;
       activeJobId.current = e.target.value;
       setItems([]); setError(null); setBusyId(null); setLoading(true);
       setResultTarget(null); setReason(''); setResult('ACCEPTED'); setJobId(e.target.value);
     }} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
-    {error && <ErrorState message={error} onRetry={load} />}
-    {loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && items.length === 0 ?
+    </div>
+    {jobsError && <ErrorState title="Không tải được tin tuyển dụng" message={jobsError} onRetry={reloadJobs} />}
+    {!jobsError && error && <ErrorState message={error} onRetry={load} />}
+    {jobsError ? null : !jobsResult || jobsLoading || loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && items.length === 0 ?
       <EmptyState title="Chưa có lịch phỏng vấn" description="Mời ứng viên từ trang hồ sơ ứng tuyển trước." /> :
       !error && <div className="grid gap-4 md:grid-cols-2">{items.map((item) => {
         const interview = item.interview;

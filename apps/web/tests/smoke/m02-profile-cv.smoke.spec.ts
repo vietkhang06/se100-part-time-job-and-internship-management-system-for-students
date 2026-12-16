@@ -1088,7 +1088,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await removeReactBtn.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText('React')).not.toBeVisible();
-    await expect(page.evaluate(() => document.activeElement !== document.body)).resolves.toBe(true);
+    await expect(page.getByRole('button', { name: 'Xóa kỹ năng NestJS' })).toBeFocused();
 
     // Multi-field validation summary + single field error without retry button
     const studentCodeInput = page.getByLabel('Mã số sinh viên (tùy chọn)');
@@ -1325,7 +1325,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
       id: 'app-legacy-1', studentId: STUDENT_USER.id, jobId: 'job-1', cvId: 'cv-legacy-1',
       cvSnapshot: snapshot, coverLetter: null, status: 'REVIEWING', rejectionReason: null,
       createdAt: '2026-10-14T08:00:00.000Z',
-      matchingScore: { state: 'UNAVAILABLE', reason: 'FORMULA_UNAPPROVED' },
+      matchingScore: { state: 'UNAVAILABLE', reason: 'INPUT_NOT_CAPTURED', factors: [] },
       history: [],
     };
     await page.route('**/api/v1/auth/refresh', (route) => route.fulfill({
@@ -1346,7 +1346,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
 
     await page.goto('/employer/applications');
     await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
-    await expect(page.getByText('Chưa khả dụng — công thức chưa được duyệt')).toBeVisible();
+    await expect(page.getByText('Điểm phù hợp: Chưa khả dụng')).toBeVisible();
     await page.getByRole('button', { name: 'Xem CV' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('Snapshot cũ không ghi nhận tệp đính kèm; không thể xác minh tệp đã nộp để tải xuống.')).toBeVisible();
