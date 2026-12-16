@@ -316,15 +316,25 @@ describe('PR #96 Regression — Verdict & Sanction Lift State', () => {
       expect(canSubmitSanctionLift(initial, false)).toBe(false);
     });
 
-    it('RC-14: switch sanction IDs while previous request is pending -> no cross-sanction contamination', () => {
-      const stateFor2 = createInitialSanctionDetailState('sanction-2');
-      const afterStale1 = applySanctionLoadSuccess(
-        stateFor2,
+    it('RC-14: switch sanction IDs while previous lift/GET is pending -> no cross-sanction contamination', () => {
+      const stateForB = createInitialSanctionDetailState('sanction-2');
+      const afterStaleGetA = applySanctionLoadSuccess(
+        stateForB,
         'sanction-1',
         makeSanction({ id: 'sanction-1', status: 'ACTIVE' as SanctionDetailDto['status'] }),
       );
-      expect(afterStale1.sanctionId).toBe('sanction-2');
-      expect(afterStale1.detail).toBeNull();
+      expect(afterStaleGetA.sanctionId).toBe('sanction-2');
+      expect(afterStaleGetA.detail).toBeNull();
+
+      const afterStaleLiftA = applySanctionLiftSuccess(
+        afterStaleGetA,
+        'sanction-1',
+        makeSanction({ id: 'sanction-1', status: 'LIFTED' as SanctionDetailDto['status'], liftReason: 'Gỡ A' }),
+      );
+      expect(afterStaleLiftA.sanctionId).toBe('sanction-2');
+      expect(afterStaleLiftA.detail).toBeNull();
+      expect(afterStaleLiftA.successMessage).toBeNull();
+      expect(afterStaleLiftA.liftedForId).toBeNull();
     });
 
     it('RC-15: stale ACTIVE GET response arrives after successful lift -> cannot restore ACTIVE state', () => {

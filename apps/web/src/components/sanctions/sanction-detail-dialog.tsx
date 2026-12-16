@@ -47,8 +47,11 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
   const [reason, setReason] = React.useState('');
   const [reasonError, setReasonError] = React.useState<string | null>(null);
   const loadSeqRef = React.useRef(0);
+  const activeSanctionIdRef = React.useRef<string | null>(sanctionId);
+  activeSanctionIdRef.current = sanctionId;
 
   const loadDetail = React.useCallback(async (targetId: string) => {
+    if (activeSanctionIdRef.current !== targetId) return;
     const seq = ++loadSeqRef.current;
     setState((prev) =>
       prev.sanctionId === targetId ? { ...prev, isLoading: true, loadError: null } : prev,
@@ -92,11 +95,13 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
     );
     try {
       const updated = await liftSanction(targetId, reason.trim());
+      onChanged();
+      if (activeSanctionIdRef.current !== targetId) return;
       setReason('');
       setState((prev) => applySanctionLiftSuccess(prev, targetId, updated));
-      onChanged();
       void loadDetail(targetId);
     } catch (err) {
+      if (activeSanctionIdRef.current !== targetId) return;
       const message = getM05ErrorMessage(err, 'Không thể gỡ chế tài. Vui lòng thử lại.');
       setState((prev) =>
         prev.sanctionId === targetId ? { ...prev, isLifting: false, mutationError: message } : prev,
