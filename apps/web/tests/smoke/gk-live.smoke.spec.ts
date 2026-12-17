@@ -42,8 +42,12 @@ for (const rejectChange of [false, true]) {
       await employer.getByLabel('Tin tuyển dụng', { exact: true }).selectOption(jobId);
       await expect(employer.getByRole('heading', { name: 'Browser Student', exact: true })).toBeVisible({ timeout: 30_000 });
       await employer.getByRole('button', { name: 'Xem CV' }).click();
-      await expect(employer.getByRole('dialog', { name: 'CV snapshot ứng viên' })).toBeVisible();
-      await employer.getByRole('dialog', { name: 'CV snapshot ứng viên' }).press('Escape');
+      const cvDialog = employer.getByRole('dialog', { name: 'CV đã nộp', exact: true });
+      await expect(cvDialog).toBeVisible();
+      await expect(cvDialog.getByRole('heading', { name: /^Browser CV/ })).toBeVisible();
+      await expect(cvDialog.getByText('Thông tin tại thời điểm ứng tuyển', { exact: true })).toBeVisible();
+      await cvDialog.press('Escape');
+      await expect(cvDialog).not.toBeVisible();
       await employer.getByRole('button', { name: 'Mời phỏng vấn', exact: true }).click();
       await employer.locator('input[type="datetime-local"]').fill(vietnamSlot(7, '10'));
       await employer.getByLabel('Liên kết', { exact: true }).fill('https://example.test/fin-interview');
