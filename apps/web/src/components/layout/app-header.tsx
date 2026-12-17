@@ -3,17 +3,16 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import type { UserRole } from '@campusjob/contracts';
 import { PUBLIC_NAV_ITEMS } from '@/config/navigation.config';
 import { getDashboardPath, useAuth } from '@/lib/auth-context';
-import { Button } from '@/components/ui/button';
+import { AccountMenu } from '@/components/layout/account-menu';
+import { IdentityImage } from '@/components/ui/identity-image';
 import { Brand } from '@/components/ui/brand';
 import { StudentAccount } from '@/components/layout/student-account';
+import { NotificationBell } from '@/components/layout/notification-bell';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export interface AppHeaderProps {
-  userRole?: 'STUDENT' | 'EMPLOYER' | 'MODERATOR' | 'ADMIN';
-  userName?: string;
   /** Biến thể shell: `public` dùng khung `max-w-7xl`; `dashboard` căn cột khớp `AppSidebar` và vùng nội dung. */
   variant?: 'public' | 'dashboard';
 }
@@ -26,8 +25,6 @@ const ROLE_LABELS: Record<'STUDENT' | 'EMPLOYER' | 'MODERATOR' | 'ADMIN', string
 };
 
 export function AppHeader({
-  userRole: fallbackRole,
-  userName: fallbackName,
   variant = 'public',
 }: AppHeaderProps) {
   const router = useRouter();
@@ -37,9 +34,6 @@ export function AppHeader({
   const [loggingOut, setLoggingOut] = React.useState(false);
 
   const isDashboard = variant === 'dashboard';
-  const effectiveRole = user?.role ?? (!isLoading ? undefined : fallbackRole);
-  const effectiveName = user?.fullName ?? (!isLoading ? undefined : fallbackName);
-  const dashboardHref = effectiveRole ? getDashboardPath(effectiveRole as UserRole) : '/';
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -91,52 +85,18 @@ export function AppHeader({
     </nav>
   );
 
-  const accountSection = effectiveName && effectiveRole === 'STUDENT' && user ? (
-    <StudentAccount key={user.id} name={effectiveName} busy={loggingOut} logout={() => void handleLogout()} />
-  ) : effectiveName ? (
-    <div className="flex min-w-0 max-w-full items-center gap-2 text-xs sm:text-sm">
-      <Link
-        href={dashboardHref}
-        title={effectiveName}
-        className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-secondary/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-card"
-      >
-        <span
-          className={
-            isDashboard
-              ? 'hidden shrink-0 text-muted-foreground xl:inline'
-              : 'hidden shrink-0 text-muted-foreground md:inline'
-          }
-        >
-          Xin chào,
-        </span>
-        <span className="min-w-0 truncate font-semibold text-foreground lg:max-w-[260px] xl:max-w-[300px]">
-          {effectiveName}
-        </span>
-        {effectiveRole && (
-          <span
-            className={
-              isDashboard
-                ? 'hidden shrink-0 rounded border border-border/70 bg-secondary/70 px-2 py-0.5 text-xs font-medium text-muted-foreground whitespace-nowrap lg:inline-flex'
-                : 'hidden shrink-0 rounded border border-border/70 bg-secondary/70 px-2 py-0.5 text-xs font-medium text-muted-foreground whitespace-nowrap sm:inline-flex'
-            }
-          >
-            {ROLE_LABELS[effectiveRole] ?? effectiveRole}
-          </span>
-        )}
-      </Link>
-      {user && (
-        <Button
-          type="button"
-          variant="soft-destructive"
-          size="sm"
-          isLoading={loggingOut}
-          onClick={() => void handleLogout()}
-          className="shrink-0 border-red-200 bg-red-50/90 text-red-700 shadow-sm hover:bg-red-100 hover:border-red-300 hover:text-red-800 focus-visible:ring-offset-card dark:border-red-800/80 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-900/75 dark:hover:border-red-700"
-        >
-          Đăng xuất
-        </Button>
-      )}
-    </div>
+  const accountSection = user?.role === 'STUDENT' ? (
+    <StudentAccount key={user.id} name={user.fullName} busy={loggingOut} logout={() => void handleLogout()} />
+  ) : user ? (
+    <AccountMenu
+      key={user.id}
+      name={user.fullName}
+      roleLabel={ROLE_LABELS[user.role]}
+      avatar={<IdentityImage name={user.fullName} className="size-8 text-xs" />}
+      links={[{ href: getDashboardPath(user.role), title: 'Trang làm việc' }]}
+      busy={loggingOut}
+      logout={() => void handleLogout()}
+    />
   ) : isLoading ? (
     <div className="h-8 w-24 shrink-0 rounded-md bg-muted animate-pulse" aria-hidden="true" />
   ) : (
@@ -168,6 +128,7 @@ export function AppHeader({
             {desktopNav}
             <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3">
               <ThemeToggle />
+              {user && <NotificationBell key={`notifications-${user.id}`} />}
               {accountSection}
             </div>
           </div>
@@ -181,6 +142,7 @@ export function AppHeader({
 
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3">
             <ThemeToggle />
+            {user && <NotificationBell key={`notifications-${user.id}`} />}
             {accountSection}
           </div>
         </div>

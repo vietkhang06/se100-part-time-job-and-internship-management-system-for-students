@@ -101,6 +101,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
 
       await page.goto('/moderator/moderation');
       await expect(page.getByRole('heading', { name: 'Trung tâm kiểm duyệt' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Tài khoản/ })).toBeVisible();
 
       // Moderator should NOT be able to access admin sanctions
       await page.goto('/admin/sanctions');
@@ -108,6 +109,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         hasText: 'Tài khoản của bạn không có quyền xem trang này',
       });
       await expect(forbidden).toBeVisible();
+      await expect(page.locator('[data-dashboard-sidebar]')).toHaveCount(0);
     });
   });
 
@@ -340,7 +342,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
       await expect(page.getByRole('heading', { name: 'Xử lý vi phạm' })).toBeVisible();
 
       // Open verdict dialog
-      await page.getByRole('button', { name: 'Phán quyết' }).click();
+      await page.getByRole('button', { name: 'Phán quyết', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Phán quyết báo cáo vi phạm' })).toBeVisible();
 
       // Verify Company Suspension is available for company target
@@ -352,7 +354,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
       await expect(page.getByRole('heading', { name: 'Phán quyết báo cáo vi phạm' })).not.toBeVisible();
     });
 
-    test('admin can access reports center with real moderation queue and audit tab', async ({ page }) => {
+    test('admin can access the reports center and load the audit tab', async ({ page }) => {
       await page.route('**/api/v1/moderation/queue*', async (route) => {
         await route.fulfill({
           status: 200,
@@ -364,6 +366,9 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
         });
       });
 
+      await page.route('**/api/v1/admin/audit-logs?*', (route) =>
+        route.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0, totalPages: 1 } }),
+      );
       await page.goto('/admin/reports');
       await expect(page.getByRole('heading', { name: 'Báo cáo vi phạm & Hàng chờ kiểm duyệt' })).toBeVisible();
 
@@ -373,9 +378,11 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
       await expect(page.getByRole('button', { name: 'Nhật ký Audit' })).toBeVisible();
 
       // Switch to Audit Log tab
-      await page.getByRole('button', { name: 'Nhật ký Audit' }).click();
-      await expect(page.getByText('Trạng thái Nhật ký Kiểm toán (Audit Log)')).toBeVisible();
-      await expect(page.getByText('Hiện tại backend chưa cung cấp REST API endpoint công khai')).toBeVisible();
+      const audit = page.getByRole('button', { name: 'Nhật ký Audit' });
+      await audit.click();
+      await expect(audit).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByLabel('Hành động (Action)')).toBeVisible();
+      await expect(page.getByText('Không có bản ghi kiểm toán phù hợp')).toBeVisible();
     });
   });
 

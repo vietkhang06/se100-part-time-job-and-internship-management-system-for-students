@@ -72,6 +72,7 @@ function AdminReportsContent() {
         <Button
           type="button"
           variant={tab === 'queue' ? 'primary' : 'outline'}
+          aria-pressed={tab === 'queue'}
           onClick={() => setTab('queue')}
         >
           Hàng chờ báo cáo
@@ -79,6 +80,7 @@ function AdminReportsContent() {
         <Button
           type="button"
           variant={tab === 'verdict' ? 'primary' : 'outline'}
+          aria-pressed={tab === 'verdict'}
           onClick={() => setTab('verdict')}
         >
           Chờ phán quyết (UC59)
@@ -86,6 +88,7 @@ function AdminReportsContent() {
         <Button
           type="button"
           variant={tab === 'audit' ? 'primary' : 'outline'}
+          aria-pressed={tab === 'audit'}
           onClick={() => setTab('audit')}
         >
           Nhật ký Audit

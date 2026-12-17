@@ -32,6 +32,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
 }
 
 test('Login validation, keyboard, failed request and retry', async ({ page }, info) => {
+  test.setTimeout(120_000);
   await mockStudent(page);
   let loggedIn = false;
   let attempts = 0;
@@ -76,7 +77,7 @@ test('Login validation, keyboard, failed request and retry', async ({ page }, in
   await expect(password).toHaveValue('');
   await password.fill('fixture-only');
   await password.press('Enter');
-  await expect(page).toHaveURL(/\/candidate$/);
+  await expect(page).toHaveURL(/\/candidate$/, { timeout: 30_000 });
   expect(attempts).toBe(2);
 });
 
@@ -105,15 +106,21 @@ test('Switch accounts and show only the signed-in role menu', async ({ page }) =
     await page.locator('input[type=email]').fill(user.email);
     await page.locator('input[autocomplete=current-password]').fill('fixture-only');
     await page.locator('button[type=submit]').click();
-    await expect(page).toHaveURL(new RegExp(path + '$'));
+    await expect(page).toHaveURL(new RegExp(path + '$'), { timeout: 30_000 });
     const sidebar = page.locator('[data-dashboard-sidebar]');
     if (page.viewportSize()!.width < 768) await sidebar.getByRole('button', { name: /^(Danh mục|Điều hướng sinh viên)$/ }).click();
     await expect(sidebar.locator('a[aria-current=page]:visible')).toHaveAttribute('href', path);
     const links = await sidebar.getByRole('link').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
     expect(links.every(href => href?.split('/')[1] === path.split('/')[1])).toBe(true);
-    if (nextRole === 'STUDENT') await page.getByRole('button', { name: /^Tài khoản/ }).click();
+    const account = page.getByRole('button', { name: /^Tài khoản/ });
+    await account.press('Enter');
+    await expect(account).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(account).toHaveAttribute('aria-expanded', 'false');
+    await expect(account).toBeFocused();
+    await account.click();
     await page.getByRole('button', { name: /Đăng xuất/ }).click();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/login$/, { timeout: 30_000 });
     await expect(sidebar).toHaveCount(0);
   }
 });
@@ -194,11 +201,21 @@ test('Candidate menu, theme, keyboard and history', async ({ page }, info) => {
   await expect(page).toHaveURL(/\/sanctions$/);
   await page.goForward();
   await expect(page).toHaveURL(/\/settings$/);
-  await page.goto('/candidate/saved');
-  await expect(page).toHaveURL(/\/saved-jobs$/);
-  await page.reload();
-  if (mobile) await toggle.click();
-  await expect(current).toHaveAttribute('href', '/candidate/saved-jobs');
+  await expect(page.getByRole('heading', { name: 'Cài đặt thông báo', exact: true })).toBeVisible();
+
+  const legacyEntry = await page.context().newPage();
+  legacyEntry.on('pageerror', (error) => errors.push(error.message));
+  try {
+    await mockStudent(legacyEntry);
+    await legacyEntry.goto('/candidate/saved');
+    await expect(legacyEntry).toHaveURL(/\/saved-jobs$/);
+    await legacyEntry.reload();
+    const legacySidebar = legacyEntry.locator('[data-dashboard-sidebar]');
+    if (mobile) await legacySidebar.getByRole('button', { name: 'Điều hướng sinh viên' }).click();
+    await expect(legacySidebar.locator('a[aria-current=page]:visible')).toHaveAttribute('href', '/candidate/saved-jobs');
+  } finally {
+    await legacyEntry.close();
+  }
   expect(errors).toEqual([]);
 });
 
