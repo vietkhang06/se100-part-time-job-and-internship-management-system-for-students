@@ -1,3 +1,5 @@
+import { InterviewReminderService } from './infrastructure/interview-reminder.service';
+import { EmployerWorkspaceReadService } from './infrastructure/employer-workspace-read.service';
 import { ApplicationMatchingProcessor } from './infrastructure/application-matching.processor';
 import { DynamicModule, Module, Provider } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
@@ -32,8 +34,8 @@ export class M04Module {
         cvSource,
         jobSource,
         repository ?? { provide: M04_REPOSITORY, useClass: PrismaM04Repository },
-        PrismaM04EventDispatcher,
-        ApplicationMatchingProcessor,
+        PrismaM04EventDispatcher, InterviewReminderService,
+        ApplicationMatchingProcessor, EmployerWorkspaceReadService,
         ApplicationsOverviewSource,
         {
           provide: ApplicationReviewSourceAdapter,

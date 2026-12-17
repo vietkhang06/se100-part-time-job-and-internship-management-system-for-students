@@ -13,7 +13,6 @@ import { useAsyncResource } from '@/lib/use-async-resource';
 const header = (
   <PageHeader
     title="Tổng quan tuyển dụng"
-    description="Theo dõi tin tuyển dụng và mở các công việc cần xử lý."
   />
 );
 
@@ -24,7 +23,7 @@ const workspaces = [
 ];
 
 function loadJobTotal() {
-  return fetchEmployerJobs(1).then(({ total }) => total);
+  return Promise.all([fetchEmployerJobs(1), fetchEmployerJobs(1, 1, 'OPEN'), fetchEmployerJobs(1, 1, 'PENDING_APPROVAL')]).then(([all, open, pending]) => ({ all: all.total, open: open.total, pending: pending.total }));
 }
 
 function EmployerOverview() {
@@ -48,9 +47,13 @@ function EmployerOverview() {
         ) : isLoading || total === null ? (
           <Spinner aria-label="Đang tải tổng số tin tuyển dụng" />
         ) : (
-          <p className="text-3xl font-bold tabular-nums">{total.toLocaleString('vi-VN')}</p>
+          <p className="text-3xl font-bold tabular-nums">{total.all.toLocaleString('vi-VN')}</p>
         )}
       </Card>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[{ title: 'Tin đang mở', value: total?.open, href: '/employer/jobs?status=OPEN' }, { title: 'Tin chờ duyệt hoặc chưa gửi', value: total?.pending, href: '/employer/jobs?status=PENDING_APPROVAL' }].map(metric => <Link key={metric.title} href={metric.href} className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Card className="h-full space-y-2 p-5 hover:border-primary"><h2 className="text-lg font-semibold">{metric.title}</h2><p className="text-3xl font-bold">{error ? 'Không tải được' : metric.value ?? 'Đang tải…'}</p></Card></Link>)}
+        {['Hồ sơ mới theo kỳ', 'Lịch sắp tới', 'Hồ sơ ứng tuyển theo ngày / tuần', 'Hiệu quả lượt xem / lưu theo tin'].map(title => <Card key={title} className="space-y-2 p-5"><h2 className="text-lg font-semibold">{title}</h2><p className="text-muted-foreground">Chưa có nguồn dữ liệu</p></Card>)}
+      </div>
       <section aria-labelledby="employer-workspaces" className="space-y-3">
         <h2 id="employer-workspaces" className="text-lg font-semibold">Công việc tuyển dụng</h2>
         <div className="grid gap-4 lg:grid-cols-3">

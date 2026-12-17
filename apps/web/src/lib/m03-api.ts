@@ -229,9 +229,12 @@ export async function deleteEmployerBranch(id: string): Promise<DeleteCompanyBra
 // EMPLOYER JOB MANAGEMENT (S7-M03-02)
 // ==========================================
 
-export async function fetchEmployerJobs(limit?: number): Promise<JobPostingListResponseDto> {
-  const query = limit == null ? '' : `?limit=${encodeURIComponent(String(limit))}`;
-  return apiClient<JobPostingListResponseDto>(`/employer/jobs${query}`);
+export async function fetchEmployerJobs(limit?: number, page?: number, status?: string): Promise<JobPostingListResponseDto> {
+  const query = new URLSearchParams();
+  if (limit != null) query.set('limit', String(limit));
+  if (page != null) query.set('page', String(page));
+  if (status) query.set('status', status);
+  return apiClient<JobPostingListResponseDto>(`/employer/jobs${query.size ? '?' + query : ''}`);
 }
 
 export async function fetchEmployerJobDetail(id: string): Promise<JobPostingResponseDto> {

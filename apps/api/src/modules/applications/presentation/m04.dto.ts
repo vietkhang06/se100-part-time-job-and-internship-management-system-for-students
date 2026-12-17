@@ -39,3 +39,23 @@ export class CandidateListQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 20;
 }
+
+export class EmployerApplicationsQueryDto {
+  @IsOptional() @IsString() jobId?: string;
+  @IsOptional() @IsIn(['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED', 'ACCEPTED', 'REJECTED', 'WITHDRAWN']) status?: string;
+  @IsOptional() @IsString() search?: string;
+  @IsOptional() @IsIn(['newest', 'oldest', 'nameAsc', 'nameDesc', 'scoreDesc', 'scoreAsc', 'updated', 'status']) order: 'newest' | 'oldest' | 'nameAsc' | 'nameDesc' | 'scoreDesc' | 'scoreAsc' | 'updated' | 'status' = 'newest';
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 20;
+}
+
+export class EmployerCalendarQueryDto {
+  @IsOptional() @IsString() jobId?: string;
+  @IsOptional() @IsIn(['upcoming', 'past', '']) period?: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) from?: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) to?: string;
+  @IsOptional() @IsIn(['open', 'all']) scope: 'open' | 'all' = 'open';
+  @IsDateString() @Matches(TIMEZONE_SUFFIX) start!: string;
+  @IsDateString() @Matches(TIMEZONE_SUFFIX) end!: string;
+  @IsOptional() @IsIn(['all', 'pending', 'confirmed', 'change', 'completed', 'withdrawn', 'ACCEPTED', 'REJECTED']) status: string = 'all';
+}

@@ -4,20 +4,24 @@ import type { MatchingResultDto } from '@campusjob/contracts';
 
 const names = { R: 'Kỹ năng bắt buộc', P: 'Kỹ năng ưu tiên', E: 'Kinh nghiệm', D: 'Học vấn (từ khóa)', J: 'Độ phủ từ khóa CV', S: 'Tương đồng nội dung' };
 const reasons: Record<string, string> = {
-  EMBEDDING_UNAVAILABLE: 'Dịch vụ embedding chưa sẵn sàng; hệ thống sẽ thử lại.',
-  PGVECTOR_UNAVAILABLE: 'Chưa tính được bằng pgvector; kết quả hiện là điểm tạm.',
+  EMBEDDING_UNAVAILABLE: 'Dịch vụ tính điểm chưa sẵn sàng; hệ thống sẽ thử lại.',
+  PGVECTOR_UNAVAILABLE: 'Chưa có kết quả hoàn chỉnh; hệ thống đang hiển thị điểm tạm.',
   RETRY_EXHAUSTED: 'Đã thử 5 lần chưa thành công. Có thể yêu cầu xử lý lại khi dịch vụ sẵn sàng.',
   INPUT_NOT_CAPTURED: 'Hồ sơ cũ chưa lưu bản chụp JD và chính sách chấm điểm.',
   INSUFFICIENT_DATA: 'CV hoặc mô tả công việc thiếu nội dung chuyên môn.',
-  INVALID_POLICY: 'Chính sách chấm điểm không hợp lệ.', VECTOR_NOT_READY: 'Đang chờ xử lý embedding.',
-  NATIVE_VECTOR_UNAVAILABLE: 'Chưa tính được bằng pgvector; kết quả hiện là điểm tạm.',
+  INVALID_POLICY: 'Chính sách chấm điểm không hợp lệ.', VECTOR_NOT_READY: 'Đang chờ xử lý điểm phù hợp.',
+  NATIVE_VECTOR_UNAVAILABLE: 'Chưa có kết quả hoàn chỉnh; hệ thống đang hiển thị điểm tạm.',
 };
 
 export function matchingLabel(score?: MatchingResultDto) {
-  if (!score || score.state === 'UNAVAILABLE') return 'Chưa khả dụng';
-  return score.state === 'AVAILABLE' ? `${score.value!.toFixed(1)}/100` : `Tạm tính ${score.coreScore?.toFixed(1) ?? '—'}/100`;
+  if (score?.state === 'AVAILABLE' && typeof score.value === 'number' && Number.isFinite(score.value)) {
+    return `${score.value.toFixed(1)}/100`;
+  }
+  if (score?.state === 'PROVISIONAL' && typeof score.coreScore === 'number' && Number.isFinite(score.coreScore)) {
+    return `Tạm tính ${score.coreScore.toFixed(1)}/100`;
+  }
+  return 'Chưa có điểm';
 }
-
 export function MatchingScoreDetails({ score }: { score?: MatchingResultDto }) {
   return <section className="space-y-3 rounded-lg border p-3 text-sm" aria-label="Chi tiết điểm phù hợp">
     <h3 className="font-semibold">Điểm phù hợp: {matchingLabel(score)}</h3>
@@ -33,13 +37,7 @@ export function MatchingScoreDetails({ score }: { score?: MatchingResultDto }) {
           <td className="whitespace-nowrap px-2 text-right tabular-nums">{f.score.toFixed(2)}</td><td className="whitespace-nowrap px-2 text-right tabular-nums">{(f.effectiveWeight * 100).toFixed(2)}%</td><td className="whitespace-nowrap pl-2 text-right tabular-nums">{f.weightedContribution.toFixed(2)}</td></tr>)}</tbody>
       </table></div>
       <p className="text-muted-foreground">Học vấn chỉ xét từ khóa; chưa xác minh cấp bằng. Độ phủ từ khóa dùng toàn CV, chưa đánh giá riêng chất lượng dự án.</p>
-      <details><summary className="cursor-pointer">Minh chứng và phiên bản</summary>
-        {score.factors.map(f => <div key={f.name} className="mt-2"><p>{names[f.name]} · {f.calculationMethod}</p><ul className="list-inside list-disc break-words">{f.evidence.map((e, i) => <li key={i}>{e}</li>)}</ul></div>)}
-        {score.trace && <dl className="mt-3 break-all"><dt>Chính sách / thuật toán</dt><dd>{score.trace.policyVersion} / {score.trace.algorithmVersion}</dd>
-          <dt>CV / JD</dt><dd>{score.trace.cvVersion} / {score.trace.jdVersion}</dd>
-          <dt>Phương pháp / mô hình</dt><dd>{score.trace.semanticMethod} / {score.trace.embeddingModel ?? 'Chưa có embedding'}</dd>
-          <dt>Phiên bản mô hình</dt><dd>{score.trace.modelDigest ?? 'Chưa xác minh'}</dd></dl>}
-      </details>
+
     </>}
   </section>;
 }

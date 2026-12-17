@@ -35,7 +35,7 @@ export function AuthShell({ children, badgeText = 'CampusJob SE100' }: AuthShell
             >
               Tìm việc làm
             </Link>
-            <ThemeToggle compact />
+            <ThemeToggle />
           </div>
         </div>
       </header>

@@ -78,6 +78,11 @@ test('Login validation, keyboard, failed request and retry', async ({ page }, in
   await password.fill('fixture-only');
   await password.press('Enter');
   await expect(page).toHaveURL(/\/candidate$/, { timeout: 30_000 });
+  const toast = page.getByText('Đăng nhập thành công', { exact: true });
+  await expect(toast).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Hồ sơ ứng tuyển gần đây' })).toBeVisible();
+  await expect(toast).toHaveCount(0);
   expect(attempts).toBe(2);
 });
 

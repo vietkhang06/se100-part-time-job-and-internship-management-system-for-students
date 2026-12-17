@@ -1,6 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+﻿import { expect, Page, test } from '@playwright/test';
 
-test.use({ browserName: 'chromium', channel: 'chromium' });
+test.use({ browserName: 'chromium' });
 
 type Operation = 'list' | 'approve' | 'reject' | 'result';
 function deferred() {
@@ -10,45 +10,69 @@ function deferred() {
 }
 const interview = (jobId: string, happened: boolean) => ({
   interview: { id: `iv-${jobId}`, applicationId: `app-${jobId}`,
-    scheduledAt: happened ? '2000-01-01T03:00:00Z' : '2030-01-01T03:00:00Z',
+    scheduledAt: happened ? '2026-12-17T02:00:00Z' : '2026-12-18T02:00:00Z',
     mode: 'ONLINE', locationOrLink: 'https://example.test/interview', confirmedAt: null, result: null },
   application: { id: `app-${jobId}`, jobId, jobTitle: `Job ${jobId}`, status: 'INTERVIEW_SCHEDULED',
     cvSnapshot: { fullName: `Candidate ${jobId}` } },
-  changeRequest: happened ? null : { id: `change-${jobId}`, proposedAt: '2030-02-01T03:00:00Z', decision: 'PENDING' },
+  changeRequest: happened ? null : { id: `change-${jobId}`, proposedAt: '2026-12-18T03:00:00Z', decision: 'PENDING' },
 });
 
+const marker = (page: Page, id: string) => page.getByRole('button', { name: new RegExp(`Candidate ${id}`) });
+async function openResult(page: Page, id: string) {
+  await marker(page, id).click();
+  await page.getByRole('button', { name: 'Cập nhật kết quả phỏng vấn', exact: true }).click();
+}
+
 async function setup(page: Page, operation: Operation, failure = false) {
+  await page.clock.install({ time: new Date('2026-12-17T03:00:00Z') });
   const started = deferred(), finish = deferred();
   const lists: string[] = [];
   await page.route('**/api/v1/**', async route => {
-    const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace('/api/v1', '');
     if (path === '/auth/refresh') return route.fulfill({ json: { accessToken: 'playwright-test-only',
-      user: { id: 'review-hr', role: 'EMPLOYER', fullName: 'HR', email: 'hr@example.test', status: 'ACTIVE' } } });
-    if (path === '/employer/jobs') return route.fulfill({ json: { jobs: ['A', 'B'].map(id => ({ id, title: `Job ${id}` })) } });
-    const list = path.match(/^\/employer\/jobs\/([AB])\/interviews$/);
-    if (list) lists.push(list[1]);
-    const held = operation === 'list' ? path === '/employer/jobs/A/interviews'
+      user: { id: 'review-hr', role: 'EMPLOYER', fullName: 'HR', email: 'hr@example.test', status: 'ACTIVE', emailVerified: true } } });
+    if (path === '/employer/jobs') return route.fulfill({ json: { jobs: ['A', 'B'].map(id => ({ id, title: `Job ${id}`, status: 'OPEN' })), total: 2 } });
+    const selected = path === '/employer/interviews' ? url.searchParams.get('jobId') : null;
+    if (path === '/employer/interviews' && !selected) return route.fulfill({ json: [] });
+    if (selected) lists.push(selected);
+    const held = operation === 'list' ? selected === 'A'
       : path === `/employer/interviews/iv-A/${operation === 'result' ? 'result' : 'change-request'}`;
     if (held) {
       started.release();
       await finish.promise;
       if (failure) return route.fulfill({ status: 500, json: { message: 'Interview A failed' } });
     }
-    return route.fulfill({ json: list ? [interview(list[1], operation === 'result')] : {} });
+    return route.fulfill({ json: selected ? [interview(selected, operation === 'result')] : {} });
   });
   await page.goto('/employer/interviews');
-  if (operation !== 'list') await expect(page.getByRole('heading', { name: 'Candidate A', exact: true })).toBeVisible();
+  // Các ca race kiểm tra JD cụ thể. Mặc định toàn công ty được kiểm tra ở suite V4.
+  await page.getByLabel('Tin tuyển dụng', { exact: true }).selectOption('A');
+  if ((page.viewportSize()?.width ?? 1440) < 768) {
+    const day = operation === 'result' ? 'Thứ 5, 17/12/2026' : 'Thứ 6, 18/12/2026';
+    await page.getByRole('button', { name: day, exact: true }).click();
+  }
+  if (operation !== 'list') await expect(marker(page, 'A')).toBeVisible();
   return { started, finish, lists };
 }
 
 async function begin(page: Page, operation: Operation) {
   if (operation === 'list') return;
-  await page.getByRole('button', { name: operation === 'approve' ? 'Duyệt đổi lịch'
-    : operation === 'reject' ? 'Từ chối đổi lịch' : 'Ghi kết quả', exact: true }).click();
-  if (operation === 'result') await page.getByRole('button', { name: 'Lưu kết quả', exact: true }).click();
+  if (operation === 'result') {
+    await openResult(page, 'A');
+    await page.getByRole('button', { name: 'Lưu kết quả', exact: true }).click();
+    return;
+  }
+  await marker(page, 'A').click();
+  await page.getByRole('button', { name: operation === 'approve' ? 'Duyệt đề nghị đổi lịch' : 'Từ chối đề nghị đổi lịch', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Xác nhận xử lý đổi lịch' }).getByRole('button', { name: 'Xác nhận', exact: true }).click();
 }
 const afterResponse = async (page: Page) => {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+};
+const isListForA = (url: string) => {
+  const parsed = new URL(url);
+  return parsed.pathname.endsWith('/employer/interviews') && parsed.searchParams.get('jobId') === 'A';
 };
 
 for (const operation of ['list', 'approve', 'reject', 'result'] as const) {
@@ -58,16 +82,15 @@ for (const operation of ['list', 'approve', 'reject', 'result'] as const) {
       await begin(page, operation);
       await state.started.promise;
       await page.getByLabel('Tin tuyển dụng', { exact: true }).selectOption('B');
-      await expect(page.getByRole('heading', { name: 'Candidate B', exact: true })).toBeVisible();
+      await expect(marker(page, 'B')).toBeVisible();
       await expect(page.getByRole('dialog')).toHaveCount(0);
-      const response = page.waitForResponse(res => res.url().includes(operation === 'list'
-        ? '/employer/jobs/A/interviews' : '/employer/interviews/iv-A/'));
+      const response = page.waitForResponse(res => operation === 'list' ? isListForA(res.url()) : res.url().includes('/employer/interviews/iv-A/'));
       state.finish.release();
       await (await response).finished();
       await afterResponse(page);
       await expect(page.getByLabel('Tin tuyển dụng', { exact: true })).toHaveValue('B');
-      await expect(page.getByRole('heading', { name: 'Candidate B', exact: true })).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Candidate A', exact: true })).toHaveCount(0);
+      await expect(marker(page, 'B')).toBeVisible();
+      await expect(marker(page, 'A')).toHaveCount(0);
       await expect(page.getByText('Interview A failed', { exact: true })).toHaveCount(0);
       await expect(page.getByRole('dialog')).toHaveCount(0);
       expect(state.lists).toEqual(['A', 'B']);
@@ -80,7 +103,7 @@ test('selecting the current interview job while loading does not strand the spin
   await state.started.promise;
   await page.getByLabel('Tin tuyển dụng', { exact: true }).selectOption('A');
   state.finish.release();
-  await expect(page.getByRole('heading', { name: 'Candidate A', exact: true })).toBeVisible();
+  await expect(marker(page, 'A')).toBeVisible();
   expect(state.lists).toEqual(['A']);
 });
 
@@ -90,9 +113,9 @@ test('an earlier result for A cannot close a new result dialog after A to B to A
   await state.started.promise;
   for (const jobId of ['B', 'A']) {
     await page.getByLabel('Tin tuyển dụng', { exact: true }).selectOption(jobId);
-    await expect(page.getByRole('heading', { name: `Candidate ${jobId}`, exact: true })).toBeVisible();
+    await expect(marker(page, jobId)).toBeVisible();
   }
-  await page.getByRole('button', { name: 'Ghi kết quả', exact: true }).click();
+  await openResult(page, 'A');
   await page.getByLabel('Kết quả', { exact: true }).selectOption('REJECTED');
   await page.getByRole('textbox', { name: 'Lý do', exact: true }).fill('New dialog reason');
   const response = page.waitForResponse(res => res.url().endsWith('/employer/interviews/iv-A/result'));
@@ -113,7 +136,7 @@ for (const failure of [false, true]) {
     if (failure) await expect(page.getByRole('dialog').getByText('Interview A failed', { exact: true })).toBeVisible();
     else {
       await expect(page.getByRole('dialog')).toHaveCount(0);
-      await expect(page.getByRole('heading', { name: 'Candidate A', exact: true })).toBeVisible();
+      await expect(marker(page, 'A')).toBeVisible();
     }
     expect(state.lists).toEqual(failure ? ['A'] : ['A', 'A']);
   });

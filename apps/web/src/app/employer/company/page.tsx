@@ -45,6 +45,9 @@ export default function EmployerCompanyPage() {
   const [historyError, setHistoryError] = useState('');
   const [historyCompanyId, setHistoryCompanyId] = useState<string | null>(null);
   const [form, setForm] = useState<CompanyForm>(emptyForm);
+  const [savedForm, setSavedForm] = useState<CompanyForm>(emptyForm);
+  const normalized = (value: CompanyForm) => JSON.stringify(Object.entries(value).filter(([key]) => key !== 'taxId').map(([key, item]) => [key, item?.trim() || '']));
+  const dirty = normalized(form) !== normalized(savedForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -91,6 +94,7 @@ export default function EmployerCompanyPage() {
     try {
       const result = await apiClient<CompanyProfileResponseDto>('/companies/profile');
       setCompany(result.company);
+      setSavedForm(Object.fromEntries(Object.keys(emptyForm).map(key => [key, result.company[key as keyof CompanyDto] ?? ''])) as CompanyForm);
       setForm({
         name: result.company.name,
         taxId: result.company.taxId,
@@ -201,6 +205,7 @@ export default function EmployerCompanyPage() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving || uploading || (company && !dirty)) return;
     setError('');
     setNotice('');
     if (!form.name.trim() || (!company && !form.taxId.trim())) {
@@ -221,6 +226,9 @@ export default function EmployerCompanyPage() {
         },
       );
       setCompany(result.company);
+      const next = Object.fromEntries(Object.keys(emptyForm).map(key => [key, result.company[key as keyof CompanyDto] ?? ''])) as CompanyForm;
+      setSavedForm(next);
+      setForm(next);
       if (!company) void loadHistory(result.company.id);
       setNotice('Đã lưu hồ sơ doanh nghiệp.');
     } catch (err) {
@@ -245,7 +253,6 @@ export default function EmployerCompanyPage() {
     <div className="space-y-6">
       <PageHeader
         title="Hồ sơ công ty"
-        description="Quản lý thông tin pháp lý, tài liệu xác minh và liên hệ của doanh nghiệp."
       />
       {error && <ErrorState message={error} onRetry={load} />}
       {notice && (
@@ -311,9 +318,10 @@ export default function EmployerCompanyPage() {
                     }
                   />
                 </div>
-                <Button type="submit" className="justify-self-start" disabled={saving || uploading}>
+                {(!company || dirty) && <Button type="submit" className="justify-self-start" disabled={saving || uploading || !form.name.trim()}>
                   {saving ? 'Đang lưu...' : company ? 'Lưu thay đổi' : 'Tạo hồ sơ'}
-                </Button>
+                </Button>}
+                {company && dirty && <Button type="button" variant="outline" disabled={saving || uploading} onClick={() => setForm(savedForm)}>Hủy thay đổi</Button>}
               </form>
             </CardContent>
           </Card>

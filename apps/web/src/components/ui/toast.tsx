@@ -7,6 +7,18 @@ import { clsx } from 'clsx';
 
 export type ToastVariant = 'success' | 'info';
 
+let loginArrival: string | null = null;
+
+export function queueLoginToast(destination: string) {
+  loginArrival = destination;
+}
+
+export function consumeLoginToast(destination: string): boolean {
+  if (loginArrival !== destination) return false;
+  loginArrival = null;
+  return true;
+}
+
 export interface ToastItem {
   id: string;
   message: string;

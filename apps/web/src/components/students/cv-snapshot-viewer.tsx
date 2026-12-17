@@ -133,7 +133,7 @@ export function CvSnapshotViewer({
       );
     } catch (err) {
       setDownloadError(
-        formatM02ErrorMessage(err, 'Không thể tải tệp CV từ bản chụp snapshot này.'),
+        formatM02ErrorMessage(err, 'Không thể tải CV đã nộp.'),
       );
     } finally {
       setDownloading(false);
@@ -151,12 +151,11 @@ export function CvSnapshotViewer({
               {snapshot.phone ? ` · ${snapshot.phone}` : ' · Chưa có SĐT'}
             </p>
           </div>
-          <Badge variant="secondary">Snapshot C-03 bất biến</Badge>
+          <Badge variant="secondary">Thông tin tại thời điểm ứng tuyển</Badge>
         </div>
 
         <p className="text-xs text-muted-foreground tabular-nums">
-          Chụp lúc {formatDateTime(snapshot.capturedAt)} · Mã snapshot:{' '}
-          <span className="font-mono">{snapshot.snapshotId.slice(0, 8)}</span>
+          Thông tin ghi nhận lúc {formatDateTime(snapshot.capturedAt)}
         </p>
 
         {matchingScore && (
@@ -176,7 +175,7 @@ export function CvSnapshotViewer({
                 onClick={() => void handleDownloadSnapshotFile()}
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Tải tệp CV snapshot</span>
+                <span>Tải CV</span>
               </Button>
             )}
             {hasExternalUrl && snapshot.fileUrl && (
@@ -197,20 +196,20 @@ export function CvSnapshotViewer({
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground pt-0.5">
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isLegacyFileReference
-              ? 'Snapshot cũ không ghi nhận tệp đính kèm; không thể xác minh tệp đã nộp để tải xuống.'
+              ? 'Hồ sơ này chưa ghi nhận tệp CV đã nộp để tải xuống.'
               : 'Bản nộp dùng nội dung CV trực tuyến (không đính kèm tệp tại thời điểm nộp).'}</span>
           </p>
         )}
 
         {downloadError && (
-          <Alert variant="destructive" title="Chưa tải được tệp CV snapshot">
+          <Alert variant="destructive" title="Chưa tải được CV đã nộp">
             {downloadError}
           </Alert>
         )}
       </div>
 
       <section className="space-y-2">
-        <h4 className="font-semibold text-foreground">Kỹ năng trong snapshot</h4>
+        <h4 className="font-semibold text-foreground">Kỹ năng ứng viên</h4>
         {skills.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {skills.map((skill) => (
@@ -223,7 +222,7 @@ export function CvSnapshotViewer({
         <SkillGapNotice
           cvSkills={skills}
           requiredSkills={requiredSkills}
-          emptyCvLabel="CV tại thời điểm nộp chưa khai báo kỹ năng — chưa đủ dữ liệu kỹ năng cho matching score."
+          emptyCvLabel="Chưa có dữ liệu kỹ năng. Chưa đủ dữ liệu để tính điểm phù hợp."
         />
       </section>
 

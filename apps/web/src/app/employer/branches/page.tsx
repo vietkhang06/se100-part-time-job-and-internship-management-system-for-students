@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import {
-  MapPin,
+  MapPin, Building2,
   Plus,
   Edit,
   Trash2,
@@ -28,6 +28,7 @@ import { useAuth } from '@/lib/auth-context';
 
 export default function EmployerBranchesPage() {
   const { isLoading: authLoading, isAuthenticated } = useAuth();
+  const [mapBranchId, setMapBranchId] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
@@ -194,7 +195,7 @@ export default function EmployerBranchesPage() {
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleting) return;
 
     try {
       setDeleting(true);
@@ -214,7 +215,6 @@ export default function EmployerBranchesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Quản lý chi nhánh & Địa điểm"
-        description="Quản lý mạng lưới văn phòng, cơ sở làm việc để gắn vào tin tuyển dụng và chỉ đường cho ứng viên."
         action={
           <Button variant="primary" onClick={openCreateModal} disabled={authLoading || !isAuthenticated || loading} className="gap-2">
             <Plus className="w-4 h-4" />
@@ -247,14 +247,14 @@ export default function EmployerBranchesPage() {
 
       {!authLoading && isAuthenticated && !loading && branches.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {branches.map((b) => (
-            <Card key={b.id} className="border-border hover:shadow-sm transition-shadow flex flex-col justify-between">
+          {[...branches].sort((a, b) => Number(b.isHeadquarter) - Number(a.isHeadquarter)).map((b) => (
+            <Card key={b.id} className={`hover:shadow-sm transition-shadow flex flex-col justify-between ${b.isHeadquarter ? "border-primary border-2" : "border-border"}`}>
               <CardContent className="p-5 space-y-3 flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold text-base text-foreground line-clamp-1">{b.branchName}</h3>
+                    <h3 className="flex min-w-0 items-start gap-2 font-semibold text-lg text-foreground break-words">{b.isHeadquarter ? <Building2 aria-hidden="true" className="size-5 shrink-0" /> : <MapPin aria-hidden="true" className="size-5 shrink-0" />}<span className="min-w-0 break-words">{b.branchName}</span></h3>
                     {b.isHeadquarter && (
-                      <Badge variant="secondary" className="text-[10px] shrink-0">
+                      <Badge variant="secondary" className="text-sm shrink-0">
                         Trụ sở chính
                       </Badge>
                     )}
@@ -282,6 +282,9 @@ export default function EmployerBranchesPage() {
                   )}
                 </div>
 
+                <Button type="button" variant="outline" onClick={() => setMapBranchId(mapBranchId === b.id ? null : b.id)}>Bản đồ chi nhánh</Button>
+                {mapBranchId === b.id && (process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY ?
+                  <iframe title={`Bản đồ ${b.branchName}`} className="h-64 w-full rounded-lg border border-border" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen src={`https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY)}&q=${encodeURIComponent(b.latitude != null && b.longitude != null && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180 ? `${b.latitude},${b.longitude}` : [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', '))}`} /> : <p className="text-sm text-muted-foreground">Bản đồ nhúng chưa được cấu hình. Bạn có thể mở địa chỉ bằng Google Maps.</p>)}                <a className="text-sm text-primary underline rounded focus-visible:ring-2 focus-visible:ring-primary" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.latitude != null && b.longitude != null && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180 ? `${b.latitude},${b.longitude}` : [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', '))}`}>Mở Google Maps</a>
                 <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                   <Button
                     variant="outline"
@@ -412,7 +415,7 @@ export default function EmployerBranchesPage() {
       {/* Delete Confirmation Modal */}
       <Dialog
         isOpen={deleteTarget !== null}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => { if (!deleting) setDeleteTarget(null); }}
         title="Xác nhận xóa chi nhánh"
         description={`Bạn có chắc chắn muốn xóa chi nhánh "${deleteTarget?.branchName}" không? Thao tác này không thể hoàn tác.`}
       >
@@ -427,7 +430,7 @@ export default function EmployerBranchesPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setDeleteTarget(null)}
+              disabled={deleting} onClick={() => setDeleteTarget(null)}
             >
               Hủy
             </Button>

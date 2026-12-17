@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
+import { ReviewFormDialog } from '@/components/reviews/review-form-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
@@ -33,6 +34,8 @@ function CandidateApplicationsContent() {
   const [jobsById, setJobsById] = React.useState<Record<string, PublicJobPostingDto>>({});
   const [detail, setDetail] = React.useState<ApplicationItem | null>(null);
   const [withdrawTarget, setWithdrawTarget] = React.useState<ApplicationItem | null>(null);
+  const [reviewTarget, setReviewTarget] = React.useState<ApplicationItem | null>(null);
+  const [submittedReviews, setSubmittedReviews] = React.useState<string[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [detailBusyId, setDetailBusyId] = React.useState<string | null>(null);
   const [withdrawBusyId, setWithdrawBusyId] = React.useState<string | null>(null);
@@ -232,6 +235,9 @@ function CandidateApplicationsContent() {
                     >
                       Xem chi tiết
                     </Button>
+                    {['ACCEPTED', 'REJECTED'].includes(item.status) && !submittedReviews.includes(item.id) && (
+                      <Button variant="outline" size="sm" onClick={() => setReviewTarget(item)}>Đánh giá doanh nghiệp</Button>
+                    )}
                     {['SUBMITTED', 'REVIEWING'].includes(item.status) && (
                       <Button
                         variant="ghost"
@@ -253,6 +259,9 @@ function CandidateApplicationsContent() {
         </div>
       ) : null}
 
+      {reviewTarget && <ReviewFormDialog key={reviewTarget.id} isOpen applicationId={reviewTarget.id}
+        companyName={reviewTarget.companyName || undefined} onClose={() => setReviewTarget(null)}
+        onSubmitted={() => setSubmittedReviews(current => [...current, reviewTarget.id])} />}
       <Dialog title="Đổi CV đã nộp" isOpen={!!editing} onClose={() => !updating && setEditing(null)}>
         {editing && <form className="space-y-3" onSubmit={async event => {
           event.preventDefault();

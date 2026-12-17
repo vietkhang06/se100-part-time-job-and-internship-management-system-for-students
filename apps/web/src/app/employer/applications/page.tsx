@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAsyncResource } from '@/lib/use-async-resource';
+import { ApplicationTimeline } from '@/components/m04/application-timeline';
 import { MatchingScoreDetails, matchingLabel } from '@/components/m04/matching-score';
 import { CvSnapshotViewer } from '@/components/students/cv-snapshot-viewer';
 import { PageHeader } from '@/components/layout/page-header';
@@ -24,6 +25,13 @@ import { parseVietnamDateTimeLocal } from '@/lib/vietnam-time';
 
 type Action = { kind: 'reject' | 'invite'; item: ApplicationItem } | null;
 
+function restoreApplicationFocus(id: string, kind: 'view' | 'reject' | 'invite' = 'view') {
+  const record = `[data-application-id="${CSS.escape(id)}"]`;
+  const button = document.querySelector<HTMLButtonElement>(`${record}[data-application-action="${kind}"]`)
+    ?? document.querySelector<HTMLButtonElement>(`${record}[data-application-action="view"]`);
+  button?.focus();
+}
+
 export default function EmployerApplicationsPage() {
   const {
     data: jobsResult,
@@ -33,9 +41,14 @@ export default function EmployerApplicationsPage() {
   } = useAsyncResource(m04Api.employerJobs, true, 'Không thể tải tin tuyển dụng.');
   const jobs = jobsResult?.jobs ?? [];
   const [jobId, setJobId] = useState('');
+  const lastUpdated = useRef(0);
+  const inFlight = useRef(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [items, setItems] = useState<ApplicationItem[]>([]);
   const [page, setPage] = useState(1);
-  const [sortBy, setSortBy] = useState<'submittedAt' | 'matchingScore'>('submittedAt');
+  const [sortBy, setSortBy] = useState('newest');
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'table' | 'board'>('table');
   const [meta, setMeta] = useState<CandidatePage['meta'] | null>(null);
@@ -45,6 +58,8 @@ export default function EmployerApplicationsPage() {
   const activeJobId = useRef(jobId);
   activeJobId.current = jobId;
   const [detail, setDetail] = useState<ApplicationItem | null>(null);
+  const detailTrigger = useRef<string | null>(null);
+  const actionTrigger = useRef<{ id: string; kind: 'view' | 'reject' | 'invite' } | null>(null);
   const [action, setAction] = useState<Action>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -57,36 +72,43 @@ export default function EmployerApplicationsPage() {
   const [location, setLocation] = useState('');
   const [message, setMessage] = useState('');
 
-  const firstJobId = jobsResult?.jobs[0]?.id;
-  useEffect(() => {
-    if (firstJobId) setJobId((current) => current || firstJobId);
-  }, [firstJobId]);
+  useEffect(() => { setJobId(new URLSearchParams(window.location.search).get('jobId') ?? ''); }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
+    if (background && inFlight.current) return;
     if (jobId !== activeJobId.current) return;
     const selection = selectionVersion.current;
     const version = ++requestVersion.current;
     listController.current?.abort();
     const controller = new AbortController();
     listController.current = controller;
-    if (!jobId) { setItems([]); setMeta(null); setLoading(false); return; }
+
     const isCurrent = () => selection === selectionVersion.current && version === requestVersion.current && jobId === activeJobId.current;
-    setLoading(true); setError(null);
+    inFlight.current = true;
+    if (!background) setLoading(true);
+    setError(null);
     try {
-      const result = await m04Api.candidates(jobId, page, 'desc', { sortBy, signal: controller.signal });
-      if (isCurrent()) { setItems(result.data); setMeta(result.meta); }
+      const result = await m04Api.workspaceCandidates({ jobId, page, order: sortBy, status: statusFilter === 'ALL' ? '' : statusFilter, search, signal: controller.signal });
+      if (isCurrent()) { setItems(result.data); setMeta(result.meta); setRefreshError(null); lastUpdated.current = Date.now(); setUpdatedAt(lastUpdated.current); }
     }
-    catch (e) { if (isCurrent() && !controller.signal.aborted) setError(e instanceof ApiClientError ? e.message : 'Không thể tải ứng viên.'); }
-    finally { if (isCurrent()) setLoading(false); }
-  }, [jobId, page, sortBy]);
+    catch (e) { if (isCurrent() && !controller.signal.aborted) (background ? setRefreshError : setError)(e instanceof ApiClientError ? e.message : 'Không thể tải ứng viên.'); }
+    finally { if (isCurrent()) { inFlight.current = false; setLoading(false); } }
+  }, [jobId, page, sortBy, statusFilter, search]);
   const reload = useRef(load);
   reload.current = load;
   useEffect(() => { void load(); return () => listController.current?.abort(); }, [load]);
   useEffect(() => () => { selectionVersion.current++; requestVersion.current++; }, []);
 
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible' && Date.now() - lastUpdated.current >= 60000) void reload.current(true); };
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, [updatedAt]);
   const openDetail = async (item: ApplicationItem) => {
+    detailTrigger.current = item.id;
     const selection = selectionVersion.current;
-    const isCurrent = () => selection === selectionVersion.current && item.jobId === activeJobId.current;
+    const isCurrent = () => selection === selectionVersion.current && (!activeJobId.current || item.jobId === activeJobId.current);
     setBusy(true); setError(null);
     try {
       const current = item.status === 'SUBMITTED' ? await m04Api.markViewed(item.id) : null;
@@ -99,10 +121,34 @@ export default function EmployerApplicationsPage() {
     finally { if (isCurrent()) setBusy(false); }
   };
 
+  const closeDetail = () => {
+    setDetail(null);
+    const id = detailTrigger.current;
+    if (id) window.requestAnimationFrame(() => restoreApplicationFocus(id));
+  };
+
+  const openAction = (kind: NonNullable<Action>['kind'], item: ApplicationItem) => {
+    actionTrigger.current = { id: item.id, kind: detail ? 'view' : kind };
+    setDetail(null);
+    setActionError(null);
+    setReason('');
+    setScheduledAt('');
+    setLocation('');
+    setMessage('');
+    setAction({ kind, item });
+  };
+
+  const closeAction = () => {
+    if (busy) return;
+    setAction(null);
+    const target = actionTrigger.current;
+    if (target) window.requestAnimationFrame(() => restoreApplicationFocus(target.id, target.kind));
+  };
+
   const submitAction = async (event: React.FormEvent) => {
-    event.preventDefault(); if (!action) return;
+    event.preventDefault(); if (!action || busy) return;
     const selection = selectionVersion.current;
-    const isCurrent = () => selection === selectionVersion.current && action.item.jobId === activeJobId.current;
+    const isCurrent = () => selection === selectionVersion.current && (!activeJobId.current || action.item.jobId === activeJobId.current);
     let interviewTime: string | undefined;
     setActionError(null);
     if (action.kind === 'invite') {
@@ -120,14 +166,18 @@ export default function EmployerApplicationsPage() {
         scheduledAt: interviewTime!, mode, locationOrLink: location, message: message || undefined,
       });
       if (!isCurrent()) return;
-      setAction(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage(''); await reload.current();
+      await reload.current();
+      if (!isCurrent()) return;
+      setAction(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage('');
+      const target = actionTrigger.current;
+      if (target) window.requestAnimationFrame(() => restoreApplicationFocus(target.id, target.kind));
     } catch (e) { if (isCurrent()) setActionError(e instanceof ApiClientError ? e.message : 'Không thể hoàn tất thao tác.'); }
     finally { if (isCurrent()) setBusy(false); }
   };
 
   const retryMatching = async (item: ApplicationItem) => {
     const selection = selectionVersion.current;
-    const isCurrent = () => selection === selectionVersion.current && item.jobId === activeJobId.current;
+    const isCurrent = () => selection === selectionVersion.current && (!activeJobId.current || item.jobId === activeJobId.current);
     setBusy(true); setError(null); setNotice(null);
     try {
       const result = await m04Api.retryMatching(item.id, true);
@@ -154,28 +204,28 @@ export default function EmployerApplicationsPage() {
         <div className="flex flex-wrap gap-1">
           {item.cvSnapshot.skills.length
             ? item.cvSnapshot.skills.slice(0, 6).map((skill) => <Badge key={skill} variant="outline">{skill}</Badge>)
-            : <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}
+            : <Badge variant="warning">Chưa có dữ liệu kỹ năng</Badge>}
         </div>
-        {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && (
+        {item.cvSnapshot.skills.length > 0 && skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && (
           <p className="text-xs text-amber-800 dark:text-amber-300">
-            Thiếu kỹ năng yêu cầu ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}
+            Kỹ năng chưa được ghi nhận ({skillGap.missingSkills.length}): {skillGap.missingSkills.join(', ')}
           </p>
         )}
-        <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.matchingScore)}</p>
+        <p className="text-muted-foreground">Điểm phù hợp: {matchingLabel(item.cvSnapshot.skills.length ? item.matchingScore : undefined)}</p>
       </div>
     );
   };
 
   const renderActions = (item: ApplicationItem) => (
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
+      <Button data-application-id={item.id} data-application-action="view" size="sm" variant="outline" isLoading={busy} onClick={() => openDetail(item)}>Xem CV</Button>
       {item.matchingScore?.state === 'PROVISIONAL' && item.status !== 'WITHDRAWN' && (
         <Button size="sm" variant="outline" disabled={busy} onClick={() => retryMatching(item)}>Thử xử lý điểm lại</Button>
       )}
       {item.status === 'REVIEWING' && (
         <>
-          <Button size="sm" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'invite', item }); }}>Mời phỏng vấn</Button>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setActionError(null); setAction({ kind: 'reject', item }); }}>Từ chối</Button>
+          <Button data-application-id={item.id} data-application-action="invite" size="sm" disabled={busy} onClick={() => openAction('invite', item)}>Mời phỏng vấn</Button>
+          <Button data-application-id={item.id} data-application-action="reject" size="sm" variant="soft-destructive" disabled={busy} onClick={() => openAction('reject', item)}>Từ chối</Button>
         </>
       )}
     </div>
@@ -195,7 +245,7 @@ export default function EmployerApplicationsPage() {
   );
 
   return <div className="space-y-6">
-    <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Chọn tin tuyển dụng để xem CV đã nộp và xử lý hồ sơ ứng viên." />
+    <PageHeader title="Danh sách hồ sơ ứng tuyển" />{refreshError && <Alert variant="warning">{refreshError}</Alert>}<div className="flex flex-wrap items-center gap-3"><Button variant="outline" onClick={() => void load(true)}>Làm mới</Button><span className="text-sm text-muted-foreground">{updatedAt ? `Cập nhật lúc ${new Date(updatedAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}` : "Chưa cập nhật"}</span></div>
     <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-3">
       <Select label="Tin tuyển dụng" disabled={jobsLoading || !jobs.length} value={jobId} onChange={(e) => {
         if (e.target.value === activeJobId.current) return;
@@ -205,12 +255,12 @@ export default function EmployerApplicationsPage() {
         setDetail(null); setAction(null); setItems([]); setMeta(null); setBusy(false);
         setError(null); setActionError(null); setNotice(null); setReason(''); setScheduledAt(''); setLocation(''); setMessage('');
         setLoading(true); setJobId(e.target.value); setPage(1);
-      }} options={jobs.map((job) => ({ value: job.id, label: job.title }))} />
-      <Select label="Sắp xếp hồ sơ" value={sortBy} onChange={e => { setSortBy(e.target.value as typeof sortBy); setPage(1); }} options={[{ value: 'submittedAt', label: 'Mới nộp trước' }, { value: 'matchingScore', label: 'Điểm phù hợp (hoàn tất trước)' }]} />
+      }} options={[{ value: '', label: 'Tất cả tin tuyển dụng' }, ...jobs.map((job) => ({ value: job.id, label: job.title }))]} />
+      <Input label="Tìm tên ứng viên" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} /><Select label="Sắp xếp hồ sơ" value={sortBy} onChange={e => { setSortBy(e.target.value as typeof sortBy); setPage(1); }} options={[{ value: 'newest', label: 'Mới nộp nhất' }, { value: 'oldest', label: 'Nộp lâu nhất' }, { value: 'nameAsc', label: 'Tên ứng viên A–Z' }, { value: 'nameDesc', label: 'Tên ứng viên Z–A' }, { value: 'scoreDesc', label: 'Điểm phù hợp cao nhất' }, { value: 'scoreAsc', label: 'Điểm phù hợp thấp nhất' }, { value: 'updated', label: 'Cập nhật gần nhất' }, { value: 'status', label: 'Trạng thái hồ sơ' }]} />
       <Select
         label="Lọc trạng thái"
         value={statusFilter}
-        onChange={(e) => setStatusFilter(e.target.value)}
+        onChange={(e) => { setPage(1); setStatusFilter(e.target.value); }}
         options={[
           { value: 'ALL', label: 'Tất cả trạng thái' },
           { value: 'SUBMITTED', label: applicationStatusLabels.SUBMITTED },
@@ -250,12 +300,11 @@ export default function EmployerApplicationsPage() {
     {jobsError && <ErrorState title="Không tải được tin tuyển dụng" message={jobsError} onRetry={reloadJobs} />}
     {!jobsError && error && <ErrorState message={error} onRetry={load} />}
     {notice && <Alert>{notice}</Alert>}
-    {jobsError ? null : !jobsResult || jobsLoading || loading ? <div className="flex justify-center py-12"><Spinner /></div> : !error && !jobId ?
-      <EmptyState title="Chưa có tin tuyển dụng" description="Tạo tin trước khi quản lý hồ sơ." /> :
+    {jobsError ? null : !jobsResult || jobsLoading || loading ? <div className="flex justify-center py-12"><Spinner /></div> :
       !error && items.length === 0 ? <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Ứng viên của tin đã chọn sẽ xuất hiện tại đây." /> :
       !error && filteredItems.length === 0 ? (
         <div className="space-y-3">
-          <EmptyState title="Không có hồ sơ khớp bộ lọc" description="Bộ lọc áp dụng cho trang hiện tại." />
+          <EmptyState title="Không có hồ sơ khớp bộ lọc" description="Hãy thay đổi bộ lọc để tìm hồ sơ phù hợp." />
           <Button variant="outline" onClick={() => setStatusFilter('ALL')}>Đặt lại bộ lọc</Button>
         </div>
       ) : !error && viewMode === 'board' ? (
@@ -288,6 +337,7 @@ export default function EmployerApplicationsPage() {
                 <tr key={item.id} className="align-top">
                   <th scope="row" className="px-4 py-3 text-left font-normal">
                     <h3 className="break-words font-semibold">{item.cvSnapshot.fullName}</h3>
+                    <p className="mt-1 break-words text-sm text-muted-foreground">{applicationJobTitle(item)}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p>
                   </th>
                   <td className="px-4 py-3">{renderSnapshot(item)}</td>
@@ -303,10 +353,14 @@ export default function EmployerApplicationsPage() {
       )}
     {!loading && !error && meta && <Pager meta={{ ...meta, totalItems: meta.total,
       hasPrevPage: meta.page > 1, hasNextPage: meta.page < meta.totalPages }} isLoading={busy} onPage={setPage} />}
-    <Dialog isOpen={detail !== null} onClose={() => setDetail(null)} title="CV snapshot ứng viên" description={detail ? `${detail.cvSnapshot.fullName} · ${applicationJobTitle(detail)}` : undefined} className="max-w-3xl">
-      {detail && <div className="max-h-[70vh] space-y-4 overflow-y-auto"><details><summary className="cursor-pointer font-semibold">Xem điểm phù hợp: {matchingLabel(detail.matchingScore)}</summary><div className="mt-3"><MatchingScoreDetails score={detail.matchingScore} /></div></details><CvSnapshotViewer key={detail.id} snapshot={detail.cvSnapshot} applicationId={detail.id} requiredSkills={selectedJob?.skills} coverLetter={detail.coverLetter} /></div>}
-    </Dialog>
-    <Dialog isOpen={action !== null} onClose={() => setAction(null)} title={action?.kind === 'reject' ? 'Từ chối hồ sơ' : 'Mời phỏng vấn'} description={action ? `${action.item.cvSnapshot.fullName} · ${applicationJobTitle(action.item)}` : undefined}>
+    <Dialog isOpen={detail !== null} onClose={closeDetail} title="CV đã nộp" description={detail ? `${detail.cvSnapshot.fullName} · ${applicationJobTitle(detail)}` : undefined} className="max-w-3xl" footer={<div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={closeDetail}>Đóng</Button>{detail?.status === 'REVIEWING' && <><Button disabled={busy} onClick={() => openAction('invite', detail)}>Mời phỏng vấn</Button><Button variant="soft-destructive" disabled={busy} onClick={() => openAction('reject', detail)}>Từ chối hồ sơ</Button></>}</div>}>
+      {detail && <div className="space-y-5">
+        <section className="rounded-xl border border-border p-4"><h3 className="text-lg font-semibold">{detail.cvSnapshot.fullName}</h3><p className="break-words">{applicationJobTitle(detail)}</p><div className="mt-2 flex flex-wrap gap-2"><Badge>{applicationStatusLabels[detail.status]}</Badge><span className="text-sm text-muted-foreground">Nộp lúc {formatDateTime(detail.createdAt)}</span></div></section>
+        <CvSnapshotViewer key={detail.id} snapshot={detail.cvSnapshot} applicationId={detail.id} requiredSkills={selectedJob?.skills} coverLetter={detail.coverLetter} />
+        <MatchingScoreDetails score={detail.cvSnapshot.skills.length ? detail.matchingScore : undefined} />
+        <ApplicationTimeline history={detail.history ?? []} current={detail.status} />
+      </div>}    </Dialog>
+    <Dialog isOpen={action !== null} onClose={closeAction} title={action?.kind === 'reject' ? 'Từ chối hồ sơ' : 'Mời phỏng vấn'} description={action ? `${action.item.cvSnapshot.fullName} · ${applicationJobTitle(action.item)}` : undefined}>
       <form onSubmit={submitAction} className="space-y-4">
         {actionError && <Alert variant="destructive">{actionError}</Alert>}
         {action?.kind === 'reject' ? <label className="block text-sm font-medium">Lý do<Textarea required value={reason} onChange={(e) => setReason(e.target.value)} /></label> : <>
@@ -315,7 +369,8 @@ export default function EmployerApplicationsPage() {
           <label className="block text-sm font-medium">{mode === 'ONLINE' ? 'Liên kết' : 'Địa điểm'}<Input required value={location} onChange={(e) => setLocation(e.target.value)} /></label>
           <label className="block text-sm font-medium">Lời nhắn<Textarea value={message} onChange={(e) => setMessage(e.target.value)} /></label>
         </>}
-        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setAction(null)}>Hủy</Button><Button type="submit" isLoading={busy}>Xác nhận</Button></div>
+        {action?.kind === 'reject' && <p className="text-sm text-muted-foreground">Hồ sơ này sẽ chuyển sang trạng thái Từ chối. Ứng viên sẽ nhận được thông báo theo quy trình hiện hành.</p>}
+        <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={closeAction}>Hủy</Button><Button type="submit" variant={action?.kind === 'reject' ? 'destructive' : 'primary'} isLoading={busy}>Xác nhận</Button></div>
       </form>
     </Dialog>
   </div>;
