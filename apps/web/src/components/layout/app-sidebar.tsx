@@ -169,7 +169,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
               className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
             >
               <Menu className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Danh mục</span>
+              <span>{pathname.startsWith('/candidate') ? 'Điều hướng sinh viên' : 'Danh mục'}</span>
               {mobileOpen ? (
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (

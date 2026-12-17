@@ -112,7 +112,7 @@ export default function ModerationPage() {
   const header = (
     <PageHeader
       title="Trung tâm kiểm duyệt"
-      description="Thẩm định doanh nghiệp mới đăng ký, phê duyệt tin tuyển dụng và xử lý báo cáo vi phạm."
+      description="Kiểm duyệt tin tuyển dụng, đánh giá và báo cáo vi phạm trong hàng chờ."
       action={
         canModerate ? (
           <Button type="button" variant="outline" onClick={() => void fetchQueue()} disabled={isLoading}>
@@ -265,6 +265,7 @@ export default function ModerationPage() {
       )}
 
       <ModerationItemDialog
+        key={selectedId}
         itemId={selectedId}
         currentUserId={user?.id ?? ''}
         isAdmin={role === 'ADMIN'}

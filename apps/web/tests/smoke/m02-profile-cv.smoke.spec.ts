@@ -1029,6 +1029,24 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(page.getByText('CV Fullstack PDF #2', { exact: true }).first()).toBeVisible();
   });
 
+  test('campus verification keeps the pending profile draft and saving keeps verified email', async ({ page }) => {
+    await setupStatefulStudentRoutes(page);
+    await page.goto('/candidate/profile');
+    const university = page.getByLabel('Trường đại học');
+    await university.fill('Đại học kiểm thử bản nháp');
+    await page.locator('#campus-email-input').fill('21520001@gm.uit.edu.vn');
+    await page.getByRole('button', { name: 'Gửi mã OTP', exact: true }).click();
+    await page.locator('#campus-otp-input').fill('123456');
+    await page.getByRole('button', { name: 'Xác nhận OTP', exact: true }).click();
+    await expect(page.getByText('Email trường đã xác thực', { exact: true })).toBeVisible();
+    await expect(university).toHaveValue('Đại học kiểm thử bản nháp');
+    await page.getByRole('button', { name: 'Lưu hồ sơ', exact: true }).click();
+    await expect(page.getByRole('status').getByText('Đã lưu hồ sơ')).toBeVisible();
+    await page.reload();
+    await expect(university).toHaveValue('Đại học kiểm thử bản nháp');
+    await expect(page.getByText('Email trường đã xác thực', { exact: true })).toBeVisible();
+  });
+
   test('W-M02-01: supports 360px keyboard-only flow, transient failure retry, and campus email OTP verification', async ({
     page,
   }) => {
@@ -1040,7 +1058,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await assertNoHorizontalOverflow(page);
 
     // Mobile drawer keyboard toggle + Escape focus recovery on 360px
-    const mobileToggle = page.getByRole('button', { name: 'Danh mục' });
+    const mobileToggle = page.getByRole('button', { name: /^(Danh mục|Điều hướng sinh viên)$/ });
     await mobileToggle.focus();
     await page.keyboard.press('Enter');
     await expect(mobileToggle).toHaveAttribute('aria-expanded', 'true');

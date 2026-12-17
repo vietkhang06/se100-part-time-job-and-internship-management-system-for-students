@@ -15,10 +15,10 @@ import { Button } from '@/components/ui/button';
 
 type CompanyForm = Pick<
   CreateCompanyRequestDto,
-  'name' | 'taxId' | 'legalName' | 'representativeName' | 'website' | 'industry' | 'companySize' | 'email' | 'phone' | 'address' | 'description'
+  'name' | 'taxId' | 'legalName' | 'representativeName' | 'website' | 'logoUrl' | 'industry' | 'companySize' | 'email' | 'phone' | 'address' | 'description'
 >;
 const emptyForm: CompanyForm = {
-  name: '', taxId: '', legalName: '', representativeName: '', website: '', industry: '',
+  name: '', taxId: '', legalName: '', representativeName: '', website: '', logoUrl: '', industry: '',
   companySize: '', email: '', phone: '', address: '', description: '',
 };
 const labels: Record<string, string> = {
@@ -32,6 +32,7 @@ interface VerificationRecord {
   rejectionReason?: string | null;
   submittedAt: string;
   reviewedAt?: string | null;
+  documents: { id: string }[];
 }
 
 type HistoryStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -96,6 +97,7 @@ export default function EmployerCompanyPage() {
         legalName: result.company.legalName ?? '',
         representativeName: result.company.representativeName ?? '',
         website: result.company.website ?? '',
+        logoUrl: result.company.logoUrl ?? '',
         industry: result.company.industry ?? '',
         companySize: result.company.companySize ?? '',
         email: result.company.email ?? '',
@@ -168,9 +170,10 @@ export default function EmployerCompanyPage() {
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-      await apiClient('/verification/documents', { method: 'POST', body: formData });
+      const result = await apiClient<CompanyProfileResponseDto>('/verification/documents', { method: 'POST', body: formData });
+      setCompany(result.company);
       setSelectedFile(null);
-      await load();
+      await loadHistory(result.company.id);
       setNotice('Đã tải lên giấy tờ PDF và gửi hồ sơ xác minh.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải lên tài liệu xác minh.');
@@ -185,8 +188,9 @@ export default function EmployerCompanyPage() {
     setError('');
     setNotice('');
     try {
-      await apiClient('/companies/resubmit-verification', { method: 'POST', body: JSON.stringify({}) });
-      await load();
+      const result = await apiClient<CompanyProfileResponseDto>('/companies/resubmit-verification', { method: 'POST', body: JSON.stringify({}) });
+      setCompany(result.company);
+      await loadHistory(result.company.id);
       setNotice('Đã gửi lại yêu cầu xác minh doanh nghiệp.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể gửi lại yêu cầu xác minh.');
@@ -217,6 +221,7 @@ export default function EmployerCompanyPage() {
         },
       );
       setCompany(result.company);
+      if (!company) void loadHistory(result.company.id);
       setNotice('Đã lưu hồ sơ doanh nghiệp.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không lưu được hồ sơ.');
@@ -226,6 +231,12 @@ export default function EmployerCompanyPage() {
   }
 
   const scopedHistory = company && historyCompanyId === company.id ? history : [];
+  const latestVerification = scopedHistory[0];
+  const pendingWithoutDocuments =
+    company?.verificationStatus === 'PENDING_REVIEW' &&
+    historyStatus === 'success' &&
+    latestVerification?.status === 'PENDING_REVIEW' &&
+    latestVerification.documents.length === 0;
   const latestRejection = scopedHistory.find(
     (item) => item.status === 'REJECTED' && item.rejectionReason,
   )?.rejectionReason;
@@ -245,15 +256,15 @@ export default function EmployerCompanyPage() {
       {loading ? (
         <p role="status">Đang tải hồ sơ...</p>
       ) : (
-        <div className="space-y-6">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader>
               <CardTitle>{company ? 'Thông tin doanh nghiệp' : 'Tạo hồ sơ doanh nghiệp'}</CardTitle>
             </CardHeader>
             <CardContent>
-              <form onSubmit={save} className="space-y-4 max-w-2xl">
+              <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
                 {company && (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
                     <span className="text-sm font-medium">Trạng thái xác thực:</span>
                     <Badge
                       variant={
@@ -269,14 +280,14 @@ export default function EmployerCompanyPage() {
                   </div>
                 )}
                 {company?.verificationStatus === 'REJECTED' && latestRejection && (
-                  <Alert variant="destructive" title="Lý do từ chối gần nhất">
+                  <Alert className="sm:col-span-2" variant="destructive" title="Lý do từ chối gần nhất">
                     {latestRejection}
                   </Alert>
                 )}
                 {company?.verificationStatus === 'REJECTED' &&
                   !latestRejection &&
                   historyStatus === 'error' && (
-                    <Alert variant="warning" title="Chưa tải được lý do từ chối">
+                    <Alert className="sm:col-span-2" variant="warning" title="Chưa tải được lý do từ chối">
                       Không thể lấy lý do từ chối do lỗi tải lịch sử xác minh. Vui lòng thử lại bên dưới.
                     </Alert>
                   )}
@@ -285,19 +296,22 @@ export default function EmployerCompanyPage() {
                 {field('legalName', 'Tên pháp lý')}
                 {field('representativeName', 'Người đại diện')}
                 {field('website', 'Website', 'url')}
+                {field('logoUrl', 'URL logo doanh nghiệp', 'url')}
                 {field('industry', 'Lĩnh vực hoạt động')}
                 {field('companySize', 'Quy mô')}
                 {field('email', 'Email liên hệ', 'email')}
                 {field('phone', 'Số điện thoại')}
                 {field('address', 'Địa chỉ trụ sở')}
-                <Textarea
-                  label="Giới thiệu công ty"
-                  value={form.description ?? ''}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, description: event.target.value }))
-                  }
-                />
-                <Button type="submit" disabled={saving || uploading}>
+                <div className="sm:col-span-2">
+                  <Textarea
+                    label="Giới thiệu công ty"
+                    value={form.description ?? ''}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, description: event.target.value }))
+                    }
+                  />
+                </div>
+                <Button type="submit" className="justify-self-start" disabled={saving || uploading}>
                   {saving ? 'Đang lưu...' : company ? 'Lưu thay đổi' : 'Tạo hồ sơ'}
                 </Button>
               </form>
@@ -320,7 +334,8 @@ export default function EmployerCompanyPage() {
               </CardHeader>
               <CardContent className="space-y-4 max-w-2xl">
                 {(company.verificationStatus === 'UNVERIFIED' ||
-                  company.verificationStatus === 'REJECTED') && (
+                  company.verificationStatus === 'REJECTED' ||
+                  pendingWithoutDocuments) && (
                   <div className="space-y-3 rounded-lg border border-border p-4">
                     <label className="block text-sm font-medium text-foreground">
                       Tải lên giấy tờ pháp lý (PDF tối đa 5 MB)

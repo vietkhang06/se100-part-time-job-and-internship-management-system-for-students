@@ -1,40 +1,22 @@
 'use client';
 
-import * as React from 'react';
 import { Moon, Sun } from 'lucide-react';
-import { clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
 import { useTheme } from '@/components/providers/theme-provider';
 
-export interface ThemeToggleProps {
-  className?: string;
-  compact?: boolean;
-}
-
-export function ThemeToggle({ className, compact = false }: ThemeToggleProps) {
+export function ThemeToggle({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   const { theme, toggleTheme } = useTheme();
-  const isDark = theme === 'dark';
+  const dark = theme === 'dark';
 
   return (
-    <button
-      type="button"
+    <button type="button" role="switch" aria-checked={dark} aria-label="Giao diện tối"
       onClick={toggleTheme}
-      aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-      aria-pressed={isDark}
-      title={isDark ? 'Giao diện tối (nhấn để chuyển sáng)' : 'Giao diện sáng (nhấn để chuyển tối)'}
-      className={twMerge(
-        clsx(
-          'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-card',
-          className,
-        ),
-      )}
-    >
-      {isDark ? (
-        <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
-      ) : (
-        <Moon className="h-4 w-4 text-slate-600" aria-hidden="true" />
-      )}
-      {!compact && <span className="hidden lg:inline">{isDark ? 'Tối' : 'Sáng'}</span>}
+      className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}>
+      <span aria-hidden="true" className="relative flex h-7 w-14 items-center justify-between rounded-full border border-border bg-secondary px-1.5">
+        <span className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-card shadow motion-safe:transition-transform ${dark ? 'translate-x-7' : ''}`} />
+        <Sun className="relative size-3.5 text-foreground" />
+        <Moon className="relative size-3.5 text-foreground" />
+      </span>
+      {!compact && <span className="hidden xl:inline">{dark ? 'Tối' : 'Sáng'}</span>}
     </button>
   );
 }

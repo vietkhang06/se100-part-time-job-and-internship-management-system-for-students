@@ -4,7 +4,7 @@ import * as React from 'react';
 import type { StudentProfileDto } from '@campusjob/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { IdentityImage } from '@/components/ui/identity-image';
 import { useToast } from '@/components/ui/toast';
 import { m02Api } from '@/lib/m02-api';
 import {
@@ -21,16 +21,6 @@ export interface StudentAvatarUploadProps {
   headerContent?: React.ReactNode;
   asideContent?: React.ReactNode;
   onProfileUpdated: (profile: StudentProfileDto, feedbackMessage: string) => void;
-}
-
-function getNameInitials(fullName: string): string {
-  const parts = fullName
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return 'SV';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
 export function StudentAvatarUpload({
@@ -106,7 +96,6 @@ export function StudentAvatarUpload({
   }, [avatarUrl, reloadNonce]);
 
   const busy = disabled || uploading || deleting;
-  const initials = getNameInitials(fullName);
 
   const uploadFile = async (file: File) => {
     clearToasts();
@@ -131,6 +120,7 @@ export function StudentAvatarUpload({
       setPendingRetryFile(null);
       showToast(msg);
       onProfileUpdated(res.profile, msg);
+      window.dispatchEvent(new Event('campusjob:student-avatar-changed'));
     } catch (err) {
       if (!isTransientRetryableError(err)) {
         setPendingRetryFile(null);
@@ -167,6 +157,7 @@ export function StudentAvatarUpload({
       const msg = res.message || 'Đã xóa ảnh đại diện';
       showToast(msg);
       onProfileUpdated(res.profile, msg);
+      window.dispatchEvent(new Event('campusjob:student-avatar-changed'));
       window.requestAnimationFrame(() => {
         uploadButtonRef.current?.focus();
       });
@@ -186,25 +177,9 @@ export function StudentAvatarUpload({
   };
 
   const avatarCircle = (
-    <div
-      className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center overflow-hidden rounded-full border-2 border-slate-200 bg-blue-50 text-lg sm:text-xl font-bold text-primary shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-blue-300"
-      aria-label={avatarUrl ? `Ảnh đại diện của ${fullName}` : 'Chưa có ảnh đại diện'}
-    >
-      {loadingImage || uploading || deleting ? (
-        <Spinner />
-      ) : blobUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={blobUrl}
-          alt={`Ảnh đại diện của ${fullName}`}
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <span>{initials}</span>
-      )}
-    </div>
+    <IdentityImage name={fullName} src={loadingImage || uploading || deleting ? null : blobUrl}
+      alt={`Ảnh đại diện của ${fullName}`} className="size-16 text-lg sm:size-20" />
   );
-
   const fileInput = (
     <input
       ref={fileInputRef}

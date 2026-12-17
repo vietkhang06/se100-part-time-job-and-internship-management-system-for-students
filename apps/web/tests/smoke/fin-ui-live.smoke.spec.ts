@@ -31,7 +31,7 @@ test('FIN-UI-03 live search saves and unsaves the correct job across reloads', a
   await loginStudent(page);
   await page.goto('/');
   await page.locator('#hero-keyword').fill(title);
-  await page.getByRole('button', { name: 'Tìm việc ngay' }).click();
+  await page.getByRole('button', { name: 'Tìm việc', exact: true }).click();
   await expect(page).toHaveURL(/[/]jobs[?].*keyword=/);
   await page.getByRole('link', { name: title, exact: true }).click();
   await expect(page).toHaveURL(new RegExp('/jobs/' + jobId));

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
+import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 
 import { CV_LIMITS } from '@/lib/m02-validation';
@@ -65,17 +66,12 @@ export function CvStudioHeader({
   const isAtLimit = cvCount >= MAX_CVS_LIMIT;
 
   return (
-    <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-      <div className="min-w-0 space-y-1.5 sm:flex-1 sm:basis-52">
-        <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-tight leading-tight text-foreground">
-          Quản lý CV
-        </h1>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          Lưu trữ, xem trước và chuẩn bị các phiên bản CV phù hợp cho từng vị trí ứng tuyển.
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end max-w-full">
+    <PageHeader
+      title="Quản lý CV"
+      description="Lưu trữ, xem trước và chuẩn bị các phiên bản CV phù hợp cho từng vị trí ứng tuyển."
+      className="sm:flex-wrap"
+      action={
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end max-w-full">
         {!loading && <CvCapacityIndicator currentCount={cvCount} />}
 
         <div className="flex items-center gap-2">
@@ -113,7 +109,8 @@ export function CvStudioHeader({
           </Button>
         </div>
       </div>
-    </header>
+      }
+    />
   );
 }
 

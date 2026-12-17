@@ -6,10 +6,13 @@ import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
+import { ErrorState } from '@/components/ui/error-state';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@/components/ui/spinner';
 import { ReportDetailLoader } from '@/components/reports/report-detail';
+import { request } from '@/lib/m05-request';
+import { useAsyncResource } from '@/lib/use-async-resource';
 import {
   claimModerationItem,
   decideModerationItem,
@@ -57,6 +60,47 @@ function InfoRow({ label, children }: { label: string; children: React.ReactNode
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="col-span-2 text-foreground break-words">{children}</dd>
     </div>
+  );
+}
+
+interface JobReviewDetail {
+  title: string;
+  description: string;
+  schedule: string | null;
+  salary: string | null;
+  benefits: string | null;
+  deadline: string;
+  branch: { branchName: string; city: string } | null;
+  company: { name: string } | null;
+}
+
+function JobDetailLoader({ jobId }: { jobId: string }) {
+  const load = React.useCallback(
+    () => request<JobReviewDetail>(`/verification/jobs/${encodeURIComponent(jobId)}`),
+    [jobId],
+  );
+  const { data, error, isLoading, reload } = useAsyncResource(load, true, 'Không thể tải nội dung tin tuyển dụng.');
+
+  return (
+    <section className="space-y-3 rounded-lg border border-border p-3" aria-label="Nội dung tin tuyển dụng">
+      <h3 className="text-sm font-semibold">Nội dung tin tuyển dụng</h3>
+      {error ? (
+        <ErrorState message={error} onRetry={() => void reload()} />
+      ) : isLoading || !data ? (
+        <Spinner aria-label="Đang tải nội dung tin tuyển dụng" />
+      ) : (
+        <dl className="space-y-2">
+          <InfoRow label="Chức danh">{data.title}</InfoRow>
+          {data.company && <InfoRow label="Doanh nghiệp">{data.company.name}</InfoRow>}
+          {data.branch && <InfoRow label="Chi nhánh">{[data.branch.branchName, data.branch.city].filter(Boolean).join(' · ')}</InfoRow>}
+          <InfoRow label="Hạn nộp">{formatDateTime(data.deadline)}</InfoRow>
+          {data.salary && <InfoRow label="Mức lương">{data.salary}</InfoRow>}
+          {data.schedule && <InfoRow label="Lịch làm việc">{data.schedule}</InfoRow>}
+          <InfoRow label="Mô tả"><p className="whitespace-pre-wrap">{data.description}</p></InfoRow>
+          {data.benefits && <InfoRow label="Quyền lợi"><p className="whitespace-pre-wrap">{data.benefits}</p></InfoRow>}
+        </dl>
+      )}
+    </section>
   );
 }
 
@@ -217,9 +261,19 @@ export function ModerationItemDialog({
           </div>
         )}
 
-        {loadError && (
+        {loadError && itemId && (
           <Alert variant="destructive" title="Không tải được dữ liệu">
-            {loadError}
+            <p>{loadError}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              disabled={isLoading || isClaiming || isSubmitting}
+              onClick={() => void load(itemId)}
+            >
+              Thử lại
+            </Button>
           </Alert>
         )}
 
@@ -247,6 +301,7 @@ export function ModerationItemDialog({
               // key theo số quyết định để tải lại báo cáo (trạng thái mới) sau khi vừa ra quyết định.
               <ReportDetailLoader key={`${detail.targetId}-${detail.decisions.length}`} reportId={detail.targetId} />
             )}
+            {detail.targetType === 'JOB' && <JobDetailLoader key={detail.targetId} jobId={detail.targetId} />}
 
             <div className="space-y-2">
               <h3 className="text-sm font-semibold text-foreground">Lịch sử quyết định</h3>

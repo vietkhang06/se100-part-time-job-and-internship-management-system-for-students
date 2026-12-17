@@ -52,17 +52,23 @@ export function listMyNotifications(
 /**
  * Đánh dấu một thông báo đã đọc.
  */
-export function markNotificationAsRead(id: string): Promise<NotificationDto> {
-  return request<NotificationDto>(`/notifications/${encodeURIComponent(id)}/read`, {
+export async function markNotificationAsRead(id: string): Promise<NotificationDto> {
+  const result = await request<NotificationDto>(`/notifications/${encodeURIComponent(id)}/read`, {
     method: 'PATCH',
   });
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(NOTIFICATION_READ_EVENT));
+  return result;
 }
 
 /**
  * Đánh dấu tất cả thông báo đã đọc.
  */
-export function markAllNotificationsAsRead(): Promise<{ updatedCount: number }> {
-  return request<{ updatedCount: number }>('/notifications/read-all', {
+export async function markAllNotificationsAsRead(): Promise<{ updatedCount: number }> {
+  const result = await request<{ updatedCount: number }>('/notifications/read-all', {
     method: 'PATCH',
   });
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(NOTIFICATION_READ_EVENT));
+  return result;
 }
+
+export const NOTIFICATION_READ_EVENT = 'campusjob:notification-read';

@@ -2,9 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { IdentityImage } from '@/components/ui/identity-image';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
-  Building2,
   MapPin,
   Bookmark,
   CheckCircle2,
@@ -299,7 +299,7 @@ function JobDetailContent() {
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Building2 className="w-4 h-4 text-primary" />
+                  <IdentityImage name={job.companyName || 'Doanh nghiệp'} src={job.companyLogoUrl} className="size-9" square />
                   <Link
                     href={job.companyId ? `/companies/${job.companyId}` : '#'}
                     className="font-medium hover:underline text-foreground"
@@ -534,7 +534,7 @@ function JobDetailContent() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-primary" />
+                    <IdentityImage name={job.companyName || 'Doanh nghiệp'} src={job.companyLogoUrl} className="size-9" square />
                     Doanh nghiệp tuyển dụng
                   </CardTitle>
                 </CardHeader>

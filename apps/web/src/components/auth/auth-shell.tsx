@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { Brand } from '@/components/ui/brand';
 import { CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
@@ -25,10 +26,7 @@ export function AuthShell({ children, badgeText = 'CampusJob SE100' }: AuthShell
             href="/"
             className="flex items-center gap-2 rounded-md px-1 py-0.5 text-base sm:text-lg font-bold tracking-tight text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground font-black text-xs">
-              CJ
-            </span>
-            <span>CampusJob</span>
+            <Brand />
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
