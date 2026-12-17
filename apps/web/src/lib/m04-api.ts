@@ -121,6 +121,7 @@ export interface ApplicationHistory {
 }
 
 export interface ApplicationItem {
+  replaceUntil?: string | null;
   id: string;
   studentId: string;
   jobId: string;
@@ -208,6 +209,10 @@ export const m04Api = {
   retryMatching: (id: string, employer = false) => request<MatchingRetryResponseDto>(`/${employer ? 'employer/applications' : 'applications/me'}/${id}/matching-retry`, { method: 'POST' }),
   mine: () => request<ApplicationItem[]>('/applications/me'),
   mineDetail: (id: string) => request<ApplicationItem>(`/applications/me/${id}`),
+  decline: (id: string) => request(`/interviews/${id}/decline`, { method: 'POST' }),
+  replaceCv: (id: string, cvId: string) => request<ApplicationItem>(`/applications/me/${id}/cv`, {
+    method: 'PATCH', body: JSON.stringify({ cvId }),
+  }),
   withdraw: (id: string) => request<ApplicationItem>(`/applications/me/${id}/withdraw`, { method: 'PATCH' }),
   studentInterviews: () => request<InterviewView[]>('/interviews/me'),
   confirmInterview: (id: string) => request(`/interviews/${id}/confirm`, { method: 'POST' }),

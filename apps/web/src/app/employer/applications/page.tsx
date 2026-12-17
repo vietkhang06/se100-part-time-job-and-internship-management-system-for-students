@@ -195,7 +195,7 @@ export default function EmployerApplicationsPage() {
   );
 
   return <div className="space-y-6">
-    <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp." />
+    <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Chọn tin tuyển dụng để xem CV đã nộp và xử lý hồ sơ ứng viên." />
     <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-3">
       <Select label="Tin tuyển dụng" disabled={jobsLoading || !jobs.length} value={jobId} onChange={(e) => {
         if (e.target.value === activeJobId.current) return;
@@ -279,7 +279,7 @@ export default function EmployerApplicationsPage() {
             <thead className="border-b border-border bg-muted/50 text-muted-foreground">
               <tr>
                 <th scope="col" className="w-1/4 px-4 py-3">Ứng viên</th>
-                <th scope="col" className="w-1/3 px-4 py-3">CV snapshot</th>
+                <th scope="col" className="w-1/3 px-4 py-3">CV đã nộp</th>
                 <th scope="col" className="px-4 py-3">Trạng thái và thao tác</th>
               </tr>
             </thead>
