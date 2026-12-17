@@ -18,10 +18,18 @@ import { Spinner } from '@/components/ui/spinner';
 import { analyzeCvSkillGap } from '@/lib/cv-skill-match';
 import { ApplicationItem, applicationJobTitle, applicationStatusLabels, formatDateTime, getM04ErrorMessage, m04Api } from '@/lib/m04-api';
 
+function canReplaceCv(item: ApplicationItem, now: number) {
+  return !!item.replaceUntil && Date.parse(item.replaceUntil) > now;
+}
+
 function CandidateApplicationsContent() {
   const searchParams = useSearchParams();
   const initialApplicationId = searchParams.get('applicationId');
 
+  const [editing, setEditing] = React.useState<ApplicationItem | null>(null);
+  const [choices, setChoices] = React.useState<{id:string; title:string}[]>([]);
+  const [revisionError, setRevisionError] = React.useState('');
+  const [updating, setUpdating] = React.useState(false);
   const [items, setItems] = React.useState<ApplicationItem[]>([]);
   const [jobsById, setJobsById] = React.useState<Record<string, PublicJobPostingDto>>({});
   const [detail, setDetail] = React.useState<ApplicationItem | null>(null);
@@ -36,6 +44,29 @@ function CandidateApplicationsContent() {
   const [detailError, setDetailError] = React.useState<string | null>(null);
   const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+
+  const [now, setNow] = React.useState(Date.now);
+  const expired = editing !== null && !canReplaceCv(editing, now);
+
+  React.useEffect(() => {
+    let timer: number | undefined;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      const current = Date.now();
+      setNow(current);
+      const deadlines = items.concat(editing ?? []).map(item => Date.parse(item.replaceUntil ?? ''));
+      const next = Math.min(...deadlines.filter(deadline => deadline > current));
+      if (Number.isFinite(next)) timer = window.setTimeout(refresh, next - current);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [items, editing]);
 
   const hasLoadedRef = React.useRef(false);
   const loadSeqRef = React.useRef(0);
@@ -140,7 +171,7 @@ function CandidateApplicationsContent() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Lịch sử ứng tuyển" description="Theo dõi trạng thái, CV snapshot và lịch sử xử lý hồ sơ." />
+      <PageHeader title="Lịch sử ứng tuyển" description="Theo dõi trạng thái, CV đã nộp và lịch sử xử lý hồ sơ." />
       {notice && <Alert variant="success">{notice}</Alert>}
       {detailError && <Alert variant="destructive">{detailError}</Alert>}
       {refreshWarning && (
@@ -176,6 +207,17 @@ function CandidateApplicationsContent() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
+                  {canReplaceCv(item, now) && (
+                    <Button size="sm" variant="outline" disabled={updating} onClick={async () => {
+                      setUpdating(true);
+                      setRevisionError('');
+                      setEditing(item);
+                      setChoices([]);
+                      try { setChoices((await m04Api.cvs()).data); }
+                      catch { setRevisionError('Không tải được danh sách CV.'); }
+                      finally { setUpdating(false); }
+                    }}>Đổi CV</Button>
+                  )}
                   <p className="text-sm"><span className="font-medium">CV đã nộp:</span> {item.cvSnapshot.title}</p>
                   {!skillGap.cvHasSkills && <Badge variant="warning">CV chưa khai báo kỹ năng</Badge>}
                   {skillGap.jobHasRequiredSkills && skillGap.missingSkills.length > 0 && (
@@ -220,6 +262,33 @@ function CandidateApplicationsContent() {
       {reviewTarget && <ReviewFormDialog key={reviewTarget.id} isOpen applicationId={reviewTarget.id}
         companyName={reviewTarget.companyName || undefined} onClose={() => setReviewTarget(null)}
         onSubmitted={() => setSubmittedReviews(current => [...current, reviewTarget.id])} />}
+      <Dialog title="Đổi CV đã nộp" isOpen={!!editing} onClose={() => !updating && setEditing(null)}>
+        {editing && <form className="space-y-3" onSubmit={async event => {
+          event.preventDefault();
+          if (updating) return;
+          if (!canReplaceCv(editing, Date.now())) {
+            setNow(Date.now());
+            return;
+          }
+          const cvId = String(new FormData(event.currentTarget).get('cvId'));
+          setUpdating(true);
+          try {
+            const updated = await m04Api.replaceCv(editing.id, cvId);
+            setItems(rows => rows.map(row => row.id === updated.id ? updated : row));
+            setEditing(null);
+            await load({preserveItems:true});
+          } catch { setRevisionError('Không đổi được CV. Hãy tải lại để kiểm tra thời hạn và trạng thái hồ sơ.'); }
+          finally { setUpdating(false); }
+        }}>
+          <p>{applicationJobTitle(editing)} · Chỉ được đổi một lần trước khi nhà tuyển dụng xem hồ sơ và trước {formatDateTime(editing.replaceUntil!)} (UTC+7).</p>
+          <label>CV thay thế<select name="cvId" disabled={expired || updating} required className="block w-full rounded-md border bg-background p-2">
+            <option value="">Chọn CV</option>
+            {choices.map(cv => <option key={cv.id} value={cv.id}>{cv.title}{cv.id === editing.cvId ? ' (lấy bản mới nhất)' : ''}</option>)}
+          </select></label>
+          {expired ? <Alert variant="warning">Đã hết thời hạn đổi CV.</Alert> : revisionError && <Alert variant="destructive">{revisionError}</Alert>}
+          <Button type="submit" disabled={expired || updating || !choices.length}>Xác nhận đổi CV</Button>
+        </form>}
+      </Dialog>
       <Dialog
         isOpen={withdrawTarget !== null}
         onClose={() => {

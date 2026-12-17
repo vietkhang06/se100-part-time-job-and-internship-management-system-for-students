@@ -16,6 +16,7 @@ import { InterviewView, applicationJobTitle } from '@/lib/m04-api';
 import type { ReactNode } from 'react';
 
 export function interviewPresentation(item: InterviewView) {
+  if (item.application.status === 'WITHDRAWN') return { label: 'Đã từ chối lời mời', color: 'text-red-900 dark:text-red-100 border-red-400 bg-red-50 dark:bg-red-950/30' };
   if (item.interview.result)
     return {
       label: item.interview.result === 'ACCEPTED' ? 'Trúng tuyển' : 'Không trúng tuyển',
@@ -58,7 +59,7 @@ export function InterviewDetailsDialog({
     minute: '2-digit',
   });
   const onlineUrl =
-    item?.interview.mode === 'ONLINE' && /^https?:\/\//i.test(item.interview.locationOrLink)
+    item?.application.status !== 'WITHDRAWN' && item?.interview.mode === 'ONLINE' && /^https?:\/\//i.test(item.interview.locationOrLink)
       ? item.interview.locationOrLink
       : null;
   const card =

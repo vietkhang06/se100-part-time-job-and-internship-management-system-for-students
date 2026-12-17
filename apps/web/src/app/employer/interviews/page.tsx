@@ -47,7 +47,16 @@ export default function EmployerInterviewsPage() {
   const selectionVersion = useRef(0);
   const activeJobId = useRef(jobId);
   activeJobId.current = jobId;
-  const queryKey = JSON.stringify([jobId, weekStart, statusFilter]);
+  const [filters, setFilters] = useState({ period: '', from: '', to: '' });
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const selected = q.get('jobId');
+    if (selected) setJobId(selected);
+    setFilters({ period: q.get('period') || '', from: q.get('from') || '', to: q.get('to') || '' });
+    const status = q.get('status');
+    if (status) setStatusFilter(({ waiting: 'pending', pending: 'change', WITHDRAWN: 'withdrawn' } as Record<string, string>)[status] || status);
+  }, []);
+  const queryKey = JSON.stringify([jobId, weekStart, statusFilter, filters]);
   const activeQueryKey = useRef(queryKey);
   activeQueryKey.current = queryKey;
 
@@ -60,7 +69,7 @@ export default function EmployerInterviewsPage() {
 
     setLoading(true); setError(null);
     try {
-      const loaded = await m04Api.companyInterviews(weekStart, new Date(new Date(weekStart).getTime() + 7 * 86400000).toISOString(), jobId === '__open' ? '' : jobId, jobId === '__open' ? 'open' : 'all', statusFilter);
+      const loaded = await m04Api.companyInterviews(weekStart, new Date(new Date(weekStart).getTime() + 7 * 86400000).toISOString(), jobId === '__open' ? '' : jobId, jobId === '__open' ? 'open' : 'all', statusFilter, filters);
       if (isCurrent()) setItems(loaded);
     }
     catch (e) { if (isCurrent()) setError(e instanceof ApiClientError ? e.message : 'Không thể tải lịch phỏng vấn.'); }
@@ -104,6 +113,7 @@ export default function EmployerInterviewsPage() {
     if (succeeded) { setResultTarget(null); setReason(''); setResult('ACCEPTED'); }
   };
 
+  const changeFilters = (next: typeof filters) => setFilters(next);
   return <div className="space-y-6">
     <PageHeader title="Lịch phỏng vấn ứng viên" />
     <div className="max-w-xl rounded-xl border border-border bg-card p-4">
@@ -115,8 +125,12 @@ export default function EmployerInterviewsPage() {
       setResultTarget(null); setReason(''); setResult('ACCEPTED'); setJobId(e.target.value);
     }} options={[{ value: '__open', label: 'Tất cả tin đang mở' }, { value: '', label: 'Tất cả tin tuyển dụng' }, ...jobs.filter(job => job.status === 'OPEN').map((job) => ({ value: job.id, label: job.title }))]} />
     </div>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <Select label="Thời điểm" value={filters.period} onChange={e => changeFilters({ ...filters, period: e.target.value })} options={[{ value: '', label: 'Tất cả lịch' }, { value: 'upcoming', label: 'Sắp tới' }, { value: 'past', label: 'Đã qua' }]} />
+      {(['from', 'to'] as const).map(key => <label key={key}>{key === 'from' ? 'Từ ngày' : 'Đến ngày'} (UTC+7)<input className="block w-full rounded-md border bg-background p-2" type="date" value={filters[key]} onChange={e => changeFilters({ ...filters, [key]: e.target.value })} /></label>)}
+    </div>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Trạng thái phỏng vấn">
-      {[['all', 'Tất cả'], ['pending', 'Chờ phản hồi'], ['change', 'Đề nghị đổi lịch'], ['confirmed', 'Đã xác nhận'], ['completed', 'Đã có kết quả']].map(([value, label]) => <Button key={value} aria-pressed={statusFilter === value} variant={statusFilter === value ? 'primary' : 'outline'} onClick={() => setStatusFilter(value)}>{label}</Button>)}
+      {[['all', 'Tất cả'], ['pending', 'Chờ phản hồi'], ['change', 'Đề nghị đổi lịch'], ['confirmed', 'Đã xác nhận'], ['completed', 'Đã có kết quả'], ['ACCEPTED', 'Trúng tuyển'], ['REJECTED', 'Không trúng tuyển'], ['withdrawn', 'Đã từ chối lời mời']].map(([value, label]) => <Button key={value} aria-pressed={statusFilter === value} variant={statusFilter === value ? 'primary' : 'outline'} onClick={() => setStatusFilter(value)}>{label}</Button>)}
     </div>
     {!jobsError && <InterviewWeek onWeekChange={setWeekStart} items={items} onSelect={item => setSelectedInterview(item.interview.id)} />}
     <InterviewDetailsDialog item={calendarDetail} onClose={() => setSelectedInterview(null)} onApplication={async id => { try { const application = await m04Api.candidate(id); setSelectedInterview(null); setApplicationDetail(application); } catch { setError('Không thể tải hồ sơ ứng tuyển. Vui lòng thử lại.'); } }} footer={calendarDetail && <div className="flex flex-wrap justify-end gap-2">

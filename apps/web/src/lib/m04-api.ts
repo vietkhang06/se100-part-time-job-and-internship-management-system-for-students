@@ -121,6 +121,7 @@ export interface ApplicationHistory {
 }
 
 export interface ApplicationItem {
+  replaceUntil?: string | null;
   id: string;
   studentId: string;
   jobId: string;
@@ -213,6 +214,10 @@ export const m04Api = {
   retryMatching: (id: string, employer = false) => request<MatchingRetryResponseDto>(`/${employer ? 'employer/applications' : 'applications/me'}/${id}/matching-retry`, { method: 'POST' }),
   mine: () => request<ApplicationItem[]>('/applications/me'),
   mineDetail: (id: string) => request<ApplicationItem>(`/applications/me/${id}`),
+  decline: (id: string) => request(`/interviews/${id}/decline`, { method: 'POST' }),
+  replaceCv: (id: string, cvId: string) => request<ApplicationItem>(`/applications/me/${id}/cv`, {
+    method: 'PATCH', body: JSON.stringify({ cvId }),
+  }),
   withdraw: (id: string) => request<ApplicationItem>(`/applications/me/${id}/withdraw`, { method: 'PATCH' }),
   studentInterviews: () => request<InterviewView[]>('/interviews/me'),
   confirmInterview: (id: string) => request(`/interviews/${id}/confirm`, { method: 'POST' }),
@@ -236,7 +241,7 @@ export const m04Api = {
   }),
   invite: (id: string, input: { scheduledAt: string; mode: 'ONSITE' | 'ONLINE'; locationOrLink: string; message?: string }) =>
     request(`/employer/applications/${id}/interviews`, { method: 'POST', body: JSON.stringify(input) }),
-  companyInterviews: (start: string, end: string, jobId: string, scope: string, status: string) => request<InterviewView[]>("/employer/interviews?" + new URLSearchParams({ start, end, scope, status, ...(jobId ? { jobId } : {}) })),
+  companyInterviews: (start: string, end: string, jobId: string, scope: string, status: string, filters: { period?: string; from?: string; to?: string } = {}) => request<InterviewView[]>("/employer/interviews?" + new URLSearchParams({ start, end, scope, status, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => !!value)), ...(jobId ? { jobId } : {}) })),
   employerInterviews: (jobId: string) => request<InterviewView[]>(`/employer/jobs/${jobId}/interviews`),
   decideReschedule: (id: string, decision: 'APPROVED' | 'REJECTED') => request(`/employer/interviews/${id}/change-request`, {
     method: 'PATCH', body: JSON.stringify({ decision }),

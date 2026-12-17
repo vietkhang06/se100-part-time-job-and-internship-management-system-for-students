@@ -18,6 +18,7 @@ export type ApplicationRecord = Readonly<{
   jobId: string;
   jobTitle?: string | null;
   companyName?: string | null;
+  replaceUntil?: Date | null;
   cvId: string;
   cvSnapshot: CvSnapshotDto;
   matchingScore?: MatchingResultDto;
@@ -89,6 +90,9 @@ export interface M04EventDispatcher {
  * than overwrite a concurrent change.
  */
 export interface M04Repository {
+  declineInvitation(id: string, actorId: string, events: readonly M04EventDraft[]): Promise<void>;
+  replaceCv(id: string, actorId: string, snapshot: CvSnapshotDto, input: CapturedMatchingInput,
+    check: (tx: Prisma.TransactionClient) => Promise<void>): Promise<void>;
   createApplication(input: {
     studentId: string;
     jobId: string;

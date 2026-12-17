@@ -46,7 +46,7 @@ export const EMPLOYER_NAV_ITEMS: NavItem[] = [
   { title: 'Chi nhánh', href: '/employer/branches', icon: 'MapPin', group: 'Doanh nghiệp & Tuyển dụng' },
   { title: 'Tin tuyển dụng', href: '/employer/jobs', icon: 'Briefcase', group: 'Doanh nghiệp & Tuyển dụng' },
   { title: 'Hồ sơ ứng tuyển', href: '/employer/applications', icon: 'Users', group: 'Ứng viên & Phỏng vấn' },
-  { title: 'Lịch phỏng vấn', href: '/employer/interviews', icon: 'CalendarClock', group: 'Ứng viên & Phỏng vấn' },
+  { title: 'Lịch trình', href: '/employer/interviews', icon: 'CalendarClock', group: 'Ứng viên & Phỏng vấn' },
   { title: 'Đánh giá doanh nghiệp', href: '/employer/reviews', icon: 'MessageSquare', group: 'Hỗ trợ & Phản hồi' },
   { title: 'Báo cáo vi phạm', href: '/employer/reports', icon: 'Flag', group: 'Hỗ trợ & Phản hồi' },
 ];

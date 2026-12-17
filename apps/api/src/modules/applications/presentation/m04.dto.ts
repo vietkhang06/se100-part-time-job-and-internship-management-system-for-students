@@ -51,8 +51,11 @@ export class EmployerApplicationsQueryDto {
 
 export class EmployerCalendarQueryDto {
   @IsOptional() @IsString() jobId?: string;
+  @IsOptional() @IsIn(['upcoming', 'past', '']) period?: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) from?: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) to?: string;
   @IsOptional() @IsIn(['open', 'all']) scope: 'open' | 'all' = 'open';
   @IsDateString() @Matches(TIMEZONE_SUFFIX) start!: string;
   @IsDateString() @Matches(TIMEZONE_SUFFIX) end!: string;
-  @IsOptional() @IsIn(['all', 'pending', 'confirmed', 'change', 'completed']) status: string = 'all';
+  @IsOptional() @IsIn(['all', 'pending', 'confirmed', 'change', 'completed', 'withdrawn', 'ACCEPTED', 'REJECTED']) status: string = 'all';
 }

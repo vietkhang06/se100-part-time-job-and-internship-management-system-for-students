@@ -92,6 +92,30 @@ async function mockApplyApi(
   });
 }
 
+test('CV deadline expires without reload while the dialog is open', async ({ page }) => {
+  const start = new Date('2026-12-17T03:00:00Z');
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
+  await mockApplyApi(page, []);
+  await page.route('**/api/v1/applications/me', route => route.fulfill({ json: [{
+    id: 'app-clock', jobId: JOB_A.id, jobTitle: JOB_A.title, status: 'SUBMITTED',
+    cvId: DEFAULT_CV.id, cvSnapshot: DEFAULT_CV, createdAt: start.toISOString(),
+    replaceUntil: new Date(start.getTime() + 900_000).toISOString(),
+  }] }));
+  await page.goto('/candidate/applications');
+  const edit = page.getByRole('button', { name: 'Đổi CV', exact: true });
+  await edit.click();
+  const confirm = page.getByRole('button', { name: 'Xác nhận đổi CV' });
+  await page.locator('select[name=cvId]').selectOption(DEFAULT_CV.id);
+  await page.clock.fastForward(898_000);
+  await expect(confirm).toBeEnabled();
+  await page.clock.fastForward(1000);
+  await expect(confirm).toBeDisabled();
+  await expect(page.getByText('Đã hết thời hạn đổi CV.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(edit).toHaveCount(0);
+});
+
 test.describe('M04 Candidate Apply, Applications & Interviews UI V2 (W-M04-05)', () => {
   test('Apply modal surfaces DUPLICATE_APPLICATION, QUOTA_EXCEEDED, APPLICATION_LOCKED & JOB_NOT_ACCEPTING_APPLICATIONS while preserving form', async ({ page }) => {
     await mockApplyApi(page, [
