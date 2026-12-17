@@ -377,5 +377,28 @@ describe('COND-M02-01: Student Campus Email & OTP Verification (e2e)', () => {
       .send({ campusEmail, otp: latest.otpCode })
       .expect(400);
   });
+
+  it('invalidates the previous code on resend and caps requests at five per hour', async () => {
+    const studentProfileId = accounts.studentB.profileId;
+    const campusEmail = 'resend@gm.uit.edu.vn';
+    const send = () => request(app.getHttpServer())
+      .post('/api/v1/students/campus-verification/request')
+      .set('Authorization', `Bearer ${accounts.studentB.token}`)
+      .send({ campusEmail });
+    const tokens = prisma.campusEmailVerificationToken;
+    await tokens.deleteMany({ where: { studentProfileId } });
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await send().expect(200);
+      const rows = await tokens.findMany({ where: { studentProfileId, usedAt: null } });
+      expect(rows).toHaveLength(1);
+      await tokens.update({
+        where: { id: rows[0].id },
+        data: { createdAt: new Date(Date.now() - (5 - attempt) * 120_000) },
+      });
+    }
+    const limited = await send().expect(429);
+    expect(limited.body.code).toBe(StudentProfileErrorCode.CAMPUS_OTP_RATE_LIMITED);
+    expect(await tokens.count({ where: { studentProfileId } })).toBe(5);
+  });
 });
 

@@ -32,6 +32,8 @@ import { CAMPUS_VERIFICATION_REPOSITORY_TOKEN } from './domain/repositories/camp
 import { CV_REPOSITORY_TOKEN } from './domain/repositories/cv.repository.interface';
 import { ADMIN_REPORT_STUDENT_PROFILE_SOURCE } from './application/ports/admin-report-student-profile.source';
 import { PrismaAdminReportStudentProfileSource } from './infrastructure/adapters/prisma-admin-report-student-profile.source';
+import { STUDENT_RECOMMENDATION_PROFILE_SOURCE } from './application/ports/student-recommendation-profile.source';
+import { PrismaStudentRecommendationProfileSource } from './infrastructure/adapters/prisma-student-recommendation-profile.source';
 
 /**
  * StudentsModule (M02 – Student Profile & CV Management)
@@ -67,6 +69,10 @@ import { PrismaAdminReportStudentProfileSource } from './infrastructure/adapters
     GetCvSnapshotUseCase,
     CvSnapshotSourceAdapter,
     PrismaAdminReportStudentProfileSource,
+    {
+      provide: STUDENT_RECOMMENDATION_PROFILE_SOURCE,
+      useClass: PrismaStudentRecommendationProfileSource,
+    },
 
     // Repository bindings
     {
@@ -104,6 +110,7 @@ import { PrismaAdminReportStudentProfileSource } from './infrastructure/adapters
     CvSnapshotSourceAdapter,
     CV_SNAPSHOT_SOURCE_TOKEN,
     ADMIN_REPORT_STUDENT_PROFILE_SOURCE,
+    STUDENT_RECOMMENDATION_PROFILE_SOURCE,
   ],
 })
 export class StudentsModule {}

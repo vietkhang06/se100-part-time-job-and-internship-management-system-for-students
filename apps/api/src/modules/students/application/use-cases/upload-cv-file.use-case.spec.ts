@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { strToU8, zipSync } from 'fflate';
 import { UploadCvFileUseCase } from './upload-cv-file.use-case';
 import { FileAssetService, FileAssetStatus } from '../../../../shared/storage/file-asset.service';
 
@@ -47,9 +48,13 @@ describe('UploadCvFileUseCase', () => {
     expect(result.ownerUserId).toBe('user-student-1');
   });
 
-  it('should accept valid DOCX file with PK magic bytes', async () => {
+  it('accepts a Word document package', async () => {
     const file = {
-      buffer: Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('Word document content')]),
+      buffer: Buffer.from(zipSync({
+        '[Content_Types].xml': strToU8('<Types/>'),
+        '_rels/.rels': strToU8('<Relationships/>'),
+        'word/document.xml': strToU8('<w:document/>'),
+      })),
       originalname: 'my_cv.docx',
       mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       size: 4096,
@@ -64,6 +69,28 @@ describe('UploadCvFileUseCase', () => {
       }),
     );
     expect(result.id).toBe('asset-uuid-1');
+  });
+
+  it('accepts the Word stream in an OLE document and rejects other compound files', async () => {
+    const header = Buffer.from('d0cf11e0a1b11ae1', 'hex');
+    const file = { originalname: 'legacy.doc', mimetype: 'application/msword' };
+    await expect(useCase.execute('student', { ...file, buffer: header })).rejects.toThrow(BadRequestException);
+    await useCase.execute('student', {
+      ...file, buffer: Buffer.concat([header, Buffer.from('WordDocument\0', 'utf16le')]),
+    });
+    expect(mockFileAssetService.storeFileAsset).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, Buffer]>([
+    ['generic.docx', Buffer.from(zipSync({ 'notes.txt': strToU8('CV') }))],
+    ['broken.docx', Buffer.from([0x50, 0x4b, 0x03, 0x04])],
+    ['archive.doc', Buffer.from(zipSync({ 'notes.txt': strToU8('CV') }))],
+    ['wrong-mime.pdf', Buffer.from('%PDF-1.7\n')],
+  ])('rejects invalid Word content or a MIME mismatch for %s', async (originalname, buffer) => {
+    const mimetype = originalname.endsWith('.pdf') ? 'application/msword' : 'application/octet-stream';
+    await expect(useCase.execute('student', { originalname, buffer, mimetype }))
+      .rejects.toThrow(BadRequestException);
+    expect(mockFileAssetService.storeFileAsset).not.toHaveBeenCalled();
   });
 
   it('should reject spoofed file that claims to be PDF but has invalid magic bytes', async () => {

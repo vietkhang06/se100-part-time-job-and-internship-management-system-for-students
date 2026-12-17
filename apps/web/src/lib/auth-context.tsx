@@ -9,6 +9,7 @@ import type {
   UserRole,
 } from '@campusjob/contracts';
 import { apiClient, ApiClientError, refreshSession, setAccessToken } from '@/lib/api-client';
+import { invalidateCvPdfCache } from '@/lib/pdf-preview';
 
 interface AuthContextValue {
   user: AuthUserDto | null;
@@ -24,6 +25,11 @@ const AuthContext = React.createContext<AuthContextValue | undefined>(undefined)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<AuthUserDto | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    // A preview belongs to the signed-in account, including in-flight downloads.
+    return () => invalidateCvPdfCache();
+  }, [user?.id]);
 
   const refresh = React.useCallback(async () => {
   try {

@@ -48,7 +48,7 @@ export class UploadStudentAvatarUseCase {
       });
     }
 
-    const fileSize = file.size ?? file.buffer.length;
+    const fileSize = Math.max(file.size ?? 0, file.buffer.length);
     if (fileSize > AVATAR_MAX_FILE_SIZE_BYTES) {
       throw new BadRequestException({
         statusCode: 400,
@@ -62,7 +62,8 @@ export class UploadStudentAvatarUseCase {
       file.buffer,
       file.originalname,
     );
-    if (!verifiedMimeType) {
+    const mime = file.mimetype?.toLowerCase().replace(/^image\/jpg$/, 'image/jpeg');
+    if (!verifiedMimeType || (mime && mime !== 'application/octet-stream' && mime !== verifiedMimeType)) {
       throw new BadRequestException({
         statusCode: 400,
         message:

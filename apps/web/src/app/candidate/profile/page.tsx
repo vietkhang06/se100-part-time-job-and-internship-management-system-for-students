@@ -7,22 +7,26 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { clsx } from 'clsx';
+import { BadgeCheck, BriefcaseBusiness, Contact, Eye, FileText, GraduationCap, RefreshCw, Shapes, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { ErrorState } from '@/components/ui/error-state';
 import { useToast } from '@/components/ui/toast';
 import { RoleGate } from '@/components/m05/role-gate';
 import { SkillEditor } from '@/components/students/skill-editor';
-import { StudentAvatarUpload } from '@/components/students/student-avatar-upload';
+import {
+  ProfileHeader,
+  ProfilePreview,
+  ProfileSummary,
+  SectionHeading,
+} from '@/components/students/profile-overview';
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
+import { ApiClientError } from '@/lib/api-client';
 import {
   CAMPUS_VERIFICATION_LIMITS,
   JOB_SEEKING_OPTIONS,
@@ -38,6 +42,7 @@ import {
 import {
   JobSeekingStatus,
   StudentProfileDto,
+  StudentProfileErrorCode,
   UpdateStudentProfileRequestDto,
   UserRole,
 } from '@campusjob/contracts';
@@ -103,6 +108,9 @@ function CandidateProfileContent() {
   const [campusCanRetry, setCampusCanRetry] = useState(false);
   const [showChangeCampusEmail, setShowChangeCampusEmail] = useState(false);
 
+  const [editing, setEditing] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [skillDraft, setSkillDraft] = useState('');
   const [form, setForm] = useState<StudentProfileFormValues>(EMPTY_FORM);
 
   const pendingFocusIdRef = useRef<string | null>(null);
@@ -159,6 +167,44 @@ function CandidateProfileContent() {
       JSON.stringify(form.skills) !== JSON.stringify(saved.skills)
     );
   }, [form, profile]);
+
+  const hasChanges = editing && (isDirty || Boolean(skillDraft.trim()));
+
+  useEffect(() => {
+    if (!hasChanges) return;
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+
+    // Next.js links can leave the profile without triggering beforeunload.
+    function confirmNavigation(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+          event.shiftKey || event.altKey || !(event.target instanceof Element)) return;
+      const link = event.target.closest('a[href]');
+      if (!(link instanceof HTMLAnchorElement) || link.target === '_blank' ||
+          link.hasAttribute('download') || link.href === window.location.href) return;
+      if (!window.confirm('Rời trang và bỏ các thay đổi chưa lưu trong hồ sơ?')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    document.addEventListener('click', confirmNavigation, true);
+    return () => {
+      window.removeEventListener('beforeunload', warnBeforeUnload);
+      document.removeEventListener('click', confirmNavigation, true);
+    };
+  }, [hasChanges]);
+
+  function cancelEditing() {
+    if (!profile || (hasChanges && !window.confirm('Bỏ các thay đổi chưa lưu trong hồ sơ?'))) return;
+    applyProfileToForm(profile);
+    setSkillDraft('');
+    setEditing(false);
+    focusElementById('profile-edit');
+  }
 
   useEffect(() => {
     if (campusCooldown <= 0) return;
@@ -265,6 +311,10 @@ function CandidateProfileContent() {
     setCanRetrySubmit(false);
     setInvalidSummaryKeys([]);
 
+    if (skillDraft.trim()) {
+      focusField('skills');
+      return;
+    }
     const validationErrors = validateStudentProfileForm(form);
     const invalidKeys = Object.keys(validationErrors);
     if (invalidKeys.length > 0) {
@@ -310,6 +360,9 @@ function CandidateProfileContent() {
         isCampusVerified: current.isCampusVerified,
       } : saved);
       setForm(profileToFormValues(saved));
+      setEditing(false);
+      setSkillDraft('');
+      focusElementById('profile-edit');
       showToast('Đã lưu hồ sơ');
     } catch (err) {
       setCanRetrySubmit(isTransientRetryableError(err));
@@ -327,7 +380,7 @@ function CandidateProfileContent() {
     } finally {
       setSaving(false);
     }
-  }, [clearToasts, focusField, form, showToast]);
+  }, [clearToasts, focusElementById, focusField, form, showToast, skillDraft]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -414,6 +467,7 @@ function CandidateProfileContent() {
         isCampusVerified: verified.isCampusVerified,
       } : verified);
       setCampusEmailInput(verified.campusEmail ?? targetEmail);
+      focusElementById('campus-change-btn');
       setCampusPendingEmail(null);
       setCampusExpiresAt(null);
       setCampusOtpInput('');
@@ -423,6 +477,16 @@ function CandidateProfileContent() {
     } catch (err) {
       setCampusFailedStep('confirm');
       setCampusCanRetry(isTransientRetryableError(err));
+      if (err instanceof ApiClientError) {
+        if (err.errorResponse.code === StudentProfileErrorCode.CAMPUS_OTP_EXPIRED) {
+          setCampusOtpInput('');
+          setCampusExpiresAt(null);
+          setCampusCooldown(0);
+          focusElementById('campus-send-btn');
+        } else if (err.errorResponse.code === StudentProfileErrorCode.CAMPUS_OTP_INVALID) {
+          focusElementById('campus-otp-input');
+        }
+      }
       setCampusError(
         formatM02ErrorMessage(
           err,
@@ -439,152 +503,60 @@ function CandidateProfileContent() {
     await confirmCampusOtp();
   }
 
-  const campusBadge = campusPendingEmail
-    ? { variant: 'warning' as const, label: 'Chờ nhập OTP' }
-    : showChangeCampusEmail
-      ? { variant: 'outline' as const, label: 'Đang đổi email' }
-      : profile?.isCampusVerified
-        ? { variant: 'success' as const, label: 'Email trường đã xác thực' }
-        : { variant: 'secondary' as const, label: 'Chưa xác thực email trường' };
-
-  const previewStatusLabel =
-    JOB_SEEKING_OPTIONS.find((opt) => opt.value === form.jobSeekingStatus)?.label ??
-    JOB_SEEKING_OPTIONS[0].label;
-
-  const previewEducationLine = [form.university.trim(), form.major.trim()]
-    .filter(Boolean)
-    .join(' · ');
-
   const displayName = profile?.fullName || user?.fullName || 'Sinh viên CampusJob';
   const accountEmail = profile?.email || user?.email || '';
 
+  if (loading) {
+    return (
+      <div className="space-y-5" role="status" aria-label="Đang tải hồ sơ sinh viên">
+        <div className="h-44 animate-pulse rounded-xl bg-muted" />
+        <div className="h-80 animate-pulse rounded-xl bg-card" />
+      </div>
+    );
+  }
+
+  if (loadError || !profile) {
+    return <ErrorState message={loadError || 'Không thể tải hồ sơ.'} onRetry={() => void loadProfile()} />;
+  }
+
   return (
-    <div className="w-full space-y-5 pb-24 sm:pb-14">
-      <PageHeader
-        title="Hồ sơ cá nhân"
-        description="Cập nhật thông tin để nhà tuyển dụng hiểu rõ hơn về bạn."
-        className="pb-4 mb-2"
-        action={
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              disabled={loading || saving}
-              onClick={() => void loadProfile()}
-              className="border-slate-400 bg-card text-slate-900 shadow-sm hover:bg-slate-100 hover:border-slate-500 hover:text-slate-950 focus-visible:ring-offset-background dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:hover:border-slate-500"
-            >
-              Làm mới
-            </Button>
-            <Link href="/candidate/cvs" tabIndex={-1} className="inline-flex">
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                className="border-blue-300 bg-blue-100/90 text-blue-800 font-semibold shadow-sm hover:bg-blue-200/80 hover:border-blue-400 hover:text-blue-900 focus-visible:ring-primary focus-visible:ring-offset-background dark:border-blue-700/80 dark:bg-blue-950/80 dark:text-blue-200 dark:hover:bg-blue-900/90 dark:hover:border-blue-500"
-              >
-                Quản lý CV
-              </Button>
-            </Link>
-          </>
-        }
+    <div className="mx-auto max-w-6xl space-y-5 px-1 pb-6 [overflow-wrap:anywhere] sm:px-0 lg:space-y-6 [&_button]:min-h-11 [&_input]:min-h-11 [&_select]:min-h-11">
+      <ProfileHeader
+        profile={profile}
+        displayName={displayName}
+        editing={editing}
+        saving={saving}
+        onAvatarChange={handleAvatarProfileUpdated}
+        onEdit={() => {
+          setEditing(true);
+          focusElementById('profile-student-code');
+        }}
       />
 
-      {loading ? (
-        <div
-          className="space-y-6"
-          role="status"
-          aria-label="Đang tải hồ sơ sinh viên"
-        >
-          <span className="sr-only">Đang tải hồ sơ sinh viên...</span>
-          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="flex items-center gap-4">
-                <div className="h-20 w-20 rounded-full bg-muted animate-pulse shrink-0" />
-                <div className="space-y-2">
-                  <div className="h-5 w-48 rounded bg-muted animate-pulse" />
-                  <div className="h-4 w-40 rounded bg-muted animate-pulse" />
-                  <div className="h-3.5 w-64 max-w-full rounded bg-muted animate-pulse" />
-                </div>
-              </div>
-              <div className="space-y-2 md:text-right">
-                <div className="h-6 w-36 rounded-full bg-muted animate-pulse md:ml-auto" />
-                <div className="h-4 w-32 rounded bg-muted animate-pulse md:ml-auto" />
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-8 space-y-5">
-              <div className="h-56 rounded-xl border border-border bg-card p-6 animate-pulse" />
-              <div className="h-52 rounded-xl border border-border bg-card p-6 animate-pulse" />
-            </div>
-            <div className="lg:col-span-4 space-y-5">
-              <div className="h-72 rounded-xl border border-border bg-card p-6 animate-pulse" />
-              <div className="h-36 rounded-xl border border-border bg-card p-6 animate-pulse" />
-            </div>
-          </div>
-        </div>
-      ) : loadError ? (
-        <ErrorState message={loadError} onRetry={() => void loadProfile()} />
-      ) : (
-        <div className="space-y-6">
-          {/* HERO GIỚI THIỆU HỒ SƠ */}
-          <Card
-            aria-label="Thông tin tài khoản"
-            className="border-slate-300/90 border-t-[3px] border-t-primary bg-card p-5 sm:p-6 dark:border-border dark:border-t-primary"
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.86fr)_minmax(16rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-6">
+        <div className="grid grid-cols-2 gap-2 lg:col-start-2 lg:grid-cols-1 lg:gap-3">
+          <Link
+            href="/candidate/cvs"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-2 py-2 text-center text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
           >
-            <StudentAvatarUpload
-              variant="hero"
-              fullName={displayName}
-              avatarUrl={profile?.avatarUrl}
-              disabled={saving}
-              onProfileUpdated={handleAvatarProfileUpdated}
-              headerContent={
-                <div className="space-y-1 min-w-0">
-                  <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground break-words">
-                    {displayName}
-                  </h2>
-                  {(accountEmail || profile?.phone) && (
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 break-all">
-                      {[accountEmail, profile?.phone].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
-                  <p className="pt-0.5 text-xs sm:text-sm font-medium text-foreground break-words">
-                    {form.university.trim() || 'Chưa thêm trường đại học'}
-                  </p>
-                </div>
-              }
-              asideContent={
-                <div className="flex flex-col items-start md:items-end md:text-right gap-1.5">
-                  <Badge variant={campusBadge.variant} className="whitespace-nowrap">
-                    {campusBadge.label}
-                  </Badge>
-                  {profile?.studentCode && (
-                    <p className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                      MSSV:{' '}
-                      <span className="font-semibold text-foreground">{profile.studentCode}</span>
-                    </p>
-                  )}
-                  {profile?.updatedAt && (
-                    <div className="space-y-0.5">
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
-                        Cập nhật hồ sơ gần nhất
-                      </p>
-                      <p className="text-xs sm:text-[13px] font-medium text-foreground tabular-nums">
-                        {new Date(profile.updatedAt).toLocaleString('vi-VN')}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              }
-            />
-          </Card>
-
-          {/* LƯỚI NỘI DUNG 2 CỘT: FORM TRÁI & XEM TRƯỚC + EMAIL TRƯỜNG PHẢI */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <FileText size={17} className="shrink-0" aria-hidden="true" />
+            Quản lý CV
+          </Link>
+          <Button
+            variant="outline"
+            className="h-auto rounded-lg px-2 py-2 shadow-none"
+            onClick={() => setPreviewOpen(true)}
+            aria-haspopup="dialog"
+          >
+            <Eye size={18} className="hidden shrink-0 min-[360px]:block" aria-hidden="true" />
+            Xem trước hồ sơ
+          </Button>
+        </div>
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          {editing ? (
             <form
               id="profile-form"
-              className="lg:col-span-8 space-y-5"
+              className="space-y-5"
               onSubmit={handleSubmit}
               noValidate
             >
@@ -602,7 +574,7 @@ function CandidateProfileContent() {
                           variant="outline"
                           size="sm"
                           onClick={() => focusField(key)}
-                          className="h-7 bg-background text-xs"
+                          className="bg-background text-xs"
                         >
                           Sửa {PROFILE_FIELD_LABELS[key] || key}
                         </Button>
@@ -612,520 +584,423 @@ function CandidateProfileContent() {
                 </div>
               )}
 
-              {/* NHÓM 1: HỌC VẤN */}
-              <Card className="p-5 sm:p-6">
-                <CardHeader className="p-0 pb-4">
-                  <CardTitle className="text-base sm:text-lg">Học vấn</CardTitle>
-                  <CardDescription>
-                    Thông tin cơ bản về quá trình học của bạn.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Input
-                        label="Mã số sinh viên (tùy chọn)"
-                        name="studentCode"
-                        placeholder="VD: 21520001"
-                        maxLength={PROFILE_LIMITS.STUDENT_CODE_MAX}
-                        aria-describedby={!fieldErrors.studentCode ? 'profile-student-code-note' : undefined}
-                        value={form.studentCode}
-                        error={fieldErrors.studentCode}
-                        disabled={saving}
-                        onChange={handleFieldChange}
-                        onBlur={handleFieldBlur}
-                      />
-                      {!fieldErrors.studentCode && (
-                        <p id="profile-student-code-note" className="text-xs text-muted-foreground">
-                          Từ 4 đến 32 ký tự; có thể bỏ trống.
-                        </p>
-                      )}
-                    </div>
-
-                    <Input
-                      label="Năm tốt nghiệp dự kiến"
-                      name="graduationYear"
-                      type="number"
-                      inputMode="numeric"
-                      placeholder="VD: 2026"
-                      min={PROFILE_LIMITS.GRADUATION_YEAR_MIN}
-                      max={PROFILE_LIMITS.GRADUATION_YEAR_MAX}
-                      value={form.graduationYear}
-                      error={fieldErrors.graduationYear}
-                      disabled={saving}
-                      onChange={handleFieldChange}
-                      onBlur={handleFieldBlur}
-                    />
-
-                    <Input
-                      label="Trường đại học"
-                      name="university"
-                      placeholder="VD: Đại học Công nghệ Thông tin - ĐHQG TP.HCM"
-                      maxLength={PROFILE_LIMITS.UNIVERSITY_MAX}
-                      value={form.university}
-                      error={fieldErrors.university}
-                      disabled={saving}
-                      onChange={handleFieldChange}
-                      onBlur={handleFieldBlur}
-                    />
-
-                    <Input
-                      label="Chuyên ngành đào tạo"
-                      name="major"
-                      placeholder="VD: Kỹ thuật Phần mềm"
-                      maxLength={PROFILE_LIMITS.MAJOR_MAX}
-                      value={form.major}
-                      error={fieldErrors.major}
-                      disabled={saving}
-                      onChange={handleFieldChange}
-                      onBlur={handleFieldBlur}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* NHÓM 2: ĐỊNH HƯỚNG TÌM VIỆC */}
-              <Card className="p-5 sm:p-6">
-                <CardHeader className="p-0 pb-4">
-                  <CardTitle className="text-base sm:text-lg">Định hướng tìm việc</CardTitle>
-                  <CardDescription>
-                    Giúp nhà tuyển dụng biết bạn đang tìm cơ hội nào.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-0 space-y-4">
-                  <Select
-                    label="Trạng thái tìm việc"
-                    name="jobSeekingStatus"
-                    value={form.jobSeekingStatus}
-                    error={fieldErrors.jobSeekingStatus}
-                    disabled={saving}
-                    onChange={handleFieldChange}
-                    options={JOB_SEEKING_OPTIONS}
-                  />
-
+              <section className="rounded-xl bg-card p-4 sm:p-6">
+                <SectionHeading icon={GraduationCap}>Học vấn</SectionHeading>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <label
-                        htmlFor="profile-bio"
-                        className="text-[13px] font-medium leading-snug text-foreground"
-                      >
-                        Giới thiệu bản thân
-                      </label>
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {form.bio.length}/{PROFILE_LIMITS.BIO_MAX} ký tự
-                      </span>
-                    </div>
-                    <Textarea
-                      id="profile-bio"
-                      name="bio"
-                      placeholder="Tóm tắt định hướng nghề nghiệp, thế mạnh nổi bật của bạn..."
-                      rows={4}
-                      maxLength={PROFILE_LIMITS.BIO_MAX}
-                      value={form.bio}
-                      error={fieldErrors.bio}
+                    <Input
+                      label="Mã số sinh viên (tùy chọn)"
+                      name="studentCode"
+                      id="profile-student-code"
+                      placeholder="VD: 21520001"
+                      maxLength={PROFILE_LIMITS.STUDENT_CODE_MAX}
+                      aria-describedby={!fieldErrors.studentCode ? 'profile-student-code-note' : undefined}
+                      value={form.studentCode}
+                      error={fieldErrors.studentCode}
                       disabled={saving}
                       onChange={handleFieldChange}
                       onBlur={handleFieldBlur}
                     />
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* NHÓM 3: KỸ NĂNG NỔI BẬT */}
-              <Card className="p-5 sm:p-6">
-                <CardHeader className="p-0 pb-4">
-                  <CardTitle className="text-base sm:text-lg">Kỹ năng nổi bật</CardTitle>
-                  <CardDescription>
-                    Chọn những kỹ năng bạn muốn nhà tuyển dụng thấy đầu tiên.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <SkillEditor
-                    label="Kỹ năng chuyên môn"
-                    addButtonLabel="Thêm kỹ năng"
-                    inputId="profile-skill-input"
-                    skills={form.skills}
-                    onChange={handleSkillsChange}
-                    maxSkills={PROFILE_LIMITS.MAX_SKILLS}
-                    maxSkillLength={PROFILE_LIMITS.SKILL_MAX_LENGTH}
-                    error={fieldErrors.skills}
-                    disabled={saving}
-                    helperText="Nhấn Enter hoặc nút Thêm kỹ năng · Tối đa 20 kỹ năng"
-                  />
-                </CardContent>
-              </Card>
-            </form>
-
-            {/* CỘT PHẢI: XEM TRƯỚC HỒ SƠ & EMAIL TRƯỜNG */}
-            <aside className="lg:col-span-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-5 items-start">
-              {/* CARD XEM TRƯỚC HỒ SƠ */}
-              <Card className="overflow-hidden p-0" aria-labelledby="profile-preview-title">
-                <div
-                  className={clsx(
-                    'border-b px-5 py-3 text-xs font-semibold uppercase tracking-wider',
-                    isDirty
-                      ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
-                      : 'border-blue-200/80 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200',
-                  )}
-                >
-                  {isDirty ? 'Bản xem trước thay đổi chưa lưu' : 'Nhà tuyển dụng sẽ thấy'}
-                </div>
-
-                <div className="p-5 space-y-4">
-                  <div>
-                    <h3
-                      id="profile-preview-title"
-                      className="text-lg font-semibold tracking-tight text-foreground break-words"
-                    >
-                      {displayName}
-                    </h3>
-                    <p className="mt-1 text-xs font-medium text-primary">
-                      {previewStatusLabel}
-                    </p>
-                  </div>
-
-                  <div className="border-t border-border pt-3.5 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Học vấn
-                    </p>
-                    <p className="text-xs sm:text-[13px] leading-relaxed text-foreground break-words">
-                      {previewEducationLine || 'Chưa có thông tin học vấn'}
-                      {form.graduationYear.trim()
-                        ? ` · Dự kiến ${form.graduationYear.trim()}`
-                        : ''}
-                    </p>
-                  </div>
-
-                  <div className="border-t border-border pt-3.5 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Giới thiệu
-                    </p>
-                    <p className="text-xs sm:text-[13px] leading-relaxed text-foreground whitespace-pre-line break-words">
-                      {form.bio.trim() || 'Chưa có phần giới thiệu bản thân.'}
-                    </p>
-                  </div>
-
-                  <div className="border-t border-border pt-3.5 space-y-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Kỹ năng
-                    </p>
-                    {form.skills.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {form.skills.map((skill, idx) => (
-                          <Badge
-                            key={`preview-${skill}-${idx}`}
-                            variant="secondary"
-                            className="rounded-md px-2 py-0.5 text-xs font-medium break-all"
-                          >
-                            {skill}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs italic text-muted-foreground">
-                        Chưa thêm kỹ năng nào.
+                    {!fieldErrors.studentCode && (
+                      <p id="profile-student-code-note" className="text-xs text-muted-foreground">
+                        Từ 4 đến 32 ký tự hoặc để trống.
                       </p>
                     )}
                   </div>
 
-                  <p className="rounded-lg border border-border bg-muted px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                    {isDirty
-                      ? 'Đây là bản xem trước thay đổi chưa lưu. Nhấn “Lưu hồ sơ” để nhà tuyển dụng thấy thông tin mới.'
-                      : 'Thông tin khớp với bản đã lưu. Khi ứng tuyển, hệ thống đính kèm cùng họ tên, email tài khoản, số điện thoại và CV bạn chọn.'}
-                  </p>
+                  <Input
+                    label="Năm tốt nghiệp dự kiến"
+                    name="graduationYear"
+                    type="number"
+                    inputMode="numeric"
+                    placeholder="VD: 2026"
+                    min={PROFILE_LIMITS.GRADUATION_YEAR_MIN}
+                    max={PROFILE_LIMITS.GRADUATION_YEAR_MAX}
+                    value={form.graduationYear}
+                    error={fieldErrors.graduationYear}
+                    disabled={saving}
+                    onChange={handleFieldChange}
+                    onBlur={handleFieldBlur}
+                  />
+
+                  <Input
+                    label="Trường đại học"
+                    name="university"
+                    placeholder="VD: Đại học Công nghệ Thông tin - ĐHQG TP.HCM"
+                    maxLength={PROFILE_LIMITS.UNIVERSITY_MAX}
+                    value={form.university}
+                    error={fieldErrors.university}
+                    disabled={saving}
+                    onChange={handleFieldChange}
+                    onBlur={handleFieldBlur}
+                  />
+
+                  <Input
+                    label="Chuyên ngành đào tạo"
+                    name="major"
+                    placeholder="VD: Kỹ thuật Phần mềm"
+                    maxLength={PROFILE_LIMITS.MAJOR_MAX}
+                    value={form.major}
+                    error={fieldErrors.major}
+                    disabled={saving}
+                    onChange={handleFieldChange}
+                    onBlur={handleFieldBlur}
+                  />
                 </div>
-              </Card>
+              </section>
+              <section className="space-y-4 rounded-xl bg-card p-4 sm:p-6">
+                <SectionHeading icon={BriefcaseBusiness}>Định hướng nghề nghiệp</SectionHeading>
+                <Select
+                  label="Trạng thái tìm việc"
+                  name="jobSeekingStatus"
+                  value={form.jobSeekingStatus}
+                  error={fieldErrors.jobSeekingStatus}
+                  disabled={saving}
+                  onChange={handleFieldChange}
+                  options={JOB_SEEKING_OPTIONS}
+                />
 
-              {/* CARD EMAIL TRƯỜNG (.edu.vn) */}
-              <Card className="p-5">
-                <CardHeader className="p-0 pb-3">
-                  <CardTitle className="text-base">Email trường</CardTitle>
-                  {!profile?.isCampusVerified && !campusPendingEmail && !showChangeCampusEmail && (
-                    <CardDescription className="text-xs sm:text-sm">
-                      Xác nhận định danh sinh viên bằng mã OTP qua email .edu.vn.
-                    </CardDescription>
-                  )}
-                </CardHeader>
-
-                <CardContent className="p-0 space-y-3.5">
-                  {campusError && (
-                    <Alert
-                      variant="destructive"
-                      title={
-                        campusFailedStep === 'confirm'
-                          ? 'Chưa xác thực được mã OTP'
-                          : 'Chưa gửi được mã OTP'
-                      }
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="profile-bio"
+                      className="text-[13px] font-medium leading-snug text-foreground"
                     >
-                      <div className="space-y-2">
-                        <p>{campusError}</p>
-                        {campusCanRetry && !campusRequesting && !campusConfirming && (
-                          <>
-                            {campusFailedStep === 'request' && campusEmailInput.trim() && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={campusCooldown > 0}
-                                onClick={() => void handleRequestCampusOtp()}
-                              >
-                                {campusCooldown > 0
-                                  ? `Thử lại sau (${campusCooldown}s)`
-                                  : 'Thử gửi lại OTP'}
-                              </Button>
-                            )}
-                            {campusFailedStep === 'confirm' &&
-                              campusPendingEmail &&
-                              !validateCampusOtp(campusOtpInput) && (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => void confirmCampusOtp()}
-                                >
-                                  Thử xác nhận lại
-                                </Button>
-                              )}
-                          </>
-                        )}
-                      </div>
-                    </Alert>
-                  )}
+                      Giới thiệu bản thân
+                    </label>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {form.bio.length}/{PROFILE_LIMITS.BIO_MAX} ký tự
+                    </span>
+                  </div>
+                  <Textarea
+                    id="profile-bio"
+                    name="bio"
+                    placeholder="Tóm tắt định hướng nghề nghiệp, thế mạnh nổi bật của bạn..."
+                    rows={4}
+                    maxLength={PROFILE_LIMITS.BIO_MAX}
+                    value={form.bio}
+                    error={fieldErrors.bio}
+                    disabled={saving}
+                    onChange={handleFieldChange}
+                    onBlur={handleFieldBlur}
+                  />
+                </div>
+              </section>
+              <section className="rounded-xl bg-card p-4 sm:p-6">
+                <div className="flex items-baseline justify-between gap-2">
+                  <SectionHeading icon={Shapes}>Kỹ năng nổi bật</SectionHeading>
+                  <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground" aria-live="polite">
+                    {form.skills.length}/{PROFILE_LIMITS.MAX_SKILLS}
+                    <span className="sr-only"> kỹ năng</span>
+                  </span>
+                </div>
+                <SkillEditor
+                  compact
+                  onDraftChange={setSkillDraft}
+                  placeholder="Nhập kỹ năng mới"
+                  label="Kỹ năng chuyên môn"
+                  addButtonLabel="Thêm kỹ năng"
+                  inputId="profile-skill-input"
+                  skills={form.skills}
+                  onChange={handleSkillsChange}
+                  maxSkills={PROFILE_LIMITS.MAX_SKILLS}
+                  maxSkillLength={PROFILE_LIMITS.SKILL_MAX_LENGTH}
+                  error={fieldErrors.skills}
+                  disabled={saving}
+                  helperText={skillDraft.trim()
+                    ? 'Nhấn Enter hoặc dấu cộng để thêm kỹ năng trước khi lưu.'
+                    : undefined}
+                />
+              </section>
+              {saveError && (
+                <div ref={saveErrorRef} tabIndex={-1} className="outline-none">
+                  <Alert variant="destructive" title="Chưa lưu được hồ sơ">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>{saveError}</span>
+                      {canRetrySubmit && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={saving}
+                          onClick={() => void saveProfile()}
+                        >
+                          Thử lưu lại
+                        </Button>
+                      )}
+                    </div>
+                  </Alert>
+                </div>
+              )}
+              <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-card p-3 sm:bottom-4">
+                {hasChanges && (
+                  <span className="mr-auto hidden text-sm text-muted-foreground xl:inline">
+                    {saving ? 'Đang lưu hồ sơ…' : 'Có thay đổi chưa lưu'}
+                  </span>
+                )}
+                <Button type="button" variant="outline" disabled={saving} onClick={cancelEditing}>
+                  Hủy
+                </Button>
+                <Button type="submit" isLoading={saving} disabled={!isDirty || Boolean(skillDraft.trim())}>
+                  {saving ? 'Đang lưu…' : 'Lưu thay đổi'}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <ProfileSummary form={form} />
+          )}
+        </div>
 
-                  {profile?.isCampusVerified && !showChangeCampusEmail ? (
-                    <div className="space-y-3 text-sm">
-                      <p className="text-xs sm:text-[13px] text-muted-foreground">
-                        Đã xác thực danh tính sinh viên.
-                      </p>
-                      <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 dark:border-emerald-900 dark:bg-emerald-950/30">
-                        <p className="text-xs sm:text-sm font-medium text-emerald-950 dark:text-emerald-100 break-all">
-                          {profile.campusEmail}
-                        </p>
-                      </div>
+        <aside className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-2 lg:space-y-6">
+          <section className="space-y-3 rounded-xl bg-card p-4 sm:p-5">
+            <SectionHeading icon={ShieldCheck}>Email trường</SectionHeading>
+            {(!profile.isCampusVerified || showChangeCampusEmail) && (
+              <p className="text-sm text-muted-foreground">
+                {campusPendingEmail ? 'Chờ nhập OTP' : showChangeCampusEmail
+                  ? 'Đang đổi email'
+                  : 'Xác thực sinh viên bằng email có đuôi .edu.vn.'}
+              </p>
+            )}
+            {campusError && (
+              <Alert
+                variant="destructive"
+                title={
+                  campusFailedStep === 'confirm'
+                    ? 'Chưa xác thực được mã OTP'
+                    : 'Chưa gửi được mã OTP'
+                }
+              >
+                <div className="space-y-2">
+                  <p>{campusError}</p>
+                  {campusCanRetry && !campusRequesting && !campusConfirming && (
+                    <>
+                      {campusFailedStep === 'request' && campusEmailInput.trim() && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-auto px-3 py-2 text-sm"
+                          disabled={campusCooldown > 0}
+                          onClick={() => void handleRequestCampusOtp()}
+                        >
+                          {campusCooldown > 0
+                            ? `Thử lại sau (${campusCooldown}s)`
+                            : 'Thử gửi lại OTP'}
+                        </Button>
+                      )}
+                      {campusFailedStep === 'confirm' &&
+                        campusPendingEmail &&
+                        !validateCampusOtp(campusOtpInput) && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-auto px-3 py-2 text-sm"
+                            onClick={() => void confirmCampusOtp()}
+                          >
+                            Thử xác nhận lại
+                          </Button>
+                        )}
+                    </>
+                  )}
+                </div>
+              </Alert>
+            )}
+
+            {profile?.isCampusVerified && !showChangeCampusEmail ? (
+              <div className="space-y-3 text-sm">
+                <p className="flex items-center gap-2 font-medium text-emerald-700 dark:text-emerald-300">
+                  <BadgeCheck size={18} aria-hidden="true" />
+                  Email trường đã xác thực
+                </p>
+                <p>{profile.campusEmail}</p>
+                <Button
+                  id="campus-change-btn"
+                  type="button"
+                  variant="outline"
+                  className="h-auto px-3 py-2 text-sm"
+                  onClick={() => {
+                    setShowChangeCampusEmail(true);
+                    setCampusError(null);
+                    setCampusEmailFieldError(undefined);
+                    setCampusOtpFieldError(undefined);
+                    setCampusFailedStep(null);
+                    setCampusCanRetry(false);
+                    setCampusEmailInput('');
+                    focusElementById('campus-email-input');
+                  }}
+                >
+                  Đổi email trường
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleRequestCampusOtp();
+                  }}
+                  className="space-y-2.5"
+                  noValidate
+                >
+                  <Input
+                    id="campus-email-input"
+                    label="Địa chỉ email trường (.edu.vn)"
+                    name="campusEmail"
+                    type="email"
+                    placeholder="VD: 21520001@gm.uit.edu.vn"
+                    maxLength={CAMPUS_VERIFICATION_LIMITS.EMAIL_MAX}
+                    value={campusEmailInput}
+                    error={campusEmailFieldError}
+                    disabled={campusRequesting || campusConfirming}
+                    onChange={(e) => {
+                      setCampusEmailInput(e.target.value);
+                      if (campusEmailFieldError) setCampusEmailFieldError(undefined);
+                      if (campusError) setCampusError(null);
+                      if (campusCanRetry) setCampusCanRetry(false);
+                    }}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      className="h-auto px-3 py-2 text-sm"
+                      id="campus-send-btn"
+                      isLoading={campusRequesting}
+                      disabled={campusConfirming || campusCooldown > 0}
+                    >
+                      {campusRequesting
+                        ? 'Đang gửi…'
+                        : campusCooldown > 0
+                          ? `Gửi lại OTP sau (${campusCooldown}s)`
+                          : campusPendingEmail
+                            ? 'Gửi lại mã OTP'
+                            : 'Gửi mã OTP'}
+                    </Button>
+                    {showChangeCampusEmail && (
                       <Button
-                        id="campus-change-btn"
                         type="button"
                         variant="outline"
-                        size="sm"
+                        className="h-auto px-3 py-2 text-sm"
+                        disabled={campusRequesting || campusConfirming}
                         onClick={() => {
-                          setShowChangeCampusEmail(true);
+                          setShowChangeCampusEmail(false);
+                          setCampusPendingEmail(null);
+                          setCampusOtpInput('');
                           setCampusError(null);
                           setCampusEmailFieldError(undefined);
                           setCampusOtpFieldError(undefined);
                           setCampusFailedStep(null);
                           setCampusCanRetry(false);
-                          setCampusEmailInput('');
-                          focusElementById('campus-email-input');
+                          focusElementById('campus-change-btn');
                         }}
                       >
-                        Đổi email trường
+                        Hủy
+                      </Button>
+                    )}
+                  </div>
+                </form>
+
+                {campusPendingEmail && (
+                  <form
+                    onSubmit={handleConfirmCampusOtp}
+                    className="space-y-3 border-t border-border pt-3.5"
+                    noValidate
+                  >
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Mã 6 chữ số đã gửi tới{' '}
+                      <span className="font-medium text-foreground break-all">
+                        {campusPendingEmail}
+                      </span>
+                      {campusExpiresAt
+                        ? ` (hết hạn lúc ${new Date(campusExpiresAt).toLocaleTimeString('vi-VN')})`
+                        : ''}
+                      .
+                    </p>
+                    <Input
+                      id="campus-otp-input"
+                      label="Mã OTP (6 chữ số)"
+                      name="campusOtp"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder="123456"
+                      maxLength={CAMPUS_VERIFICATION_LIMITS.OTP_LENGTH}
+                      value={campusOtpInput}
+                      error={campusOtpFieldError}
+                      disabled={campusConfirming || campusRequesting}
+                      onChange={(e) => {
+                        const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setCampusOtpInput(digitsOnly);
+                        if (campusOtpFieldError) setCampusOtpFieldError(undefined);
+                        if (campusError) setCampusError(null);
+                        if (campusCanRetry) setCampusCanRetry(false);
+                      }}
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        className="h-auto px-3 py-2 text-sm"
+                        isLoading={campusConfirming}
+                        disabled={campusRequesting}
+                      >
+                        {campusConfirming ? 'Đang xác nhận…' : 'Xác nhận OTP'}
                       </Button>
                     </div>
-                  ) : (
-                    <div className="space-y-4">
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void handleRequestCampusOtp();
-                        }}
-                        className="space-y-2.5"
-                        noValidate
-                      >
-                        <Input
-                          id="campus-email-input"
-                          label="Địa chỉ email trường (.edu.vn)"
-                          name="campusEmail"
-                          type="email"
-                          placeholder="VD: 21520001@gm.uit.edu.vn"
-                          maxLength={CAMPUS_VERIFICATION_LIMITS.EMAIL_MAX}
-                          value={campusEmailInput}
-                          error={campusEmailFieldError}
-                          disabled={campusRequesting || campusConfirming}
-                          onChange={(e) => {
-                            setCampusEmailInput(e.target.value);
-                            if (campusEmailFieldError) setCampusEmailFieldError(undefined);
-                            if (campusError) setCampusError(null);
-                            if (campusCanRetry) setCampusCanRetry(false);
-                          }}
-                        />
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            type="submit"
-                            variant="secondary"
-                            size="sm"
-                            isLoading={campusRequesting}
-                            disabled={campusConfirming || campusCooldown > 0}
-                          >
-                            {campusRequesting
-                              ? 'Đang gửi…'
-                              : campusCooldown > 0
-                                ? `Gửi lại OTP sau (${campusCooldown}s)`
-                                : campusPendingEmail
-                                  ? 'Gửi lại mã OTP'
-                                  : 'Gửi mã OTP'}
-                          </Button>
-                          {showChangeCampusEmail && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={campusRequesting || campusConfirming}
-                              onClick={() => {
-                                setShowChangeCampusEmail(false);
-                                setCampusPendingEmail(null);
-                                setCampusOtpInput('');
-                                setCampusError(null);
-                                setCampusEmailFieldError(undefined);
-                                setCampusOtpFieldError(undefined);
-                                setCampusFailedStep(null);
-                                setCampusCanRetry(false);
-                                focusElementById('campus-change-btn');
-                              }}
-                            >
-                              Hủy
-                            </Button>
-                          )}
-                        </div>
-                      </form>
-
-                      {campusPendingEmail && (
-                        <form
-                          onSubmit={handleConfirmCampusOtp}
-                          className="space-y-3 border-t border-border pt-3.5"
-                          noValidate
-                        >
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            Mã 6 chữ số đã gửi tới{' '}
-                            <span className="font-medium text-foreground break-all">
-                              {campusPendingEmail}
-                            </span>
-                            {campusExpiresAt
-                              ? ` (hết hạn lúc ${new Date(campusExpiresAt).toLocaleTimeString('vi-VN')})`
-                              : ''}
-                            .
-                          </p>
-                          <Input
-                            id="campus-otp-input"
-                            label="Mã OTP (6 chữ số)"
-                            name="campusOtp"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            placeholder="123456"
-                            maxLength={CAMPUS_VERIFICATION_LIMITS.OTP_LENGTH}
-                            value={campusOtpInput}
-                            error={campusOtpFieldError}
-                            disabled={campusConfirming || campusRequesting}
-                            onChange={(e) => {
-                              const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 6);
-                              setCampusOtpInput(digitsOnly);
-                              if (campusOtpFieldError) setCampusOtpFieldError(undefined);
-                              if (campusError) setCampusError(null);
-                              if (campusCanRetry) setCampusCanRetry(false);
-                            }}
-                          />
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                              type="submit"
-                              variant="primary"
-                              size="sm"
-                              isLoading={campusConfirming}
-                              disabled={campusRequesting}
-                            >
-                              {campusConfirming ? 'Đang xác nhận…' : 'Xác nhận OTP'}
-                            </Button>
-                          </div>
-                          {process.env.NODE_ENV !== 'production' && (
-                            <p className="text-xs text-muted-foreground">
-                              Môi trường dev: xem hộp thư OTP tại Mailpit (cổng 8026).
-                            </p>
-                          )}
-                        </form>
-                      )}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </aside>
-          </div>
-
-          {/* LỖI LƯU HỒ SƠ (MẠNG / MÁY CHỦ) */}
-          {saveError && (
-            <div ref={saveErrorRef} tabIndex={-1} className="outline-none">
-              <Alert variant="destructive" title="Chưa lưu được hồ sơ">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>{saveError}</span>
-                  {canRetrySubmit && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={saving}
-                      onClick={() => void saveProfile()}
-                    >
-                      Thử lưu lại
-                    </Button>
-                  )}
+                    {process.env.NODE_ENV !== 'production' && (
+                      <p className="text-xs text-muted-foreground">
+                        Môi trường dev: xem hộp thư OTP tại Mailpit (cổng 8026).
+                      </p>
+                    )}
+                  </form>
+                )}
+              </div>
+            )}
+          </section>
+          <section className="rounded-xl bg-card p-4 text-sm sm:p-5">
+            <SectionHeading icon={Contact}>Thông tin liên hệ</SectionHeading>
+            <dl className="space-y-3">
+              {accountEmail && (
+                <div>
+                  <dt className="text-muted-foreground">Email tài khoản</dt>
+                  <dd className="mt-1 font-medium">{accountEmail}</dd>
                 </div>
-              </Alert>
-            </div>
-          )}
-
-          {/* THANH LƯU NGỮ CẢNH: CHỈ HIỆN KHI CÓ THAY ĐỔI CHƯA LƯU HOẶC ĐANG LƯU */}
-          {(isDirty || saving) && (
-            <div
-              className="sticky bottom-0 sm:bottom-4 z-20 -mx-3 sm:mx-0 flex flex-wrap items-center justify-between gap-3 sm:rounded-xl border border-border bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3 shadow-[0_-6px_18px_rgba(15,23,42,0.08)] sm:shadow-md dark:shadow-[0_-6px_18px_rgba(0,0,0,0.35)]"
-            >
-              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-foreground">
-                <span
-                  aria-hidden="true"
-                  className={clsx(
-                    'h-2 w-2 rounded-full shrink-0',
-                    saveError
-                      ? 'bg-destructive'
-                      : 'bg-amber-500 dark:bg-amber-400',
-                  )}
-                />
-                <span>
-                  {saveError
-                    ? 'Chưa lưu được thay đổi'
-                    : saving
-                      ? 'Đang lưu hồ sơ…'
-                      : 'Có thay đổi chưa lưu'}
-                </span>
+              )}
+              {profile.phone && (
+                <div>
+                  <dt className="text-muted-foreground">Số điện thoại</dt>
+                  <dd className="mt-1 font-medium">{profile.phone}</dd>
+                </div>
+              )}
+            </dl>
+            <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+              <div>
+                Cập nhật gần nhất
+                {profile.updatedAt && (
+                  <time dateTime={profile.updatedAt} className="mt-1 block">
+                    {new Date(profile.updatedAt).toLocaleString('vi-VN')}
+                  </time>
+                )}
               </div>
-
-              <div className="flex items-center gap-2 ml-auto shrink-0">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="md"
-                  disabled={saving || !isDirty}
-                  onClick={() => {
-                    if (!profile) return;
-                    applyProfileToForm(profile);
-                    showToast('Đã hủy thay đổi', { variant: 'info' });
-                    focusField('studentCode');
-                  }}
-                  className="border-slate-400 bg-card text-slate-900 hover:bg-slate-100 hover:border-slate-500 focus-visible:ring-offset-card dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
-                >
-                  Hủy thay đổi
-                </Button>
-                <Button
-                  type="submit"
-                  form="profile-form"
-                  variant="primary"
-                  size="md"
-                  isLoading={saving}
-                  disabled={!isDirty && !saveError}
-                  className="focus-visible:ring-offset-card"
-                >
-                  {saving ? 'Đang lưu…' : 'Lưu hồ sơ'}
-                </Button>
-              </div>
+              <Button
+                variant="ghost"
+                className="size-11 shrink-0 px-0"
+                aria-label="Làm mới hồ sơ"
+                title="Làm mới hồ sơ"
+                disabled={editing || campusRequesting || campusConfirming}
+                onClick={() => void loadProfile()}
+              >
+                <RefreshCw size={17} aria-hidden="true" />
+              </Button>
             </div>
-          )}
-        </div>
-      )}
+          </section>
+        </aside>
+      </div>
+      <ProfilePreview
+        open={previewOpen}
+        displayName={displayName}
+        form={form}
+        dirty={isDirty}
+        onClose={() => setPreviewOpen(false)}
+      />
     </div>
   );
 }

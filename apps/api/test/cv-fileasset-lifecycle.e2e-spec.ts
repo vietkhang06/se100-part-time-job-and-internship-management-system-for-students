@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { zipSync } from 'fflate';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import supertest from 'supertest';
@@ -235,6 +236,21 @@ describe('S3-M02-02 & S4-M02-02: CV/FileAsset Lifecycle & Ownership Verification
       // Xác nhận tệp vật lý đã được lưu trên disk
       const existsOnDisk = await storageService.exists(res.body.storageKey);
       expect(existsOnDisk).toBe(true);
+    });
+
+    it('FIN-M02-01: accepts exactly 10 MiB and rejects a non-Word ZIP renamed to DOCX', async () => {
+      const pdf = Buffer.alloc(10 * 1024 * 1024);
+      pdf.write('%PDF-1.7\n');
+      await request(app.getHttpServer())
+        .post('/api/v1/students/cvs/upload')
+        .set('Authorization', `Bearer ${users.studentA.token}`)
+        .attach('file', pdf, 'limit.pdf')
+        .expect(201);
+      await request(app.getHttpServer())
+        .post('/api/v1/students/cvs/upload')
+        .set('Authorization', `Bearer ${users.studentA.token}`)
+        .attach('file', Buffer.from(zipSync({ 'notes.txt': Buffer.from('CV') })), 'generic.docx')
+        .expect(400);
     });
 
     it('LIFECYCLE-02a: Chặn tải lên tệp giả mạo (Windows PE exe trá hình .pdf) với 400 Bad Request', async () => {

@@ -19,10 +19,11 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { UploadFileInput } from '../../application/use-cases/upload-cv-file.use-case';
+import { CV_MAX_FILE_SIZE_BYTES, UploadCvFileUseCase, UploadFileInput } from '../../application/use-cases/upload-cv-file.use-case';
 
 export const CV_FILE_UPLOAD_LIMITS = {
-  fileSize: 10 * 1024 * 1024, // 10MB HTTP boundary limit
+  // Busboy signals the limit at equality. Accept files of exactly 10 MiB.
+  fileSize: CV_MAX_FILE_SIZE_BYTES + 1,
   files: 1,
 };
 
@@ -98,7 +99,6 @@ import { CreateCvUseCase } from '../../application/use-cases/create-cv.use-case'
 import { UpdateCvUseCase } from '../../application/use-cases/update-cv.use-case';
 import { SetDefaultCvUseCase } from '../../application/use-cases/set-default-cv.use-case';
 import { DeleteCvUseCase } from '../../application/use-cases/delete-cv.use-case';
-import { UploadCvFileUseCase } from '../../application/use-cases/upload-cv-file.use-case';
 import { DownloadCvFileUseCase } from '../../application/use-cases/download-cv-file.use-case';
 
 /**
@@ -141,7 +141,8 @@ export class CvsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Tải lên tệp tài liệu CV (PDF/DOCX) để lấy fileAssetId' })
   @ApiResponse({ status: 201, description: 'Tải lên thành công, trả về metadata FileAsset' })
-  @ApiResponse({ status: 400, description: 'Tệp không hợp lệ hoặc vượt quá 10MB' })
+  @ApiResponse({ status: 400, description: 'Tệp không hợp lệ' })
+  @ApiResponse({ status: 413, description: 'Tệp vượt quá 10MB' })
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({ status: 403, description: 'Không phải vai trò STUDENT' })
   async uploadCvFile(

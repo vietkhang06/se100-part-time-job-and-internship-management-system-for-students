@@ -3,10 +3,11 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileAssetDto, FileAssetStatus } from '@campusjob/contracts';
+import { unzipSync } from 'fflate';
 import { FileAssetService } from '../../../../shared/storage/file-asset.service';
 import { hasUnsafeFilenameChars } from '../dto/student-profile-validation.constants';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+export const CV_MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 
 export interface UploadFileInput {
   buffer: Buffer;
@@ -15,12 +16,22 @@ export interface UploadFileInput {
   size?: number;
 }
 
-/**
- * Validates actual file binary content via magic signatures:
- * - PDF: begins with %PDF- (0x25 0x50 0x44 0x46 0x2D)
- * - DOC (CFB): begins with 0xD0 0xCF 0x11 0xE0 0xA1 0xB1 0x1A 0xE1
- * - DOCX (Zip archive): begins with PK\x03\x04 (0x50 0x4B 0x03 0x04)
- */
+function hasWordPackageParts(buffer: Buffer): boolean {
+  const required = new Set(['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
+  try {
+    // Read only the ZIP directory. Do not inflate uploaded entries into memory.
+    unzipSync(buffer, {
+      filter(entry) {
+        if (entry.originalSize > 0 && entry.size > 0) required.delete(entry.name);
+        return false;
+      },
+    });
+    return required.size === 0;
+  } catch {
+    return false;
+  }
+}
+
 export function validateCvFileContent(buffer: Buffer, originalname?: string): string {
   if (!buffer || buffer.length < 4) {
     throw new BadRequestException('Tệp tải lên quá nhỏ hoặc bị rỗng/hỏng.');
@@ -60,7 +71,7 @@ export function validateCvFileContent(buffer: Buffer, originalname?: string): st
     buffer[6] === 0x1a &&
     buffer[7] === 0xe1
   ) {
-    if (!originalname || ext.endsWith('.doc') || ext.endsWith('.docx')) {
+    if (ext.endsWith('.doc') && buffer.includes(Buffer.from('WordDocument\0', 'utf16le'))) {
       return 'application/msword';
     }
   }
@@ -73,7 +84,7 @@ export function validateCvFileContent(buffer: Buffer, originalname?: string): st
     buffer[2] === 0x03 &&
     buffer[3] === 0x04
   ) {
-    if (ext.endsWith('.docx') || ext.endsWith('.doc')) {
+    if (ext.endsWith('.docx') && hasWordPackageParts(buffer)) {
       return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     }
   }
@@ -92,13 +103,16 @@ export class UploadCvFileUseCase {
       throw new BadRequestException('Vui lòng chọn tệp tài liệu hợp lệ để tải lên.');
     }
 
-    const fileSize = file.size ?? file.buffer.length;
-    if (fileSize > MAX_FILE_SIZE) {
+    if (Math.max(file.size ?? 0, file.buffer.length) > CV_MAX_FILE_SIZE_BYTES) {
       throw new BadRequestException('Dung lượng tệp vượt quá giới hạn cho phép (tối đa 10MB).');
     }
 
     // Verify true binary content via magic bytes, preventing MIME spoofing
     const verifiedMimeType = validateCvFileContent(file.buffer, file.originalname);
+    const mime = file.mimetype?.toLowerCase();
+    if (mime && mime !== 'application/octet-stream' && mime !== verifiedMimeType) {
+      throw new BadRequestException('Loại tệp không khớp với nội dung CV.');
+    }
 
     const storedAsset = await this.fileAssetService.storeFileAsset({
       buffer: file.buffer,
