@@ -44,6 +44,8 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
   const [reason, setReason] = React.useState('');
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const submitting = React.useRef(false);
+  const requestClose = () => { if (!submitting.current) onClose(); };
 
   React.useEffect(() => {
     setAction('');
@@ -71,7 +73,8 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!report || isSubmitting || !validate()) return;
+    if (!report || submitting.current || !validate()) return;
+    submitting.current = true;
 
     setIsSubmitting(true);
     try {
@@ -88,6 +91,7 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
         setFormError: (message) => setErrors({ form: message }),
       });
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
@@ -95,7 +99,7 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
   return (
     <Dialog
       isOpen={report !== null}
-      onClose={onClose}
+      onClose={requestClose}
       title="Phán quyết báo cáo vi phạm"
       description="Chế tài chỉ áp dụng khi báo cáo đã được xác nhận có căn cứ."
       className="max-w-2xl"
@@ -150,7 +154,7 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
               <Button type="submit" isLoading={isSubmitting} variant={action && action !== CLOSE_VALUE ? 'destructive' : 'primary'}>
                 {action === CLOSE_VALUE ? 'Đóng báo cáo' : 'Ghi nhận phán quyết'}
               </Button>
-              <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+              <Button type="button" variant="outline" onClick={requestClose} disabled={isSubmitting}>
                 Hủy
               </Button>
             </div>
