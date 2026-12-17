@@ -138,8 +138,8 @@ test.describe('M03 Discovery & UI-M03-01 (W-M03-07)', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.getByLabel('Từ khóa công việc (tiêu đề, mô tả)').fill('NestJS');
-    await page.getByLabel('Thành phố hoặc khu vực').fill('TP.HCM');
-    await page.getByRole('button', { name: 'Tìm việc ngay' }).click();
+    await page.getByLabel('Thành phố hoặc khu vực').selectOption({ label: 'TP. Hồ Chí Minh' });
+    await page.getByRole('button', { name: 'Tìm việc', exact: true }).click();
     await expect(page).toHaveURL(/\/jobs\?keyword=NestJS&city=TP\./, { timeout: 25000 });
     await expect(page.getByText('Backend NodeJS Intern')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Frontend React Part-time')).toHaveCount(0);
@@ -400,6 +400,7 @@ test.describe('M03 Discovery & UI-M03-01 (W-M03-07)', () => {
     await expect(page.getByRole('button', { name: 'Bỏ lưu tin' })).toHaveCount(1);
 
     // 3. Switch account Student A -> Student B: Student A saved state resets & only Student B saved state renders
+    await page.getByRole('button', { name: /^Tài khoản/ }).click();
     await page.getByRole('button', { name: 'Đăng xuất' }).click();
     await expect(page.getByRole('button', { name: 'Bỏ lưu tin' })).toHaveCount(0);
     activeUser = STUDENT_B;

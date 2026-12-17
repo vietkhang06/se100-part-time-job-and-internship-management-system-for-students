@@ -60,7 +60,9 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { title: 'Quản lý người dùng', href: '/admin/users', icon: 'Users', group: 'Quản trị tài khoản & Công ty' },
   { title: 'Quản lý doanh nghiệp', href: '/admin/companies', icon: 'Building2', group: 'Quản trị tài khoản & Công ty' },
   { title: 'Báo cáo & Audit', href: '/admin/reports', icon: 'ClipboardList', group: 'Kiểm duyệt & Phân tích' },
+  { title: 'Kiểm duyệt tin tuyển dụng', href: '/admin/jobs/moderation', icon: 'Briefcase', group: 'Kiểm duyệt & Phân tích' },
   { title: 'Thống kê & Phân tích', href: '/admin/analytics', icon: 'ChartNoAxesColumn', group: 'Kiểm duyệt & Phân tích' },
+  { title: 'Chỉ số tin tuyển dụng', href: '/admin/jobs/metrics', icon: 'Briefcase', group: 'Kiểm duyệt & Phân tích' },
   { title: 'Xử lý vi phạm', href: '/admin/sanctions', icon: 'Gavel', group: 'Kiểm duyệt & Phân tích' },
 ];
 

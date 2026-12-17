@@ -150,6 +150,10 @@ function CandidateProfileContent() {
     }
   }, []);
 
+  const handleAvatarProfileUpdated = useCallback((updatedProfile: StudentProfileDto) => {
+    setProfile((current) => current ? { ...current, avatarUrl: updatedProfile.avatarUrl } : updatedProfile);
+  }, []);
+
   const isDirty = useMemo(() => {
     if (!profile) return false;
     const saved = profileToFormValues(profile);
@@ -347,8 +351,15 @@ function CandidateProfileContent() {
     };
 
     try {
-      const res = await m02Api.updateProfile(payload);
-      applyProfileToForm(res.profile);
+      const { profile: saved } = await m02Api.updateProfile(payload);
+      // Save responses may overlap separate avatar or email updates.
+      setProfile((current) => current ? {
+        ...saved,
+        avatarUrl: current.avatarUrl,
+        campusEmail: current.campusEmail,
+        isCampusVerified: current.isCampusVerified,
+      } : saved);
+      setForm(profileToFormValues(saved));
       setEditing(false);
       setSkillDraft('');
       focusElementById('profile-edit');
@@ -369,7 +380,7 @@ function CandidateProfileContent() {
     } finally {
       setSaving(false);
     }
-  }, [applyProfileToForm, clearToasts, focusElementById, focusField, form, showToast, skillDraft]);
+  }, [clearToasts, focusElementById, focusField, form, showToast, skillDraft]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -449,8 +460,13 @@ function CandidateProfileContent() {
         campusEmail: targetEmail,
         otp: campusOtpInput.trim(),
       });
-      // Verifying the email must not reset unsaved fields or validation errors.
-      setProfile(res.profile);
+      const verified = res.profile;
+      setProfile((current) => current ? {
+        ...current,
+        campusEmail: verified.campusEmail,
+        isCampusVerified: verified.isCampusVerified,
+      } : verified);
+      setCampusEmailInput(verified.campusEmail ?? targetEmail);
       focusElementById('campus-change-btn');
       setCampusPendingEmail(null);
       setCampusExpiresAt(null);
@@ -510,7 +526,7 @@ function CandidateProfileContent() {
         displayName={displayName}
         editing={editing}
         saving={saving}
-        onAvatarChange={setProfile}
+        onAvatarChange={handleAvatarProfileUpdated}
         onEdit={() => {
           setEditing(true);
           focusElementById('profile-student-code');

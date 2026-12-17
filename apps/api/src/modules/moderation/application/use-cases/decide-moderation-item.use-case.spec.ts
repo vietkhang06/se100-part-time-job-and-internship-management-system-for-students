@@ -73,6 +73,22 @@ describe('DecideModerationItemUseCase', () => {
   const approveSaved = () =>
     repo.decide.mockResolvedValue({ item: item({ status: S.APPROVED }), decision: decision(D.APPROVE) });
 
+  it.each([D.REJECT, D.HIDE, D.RESTORE])('rejects Admin job action %s before writing a decision', async (action) => {
+    await expect(useCase.execute('i1', { id: 'adm1', role: UserRole.ADMIN }, { decision: action }))
+      .rejects.toMatchObject({ response: { code: 'ADMIN_JOB_APPROVAL_ONLY' } });
+    expect(repo.decide).not.toHaveBeenCalled();
+  });
+
+  it('checks job eligibility before an Admin decision is written', async () => {
+    const failure = new Error('Job is no longer eligible');
+    const applyDecision = jest.fn();
+    handlers.register(T.JOB, { applyDecision, validateApproval: jest.fn().mockRejectedValue(failure) });
+    await expect(useCase.execute('i1', { id: 'adm1', role: UserRole.ADMIN }, { decision: D.APPROVE }))
+      .rejects.toBe(failure);
+    expect(repo.decide).not.toHaveBeenCalled();
+    expect(applyDecision).not.toHaveBeenCalled();
+  });
+
   it('approves a job, syncs to target and notifies the employer', async () => {
     approveSaved();
     const result = await useCase.execute('i1', moderator, { decision: D.APPROVE });

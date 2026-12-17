@@ -194,12 +194,12 @@ export function JobFilterBar({
       </Select>
 
       <div className={layout === 'sidebar' ? 'space-y-2 sm:col-span-2 lg:col-span-1' : 'space-y-2 sm:col-span-2 lg:col-span-4'}>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid items-end gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
           <Input
             type="number"
             min={0}
             step={500000}
-            label="Lương tối thiểu (VND)"
+            label="Lương tối thiểu (VNĐ)"
             placeholder="VD: 3000000"
             value={localSalaryMin}
             onChange={(e) => {
@@ -212,7 +212,7 @@ export function JobFilterBar({
             type="number"
             min={0}
             step={500000}
-            label="Lương tối đa (VND)"
+            label="Lương tối đa (VNĐ)"
             placeholder="VD: 10000000"
             value={localSalaryMax}
             onChange={(e) => {

@@ -41,5 +41,5 @@ test('FIN-UI-02 moves focus to the mobile toggle when a desktop link is hidden',
   await profile.focus();
   await expect(profile).toBeFocused();
   await page.setViewportSize({ width: 767, height: 900 });
-  await expect(sidebar.getByRole('button', { name: 'Danh mục' })).toBeFocused();
+  await expect(sidebar.getByRole('button', { name: /^(Danh mục|Điều hướng sinh viên)$/ })).toBeFocused();
 });

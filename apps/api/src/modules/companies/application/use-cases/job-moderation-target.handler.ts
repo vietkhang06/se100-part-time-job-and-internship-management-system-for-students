@@ -42,6 +42,41 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
     private readonly prisma?: PrismaService,
   ) {}
 
+  async validateApproval(targetId: string): Promise<void> {
+    const job = await this.jobRepo.findById(targetId);
+    if (!job || job.status !== JobStatus.PENDING_APPROVAL) {
+      throw new BadRequestException('Chỉ có thể duyệt tin đang chờ kiểm duyệt.');
+    }
+    if (job.deadline.getTime() <= Date.now()) {
+      throw new BadRequestException('Tin đã hết hạn nộp hồ sơ.');
+    }
+    await this.requireActiveCompany(job.companyId);
+  }
+
+  private async requireActiveCompany(companyId: string): Promise<void> {
+    const company = await this.companyRepo.findById(companyId);
+    if (!company || company.verificationStatus !== 'VERIFIED') {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Doanh nghiệp chưa được xác thực, không thể duyệt tin tuyển dụng.',
+        code: 'JOB_COMPANY_NOT_ACTIVE',
+      });
+    }
+    if (this.prisma) {
+      const activeSuspension = await this.prisma.companySuspension.findFirst({
+        where: { companyId: companyId, liftedAt: null },
+        select: { sanctionId: true },
+      });
+      if (activeSuspension) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Doanh nghiệp đang bị đình chỉ hoạt động, không thể duyệt tin tuyển dụng.',
+          code: 'JOB_COMPANY_NOT_ACTIVE',
+        });
+      }
+    }
+  }
+
   async applyDecision(context: ModerationDecisionContext): Promise<void> {
     if (context.targetType !== ModerationTargetType.JOB) {
       return;
@@ -72,27 +107,7 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
         }
 
         // Cổng kiểm tra doanh nghiệp phải đang ở trạng thái Hoạt động / Xác thực
-        const company = await this.companyRepo.findById(job.companyId);
-        if (!company || company.verificationStatus !== 'VERIFIED') {
-          throw new BadRequestException({
-            statusCode: 400,
-            message: 'Doanh nghiệp chưa được xác thực, không thể duyệt tin tuyển dụng.',
-            code: 'JOB_COMPANY_NOT_ACTIVE',
-          });
-        }
-        if (this.prisma) {
-          const activeSuspension = await this.prisma.companySuspension.findFirst({
-            where: { companyId: job.companyId, liftedAt: null },
-            select: { sanctionId: true },
-          });
-          if (activeSuspension) {
-            throw new BadRequestException({
-              statusCode: 400,
-              message: 'Doanh nghiệp đang bị đình chỉ hoạt động, không thể duyệt tin tuyển dụng.',
-              code: 'JOB_COMPANY_NOT_ACTIVE',
-            });
-          }
-        }
+        await this.requireActiveCompany(job.companyId);
 
         await this.jobRepo.update(job.id, {
           status: JobStatus.OPEN,

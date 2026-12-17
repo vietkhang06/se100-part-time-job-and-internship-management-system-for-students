@@ -107,6 +107,7 @@ function AdminCompaniesContent() {
     state.detail !== null &&
     state.detail.id === state.selectedId &&
     state.detail.verificationStatus === CompanyVerificationStatus.PENDING_REVIEW;
+  const hasLegalDocuments = Boolean(state.detail?.verifications[0]?.documents.length);
 
   return (
     <div className="space-y-6">
@@ -245,7 +246,7 @@ function AdminCompaniesContent() {
               <Button
                 type="button"
                 variant="primary"
-                disabled={state.isSubmitting}
+                disabled={state.isSubmitting || !hasLegalDocuments}
                 onClick={() => void controller.handleDecision(CompanyVerificationStatus.VERIFIED)}
               >
                 {state.isSubmitting ? 'Đang xử lý...' : 'Duyệt doanh nghiệp'}
@@ -375,6 +376,9 @@ function AdminCompaniesContent() {
             {canDecide && (
               <div className="space-y-3 border-t border-border pt-4">
                 <h3 className="font-semibold text-foreground">Quyết định xác thực</h3>
+                {!hasLegalDocuments && (
+                  <p className="text-sm text-muted-foreground">Hồ sơ đang thiếu giấy tờ pháp lý để phê duyệt.</p>
+                )}
                 <Textarea
                   aria-label="Lý do từ chối"
                   placeholder="Nhập lý do từ chối (bắt buộc nếu từ chối)..."

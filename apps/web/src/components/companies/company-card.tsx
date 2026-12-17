@@ -1,5 +1,6 @@
 import * as React from 'react';
 import Link from 'next/link';
+import { IdentityImage } from '@/components/ui/identity-image';
 import { MapPin, Globe, CheckCircle2, Briefcase } from 'lucide-react';
 import type { PublicCompanyDto } from '@campusjob/contracts';
 import { Badge } from '@/components/ui/badge';
@@ -17,18 +18,7 @@ export function CompanyCard({ company }: CompanyCardProps) {
           {/* Header row: Name & Verified badge */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-lg shrink-0">
-                {company.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={company.logoUrl}
-                    alt={company.name}
-                    className="w-full h-full object-cover rounded-lg"
-                  />
-                ) : (
-                  company.name.charAt(0).toUpperCase()
-                )}
-              </div>
+              <IdentityImage name={company.name} src={company.logoUrl} className="size-12" square />
               <div>
                 <Link
                   href={`/companies/${company.id}`}

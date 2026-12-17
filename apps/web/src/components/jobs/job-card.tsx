@@ -1,6 +1,7 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { Bookmark, MapPin, Building2, Clock, DollarSign, CheckCircle2 } from 'lucide-react';
+import { IdentityImage } from '@/components/ui/identity-image';
+import { Bookmark, MapPin, Clock, DollarSign, CheckCircle2 } from 'lucide-react';
 import type { PublicJobPostingDto } from '@campusjob/contracts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,7 +47,7 @@ export function JobCard({
           {/* Top row: Company & Save button */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <IdentityImage name={job.companyName || 'Doanh nghiệp'} src={job.companyLogoUrl} className="size-9" square />
               <span className="font-medium text-foreground truncate">
                 {job.companyName || 'Doanh nghiệp'}
               </span>

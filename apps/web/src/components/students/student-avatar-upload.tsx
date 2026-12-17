@@ -6,7 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import type { StudentProfileDto } from '@campusjob/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { IdentityImage } from '@/components/ui/identity-image';
 import { useToast } from '@/components/ui/toast';
 import { m02Api } from '@/lib/m02-api';
 import {
@@ -106,7 +106,6 @@ export function StudentAvatarUpload({
   }, [avatarUrl, reloadNonce]);
 
   const busy = disabled || uploading || deleting;
-  const initials = getNameInitials(fullName);
 
   React.useLayoutEffect(() => {
     if (restoreFocusAfterDelete.current && !busy && !avatarUrl) {
@@ -138,6 +137,7 @@ export function StudentAvatarUpload({
       setPendingRetryFile(null);
       showToast(msg);
       onProfileUpdated(res.profile, msg);
+      window.dispatchEvent(new Event('campusjob:student-avatar-changed'));
     } catch (err) {
       if (!isTransientRetryableError(err)) {
         setPendingRetryFile(null);
@@ -175,6 +175,7 @@ export function StudentAvatarUpload({
       showToast(msg);
       restoreFocusAfterDelete.current = true;
       onProfileUpdated(res.profile, msg);
+      window.dispatchEvent(new Event('campusjob:student-avatar-changed'));
     } catch (err) {
       setCanRetryDelete(isTransientRetryableError(err));
       setActionError({
@@ -191,25 +192,13 @@ export function StudentAvatarUpload({
   };
 
   const avatarCircle = (
-    <div
-      className="flex size-[72px] items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-blue-100 text-2xl font-bold text-blue-900 min-[375px]:size-20 lg:size-28 lg:text-4xl"
-      aria-label={avatarUrl ? `Ảnh đại diện của ${fullName}` : 'Chưa có ảnh đại diện'}
-    >
-      {loadingImage || uploading || deleting ? (
-        <Spinner />
-      ) : blobUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={blobUrl}
-          alt={`Ảnh đại diện của ${fullName}`}
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <span>{initials}</span>
-      )}
-    </div>
+    <IdentityImage
+      name={fullName}
+      src={loadingImage || uploading || deleting ? null : blobUrl}
+      alt={`Ảnh đại diện của ${fullName}`}
+      className="size-[72px] border-[3px] border-white text-2xl min-[375px]:size-20 lg:size-28 lg:text-4xl"
+    />
   );
-
   const fileInput = (
     <input
       ref={fileInputRef}

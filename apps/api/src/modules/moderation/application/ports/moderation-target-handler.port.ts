@@ -23,6 +23,7 @@ export interface ModerationDecisionContext {
  * Phải idempotent: có thể được gọi lại khi đồng bộ lại.
  */
 export interface IModerationTargetHandler {
+  validateApproval?(targetId: string): Promise<void>;
   applyDecision(context: ModerationDecisionContext): Promise<void>;
 }
 
