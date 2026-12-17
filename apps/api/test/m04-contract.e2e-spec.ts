@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { M04Workflow } from '../src/modules/applications/application/m04-workflow';
 import { M04WorkflowError } from '../src/modules/applications/application/m04-ports';
+import { EmployerWorkspaceReadService } from '../src/modules/applications/infrastructure/employer-workspace-read.service';
 import { M04Controller } from '../src/modules/applications/presentation/m04.controller';
 import { ApplicationMatchingProcessor } from '../src/modules/applications/infrastructure/application-matching.processor';
 import { JwtAuthGuard } from '../src/shared/guards/jwt-auth.guard';
@@ -32,6 +33,7 @@ describe('M04 API contract with fixture adapters', () => {
       providers: [
         { provide: M04Workflow, useValue: workflow },
         { provide: ApplicationMatchingProcessor, useValue: { retry: jest.fn() } },
+        { provide: EmployerWorkspaceReadService, useValue: { applications: jest.fn(), calendarJobs: jest.fn() } },
         RolesGuard,
       ],
     }).overrideGuard(JwtAuthGuard).useClass(FixtureJwtGuard).compile();
