@@ -30,9 +30,18 @@ test('FIN-M04 Admin browser: RPT-04/05/06 and RPT-08 decision', async ({ page })
     await expect(page.getByRole('heading', { name: new RegExp(id) })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Xuất CSV' })).toBeEnabled();
   }
-  await expect(page.getByText('Hồ sơ nộp:')).toContainText('6');
-  await expect(page.getByText('Hồ sơ có lời mời phỏng vấn:')).toContainText('3');
-  await expect(page.getByText('Hồ sơ trúng tuyển:')).toContainText('1');
+  const summary = page.getByRole('region', { name: 'Kết quả báo cáo' });
+  for (const [label, value] of [
+    ['Hồ sơ nộp', '6'],
+    ['Hồ sơ có lời mời phỏng vấn', '3'],
+    ['Hồ sơ trúng tuyển', '1'],
+  ]) {
+    const inline = summary.getByText(`${label}: ${value}`, { exact: true });
+    const card = summary.getByText(label, { exact: true }).locator('..')
+      .filter({ has: page.getByText(value, { exact: true }) });
+    await expect(inline.or(card)).toHaveCount(1);
+    await expect(inline.or(card)).toBeVisible();
+  }
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Xuất CSV' }).click();
   const csv = await readFile(await (await downloadPromise).path()!);

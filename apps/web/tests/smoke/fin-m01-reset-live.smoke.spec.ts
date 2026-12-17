@@ -9,7 +9,7 @@ test.skip(
 
 test('FIN-M01 browser: forgot and reset password through Mailpit', async ({ page }) => {
   test.setTimeout(120_000);
-  const email = 'uat-student@example.test';
+  const email = 'uat-reset@example.test';
   const newPassword = 'CampusJob-FinalQa-2!';
   const mailpit = 'http://localhost:8026/api/v1';
   const previous = await fetch(`${mailpit}/messages`).then(response => response.json()) as { messages: { ID: string }[] };
