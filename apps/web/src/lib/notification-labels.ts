@@ -10,11 +10,16 @@ export interface NotificationEventMeta {
 }
 
 /**
- * Danh mục chuẩn hóa 15 loại sự kiện thông báo theo NOTIFICATION_EVENT_MATRIX.md (C-20 / R-M05-02).
+ * Danh mục chuẩn hóa 16 loại sự kiện thông báo theo NOTIFICATION_EVENT_MATRIX.md (C-20 / R-M05-02).
  * 11 loại có gửi email (cho phép người dùng cấu hình bật/tắt).
- * 4 loại chỉ nhận thông báo trong ứng dụng (in-app only, không gửi email).
+ * 5 loại chỉ nhận thông báo trong ứng dụng (in-app only, không gửi email).
  */
 export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
+  {
+    eventType: NotificationEventType.INTERVIEW_REMINDER, title: 'Nhắc lịch phỏng vấn',
+    description: 'Nhắc lịch phỏng vấn trước 24 giờ theo thời gian hiện hành.',
+    category: 'INTERVIEW', emailCapable: false, audience: 'Sinh viên và Nhà tuyển dụng',
+  },
   // Ứng tuyển
   {
     eventType: NotificationEventType.APPLICATION_STATUS_CHANGED,

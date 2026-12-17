@@ -31,6 +31,29 @@ import {
   unsaveJob,
 } from '@/lib/m03-api';
 import { getM03ErrorMessage } from '@/lib/m03-labels';
+import { Pager } from '@/components/m05/pager';
+import { ReviewItems, ReviewSummaryCard } from '@/components/reviews/review-list';
+import { listCompanyReviews } from '@/lib/reviews-api';
+import { useAsyncResource } from '@/lib/use-async-resource';
+
+function CompanyReviews({ companyId }: { companyId: string }) {
+  const [page, setPage] = React.useState(1);
+  const load = React.useCallback(() => listCompanyReviews(companyId, page), [companyId, page]);
+  const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải đánh giá doanh nghiệp.');
+  return (
+    <section aria-labelledby="company-reviews-title" className="space-y-4">
+      <h2 id="company-reviews-title" className="text-xl font-bold">Đánh giá doanh nghiệp</h2>
+      {error ? <ErrorState message={error} onRetry={() => void reload()} />
+        : isLoading || !data || data.meta.page !== page ? <Spinner aria-label="Đang tải đánh giá" />
+        : data.data.length === 0 ? <EmptyState title="Chưa có đánh giá công khai" description="Các đánh giá hiển thị sẽ xuất hiện tại đây." />
+        : <>
+          <ReviewSummaryCard summary={data.summary} />
+          <ReviewItems reviews={data.data} />
+          <Pager meta={data.meta} onPage={setPage} />
+        </>}
+    </section>
+  );
+}
 
 export default function CompanyDetailPage() {
   const params = useParams();
@@ -321,6 +344,7 @@ export default function CompanyDetailPage() {
             </div>
           )}
         </section>
+        <CompanyReviews key={companyId} companyId={companyId} />
       </PageContainer>
     </div>
   );

@@ -24,8 +24,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 const header = (
   <PageHeader
-    title="Gửi báo cáo vi phạm"
-    description="Báo cáo nội dung hoặc hành vi vi phạm để Kiểm duyệt viên thẩm tra, và theo dõi các báo cáo bạn đã gửi."
+    title="Báo cáo vi phạm"
   />
 );
 
@@ -68,7 +67,7 @@ function HubContent() {
       </div>
 
       {/* Biểu mẫu được giữ nguyên (chỉ ẩn) khi chuyển tab để không mất nội dung đang nhập. */}
-      <div className={tab === 'form' ? 'max-w-2xl' : 'hidden'}>
+      <div className={tab === 'form' ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'hidden'}>
         {submitted ? (
           <Card className="space-y-4 p-6">
             <Alert variant="success" title="Đã gửi báo cáo">
@@ -90,6 +89,8 @@ function HubContent() {
               </Button>
             </div>
           </Card>
+        ) : role === 'EMPLOYER' && !params.get('targetId') ? (
+          <Alert title="Chọn đối tượng từ ngữ cảnh">Mở hồ sơ ứng viên hoặc đánh giá mà bạn được quyền xem, rồi chọn Báo cáo vi phạm tại đối tượng đó.</Alert>
         ) : (
           <Card className="p-6">
             <ViolationReportForm
@@ -101,6 +102,12 @@ function HubContent() {
             />
           </Card>
         )}
+        <Card className="space-y-4 p-5">
+          <h2 className="text-lg font-semibold">Hỗ trợ báo cáo</h2>
+          <details><summary className="cursor-pointer font-medium">Hướng dẫn sử dụng</summary><p className="mt-2">Chọn đúng đối tượng, nêu lý do cụ thể và kiểm tra nội dung trước khi gửi. Theo dõi kết quả tại Báo cáo đã gửi.</p></details>
+          <details><summary className="cursor-pointer font-medium">Cách chọn đối tượng</summary><p className="mt-2">Dùng nút báo cáo trên trang chi tiết ứng viên hoặc đánh giá. Chỉ báo cáo đối tượng bạn được quyền truy cập.</p></details>
+          <details><summary className="cursor-pointer font-medium">Xem ví dụ bằng chứng</summary><p className="mt-2">Dùng đường dẫn ảnh hoặc tài liệu mô tả hành vi vi phạm, tránh chứa thông tin cá nhân không liên quan. Tối đa 5 đường dẫn, nội dung từ 20 đến 2.000 ký tự.</p></details>
+        </Card>
       </div>
 
       {tab === 'sent' && <MyReportsList />}

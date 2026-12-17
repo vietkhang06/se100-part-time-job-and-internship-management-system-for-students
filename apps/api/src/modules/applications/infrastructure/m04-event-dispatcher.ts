@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { InterviewReminderService } from './interview-reminder.service';
+import { Inject, Optional, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { NotificationEventType } from '@campusjob/contracts';
 import { PrismaService } from '../../../shared/database/prisma.service';
 import {
@@ -20,6 +21,7 @@ export class PrismaM04EventDispatcher implements M04EventDispatcher, OnModuleIni
     private readonly notifications: INotificationPublisher,
     @Inject(M04_JOB_SOURCE)
     private readonly jobs: JobAccessSource,
+    @Optional() private readonly reminders?: InterviewReminderService,
   ) {}
 
   onModuleInit(): void {
@@ -36,6 +38,11 @@ export class PrismaM04EventDispatcher implements M04EventDispatcher, OnModuleIni
     if (this.scheduledDispatchRunning) return;
     this.scheduledDispatchRunning = true;
     try {
+      try {
+        await this.reminders?.enqueueDue();
+      } catch (error: unknown) {
+        this.logger.warn(`Không thể quét nhắc lịch: ${error instanceof Error ? error.message : 'Lỗi dữ liệu'}`);
+      }
       await this.dispatchPending();
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
@@ -45,8 +52,8 @@ export class PrismaM04EventDispatcher implements M04EventDispatcher, OnModuleIni
     }
   }
 
-  async dispatchPending(): Promise<void> {
-    const now = new Date();
+  async dispatchPending(at = new Date()): Promise<void> {
+    const now = at;
     const pending = await this.prisma.m04EventOutbox.findMany({
       where: { publishedAt: null, availableAt: { lte: now } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -54,7 +61,7 @@ export class PrismaM04EventDispatcher implements M04EventDispatcher, OnModuleIni
     });
 
     for (const event of pending) {
-      const retryAt = new Date(Date.now() + Math.min(15 * 60_000, 30_000 * 2 ** event.attemptCount));
+      const retryAt = new Date(now.getTime() + Math.min(15 * 60_000, 30_000 * 2 ** event.attemptCount));
       const claimed = await this.prisma.m04EventOutbox.updateMany({
         where: { id: event.id, publishedAt: null, availableAt: { lte: now } },
         data: { attemptCount: { increment: 1 }, availableAt: retryAt },
@@ -62,6 +69,11 @@ export class PrismaM04EventDispatcher implements M04EventDispatcher, OnModuleIni
       if (claimed.count !== 1) continue;
 
       try {
+        if (event.eventType === NotificationEventType.INTERVIEW_REMINDER) {
+          if (!this.reminders) throw new Error('Dịch vụ nhắc lịch chưa sẵn sàng.');
+          await this.reminders.deliver(event, now);
+          continue;
+        }
         const payload = event.payload as Record<string, unknown>;
         if (event.eventType === 'JOB_CLOSE_SUGGESTED') {
           if (

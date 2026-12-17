@@ -41,13 +41,13 @@ const baseHeader = (
 );
 
 const STATUS_OPTIONS = [
-  { label: 'Chờ xử lý (PENDING)', value: 'PENDING' },
-  { label: 'Có căn cứ (SUBSTANTIATED)', value: 'SUBSTANTIATED' },
-  { label: 'Bác bỏ (DISMISSED)', value: 'DISMISSED' },
-  { label: 'Đã duyệt (APPROVED)', value: 'APPROVED' },
-  { label: 'Đã từ chối (REJECTED)', value: 'REJECTED' },
-  { label: 'Đã ẩn (HIDDEN)', value: 'HIDDEN' },
-  { label: 'Đã khôi phục (RESTORED)', value: 'RESTORED' },
+  { label: 'Chờ xử lý', value: 'PENDING' },
+  { label: 'Có căn cứ', value: 'SUBSTANTIATED' },
+  { label: 'Bác bỏ', value: 'DISMISSED' },
+  { label: 'Đã duyệt', value: 'APPROVED' },
+  { label: 'Đã từ chối', value: 'REJECTED' },
+  { label: 'Đã ẩn', value: 'HIDDEN' },
+  { label: 'Đã khôi phục', value: 'RESTORED' },
 ];
 
 export default function AdminReportsPage() {

@@ -181,9 +181,14 @@ export function applicationJobTitle(item: Pick<ApplicationItem, 'jobId' | 'jobTi
   return item.jobTitle || `Tin tuyển dụng ${item.jobId}`;
 }
 
-export const formatDateTime = (value: string) => new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
-}).format(new Date(value));
+export const formatDateTime = (value: string) => {
+  const date = new Date(value);
+  if (!value || !Number.isFinite(date.getTime())) return '—';
+  const timeZone = 'Asia/Ho_Chi_Minh';
+  const time = date.toLocaleTimeString('vi-VN', { timeZone, hour: '2-digit', minute: '2-digit' });
+  const day = date.toLocaleDateString('vi-VN', { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' });
+  return `${time} · ${day}`;
+};
 
 export function vietnamInputToIso(value: string): string {
   const parsed = parseVietnamDateTimeLocal(value);
@@ -215,6 +220,13 @@ export const m04Api = {
     method: 'POST', body: JSON.stringify({ proposedAt, message: message || undefined }),
   }),
   employerJobs: () => request<JobPostingListResponseDto>('/employer/jobs?limit=100'),
+  workspaceCandidates: (query: { search?: string; jobId?: string; status?: string; order: string; page: number; signal?: AbortSignal }) => {
+    const params = new URLSearchParams({ page: String(query.page), pageSize: '20', order: query.order });
+    if (query.jobId) params.set('jobId', query.jobId);
+    if (query.status) params.set('status', query.status);
+    if (query.search) params.set('search', query.search);
+    return request<CandidatePage>(`/employer/applications?${params}`, { signal: query.signal });
+  },
   candidates: (jobId: string, page = 1, sort: 'asc' | 'desc' = 'desc', options?: { signal?: AbortSignal; sortBy?: 'submittedAt' | 'matchingScore' }) =>
     request<CandidatePage>(`/employer/jobs/${jobId}/applications?page=${page}&pageSize=20&sort=${sort}&sortBy=${options?.sortBy ?? 'submittedAt'}`, { signal: options?.signal }),
   candidate: (id: string, options?: { signal?: AbortSignal }) => request<ApplicationItem>(`/employer/applications/${id}`, { signal: options?.signal }),
@@ -224,6 +236,7 @@ export const m04Api = {
   }),
   invite: (id: string, input: { scheduledAt: string; mode: 'ONSITE' | 'ONLINE'; locationOrLink: string; message?: string }) =>
     request(`/employer/applications/${id}/interviews`, { method: 'POST', body: JSON.stringify(input) }),
+  companyInterviews: (start: string, end: string, jobId: string, scope: string, status: string) => request<InterviewView[]>("/employer/interviews?" + new URLSearchParams({ start, end, scope, status, ...(jobId ? { jobId } : {}) })),
   employerInterviews: (jobId: string) => request<InterviewView[]>(`/employer/jobs/${jobId}/interviews`),
   decideReschedule: (id: string, decision: 'APPROVED' | 'REJECTED') => request(`/employer/interviews/${id}/change-request`, {
     method: 'PATCH', body: JSON.stringify({ decision }),

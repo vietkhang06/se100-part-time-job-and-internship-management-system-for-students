@@ -86,6 +86,13 @@ export function buildNotificationContent(
         }.`,
         sendEmail: true,
       };
+    case NotificationEventType.INTERVIEW_REMINDER: {
+      const date = new Date(str(payload, 'scheduledAt', ''));
+      const schedule = Number.isFinite(date.getTime()) ? date.toLocaleString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric',
+      }) : 'thời gian đã hẹn';
+      return { title: 'Nhắc lịch phỏng vấn', body: `Bạn có lịch phỏng vấn cho "${job}" vào ${schedule}.`, sendEmail: false };
+    }
     case NotificationEventType.INTERVIEW_CONFIRMED:
       return {
         title: 'Ứng viên đã xác nhận lịch phỏng vấn',
