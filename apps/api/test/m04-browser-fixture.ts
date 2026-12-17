@@ -18,12 +18,13 @@ const ids = {
   job: '10000000-0000-4000-8000-000000000005',
   cv: '10000000-0000-4000-8000-000000000006',
 };
+const quotaJobIds = Array.from({ length: 6 }, (_, index) => `10000000-0000-4000-8000-${String(index + 5).padStart(12, '0')}`);
 
 async function cleanup() {
   await prisma.m04EventOutbox.deleteMany({ where: { OR: [{ actorId: { in: [ids.student, ids.hr] } }, { recipientId: { in: [ids.student, ids.hr] } }] } });
   await prisma.notification.deleteMany({ where: { recipientId: { in: [ids.student, ids.hr] } } });
-  await prisma.application.deleteMany({ where: { OR: [{ studentId: ids.student }, { jobId: ids.job }] } });
-  await prisma.jobPosting.deleteMany({ where: { id: ids.job } });
+  await prisma.application.deleteMany({ where: { OR: [{ studentId: ids.student }, { jobId: { in: quotaJobIds } }] } });
+  await prisma.jobPosting.deleteMany({ where: { id: { in: quotaJobIds } } });
   await prisma.company.deleteMany({ where: { id: ids.company } });
   await prisma.user.deleteMany({ where: { id: { in: [ids.student, ids.hr] } } });
 }
@@ -40,7 +41,12 @@ async function seed() {
   await prisma.company.create({ data: { id: ids.company, name: 'Browser Test Company', taxId: 'M04-BROWSER-TEST', verificationStatus: CompanyVerificationStatus.VERIFIED } });
   await prisma.companyMember.create({ data: { companyId: ids.company, userId: ids.hr, role: CompanyMemberRole.OWNER, status: CompanyMemberStatus.ACTIVE } });
   await prisma.companyBranch.create({ data: { id: ids.branch, companyId: ids.company, branchName: 'Browser HQ', addressLine: '1 Test Road', city: 'Ho Chi Minh City' } });
-  await prisma.jobPosting.create({ data: { id: ids.job, companyId: ids.company, branchId: ids.branch, title: 'M04 Browser Test Job', description: 'Browser smoke fixture', industry: 'Software', type: JobType.INTERNSHIP, skills: ['TypeScript'], quantity: 1, deadline: new Date('2035-12-31T00:00:00.000Z'), status: JobStatus.OPEN } });
+  await prisma.jobPosting.createMany({ data: quotaJobIds.map((id, index) => ({
+    id, companyId: ids.company, branchId: ids.branch,
+    title: index === 0 ? 'M04 Browser Test Job' : `M04 Browser Quota Job ${index + 1}`,
+    description: 'Browser smoke fixture', industry: 'Software', type: JobType.INTERNSHIP,
+    skills: ['TypeScript'], quantity: 1, deadline: new Date('2035-12-31T00:00:00.000Z'), status: JobStatus.OPEN,
+  })) });
 }
 
 const action = process.argv[2];

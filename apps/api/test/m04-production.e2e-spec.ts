@@ -241,6 +241,28 @@ describe('S6-M04-01 production AppModule E2E', () => {
     } })).toBe(5);
   });
 
+  it('frees one quota slot after withdrawal without allowing a second application to the same job', async () => {
+    const studentToken = await login(`${tag}-student-2@example.test`);
+    const quotaJobs = jobIds.slice(1, 7);
+    const apply = (jobId: string) => request(app.getHttpServer())
+      .post(`/api/v1/jobs/${jobId}/apply`).set(auth(studentToken)).send({ cvId: otherCvId });
+
+    const submitted = [];
+    for (const jobId of quotaJobs.slice(0, 5)) submitted.push(await apply(jobId).expect(201));
+    expect((await apply(quotaJobs[5])).body.code).toBe('QUOTA_EXCEEDED');
+
+    await request(app.getHttpServer()).patch(`/api/v1/applications/me/${submitted[0].body.id}/withdraw`)
+      .set(auth(studentToken)).expect(200);
+    expect((await apply(quotaJobs[0]).expect(409)).body.code).toBe('DUPLICATE_APPLICATION');
+    await apply(quotaJobs[5]).expect(201);
+
+    const rows = await prisma.application.findMany({ where: {
+      studentId: ids.otherStudent, jobId: { in: quotaJobs },
+    }, select: { status: true } });
+    expect(rows.filter(row => row.status === 'WITHDRAWN')).toHaveLength(1);
+    expect(rows.filter(row => row.status === 'SUBMITTED')).toHaveLength(5);
+  });
+
   it.each([
     [UserStatus.SUSPENDED, 'ACCOUNT_SUSPENDED'],
     [UserStatus.LOCKED, 'ACCOUNT_LOCKED'],

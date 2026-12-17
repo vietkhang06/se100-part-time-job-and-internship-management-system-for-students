@@ -215,6 +215,7 @@ Set-Cookie: campusjob_refresh_token=<new_rotated_token>; Path=/api/v1/auth; Http
 ### 2.4 Đăng xuất phiên hiện tại (Logout)
 
 - **Endpoint:** `POST /api/v1/auth/logout`
+- **FIN-M01-01 decision (16/12/2026):** Logout thường thu hồi refresh session hiện tại và xóa refresh cookie. Access token JWT đã cấp trước đó vẫn hợp lệ cho đến `exp`, tối đa 15 phút; client xóa token đang giữ khi logout. `auth-flow.e2e-spec.ts` kiểm tra cả token còn hiệu lực và refresh cookie bị từ chối. Quy tắc này không áp dụng thay cho việc chặn tài khoản `SUSPENDED`/`LOCKED` tại guard.
 - **Yêu cầu xác thực:** Public endpoint (chấp nhận refresh token từ cookie/header).
 - **Mô tả:** Thu hồi phiên làm việc hiện tại trong cơ sở dữ liệu (`revokedAt = now`) và xóa bỏ refresh cookie trên trình duyệt. Tuân thủ nguyên lý Idempotent: luôn trả về thành công và xóa cookie ngay cả khi client không truyền token hoặc token không còn hợp lệ.
 

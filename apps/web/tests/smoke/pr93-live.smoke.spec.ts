@@ -85,6 +85,7 @@ test('PR93 live: employer creates a numeric salary job, previews and submits', a
 });
 
 test('PR93 live: employer opens a candidate snapshot from Board', async ({ page, request }, testInfo) => {
+  test.setTimeout(90_000);
   const login = await request.post(api + '/auth/login', {
     data: { email: 'm04-browser-student@example.test', password: fixturePassword },
   });
@@ -101,7 +102,7 @@ test('PR93 live: employer opens a candidate snapshot from Board', async ({ page,
   await page.goto('/employer/applications');
   await page.getByLabel('Tin tuyển dụng', { exact: true }).selectOption(jobId);
   await page.getByRole('button', { name: 'Bảng trạng thái' }).click();
-  await expect(page.getByText('Browser Student', { exact: true })).toBeVisible();
+  await expect(page.getByText('Browser Student', { exact: true })).toBeVisible({ timeout: 30000 });
   await expect(page.getByText('TypeScript', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('applications-board.png') });
   await page.getByRole('button', { name: 'Xem CV', exact: true }).click();

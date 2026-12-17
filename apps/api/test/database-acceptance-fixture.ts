@@ -20,6 +20,14 @@ export async function seedAcceptance(prisma: PrismaClient, password: string): Pr
         fullName: `UAT ${role}`, passwordHash, role, status: 'ACTIVE', emailVerifiedAt: createdAt, createdAt,
       } });
     }
+    await tx.user.upsert({
+      where: { id: acceptanceId(5) },
+      update: {},
+      create: {
+        id: acceptanceId(5), email: 'uat-reset@example.test', fullName: 'UAT Password Reset',
+        passwordHash, role: UserRole.STUDENT, status: 'ACTIVE', emailVerifiedAt: createdAt, createdAt,
+      },
+    });
     await tx.studentProfile.upsert({ where: { id: acceptanceId(10) }, update: {}, create: {
       id: acceptanceId(10), userId: acceptanceId(1), university: 'UIT', major: 'Software Engineering',
     } });

@@ -429,9 +429,12 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       expect(await activeSessionCount(state.userId)).toBe(1);
     });
 
-    // Known gap, intentionally not asserted either way: JwtStrategy does not check the
-    // session behind an access token, so it stays valid until it expires (default 15m).
-    it.todo('rejects an access token whose session was revoked by logout (needs sessionId check in JwtStrategy)');
+    it('keeps the issued access token valid after ordinary logout until its 15-minute expiry', async () => {
+      const payload = decodeJwtPayload(state.refreshedAccessToken);
+      expect(Number(payload.exp) - Number(payload.iat)).toBeLessThanOrEqual(15 * 60);
+      await me(state.refreshedAccessToken).expect(200);
+      expectApiError(await refresh(state.refreshedCookie), 401);
+    });
   });
 
   // =========================================================================

@@ -84,6 +84,7 @@ export default function EmployerInterviewsPage() {
     <PageHeader title="Lịch phỏng vấn ứng viên" description="Quản lý đổi lịch và kết quả qua dữ liệu API thật." />
     <div className="max-w-xl rounded-xl border border-border bg-card p-4">
     <Select label="Tin tuyển dụng" disabled={jobsLoading || !jobs.length} value={jobId} onChange={(e) => {
+      if (e.target.value === activeJobId.current) return;
       selectionVersion.current++; requestVersion.current++;
       activeJobId.current = e.target.value;
       setItems([]); setError(null); setBusyId(null); setLoading(true);
