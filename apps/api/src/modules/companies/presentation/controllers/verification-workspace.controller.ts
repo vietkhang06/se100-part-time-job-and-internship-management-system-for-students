@@ -32,9 +32,10 @@ export class VerificationWorkspaceController {
   async reviewJob(@Param('id') id:string) {
     const job = await this.db.jobPosting.findUnique({ where:{id},
       select:{ title:true, description:true, schedule:true, salary:true, benefits:true, deadline:true,
+        skills:true, preferredSkills:true, salaryMin:true, salaryMax:true, isSalaryNegotiable:true,
         branch:{select:{branchName:true,city:true}}, company:{select:{name:true,verificationStatus:true}} } });
     if (!job) throw new NotFoundException('Tin không còn tồn tại.');
-    return job;
+    return { ...job, salaryMin: job.salaryMin?.toNumber() ?? null, salaryMax: job.salaryMax?.toNumber() ?? null };
   }
 
   @Get('pending')

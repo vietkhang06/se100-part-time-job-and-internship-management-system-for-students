@@ -71,6 +71,14 @@ export class DecideModerationItemUseCase {
     }
     const { item } = found;
 
+    if (actor.role === UserRole.ADMIN && item.targetType === ModerationTargetType.JOB &&
+        input.decision !== ModerationDecisionType.APPROVE) {
+      throw new ForbiddenException({
+        message: 'Quản trị viên chỉ có thể duyệt tin tuyển dụng.',
+        code: 'ADMIN_JOB_APPROVAL_ONLY',
+      });
+    }
+
     if (!item.isPending()) {
       throw new ConflictException({
         message: 'Mục này đã được xử lý.',
@@ -109,6 +117,10 @@ export class DecideModerationItemUseCase {
       });
     }
 
+    if (actor.role === UserRole.ADMIN && item.targetType === ModerationTargetType.JOB) {
+      await this.handlers.get(item.targetType)?.validateApproval?.(item.targetId);
+    }
+
     const saved = await this.repository.decide({
       itemId,
       decision: input.decision,
@@ -126,7 +138,9 @@ export class DecideModerationItemUseCase {
     }
 
     const synced = await this.syncToTarget(saved.item, saved.decision);
-    await this.notifySubmitter(saved.item, saved.decision);
+    if (actor.role !== UserRole.ADMIN || item.targetType !== ModerationTargetType.JOB || synced.targetSyncedAt) {
+      await this.notifySubmitter(saved.item, saved.decision);
+    }
 
     return {
       item: toItemDto(saved.item),

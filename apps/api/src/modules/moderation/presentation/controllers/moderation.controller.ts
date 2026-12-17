@@ -14,6 +14,8 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import {
   ModerationItemDetailDto,
   ModerationItemDto,
+  ModerationStatus,
+  ModerationTargetType,
   PaginatedResponse,
   UserRole,
 } from '@campusjob/contracts';
@@ -21,6 +23,7 @@ import { JwtAuthGuard } from '../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../shared/decorators/roles.decorator';
 import { CurrentUser } from '../../../../shared/decorators/current-user.decorator';
+import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   DecideModerationItemDto,
   ListModerationQueueQueryDto,
@@ -44,7 +47,35 @@ export class ModerationController {
     private readonly getItem: GetModerationItemUseCase,
     private readonly claimItem: ClaimModerationItemUseCase,
     private readonly decideItem: DecideModerationItemUseCase,
+    private readonly prisma: PrismaService,
   ) {}
+
+  @Get('pending-jobs')
+  @Roles(UserRole.ADMIN)
+  async pendingJobs(
+    @CurrentUser('id') userId: string,
+    @Query() query: ListModerationQueueQueryDto,
+  ) {
+    const result = await this.listQueue.execute(userId, {
+      ...query,
+      status: ModerationStatus.PENDING,
+      targetType: ModerationTargetType.JOB,
+      assignedToMe: false,
+    });
+    const jobs = await this.prisma.jobPosting.findMany({
+      where: { id: { in: result.data.map(({ targetId }) => targetId) } },
+      select: {
+        id: true, title: true,
+        company: { select: { name: true } },
+        branch: { select: { branchName: true } },
+      },
+    });
+    const byId = new Map(jobs.map((job) => [job.id, job]));
+    return {
+      ...result,
+      data: result.data.map((item) => ({ ...item, job: byId.get(item.targetId) ?? null })),
+    };
+  }
 
   @Get('queue')
   @ApiOperation({ summary: 'UC50 — Xem hàng đợi kiểm duyệt (tin, báo cáo, đánh giá)' })
