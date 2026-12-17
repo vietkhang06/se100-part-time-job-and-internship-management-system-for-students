@@ -1,25 +1,26 @@
 import { expect, test } from '@playwright/test';
+import { browserJobs, liveEnabled, login } from './gk-fixture';
 
-const database = process.env.M04_TEST_DATABASE_URL;
-test.skip(
-  process.env.CAMPUSJOB_FIN_M04_LIVE !== '1' ||
-    !/^http:\/\/localhost:\d+$/.test(process.env.PLAYWRIGHT_TEST_BASE_URL ?? '') ||
-    !database || new URL(database).pathname !== '/campusjob_m04_pr93_gk1712_test' ||
-    !process.env.UAT_LOGIN_PASSWORD,
-  'Requires the guarded final QA database, acceptance fixture and explicit live-test flag.',
-);
+test.skip(!liveEnabled || !process.env.UAT_LOGIN_PASSWORD, 'Requires isolated M04 and acceptance fixtures.');
 
-test('GK Admin sees one view and no saved jobs after browser QA', async ({ page }) => {
+test('GK Admin sees one view after a student reloads a job', async ({ page, browser }) => {
   test.setTimeout(180000);
-  await page.goto('/login');
-  await page.getByLabel('Email đăng nhập').fill('uat-admin@example.test');
-  await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.UAT_LOGIN_PASSWORD!);
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin$/, { timeout: 80000 });
+  const job = browserJobs[5];
+  const student = await browser.newPage({ baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL });
+  try {
+    await login(student, 'student');
+    await student.goto('/jobs/' + job.id);
+    await expect(student.getByRole('link', { name: 'Ứng tuyển ngay', exact: true })).toBeVisible();
+    await student.reload();
+    await expect(student.getByRole('link', { name: 'Ứng tuyển ngay', exact: true })).toBeVisible();
+  } finally {
+    await student.close();
+  }
+  await login(page, 'admin');
   await page.goto('/admin/jobs/metrics');
-  await page.getByRole('textbox').fill('10000000-0000-4000-8000-000000000006');
+  await page.getByRole('textbox').fill(job.id);
   await page.getByRole('button', { name: 'Tra cứu', exact: true }).click();
-  const row = page.getByRole('region', { name: 'Tra cứu theo mã tin' }).getByRole('row').filter({hasText:'M04 Browser Quota Job 2'});
+  const row = page.getByRole('region', { name: 'Tra cứu theo mã tin' }).getByRole('row').filter({hasText:job.title});
   await expect(row).toBeVisible({timeout:30000});
   await expect(row.getByRole('cell').nth(2)).toHaveText('1');
   await expect(row.getByRole('cell').nth(3)).toHaveText('0');

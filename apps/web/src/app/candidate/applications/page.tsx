@@ -17,6 +17,10 @@ import { Spinner } from '@/components/ui/spinner';
 import { analyzeCvSkillGap } from '@/lib/cv-skill-match';
 import { ApplicationItem, applicationJobTitle, applicationStatusLabels, formatDateTime, getM04ErrorMessage, m04Api } from '@/lib/m04-api';
 
+function canReplaceCv(item: ApplicationItem, now: number) {
+  return !!item.replaceUntil && Date.parse(item.replaceUntil) > now;
+}
+
 function CandidateApplicationsContent() {
   const searchParams = useSearchParams();
   const initialApplicationId = searchParams.get('applicationId');
@@ -37,6 +41,29 @@ function CandidateApplicationsContent() {
   const [detailError, setDetailError] = React.useState<string | null>(null);
   const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+
+  const [now, setNow] = React.useState(Date.now);
+  const expired = editing !== null && !canReplaceCv(editing, now);
+
+  React.useEffect(() => {
+    let timer: number | undefined;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      const current = Date.now();
+      setNow(current);
+      const deadlines = items.concat(editing ?? []).map(item => Date.parse(item.replaceUntil ?? ''));
+      const next = Math.min(...deadlines.filter(deadline => deadline > current));
+      if (Number.isFinite(next)) timer = window.setTimeout(refresh, next - current);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [items, editing]);
 
   const hasLoadedRef = React.useRef(false);
   const loadSeqRef = React.useRef(0);
@@ -177,7 +204,7 @@ function CandidateApplicationsContent() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {item.replaceUntil && Date.parse(item.replaceUntil) > Date.now() && (
+                  {canReplaceCv(item, now) && (
                     <Button size="sm" variant="outline" disabled={updating} onClick={async () => {
                       setUpdating(true);
                       setRevisionError('');
@@ -230,6 +257,10 @@ function CandidateApplicationsContent() {
         {editing && <form className="space-y-3" onSubmit={async event => {
           event.preventDefault();
           if (updating) return;
+          if (!canReplaceCv(editing, Date.now())) {
+            setNow(Date.now());
+            return;
+          }
           const cvId = String(new FormData(event.currentTarget).get('cvId'));
           setUpdating(true);
           try {
@@ -241,12 +272,12 @@ function CandidateApplicationsContent() {
           finally { setUpdating(false); }
         }}>
           <p>{applicationJobTitle(editing)} · Chỉ được đổi một lần trước khi nhà tuyển dụng xem hồ sơ và trước {formatDateTime(editing.replaceUntil!)} (UTC+7).</p>
-          <label>CV thay thế<select name="cvId" required className="block w-full rounded-md border bg-background p-2">
+          <label>CV thay thế<select name="cvId" disabled={expired || updating} required className="block w-full rounded-md border bg-background p-2">
             <option value="">Chọn CV</option>
             {choices.map(cv => <option key={cv.id} value={cv.id}>{cv.title}{cv.id === editing.cvId ? ' (lấy bản mới nhất)' : ''}</option>)}
           </select></label>
-          {revisionError && <Alert variant="destructive">{revisionError}</Alert>}
-          <Button type="submit" disabled={updating || !choices.length}>Xác nhận đổi CV</Button>
+          {expired ? <Alert variant="warning">Đã hết thời hạn đổi CV.</Alert> : revisionError && <Alert variant="destructive">{revisionError}</Alert>}
+          <Button type="submit" disabled={expired || updating || !choices.length}>Xác nhận đổi CV</Button>
         </form>}
       </Dialog>
       <Dialog

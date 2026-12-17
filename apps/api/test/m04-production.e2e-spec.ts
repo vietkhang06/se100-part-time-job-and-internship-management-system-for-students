@@ -6,6 +6,7 @@ import {
 } from '@prisma/client';
 import request from 'supertest';
 import { randomUUID } from 'crypto';
+import { ApplicationMatchingProcessor } from '../src/modules/applications/infrastructure/application-matching.processor';
 import { AppModule } from '../src/app.module';
 import { configureApplication } from '../src/configure-app';
 import { PasswordHasher } from '../src/modules/auth/infrastructure/security/password-hasher';
@@ -130,6 +131,54 @@ describe('S6-M04-01 production AppModule E2E', () => {
       }
     },
   );
+
+  it.each(['success', 'failure'])('discards stale worker %s after an HTTP CV replacement', async outcome => {
+    const token = await login(`${tag}-student-2@example.test`);
+    const submitted = await request(app.getHttpServer()).post(`/api/v1/jobs/${primaryJobId}/apply`)
+      .set(auth(token)).send({ cvId: otherCvId }).expect(201);
+    const where = { applicationId: submitted.body.id as string };
+    const readMatch = () => prisma.applicationMatch.findUniqueOrThrow({ where });
+    const previousUrl = process.env.MATCHING_EMBEDDING_URL;
+    const model = process.env.MATCHING_EMBEDDING_MODEL || 'bge-m3:latest';
+    // Pause the provider, not the transaction. The real worker holds a DB lease for CV A.
+    let release!: () => void;
+    const blocked = new Promise<void>(resolve => { release = resolve; });
+    let embedding = false;
+    const provider = jest.spyOn(globalThis, 'fetch').mockImplementation(async url => {
+      if (String(url).endsWith('/api/tags')) return Response.json({ models: [{ name: model, digest: 'v1' }] });
+      embedding = true;
+      await blocked;
+      if (outcome === 'failure') throw new Error('provider unavailable');
+      return Response.json({ embeddings: [Array(1024).fill(1), Array(1024).fill(2)] });
+    });
+    let task: Promise<void> | undefined;
+    try {
+      const old = await prisma.applicationMatch.update({ where, data: { nextAttemptAt: new Date(0) } });
+      process.env.MATCHING_EMBEDDING_URL = 'http://localhost:11434';
+      task = new ApplicationMatchingProcessor(prisma).tick();
+      await waitFor(async () => embedding);
+      expect((await readMatch()).leaseOwner).toBeTruthy();
+      const replacement = await prisma.cv.create({ data: {
+        studentProfileId: (await prisma.cv.findUniqueOrThrow({ where: { id: otherCvId } })).studentProfileId,
+        title: 'New matching CV', skills: ['TypeScript'],
+      } });
+      await request(app.getHttpServer()).patch(`/api/v1/applications/me/${where.applicationId}/cv`)
+        .set(auth(token)).send({ cvId: replacement.id }).expect(200);
+      const fresh = await readMatch();
+      expect(fresh.input).not.toEqual(old.input);
+      expect(fresh).toMatchObject({ leaseOwner: null, attempts: 0, cvEmbedding: [], lastErrorCode: null });
+      release();
+      await task;
+      expect(await readMatch()).toEqual(fresh);
+    } finally {
+      release();
+      if (previousUrl === undefined) delete process.env.MATCHING_EMBEDDING_URL;
+      else process.env.MATCHING_EMBEDDING_URL = previousUrl;
+      provider.mockRestore();
+      await task;
+      await prisma.application.delete({ where: { id: where.applicationId } });
+    }
+  });
 
   it('runs submit → review → interview → reschedule → result through real adapters and M05', async () => {
     const [studentToken, otherStudentToken, hrToken, otherHrToken] = await Promise.all([

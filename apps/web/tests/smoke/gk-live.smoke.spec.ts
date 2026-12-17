@@ -1,25 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { browserIds, browserJobs, liveEnabled, login, vietnamSlot } from './gk-fixture';
 
-const database = process.env.M04_TEST_DATABASE_URL;
-test.skip(
-  !process.env.M04_BROWSER_PASSWORD || process.env.CAMPUSJOB_FIN_M04_LIVE !== '1' || !/^http:\/\/localhost:\d+$/.test(process.env.PLAYWRIGHT_TEST_BASE_URL ?? '') || !database || new URL(database).pathname !== '/campusjob_m04_pr93_gk1712_test',
-  'Requires the guarded local M04 browser DB, seeded fixture, API, web and explicit live-test flag.',
-);
-
-const password = process.env.M04_BROWSER_PASSWORD!;
-
-async function login(page: Page, email: string, route: 'candidate' | 'employer') {
-  await page.goto('/login');
-  await page.getByLabel('Email đăng nhập').fill(email);
-  await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/${route}$`), { timeout: 90000 });
-}
+test.skip(!liveEnabled, 'Requires a seeded local M04 browser fixture and explicit live-test flag.');
 
 for (const rejectChange of [false, true]) {
   test(rejectChange ? 'GK employer rejects reschedule' : 'GK student declines invitation', async ({ browser }) => {
-    const jobId = rejectChange ? '10000000-0000-4000-8000-000000000007' : '10000000-0000-4000-8000-000000000006';
-    const jobTitle = rejectChange ? 'M04 Browser Quota Job 3' : 'M04 Browser Quota Job 2';
+    const { id: jobId, title: jobTitle } = browserJobs[rejectChange ? 2 : 1];
     test.setTimeout(420000);
     const viewport = { width: 1440, height: 900 };
     const studentContext = await browser.newContext({ baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL, viewport });
@@ -28,7 +14,7 @@ for (const rejectChange of [false, true]) {
     const employer = await employerContext.newPage();
     try {
       student.setDefaultTimeout(75000); employer.setDefaultTimeout(75000);
-      await login(student, 'm04-browser-student@example.test', 'candidate');
+      await login(student, 'student');
       await student.goto('/employer/applications');
       await expect(student.getByText('Không có quyền truy cập')).toBeVisible();
       await student.goto('/employer/interviews');
@@ -37,7 +23,7 @@ for (const rejectChange of [false, true]) {
       await student.getByRole('link', { name: 'Ứng tuyển ngay', exact: true }).click();
       const applyDialog = student.getByRole('dialog', { name: `Ứng tuyển ${jobTitle}` });
       await expect(applyDialog).toBeVisible({ timeout: 90000 });
-      await expect(applyDialog.getByLabel('CV', { exact: true })).toHaveValue('10000000-0000-4000-8000-000000000006', { timeout: 90000 });
+      await expect(applyDialog.getByLabel('CV', { exact: true })).toHaveValue(browserIds.cv, { timeout: 90000 });
       const applied = student.waitForResponse(response => response.url().endsWith(`/jobs/${jobId}/apply`) && response.request().method() === 'POST');
       await applyDialog.getByRole('button', { name: 'Nộp hồ sơ' }).click();
       expect((await applied).status()).toBe(201);
@@ -51,7 +37,7 @@ for (const rejectChange of [false, true]) {
       await student.reload();
       await expect(student.getByText('Browser CV').first()).toBeVisible({timeout:30000});
       await expect(student.getByRole('button',{name:'Đổi CV',exact:true})).toHaveCount(0);
-      await login(employer, 'm04-browser-hr@example.test', 'employer');
+      await login(employer, 'hr');
       await employer.goto('/employer/applications');
       await employer.getByLabel('Tin tuyển dụng', { exact: true }).selectOption(jobId);
       await expect(employer.getByRole('heading', { name: 'Browser Student', exact: true })).toBeVisible({ timeout: 30_000 });
@@ -59,7 +45,7 @@ for (const rejectChange of [false, true]) {
       await expect(employer.getByRole('dialog', { name: 'CV snapshot ứng viên' })).toBeVisible();
       await employer.getByRole('dialog', { name: 'CV snapshot ứng viên' }).press('Escape');
       await employer.getByRole('button', { name: 'Mời phỏng vấn', exact: true }).click();
-      await employer.locator('input[type="datetime-local"]').fill('2030-01-01T10:00');
+      await employer.locator('input[type="datetime-local"]').fill(vietnamSlot(7, '10'));
       await employer.getByLabel('Liên kết', { exact: true }).fill('https://example.test/fin-interview');
       const invited = employer.waitForResponse(response => response.url().endsWith('/interviews') && response.request().method() === 'POST');
       await employer.getByRole('button', { name: 'Xác nhận', exact: true }).click();
@@ -76,7 +62,7 @@ for (const rejectChange of [false, true]) {
         expect((await confirmed).status()).toBe(201);
         await student.getByRole('button', { name: 'Yêu cầu đổi lịch' }).click();
         const changeDialog = student.getByRole('dialog', { name: 'Yêu cầu đổi lịch' });
-        await changeDialog.getByLabel('Thời gian mới (UTC+7)').fill('2030-01-02T11:00');
+        await changeDialog.getByLabel('Thời gian mới (UTC+7)').fill(vietnamSlot(8, '11'));
         await changeDialog.getByLabel('Lý do').fill('Kiểm thử lịch hai vai trò');
         const changed = student.waitForResponse(response => response.url().endsWith(`/interviews/${interviewId}/change-request`) && response.request().method() === 'POST');
         await changeDialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
