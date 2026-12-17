@@ -55,6 +55,18 @@ export class M04Controller {
     return this.workflow.getMineDetail(studentId, id);
   }
 
+  @Post('interviews/:id/decline')
+  @Roles(UserRole.STUDENT)
+  decline(@CurrentUser('id') student: string, @Param('id') id: string) {
+    return this.workflow.declineInvitation(student, id);
+  }
+
+  @Patch('applications/me/:id/cv')
+  @Roles(UserRole.STUDENT)
+  replaceCv(@CurrentUser('id') student: string, @Param('id') id: string, @Body() dto: SubmitApplicationDto) {
+    return this.workflow.replaceCv(student, id, dto.cvId);
+  }
+
   @Patch('applications/me/:id/withdraw')
   @Roles(UserRole.STUDENT)
   withdraw(@CurrentUser('id') studentId: string, @Param('id') id: string) { return this.workflow.withdraw(studentId, id); }

@@ -163,6 +163,29 @@ describe('S6-M04-01 production AppModule E2E', () => {
     await request(app.getHttpServer()).get(`/api/v1/employer/applications/${applicationId}`)
       .set(auth(otherHrToken)).expect(403);
 
+    const revise = (token: string) => request(app.getHttpServer())
+      .patch(`/api/v1/applications/me/${applicationId}/cv`).set(auth(token)).send({ cvId });
+    await revise(otherStudentToken).expect(404);
+    await revise(hrToken).expect(403);
+    const age = (seconds: number) => prisma.application.update({ where: { id: applicationId },
+      data: { createdAt: new Date(Date.now() - seconds * 1000) } });
+    for (const seconds of [900, 901]) {
+      await age(seconds);
+      await revise(studentToken).expect(409);
+    }
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now());
+    const responses = await (async () => {
+      try {
+        await age(899);
+        return await Promise.all([revise(studentToken), revise(studentToken)]);
+      } finally {
+        clock.mockRestore();
+      }
+    })();
+    expect(responses.map(r => r.status).sort()).toEqual([200, 409]);
+    const revision = await prisma.applicationCvRevision.findUniqueOrThrow({ where: { applicationId } });
+    expect(revision.previousSnapshot).toMatchObject({ title: 'Original CV' });
+    expect(responses.find(r => r.status === 200)?.body.cvSnapshot.title).toBe('Changed source CV');
     await request(app.getHttpServer()).patch(`/api/v1/employer/applications/${applicationId}/viewed`)
       .set(auth(hrToken)).expect(200);
     await request(app.getHttpServer()).post(`/api/v1/employer/applications/${applicationId}/interviews`)
@@ -181,6 +204,7 @@ describe('S6-M04-01 production AppModule E2E', () => {
     }
     await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/confirm`).set(auth(otherStudentToken)).expect(404);
     await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/confirm`).set(auth(studentToken)).expect(201);
+    await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/decline`).set(auth(studentToken)).expect(409);
     await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/change-request`)
       .set(auth(studentToken)).send({ proposedAt: '2035-06-11T10:00:00+07:00', message: 'Need another day' }).expect(201);
     await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/change-request`)

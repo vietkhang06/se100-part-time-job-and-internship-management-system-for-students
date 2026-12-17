@@ -15,6 +15,8 @@ const snapshot: CvSnapshotDto = {
 };
 
 class MemoryRepository implements M04Repository {
+  async declineInvitation(): Promise<void> { throw new Error('Use PostgreSQL suite'); }
+  async replaceCv(): Promise<void> { throw new Error('Use PostgreSQL suite'); }
   applications = new Map<string, ApplicationRecord>();
   interviews = new Map<string, InterviewRecord>();
   changes = new Map<string, ChangeRequestRecord>();
