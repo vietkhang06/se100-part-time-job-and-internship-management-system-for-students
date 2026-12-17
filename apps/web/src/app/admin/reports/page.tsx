@@ -60,6 +60,14 @@ export default function AdminReportsPage() {
 
 function AdminReportsContent() {
   const [tab, setTab] = React.useState<'queue' | 'verdict' | 'audit'>('queue');
+  React.useEffect(() => {
+    const openAudit = () => {
+      if (window.location.hash === '#audit') setTab('audit');
+    };
+    openAudit();
+    window.addEventListener('hashchange', openAudit);
+    return () => window.removeEventListener('hashchange', openAudit);
+  }, []);
 
   return (
     <div className="space-y-6">
