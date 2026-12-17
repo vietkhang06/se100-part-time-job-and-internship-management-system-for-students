@@ -295,7 +295,12 @@ function AwaitingVerdictTab() {
 
       {data && <Pager meta={data.meta} isLoading={isLoading} onPage={setPage} />}
 
-      <VerdictDialog report={selected} onClose={() => setSelected(null)} onDone={handleDone} />
+      <VerdictDialog
+        report={selected}
+        onClose={() => setSelected(null)}
+        onSuccess={handleDone}
+        onRefreshNeeded={handleDone}
+      />
     </div>
   );
 }

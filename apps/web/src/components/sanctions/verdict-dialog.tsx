@@ -10,13 +10,12 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ReportDetailView } from '@/components/reports/report-detail';
 import { applySanction, closeReportWithoutSanction } from '@/lib/sanctions-api';
+import { executeVerdictSubmit } from '@/lib/sanctions-ui-state';
 import {
   LOCK_DAYS_MAX,
   LOCK_DAYS_MIN,
   SANCTIONS_BY_REPORT_TARGET,
   SANCTION_TYPE_LABEL,
-  getM05ErrorCode,
-  getM05ErrorMessage,
 } from '@/lib/m05-labels';
 
 const CLOSE_VALUE = 'CLOSE';
@@ -25,8 +24,10 @@ const REASON_MAX = 1000;
 export interface VerdictDialogProps {
   report: ViolationReportDetailDto | null;
   onClose: () => void;
-  /** Gọi sau khi phán quyết thành công, hoặc khi báo cáo đã được xử lý ở nơi khác (để làm mới danh sách). */
-  onDone: () => void;
+  /** Gọi chỉ khi phán quyết thành công. */
+  onSuccess: () => void;
+  /** Gọi khi báo cáo đã được xử lý ở nơi khác và danh sách cần làm mới. */
+  onRefreshNeeded?: () => void;
 }
 
 interface FormErrors {
@@ -37,12 +38,14 @@ interface FormErrors {
 }
 
 /** UC59 — Quản trị viên phán quyết cuối cho báo cáo đã có căn cứ: áp chế tài hoặc đóng không xử phạt. */
-export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
+export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: VerdictDialogProps) {
   const [action, setAction] = React.useState('');
   const [durationDays, setDurationDays] = React.useState('');
   const [reason, setReason] = React.useState('');
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const submitting = React.useRef(false);
+  const requestClose = () => { if (!submitting.current) onClose(); };
 
   React.useEffect(() => {
     setAction('');
@@ -70,29 +73,25 @@ export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!report || isSubmitting || !validate()) return;
+    if (!report || submitting.current || !validate()) return;
+    submitting.current = true;
 
     setIsSubmitting(true);
     try {
-      if (action === CLOSE_VALUE) {
-        await closeReportWithoutSanction(report.id, reason.trim());
-      } else {
-        await applySanction({
-          reportId: report.id,
-          type: action,
-          reason: reason.trim(),
-          durationDays: isLock ? Number(durationDays) : undefined,
-        });
-      }
-      onDone();
-      onClose();
-    } catch (error) {
-      setErrors({ form: getM05ErrorMessage(error, 'Không thể ghi nhận phán quyết. Vui lòng thử lại.') });
-      const code = getM05ErrorCode(error);
-      if (code === 'SANCTION_REPORT_ALREADY_RESOLVED' || code === 'SANCTION_ALREADY_APPLIED_FOR_REPORT') {
-        onDone();
-      }
+      await executeVerdictSubmit({
+        reportId: report.id,
+        action,
+        reason,
+        durationDays: isLock ? Number(durationDays) : undefined,
+        applySanctionFn: applySanction,
+        closeReportFn: closeReportWithoutSanction,
+        onSuccess,
+        onRefreshNeeded,
+        onClose,
+        setFormError: (message) => setErrors({ form: message }),
+      });
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
@@ -100,7 +99,7 @@ export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
   return (
     <Dialog
       isOpen={report !== null}
-      onClose={onClose}
+      onClose={requestClose}
       title="Phán quyết báo cáo vi phạm"
       description="Chế tài chỉ áp dụng khi báo cáo đã được xác nhận có căn cứ."
       className="max-w-2xl"
@@ -155,7 +154,7 @@ export function VerdictDialog({ report, onClose, onDone }: VerdictDialogProps) {
               <Button type="submit" isLoading={isSubmitting} variant={action && action !== CLOSE_VALUE ? 'destructive' : 'primary'}>
                 {action === CLOSE_VALUE ? 'Đóng báo cáo' : 'Ghi nhận phán quyết'}
               </Button>
-              <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+              <Button type="button" variant="outline" onClick={requestClose} disabled={isSubmitting}>
                 Hủy
               </Button>
             </div>

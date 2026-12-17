@@ -8,7 +8,13 @@ import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { getSanction, liftSanction } from '@/lib/sanctions-api';
-import { useAsyncResource } from '@/lib/use-async-resource';
+import {
+  applySanctionLiftSuccess,
+  applySanctionLoadSuccess,
+  canSubmitSanctionLift,
+  createInitialSanctionDetailState,
+  type SanctionDetailState,
+} from '@/lib/sanctions-ui-state';
 import {
   SANCTION_STATUS_LABEL,
   SANCTION_STATUS_VARIANT,
@@ -37,48 +43,77 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 /** Chi tiết chế tài kèm lịch sử (áp dụng, gỡ). UC57 — gỡ chế tài đang hiệu lực. */
 export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }: SanctionDetailDialogProps) {
-  const load = React.useCallback(
-    () => (sanctionId ? getSanction(sanctionId) : Promise.resolve(null)),
-    [sanctionId],
-  );
-  const { data, isLoading, error, reload } = useAsyncResource(load, sanctionId !== null, 'Không thể tải chi tiết chế tài.');
-
+  const [state, setState] = React.useState<SanctionDetailState>(() => createInitialSanctionDetailState(sanctionId));
   const [reason, setReason] = React.useState('');
   const [reasonError, setReasonError] = React.useState<string | null>(null);
-  const [formError, setFormError] = React.useState<string | null>(null);
-  const [isLifting, setIsLifting] = React.useState(false);
+  const loadSeqRef = React.useRef(0);
+  const activeSanctionIdRef = React.useRef<string | null>(sanctionId);
+  activeSanctionIdRef.current = sanctionId;
+
+  const loadDetail = React.useCallback(async (targetId: string) => {
+    if (activeSanctionIdRef.current !== targetId) return;
+    const seq = ++loadSeqRef.current;
+    setState((prev) =>
+      prev.sanctionId === targetId ? { ...prev, isLoading: true, loadError: null } : prev,
+    );
+    try {
+      const result = await getSanction(targetId);
+      if (seq !== loadSeqRef.current) return;
+      setState((prev) => applySanctionLoadSuccess(prev, targetId, result));
+    } catch (err) {
+      if (seq !== loadSeqRef.current) return;
+      const message = getM05ErrorMessage(err, 'Không thể tải chi tiết chế tài.');
+      setState((prev) =>
+        prev.sanctionId === targetId ? { ...prev, isLoading: false, loadError: message } : prev,
+      );
+    }
+  }, []);
 
   React.useEffect(() => {
+    loadSeqRef.current += 1;
     setReason('');
     setReasonError(null);
-    setFormError(null);
-  }, [sanctionId]);
+    setState(createInitialSanctionDetailState(sanctionId));
+    if (sanctionId) {
+      void loadDetail(sanctionId);
+    }
+  }, [sanctionId, loadDetail]);
 
   const handleLift = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!sanctionId || isLifting) return;
+    if (!sanctionId || !canSubmitSanctionLift(state, canLift)) return;
     if (!reason.trim()) {
       setReasonError('Vui lòng nhập lý do gỡ.');
       return;
     }
+    const targetId = sanctionId;
     setReasonError(null);
-    setFormError(null);
-    setIsLifting(true);
+    setState((prev) =>
+      prev.sanctionId === targetId
+        ? { ...prev, isLifting: true, mutationError: null, successMessage: null }
+        : prev,
+    );
     try {
-      await liftSanction(sanctionId, reason.trim());
-      setReason('');
+      const updated = await liftSanction(targetId, reason.trim());
       onChanged();
-      await reload();
+      if (activeSanctionIdRef.current !== targetId) return;
+      setReason('');
+      setState((prev) => applySanctionLiftSuccess(prev, targetId, updated));
+      void loadDetail(targetId);
     } catch (err) {
-      setFormError(getM05ErrorMessage(err, 'Không thể gỡ chế tài. Vui lòng thử lại.'));
+      if (activeSanctionIdRef.current !== targetId) return;
+      const message = getM05ErrorMessage(err, 'Không thể gỡ chế tài. Vui lòng thử lại.');
+      setState((prev) =>
+        prev.sanctionId === targetId ? { ...prev, isLifting: false, mutationError: message } : prev,
+      );
       if (getM05ErrorCode(err) === 'SANCTION_NOT_ACTIVE') {
         onChanged();
-        await reload();
+        void loadDetail(targetId);
       }
-    } finally {
-      setIsLifting(false);
     }
   };
+
+  const { detail: data, isLoading, loadError: error, isLifting, mutationError: formError, successMessage } = state;
 
   return (
     <Dialog isOpen={sanctionId !== null} onClose={onClose} title="Chi tiết chế tài" className="max-w-xl">
@@ -88,6 +123,7 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
             <Spinner />
           </div>
         )}
+        {successMessage && <Alert variant="success">{successMessage}</Alert>}
         {error && <Alert variant="destructive">{error}</Alert>}
         {data && (
           <>

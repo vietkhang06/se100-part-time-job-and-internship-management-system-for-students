@@ -3,6 +3,7 @@
 import * as React from 'react';
 import type { ViolationReportDetailDto } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -17,6 +18,7 @@ import { VerdictDialog } from '@/components/sanctions/verdict-dialog';
 import { SanctionDetailDialog } from '@/components/sanctions/sanction-detail-dialog';
 import { SanctionItems } from '@/components/sanctions/sanction-list';
 import { listReportsAwaitingVerdict, listSanctions } from '@/lib/sanctions-api';
+import { refreshVerdictListAfterOutcome } from '@/lib/sanctions-ui-state';
 import { useAsyncResource } from '@/lib/use-async-resource';
 import {
   REPORT_STATUS_LABEL,
@@ -64,21 +66,24 @@ function AdminSanctionsContent() {
 function VerdictTab() {
   const [page, setPage] = React.useState(1);
   const [selected, setSelected] = React.useState<ViolationReportDetailDto | null>(null);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const load = React.useCallback(() => listReportsAwaitingVerdict(page), [page]);
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải danh sách báo cáo.');
   const reports = data?.data ?? [];
 
-  const handleDone = React.useCallback(() => {
-    // Trang hiện tại có thể vừa hết mục; lùi về trang trước nếu cần.
-    if (data && data.data.length <= 1 && page > 1) {
-      setPage(page - 1);
-    } else {
-      void reload();
-    }
+  const handleSuccess = React.useCallback(() => {
+    setSuccessMessage('Đã ghi nhận phán quyết thành công.');
+    refreshVerdictListAfterOutcome(data?.data.length ?? 0, page, setPage, reload);
+  }, [data, page, reload]);
+
+  const handleRefreshNeeded = React.useCallback(() => {
+    setSuccessMessage(null);
+    refreshVerdictListAfterOutcome(data?.data.length ?? 0, page, setPage, reload);
   }, [data, page, reload]);
 
   return (
     <div className="space-y-4">
+      {successMessage && <Alert variant="success">{successMessage}</Alert>}
       {error ? (
         <ErrorState message={error} onRetry={() => void reload()} />
       ) : isLoading && !data ? (
@@ -108,7 +113,14 @@ function VerdictTab() {
                   </p>
                   <p className="text-xs text-muted-foreground">Thẩm tra lúc {formatDateTime(report.moderatedAt)}</p>
                 </div>
-                <Button type="button" size="sm" onClick={() => setSelected(report)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setSuccessMessage(null);
+                    setSelected(report);
+                  }}
+                >
                   Phán quyết
                 </Button>
               </div>
@@ -118,7 +130,12 @@ function VerdictTab() {
       )}
       {data && <Pager meta={data.meta} isLoading={isLoading} onPage={setPage} />}
 
-      <VerdictDialog report={selected} onClose={() => setSelected(null)} onDone={handleDone} />
+      <VerdictDialog
+        report={selected}
+        onClose={() => setSelected(null)}
+        onSuccess={handleSuccess}
+        onRefreshNeeded={handleRefreshNeeded}
+      />
     </div>
   );
 }
