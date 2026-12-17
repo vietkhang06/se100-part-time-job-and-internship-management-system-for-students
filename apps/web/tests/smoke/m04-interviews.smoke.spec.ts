@@ -75,6 +75,15 @@ for (const operation of ['list', 'approve', 'reject', 'result'] as const) {
   }
 }
 
+test('selecting the current interview job while loading does not strand the spinner', async ({ page }) => {
+  const state = await setup(page, 'list');
+  await state.started.promise;
+  await page.getByLabel('Tin tuyển dụng', { exact: true }).selectOption('A');
+  state.finish.release();
+  await expect(page.getByRole('heading', { name: 'Candidate A', exact: true })).toBeVisible();
+  expect(state.lists).toEqual(['A']);
+});
+
 test('an earlier result for A cannot close a new result dialog after A to B to A', async ({ page }) => {
   const state = await setup(page, 'result');
   await begin(page, 'result');

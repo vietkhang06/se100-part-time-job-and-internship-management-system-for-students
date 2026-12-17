@@ -198,6 +198,7 @@ export default function EmployerApplicationsPage() {
     <PageHeader title="Danh sách hồ sơ ứng tuyển" description="Dữ liệu CV snapshot được lấy trực tiếp từ API theo từng tin thuộc doanh nghiệp." />
     <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-3">
       <Select label="Tin tuyển dụng" disabled={jobsLoading || !jobs.length} value={jobId} onChange={(e) => {
+        if (e.target.value === activeJobId.current) return;
         selectionVersion.current++; requestVersion.current++;
         listController.current?.abort();
         activeJobId.current = e.target.value;

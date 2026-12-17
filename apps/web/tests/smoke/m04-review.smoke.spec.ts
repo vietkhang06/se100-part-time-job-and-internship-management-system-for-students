@@ -109,6 +109,22 @@ test('switching A to B to A invalidates an earlier CV request for A', async ({ p
   expect(state.lists).toEqual(['A', 'B', 'A']);
 });
 
+test('selecting the current job while its list is loading does not leave the page spinning', async ({ page }) => {
+  await setup(page);
+  const started = deferred(), finish = deferred();
+  await page.route('**/employer/jobs/A/applications?**', async route => {
+    started.release();
+    await finish.promise;
+    await route.fulfill({ json: { data: [application('A')], meta: { page: 1, total: 1, totalPages: 1 } } });
+  });
+  await page.getByLabel('Sắp xếp hồ sơ', { exact: true }).selectOption('matchingScore');
+  await started.promise;
+  await page.getByLabel('Tin tuyển dụng', { exact: true }).selectOption('A');
+  finish.release();
+  await expect(page.getByRole('heading', { name: 'Candidate A', exact: true })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0);
+});
+
 for (const failure of [false, true]) {
   test(`late candidate list ${failure ? 'failure' : 'success'} for A preserves B and its pagination and skills`, async ({ page }) => {
     await setup(page);
