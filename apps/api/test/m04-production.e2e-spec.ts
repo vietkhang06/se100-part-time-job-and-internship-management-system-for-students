@@ -180,6 +180,46 @@ describe('S6-M04-01 production AppModule E2E', () => {
     }
   });
 
+  it('integrates company-wide lists, calendar scopes and declined invitations without cross-company leaks', async () => {
+    const [hr, student, outsider] = await Promise.all([
+      login(`${tag}-hr@example.test`), login(`${tag}-student@example.test`), login(`${tag}-hr-2@example.test`),
+    ]);
+    const selected = [jobIds[0], jobIds[1], jobIds[9], jobIds[7]];
+    const applications = [];
+    for (const [index, jobId] of selected.entries()) {
+      applications.push(await prisma.application.create({ data: {
+        studentId: ids.student, jobId, cvId, status: 'INTERVIEW_SCHEDULED',
+        cvSnapshot: { fullName: `Integration ${index}`, originalCvId: cvId, skills: [] },
+        interviews: { create: { scheduledAt: new Date('2035-06-10T02:30:00Z'), mode: 'ONLINE', locationOrLink: 'https://example.test/integration' } },
+      }, include: { interviews: true } }));
+    }
+    try {
+      const list = await request(app.getHttpServer()).get('/api/v1/employer/applications')
+        .query({ pageSize: 2, order: 'nameAsc' }).set(auth(hr)).expect(200);
+      expect(list.body.meta).toMatchObject({ total: 3, totalPages: 2 });
+      expect(list.body.data.map((x: { id: string }) => x.id)).toEqual(applications.slice(0, 2).map(x => x.id));
+      const page2 = await request(app.getHttpServer()).get('/api/v1/employer/applications')
+        .query({ page: 2, pageSize: 2, order: 'nameAsc' }).set(auth(hr)).expect(200);
+      expect(page2.body.data.map((x: { id: string }) => x.id)).toEqual([applications[2].id]);
+      await request(app.getHttpServer()).get('/api/v1/employer/applications').query({ jobId: selected[3] }).set(auth(hr)).expect(403);
+      const range = { start: '2035-06-09T17:00:00Z', end: '2035-06-16T17:00:00Z' };
+      const calendar = (extra = {}) => request(app.getHttpServer()).get('/api/v1/employer/interviews').query({ ...range, ...extra }).set(auth(hr));
+      expect((await calendar().expect(200)).body).toHaveLength(2);
+      expect((await calendar({ scope: 'all' }).expect(200)).body).toHaveLength(3);
+      expect((await calendar({ jobId: selected[1] }).expect(200)).body[0].application.id).toBe(applications[1].id);
+      await calendar({ jobId: selected[3] }).expect(403);
+      const interviewId = applications[1].interviews[0].id;
+      await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/decline`).set(auth(outsider)).expect(403);
+      await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/decline`).set(auth(student)).expect(201);
+      await request(app.getHttpServer()).post(`/api/v1/interviews/${interviewId}/decline`).set(auth(student)).expect(409);
+      expect((await calendar({ status: 'pending' }).expect(200)).body).toHaveLength(1);
+      expect((await calendar({ status: 'withdrawn' }).expect(200)).body[0].application.id).toBe(applications[1].id);
+      expect(await prisma.applicationStatusHistory.count({ where: { applicationId: applications[1].id, actorId: ids.student, toStatus: 'WITHDRAWN' } })).toBe(1);
+    } finally {
+      await prisma.application.deleteMany({ where: { id: { in: applications.map(x => x.id) } } });
+    }
+  });
+
   it('runs submit → review → interview → reschedule → result through real adapters and M05', async () => {
     const [studentToken, otherStudentToken, hrToken, otherHrToken] = await Promise.all([
       login(`${tag}-student@example.test`), login(`${tag}-student-2@example.test`),
