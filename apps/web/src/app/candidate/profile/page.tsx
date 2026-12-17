@@ -143,7 +143,7 @@ function CandidateProfileContent() {
   }, []);
 
   const handleAvatarProfileUpdated = useCallback((updatedProfile: StudentProfileDto) => {
-    setProfile(updatedProfile);
+    setProfile((current) => current ? { ...current, avatarUrl: updatedProfile.avatarUrl } : updatedProfile);
   }, []);
 
   const isDirty = useMemo(() => {
@@ -301,8 +301,15 @@ function CandidateProfileContent() {
     };
 
     try {
-      const res = await m02Api.updateProfile(payload);
-      applyProfileToForm(res.profile);
+      const { profile: saved } = await m02Api.updateProfile(payload);
+      // Save responses may overlap separate avatar or email updates.
+      setProfile((current) => current ? {
+        ...saved,
+        avatarUrl: current.avatarUrl,
+        campusEmail: current.campusEmail,
+        isCampusVerified: current.isCampusVerified,
+      } : saved);
+      setForm(profileToFormValues(saved));
       showToast('Đã lưu hồ sơ');
     } catch (err) {
       setCanRetrySubmit(isTransientRetryableError(err));
@@ -320,7 +327,7 @@ function CandidateProfileContent() {
     } finally {
       setSaving(false);
     }
-  }, [applyProfileToForm, clearToasts, focusField, form, showToast]);
+  }, [clearToasts, focusField, form, showToast]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -400,7 +407,13 @@ function CandidateProfileContent() {
         campusEmail: targetEmail,
         otp: campusOtpInput.trim(),
       });
-      applyProfileToForm(res.profile);
+      const verified = res.profile;
+      setProfile((current) => current ? {
+        ...current,
+        campusEmail: verified.campusEmail,
+        isCampusVerified: verified.isCampusVerified,
+      } : verified);
+      setCampusEmailInput(verified.campusEmail ?? targetEmail);
       setCampusPendingEmail(null);
       setCampusExpiresAt(null);
       setCampusOtpInput('');

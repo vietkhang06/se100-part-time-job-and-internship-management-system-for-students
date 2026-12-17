@@ -99,6 +99,8 @@ function CompaniesContent() {
     });
   };
 
+  const hasFilters = Boolean(filters.keyword || filters.industry || filters.city);
+
   const handleReset = () => {
     router.push('/companies');
   };
@@ -134,7 +136,7 @@ function CompaniesContent() {
               <span>Tìm kiếm</span>
             </Button>
 
-            {(filters.keyword || filters.industry || filters.city) && (
+            {hasFilters && (
               <Button
                 type="button"
                 variant="outline"
@@ -167,10 +169,10 @@ function CompaniesContent() {
 
       {!loading && !error && companies.length === 0 && (
         <EmptyState
-          title="Chưa có doanh nghiệp phù hợp"
-          description="Không tìm thấy doanh nghiệp nào khớp với từ khóa tìm kiếm của bạn."
-          actionLabel="Xem tất cả doanh nghiệp"
-          onAction={handleReset}
+          title={hasFilters ? 'Chưa có doanh nghiệp phù hợp' : 'Chưa có doanh nghiệp công khai'}
+          description={hasFilters ? 'Không tìm thấy doanh nghiệp khớp với bộ lọc.' : 'Doanh nghiệp đã xác thực sẽ xuất hiện tại đây khi được công khai.'}
+          actionLabel={hasFilters ? 'Xem tất cả doanh nghiệp' : undefined}
+          onAction={hasFilters ? handleReset : undefined}
         />
       )}
 
