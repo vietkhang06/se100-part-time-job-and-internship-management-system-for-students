@@ -14,7 +14,7 @@ export function ApplicationScore({ job, cv }: { job: PublicJobPostingDto; cv: Cv
   const reason = !gap.jobHasRequiredSkills && !gap.cvHasSkills
     ? 'Chưa đủ thông tin kỹ năng để tính điểm phù hợp.'
     : !gap.jobHasRequiredSkills ? 'Tin tuyển dụng chưa nêu kỹ năng yêu cầu.'
-    : !gap.cvHasSkills ? 'CV của bạn chưa có thông tin kỹ năng.' : null;
+    : !gap.cvHasSkills ? 'CV chưa có danh sách kỹ năng' : null;
 
   useEffect(() => {
     if (reason) return;
@@ -56,7 +56,7 @@ export function ApplicationScore({ job, cv }: { job: PublicJobPostingDto; cv: Cv
           <div className="flex justify-between font-semibold">Kỹ năng đáp ứng <span>{gap.matchedSkills.length}/{gap.requiredSkills.length}</span></div>
           <div className="mt-3 flex flex-wrap gap-2">
             {gap.matchedSkills.map(skill => <span key={skill} className="rounded-lg bg-blue-100 dark:bg-blue-950 px-2 py-1 text-primary">✓ {skill}</span>)}
-            {gap.missingSkills.map(skill => <span key={skill} className="rounded-lg bg-card px-2 py-1">{skill}</span>)}
+            {gap.missingSkills.map(skill => <span key={skill} className="rounded-lg bg-card px-2 py-1">Thiếu: {skill}</span>)}
           </div>
         </div>
       )}

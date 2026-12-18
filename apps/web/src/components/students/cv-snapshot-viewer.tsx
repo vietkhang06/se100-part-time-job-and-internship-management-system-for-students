@@ -151,7 +151,7 @@ export function CvSnapshotViewer({
               {snapshot.phone ? ` · ${snapshot.phone}` : ' · Chưa có SĐT'}
             </p>
           </div>
-          <Badge variant="secondary">Bản sao CV lúc nộp</Badge>
+          <Badge variant="secondary">Thông tin tại thời điểm ứng tuyển</Badge>
         </div>
 
         <p className="text-xs text-muted-foreground tabular-nums">

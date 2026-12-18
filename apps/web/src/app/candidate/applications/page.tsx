@@ -15,6 +15,7 @@ import { ReviewFormDialog } from '@/components/reviews/review-form-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 
+import { analyzeCvSkillGap } from '@/lib/cv-skill-match';
 import { Spinner } from '@/components/ui/spinner';
 import { ApplicationItem, applicationJobTitle, applicationStatusLabels, formatDateTime, getM04ErrorMessage, m04Api } from '@/lib/m04-api';
 
@@ -144,6 +145,7 @@ function CandidateApplicationsContent() {
   const item = selected && detail?.id === selected.id
     ? { ...selected, history: detail.history }
     : selected;
+  const gap = item && analyzeCvSkillGap(item.cvSnapshot.skills, jobsById[item.jobId]?.skills);
 
   function clearSelection() {
     if (initialApplicationId) window.history.pushState(null, '', '/candidate/applications');
@@ -270,6 +272,11 @@ function CandidateApplicationsContent() {
                 {item.cvSnapshot.skills?.map(skill => <span className="rounded-lg bg-blue-100 dark:bg-blue-950 px-2 py-1 text-sm text-primary" key={skill}>{skill}</span>)}
                 {!item.cvSnapshot.skills?.length && <span>CV chưa khai báo kỹ năng.</span>}
               </div>
+              {!!gap?.missingSkills.length && (
+                <p className="text-sm text-amber-800 dark:text-amber-300">
+                  Thiếu kỹ năng yêu cầu ({gap.missingSkills.length}): {gap.missingSkills.join(', ')}
+                </p>
+              )}
               {item.matchingScore && ['AVAILABLE', 'PROVISIONAL'].includes(item.matchingScore.state) ?
                 <details><summary className="cursor-pointer text-sm text-primary">Điểm phù hợp · {matchingLabel(item.matchingScore)}</summary>
                   <MatchingScoreDetails score={item.matchingScore} />
@@ -394,6 +401,7 @@ function CandidateApplicationsContent() {
               <summary className="cursor-pointer font-semibold">Xem điểm phù hợp: {matchingLabel(detail.matchingScore)}</summary>
               <div className="mt-3"><MatchingScoreDetails score={detail.matchingScore} /></div>
             </details>
+            <h3 className="font-semibold">Bản sao CV lúc nộp</h3>
             <CvSnapshotViewer
               key={detail.id}
               snapshot={detail.cvSnapshot}
