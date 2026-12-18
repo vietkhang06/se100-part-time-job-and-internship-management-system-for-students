@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Brand } from '@/components/ui/brand';
-import { CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, Sparkles } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export interface AuthShellProps {
@@ -69,12 +69,6 @@ export function AuthShell({ children, badgeText = 'CampusJob SE100' }: AuthShell
               </ul>
             </div>
 
-            <div className="mt-8 rounded-xl border border-border bg-secondary/50 p-4 text-xs text-muted-foreground flex items-start gap-2.5">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <span>
-                Phiên đăng nhập được bảo vệ bằng mật khẩu Argon2id và HttpOnly Refresh Token.
-              </span>
-            </div>
           </section>
 
           <section className="min-w-0 flex items-center justify-center">

@@ -1,17 +1,5 @@
-import { apiClient, ApiClientError, refreshSession } from '@/lib/api-client';
-
-/** Gọi API; nếu access token hết hạn (401) thì làm mới phiên một lần rồi gọi lại. */
-export async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  try {
-    return await apiClient<T>(endpoint, options);
-  } catch (error) {
-    if (error instanceof ApiClientError && error.status === 401) {
-      await refreshSession();
-      return apiClient<T>(endpoint, options);
-    }
-    throw error;
-  }
-}
+// apiClient already refreshes and retries protected requests once.
+export { apiClient as request } from '@/lib/api-client';
 
 type QueryValue = string | number | boolean | undefined | null;
 

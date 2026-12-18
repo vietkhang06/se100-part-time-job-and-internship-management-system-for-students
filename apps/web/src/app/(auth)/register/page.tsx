@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -27,7 +28,8 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ fullName?: string; email?: string; password?: string }>({});
   const [error, setError] = useState('');
-  const [successEmail, setSuccessEmail] = useState('');
+  const router = useRouter();
+  const submitting = useRef(false);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -51,12 +53,12 @@ export default function RegisterPage() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (loading) return;
+    if (submitting.current) return;
 
     setError('');
-    setSuccessEmail('');
     if (!validate()) return;
 
+    submitting.current = true;
     setLoading(true);
     try {
       await apiClient<RegisterResponseDto>('/auth/register', {
@@ -67,14 +69,16 @@ export default function RegisterPage() {
           email: formData.email.trim(),
         }),
       });
-      setSuccessEmail(formData.email.trim());
+      router.replace('/verify-email?email=' + encodeURIComponent(formData.email.trim()));
     } catch (err) {
       if (err instanceof ApiClientError) {
-        setError(err.message);
+        setError(err.errorResponse.code === 'EMAIL_ALREADY_EXISTS' || err.status === 409
+          ? 'Email này đã được đăng ký.'
+          : 'Không thể đăng ký. Vui lòng kiểm tra thông tin và thử lại.');
       } else {
         setError('Đã xảy ra lỗi. Vui lòng thử lại.');
       }
-    } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -176,17 +180,7 @@ export default function RegisterPage() {
               </Alert>
             )}
 
-            {successEmail && (
-              <Alert variant="success" role="status">
-                Đăng ký thành công! Vui lòng kiểm tra email để xác thực.{' '}
-                <Link
-                  href={`/verify-email?email=${encodeURIComponent(successEmail)}`}
-                  className="font-semibold underline"
-                >
-                  Đi tới trang xác minh
-                </Link>
-              </Alert>
-            )}
+
             <Button type="submit" variant="primary" className="w-full" isLoading={loading} disabled={loading}>
               {loading ? 'Đang đăng ký...' : 'Đăng ký tài khoản'}
             </Button>

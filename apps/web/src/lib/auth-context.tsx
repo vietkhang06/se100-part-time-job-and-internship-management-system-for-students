@@ -46,12 +46,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     let cancelled = false;
 
+    const onExpired = () => {
+      setUser(null);
+      if (/^\/(candidate|employer|admin|moderator|notifications)(\/|$)/.test(window.location.pathname)) {
+        window.location.replace('/login?expired=1');
+      }
+    };
+    window.addEventListener('auth:expired', onExpired);
     void refresh().finally(() => {
       if (!cancelled) setIsLoading(false);
     });
 
     return () => {
       cancelled = true;
+      window.removeEventListener('auth:expired', onExpired);
     };
   }, [refresh]);
 

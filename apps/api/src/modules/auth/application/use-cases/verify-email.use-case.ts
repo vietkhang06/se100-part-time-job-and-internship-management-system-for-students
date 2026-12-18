@@ -43,11 +43,21 @@ export class VerifyEmailUseCase {
 
     // 2. Validate token state
     if (token.isUsed()) {
-      throw new BadRequestException('Verification token has already been used');
+      const latest = await this.tokenRepository.findLatestByUserId(token.userId);
+      if (latest && latest.id !== token.id) {
+        throw new BadRequestException({
+          code: 'VERIFICATION_SUPERSEDED',
+          message: 'Verification token is no longer valid. Use the latest email.',
+        });
+      }
+      throw new BadRequestException({
+        code: 'VERIFICATION_USED',
+        message: 'Verification token has already been used',
+      });
     }
 
     if (token.isExpired()) {
-      throw new BadRequestException('Verification token has expired');
+      throw new BadRequestException({ code: 'VERIFICATION_EXPIRED', message: 'Verification token has expired' });
     }
 
     // 3. Concurrency-safe atomic token consumption
