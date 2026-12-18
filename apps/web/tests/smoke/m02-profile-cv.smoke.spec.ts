@@ -1537,7 +1537,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
     await page.getByRole('button', { name: 'Xem chi tiết' }).click();
     await expect(page.getByText('Thông tin tại thời điểm ứng tuyển')).toBeVisible();
-    await expect(page.getByText('Kinh nghiệm TypeScript & NestJS')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Kinh nghiệm TypeScript & NestJS')).toBeVisible();
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await assertNoHorizontalOverflow(page);
