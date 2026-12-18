@@ -159,4 +159,30 @@ describe('CreateViolationReportUseCase', () => {
     expect(queue.enqueue).not.toHaveBeenCalled();
     expect(notifications.publish).not.toHaveBeenCalled();
   });
+
+  it('rejects whitespace-only description under 20 trimmed chars', async () => {
+    await expect(useCase.execute(student, input({ description: ' '.repeat(30) }))).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('resolves target context for allowed role and valid target', async () => {
+    const context = await useCase.resolveTargetContext(
+      student,
+      T.COMPANY,
+      '3f9e1c5e-1b6f-4b52-9d52-1d7a0e1f0c11',
+    );
+    expect(context).toEqual({
+      targetType: T.COMPANY,
+      targetId: '3f9e1c5e-1b6f-4b52-9d52-1d7a0e1f0c11',
+      targetLabel: 'ACME',
+    });
+  });
+
+  it('rejects target context when role is not allowed to report targetType', async () => {
+    await expect(
+      useCase.resolveTargetContext(student, T.STUDENT, '3f9e1c5e-1b6f-4b52-9d52-1d7a0e1f0c11'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
 });

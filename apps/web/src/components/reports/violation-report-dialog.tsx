@@ -4,7 +4,11 @@ import * as React from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
-import { ViolationReportForm } from '@/components/reports/violation-report-form';
+import {
+  REPORT_TARGETS_BY_ROLE,
+  ViolationReportForm,
+} from '@/components/reports/violation-report-form';
+import { useAuth } from '@/lib/auth-context';
 import { VIOLATION_TARGET_LABEL } from '@/lib/m05-labels';
 
 export interface ViolationReportDialogProps {
@@ -13,15 +17,14 @@ export interface ViolationReportDialogProps {
   /** COMPANY | STUDENT | JOB | REVIEW */
   targetType: string;
   targetId: string;
-  /** Tên hiển thị của đối tượng (không bắt buộc). */
+  /** Tên hiển thị của đối tượng. */
   targetLabel?: string;
   onSubmitted?: () => void;
 }
 
 /**
  * Hộp thoại gửi báo cáo vi phạm (UC49) với đối tượng cố định. Nhúng vào trang doanh nghiệp, tin tuyển dụng,
- * hồ sơ ứng viên hoặc đánh giá: truyền targetType + targetId của đối tượng bị báo cáo.
- * (Dialog không render khi đóng nên biểu mẫu tự được làm mới mỗi lần mở.)
+ * hồ sơ ứng viên hoặc đánh giá: truyền targetType + targetId + targetLabel của đối tượng bị báo cáo.
  */
 export function ViolationReportDialog({
   isOpen,
@@ -31,13 +34,15 @@ export function ViolationReportDialog({
   targetLabel,
   onSubmitted,
 }: ViolationReportDialogProps) {
+  const { user } = useAuth();
   const [done, setDone] = React.useState(false);
 
   React.useEffect(() => {
     if (isOpen) setDone(false);
-  }, [isOpen]);
+  }, [isOpen, targetType, targetId]);
 
   const typeLabel = VIOLATION_TARGET_LABEL[targetType] ?? targetType;
+  const allowedTypes = user ? REPORT_TARGETS_BY_ROLE[user.role] ?? [] : [];
 
   return (
     <Dialog
@@ -58,7 +63,9 @@ export function ViolationReportDialog({
       ) : (
         <div className="max-h-[65vh] overflow-y-auto pr-1">
           <ViolationReportForm
-            fixedTarget={{ targetType, targetId }}
+            key={`${targetType}:${targetId}`}
+            fixedTarget={{ targetType, targetId, targetLabel }}
+            allowedTypes={allowedTypes}
             onSubmitted={() => {
               setDone(true);
               onSubmitted?.();

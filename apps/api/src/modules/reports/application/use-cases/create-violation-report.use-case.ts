@@ -66,19 +66,20 @@ export class CreateViolationReportUseCase {
     private readonly fileAssetService?: FileAssetService,
   ) {}
 
-  /** UC49 — gửi báo cáo, kiểm tra đối tượng, chặn trùng, rồi chuyển sang hàng chờ kiểm duyệt. */
-  async execute(
+  /** Xác thực quyền báo cáo và phân giải thông tin đối tượng theo C-17. */
+  async resolveTargetContext(
     reporter: { id: string; role: UserRole },
-    input: CreateViolationReportDto,
-  ): Promise<ViolationReportDto> {
-    if (!canReportTarget(reporter.role, input.targetType)) {
+    targetType: ViolationTargetType,
+    targetId: string,
+  ): Promise<{ targetType: ViolationTargetType; targetId: string; targetLabel: string }> {
+    if (!canReportTarget(reporter.role, targetType)) {
       throw new BadRequestException({
         message: 'Bạn không thể báo cáo loại đối tượng này.',
         code: 'REPORT_TARGET_NOT_ALLOWED',
       });
     }
 
-    const resolver = this.resolvers.get(input.targetType);
+    const resolver = this.resolvers.get(targetType);
     if (!resolver) {
       // Fail-closed: chưa kiểm tra được đối tượng thì không nhận báo cáo "mù".
       throw new ServiceUnavailableException({
@@ -87,7 +88,7 @@ export class CreateViolationReportUseCase {
       });
     }
 
-    const target = await resolver.resolve(input.targetId);
+    const target = await resolver.resolve(targetId);
     if (!target) {
       throw new NotFoundException({
         message: 'Không tìm thấy đối tượng cần báo cáo.',
@@ -100,6 +101,28 @@ export class CreateViolationReportUseCase {
         code: 'REPORT_SELF_TARGET',
       });
     }
+
+    return {
+      targetType,
+      targetId,
+      targetLabel: target.label.slice(0, 200),
+    };
+  }
+
+  /** UC49 — gửi báo cáo, kiểm tra đối tượng, chặn trùng, rồi chuyển sang hàng chờ kiểm duyệt. */
+  async execute(
+    reporter: { id: string; role: UserRole },
+    input: CreateViolationReportDto,
+  ): Promise<ViolationReportDto> {
+    const trimmedDescription = input.description?.trim() ?? '';
+    if (trimmedDescription.length < 20 || trimmedDescription.length > 2000) {
+      throw new BadRequestException({
+        message: 'Mô tả chi tiết phải từ 20 đến 2000 ký tự.',
+        code: 'INVALID_REPORT_DESCRIPTION',
+      });
+    }
+
+    const target = await this.resolveTargetContext(reporter, input.targetType, input.targetId);
 
     // Bảo vệ minh chứng: kiểm tra quyền sở hữu, định dạng MIME và dung lượng tệp
     const processedEvidence: CreateReportEvidenceItem[] = [];
@@ -164,9 +187,9 @@ export class CreateViolationReportUseCase {
       reporterId: reporter.id,
       targetType: input.targetType,
       targetId: input.targetId,
-      targetLabel: target.label.slice(0, 200),
+      targetLabel: target.targetLabel,
       reason: input.reason,
-      description: input.description.trim(),
+      description: trimmedDescription,
       openKey: buildOpenKey(reporter.id, input.targetType, input.targetId),
       evidence: processedEvidence,
     });
@@ -179,9 +202,9 @@ export class CreateViolationReportUseCase {
     }
 
     await this.acknowledge(report.id, reporter.id);
-    const status = await this.forwardToModeration(report.id, reporter.id, input, target.label);
+    const status = await this.forwardToModeration(report.id, reporter.id, input, target.targetLabel);
     if (input.targetType === ViolationTargetType.REVIEW) {
-      await this.flagReviewForModeration(input.targetId, target.label);
+      await this.flagReviewForModeration(input.targetId, target.targetLabel);
     }
 
     return toReportDto({ ...report, status } as typeof report);
