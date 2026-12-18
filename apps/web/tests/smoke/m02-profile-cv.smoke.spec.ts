@@ -131,7 +131,7 @@ async function setupStatefulStudentRoutes(page: Page) {
     expireNextCampusOtp: false,
     pendingCampusEmail: null as string | null,
     pendingCampusOtp: '123456',
-    failNextCvListLoad: false,
+    failCvListLoad: false,
     failNextUpload: false,
   };
 
@@ -683,8 +683,7 @@ async function setupStatefulStudentRoutes(page: Page) {
 
     if (pathname.endsWith('/students/cvs')) {
       if (method === 'GET') {
-        if (state.failNextCvListLoad) {
-          state.failNextCvListLoad = false;
+        if (state.failCvListLoad) {
           await route.fulfill({
             status: 500,
             contentType: 'application/json',
@@ -1073,12 +1072,16 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     page,
   }) => {
     const state = await setupStatefulStudentRoutes(page);
-    state.failNextCvListLoad = true;
+    state.failCvListLoad = true;
 
     await page.goto('/candidate/cvs');
     await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
+    await expect(page.getByLabel(/Đã sử dụng .* trên tối đa/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Tạo CV/ })).toHaveCount(0);
+    state.failCvListLoad = false;
     await page.getByRole('button', { name: 'Thử lại' }).click();
     await expect(page.getByText('Chưa có CV nào trong thư viện')).toBeVisible();
+    await expect(page.getByLabel('Đã sử dụng 0 trên tối đa 10 CV')).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
     // Ensure no internal contract jargon appears on UI
