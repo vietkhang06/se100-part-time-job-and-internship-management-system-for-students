@@ -100,6 +100,7 @@ function CandidateCvsContent() {
   const { showToast, clearToasts } = useToast();
   const createCvButtonRef = useRef<HTMLButtonElement | null>(null);
 
+  const listVersion = useRef(0);
   const [loading, setLoading] = useState(true);
   const [cvs, setCvs] = useState<CvListItemDto[]>([]);
   const [detailsById, setDetailsById] = useState<Record<string, CvDto>>({});
@@ -153,12 +154,13 @@ function CandidateCvsContent() {
     null,
   );
 
-  const hydrateMissingDetails = useCallback((items: CvListItemDto[]) => {
+  const hydrateMissingDetails = useCallback((items: CvListItemDto[], version: number) => {
     const ordered = [...items].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
     ordered.forEach((item) => {
       m02Api
         .getCvDetail(item.id)
         .then((res) => {
+          if (version !== listVersion.current) return;
           setDetailsById((prev) => {
             const existing = prev[item.id];
             if (existing && existing.updatedAt === res.cv.updatedAt) {
@@ -173,42 +175,28 @@ function CandidateCvsContent() {
     });
   }, []);
 
-  const loadCvs = useCallback(async () => {
+  const loadCvs = useCallback(async (completedSummary?: string) => {
+    // A mutation can start a newer reload before a manual refresh resolves.
+    const version = ++listVersion.current;
     setLoading(true);
     setLoadError(null);
     setActionError(null);
     try {
-      const res = await m02Api.listCvs();
-      setCvs(res.data);
-      hydrateMissingDetails(res.data);
+      const { data } = await m02Api.listCvs();
+      if (version !== listVersion.current) return;
+      setCvs(data);
+      hydrateMissingDetails(data, version);
     } catch (err) {
-      setLoadError(
-        formatM02ErrorMessage(err, 'Không thể tải danh sách CV. Vui lòng thử lại.'),
-      );
+      if (version !== listVersion.current) return;
+      const message = formatM02ErrorMessage(err, 'Không thể tải danh sách CV. Vui lòng thử lại.');
+      setLoadError(completedSummary ? completedSummary + '. Chưa cập nhật được danh sách CV. ' + message : message);
     } finally {
-      setLoading(false);
+      if (version === listVersion.current) setLoading(false);
     }
   }, [hydrateMissingDetails]);
 
-  const refreshCvsAfterMutation = useCallback(
-    async (completedSummary: string) => {
-      try {
-        const res = await m02Api.listCvs();
-        setCvs(res.data);
-        hydrateMissingDetails(res.data);
-      } catch (err) {
-        setActionError({
-          title: 'Chưa đồng bộ được danh sách CV mới nhất',
-          message: `${completedSummary}, nhưng chưa tải lại được danh sách từ máy chủ. ${formatM02ErrorMessage(
-            err,
-            'Kiểm tra kết nối rồi thử tải lại.',
-          )}`,
-          canRetryReload: true,
-        });
-      }
-    },
-    [hydrateMissingDetails],
-  );
+  const listReady = !loading && !loadError;
+  const hasCachedCvs = cvs.length > 0;
 
   useEffect(() => {
     void loadCvs();
@@ -259,7 +247,7 @@ function CandidateCvsContent() {
   }, []);
 
   const openCreateModal = () => {
-    if (cvs.length >= MAX_CVS_LIMIT) return;
+    if (!listReady || cvs.length >= MAX_CVS_LIMIT) return;
     clearToasts();
     setActionError(null);
     setEditorMode('create');
@@ -543,7 +531,7 @@ function CandidateCvsContent() {
       setExistingFileAsset(null);
       if (actionDoneText) {
         showToast(actionDoneText);
-        await refreshCvsAfterMutation(actionDoneText);
+        await loadCvs(actionDoneText);
       }
     } catch (err) {
       setFormError(
@@ -607,7 +595,7 @@ function CandidateCvsContent() {
         ? `Đã đặt ‘${targetTitle}’ làm CV mặc định`
         : 'Đã đặt CV mặc định';
       showToast(doneText);
-      await refreshCvsAfterMutation(doneText);
+      await loadCvs(doneText);
     } catch (err) {
       setActionError({
         title: 'Chưa đặt được CV mặc định',
@@ -681,7 +669,7 @@ function CandidateCvsContent() {
       window.requestAnimationFrame(() => {
         createCvButtonRef.current?.focus();
       });
-      await refreshCvsAfterMutation(doneText);
+      await loadCvs(doneText);
     } catch (err) {
       const isInUse = isCvInUseDeleteError(err);
       const isTransient = !isInUse && isTransientRetryableError(err);
@@ -702,10 +690,10 @@ function CandidateCvsContent() {
     <div className="mx-auto w-full max-w-[1120px] space-y-8">
       <div className="space-y-8 no-print">
         <CvStudioHeader
-          cvCount={cvs.length}
+          cvCount={listReady || hasCachedCvs ? cvs.length : null}
           loading={loading}
           onRefresh={() => void loadCvs()}
-          onCreate={openCreateModal}
+          onCreate={listReady ? openCreateModal : undefined}
           createButtonRef={createCvButtonRef}
         />
 
@@ -736,13 +724,15 @@ function CandidateCvsContent() {
           </Alert>
         )}
 
-        {loading ? (
-          <CvStudioSkeleton />
-        ) : loadError ? (
-          <ErrorState message={loadError} onRetry={() => void loadCvs()} />
-        ) : cvs.length === 0 ? (
-          <CvEmptyState onCreate={openCreateModal} />
-        ) : (
+        {loadError && (
+          <ErrorState
+            message={hasCachedCvs ? loadError + ' Đang hiển thị danh sách đã tải trước đó.' : loadError}
+            onRetry={() => void loadCvs()}
+          />
+        )}
+        {!hasCachedCvs && loading && <CvStudioSkeleton />}
+        {!hasCachedCvs && listReady && <CvEmptyState onCreate={openCreateModal} />}
+        {hasCachedCvs && (
           <div className="space-y-8">
             {cvs.length >= MAX_CVS_LIMIT && (
               <Alert variant="info" title="Đã đạt giới hạn 10 CV">
@@ -804,7 +794,7 @@ function CandidateCvsContent() {
                 setDeleteErrorKind(null);
                 setDeleteTarget(item);
               }}
-              onCreate={openCreateModal}
+              onCreate={listReady ? openCreateModal : undefined}
             />
           </div>
         )}
@@ -984,6 +974,7 @@ function CandidateCvsContent() {
 }
 
 export default function CandidateCvsPage() {
+  const { user } = useAuth();
   return (
     <Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}>
     <RoleGate
@@ -997,7 +988,7 @@ export default function CandidateCvsPage() {
         </div>
       }
     >
-      <CandidateCvsContent />
+      <CandidateCvsContent key={user?.id} />
     </RoleGate>
     </Suspense>
   );
