@@ -258,7 +258,9 @@ function CandidateCvsContent() {
     });
   }, []);
 
-  const openCreateModal = () => {
+  const [initialFlow, setInitialFlow] = useState<'quick_upload' | 'detailed_builder'>('quick_upload');
+  const openCreateModal = useCallback((flow: typeof initialFlow = 'quick_upload') => {
+    setInitialFlow(flow);
     if (cvs.length >= MAX_CVS_LIMIT) return;
     clearToasts();
     setActionError(null);
@@ -277,7 +279,20 @@ function CandidateCvsContent() {
     lastFailedFileRef.current = null;
     setUploadedAsset(null);
     setExistingFileAsset(null);
-  };
+  }, [clearToasts, cvs.length]);
+
+  const action = params.get('action');
+  const handledAction = useRef(false);
+  useEffect(() => {
+    if (!action) { handledAction.current = false; return; }
+    if (handledAction.current || loading || loadError || applicationJobId ||
+      (action !== 'create' && action !== 'upload')) return;
+    handledAction.current = true;
+    openCreateModal(action === 'create' ? 'detailed_builder' : 'quick_upload');
+    const next = new URLSearchParams(params);
+    next.delete('action');
+    router.replace('/candidate/cvs' + (next.size ? '?' + next : ''), { scroll: false });
+  }, [action, params, router, loading, loadError, openCreateModal, applicationJobId]);
 
   const openEditModal = useCallback(
     async (cvId: string) => {
@@ -705,7 +720,7 @@ function CandidateCvsContent() {
           cvCount={cvs.length}
           loading={loading}
           onRefresh={() => void loadCvs()}
-          onCreate={openCreateModal}
+          onCreate={() => openCreateModal()}
           createButtonRef={createCvButtonRef}
         />
 
@@ -741,7 +756,7 @@ function CandidateCvsContent() {
         ) : loadError ? (
           <ErrorState message={loadError} onRetry={() => void loadCvs()} />
         ) : cvs.length === 0 ? (
-          <CvEmptyState onCreate={openCreateModal} />
+          <CvEmptyState onCreate={() => openCreateModal()} />
         ) : (
           <div className="space-y-8">
             {cvs.length >= MAX_CVS_LIMIT && (
@@ -804,7 +819,7 @@ function CandidateCvsContent() {
                 setDeleteErrorKind(null);
                 setDeleteTarget(item);
               }}
-              onCreate={openCreateModal}
+              onCreate={() => openCreateModal()}
             />
           </div>
         )}
@@ -812,6 +827,7 @@ function CandidateCvsContent() {
 
       {/* MODAL TẠO / SỬA CV */}
       <CvFormModal
+        initialFlow={initialFlow}
         mode={editorMode}
         loading={editorLoading}
         loadError={editorLoadError}

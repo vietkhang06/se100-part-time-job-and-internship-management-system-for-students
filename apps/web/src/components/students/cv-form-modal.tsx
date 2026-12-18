@@ -41,6 +41,7 @@ const BUILDER_STEPS: Array<{ step: BuilderStep; title: string; shortLabel: strin
 ];
 
 export interface CvFormModalProps {
+  initialFlow?: CvCreationFlowMode;
   mode: 'create' | 'edit' | null;
   loading: boolean;
   loadError: string | null;
@@ -71,6 +72,7 @@ export interface CvFormModalProps {
 }
 
 export function CvFormModal({
+  initialFlow = 'quick_upload',
   mode,
   loading,
   loadError,
@@ -110,7 +112,7 @@ export function CvFormModal({
     if (mode === null || loading) return;
     const current = formRef.current;
     if (mode === 'create') {
-      setFlowMode('quick_upload');
+      setFlowMode(initialFlow);
       setBuilderStep(1);
       setShowOptionalSkills(false);
     } else if (mode === 'edit') {
@@ -126,7 +128,7 @@ export function CvFormModal({
       setBuilderStep(1);
       setShowOptionalSkills(current.skills.length > 0);
     }
-  }, [mode, editingCvId, loading]);
+  }, [mode, editingCvId, loading, initialFlow]);
 
   React.useEffect(() => {
     if (fieldErrors.skills && flowMode === 'quick_upload') {

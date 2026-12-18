@@ -568,7 +568,7 @@ export default function EmployerJobsPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingJob ? 'Chỉnh sửa tin tuyển dụng' : 'Tạo mới tin tuyển dụng'}
-        description="Điền đầy đủ thông tin vị trí tuyển dụng theo biểu mẫu chuẩn FR-08."
+        description="Điền thông tin vị trí tuyển dụng và kiểm tra trước khi đăng."
         className="max-w-2xl max-h-[90vh] overflow-y-auto"
       >
         <form onSubmit={handleSubmitForm} className="space-y-4 py-2">

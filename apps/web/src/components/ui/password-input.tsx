@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldLabel } from './field-label';
 import * as React from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -22,9 +23,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
     return (
       <div className="w-full flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-[13px] font-medium leading-snug text-foreground">
-            {label}
-          </label>
+          <FieldLabel htmlFor={inputId} label={label} required={props.required || !!props["aria-required"] && props["aria-required"] !== "false"} />
         )}
         <div className="relative">
           <input
@@ -32,7 +31,8 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
             type={visible ? 'text' : 'password'}
             ref={ref}
             disabled={disabled}
-            aria-invalid={error ? true : undefined}
+            aria-required={label?.includes('*') || props.required || undefined}
+          aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className={twMerge(
               clsx(

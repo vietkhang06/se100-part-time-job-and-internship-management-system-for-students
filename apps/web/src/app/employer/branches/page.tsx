@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
-import { Dialog } from '@/components/ui/dialog';
+import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
@@ -397,7 +397,7 @@ export default function EmployerBranchesPage() {
             </label>
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-border">
+          <DialogActions>
             <Button
               type="button"
               variant="outline"
@@ -408,7 +408,7 @@ export default function EmployerBranchesPage() {
             <Button type="submit" variant="primary" disabled={submitting}>
               {submitting ? 'Đang lưu...' : editingBranch ? 'Lưu thay đổi' : 'Tạo chi nhánh'}
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
 

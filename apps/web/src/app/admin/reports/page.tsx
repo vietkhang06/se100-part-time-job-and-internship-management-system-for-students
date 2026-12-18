@@ -91,7 +91,7 @@ function AdminReportsContent() {
           aria-pressed={tab === 'verdict'}
           onClick={() => setTab('verdict')}
         >
-          Chờ phán quyết (UC59)
+          Chờ phán quyết
         </Button>
         <Button
           type="button"

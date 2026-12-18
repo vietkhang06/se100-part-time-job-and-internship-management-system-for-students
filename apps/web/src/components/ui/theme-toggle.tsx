@@ -1,12 +1,19 @@
 'use client';
 
 import { Moon, Sun } from 'lucide-react';
+import { CandidateIcon } from './candidate-icon';
 import { useTheme } from '@/components/providers/theme-provider';
 
-export function ThemeToggle({ className = '' }: { className?: string }) {
+export function ThemeToggle({ className = '', compact }: { className?: string; compact?: boolean }) {
   const { theme, toggleTheme } = useTheme();
   const dark = theme === 'dark';
 
+  if (compact) return (
+    <button type="button" role="switch" aria-checked={dark} aria-label="Giao diện tối"
+      onClick={toggleTheme} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-secondary">
+      <CandidateIcon name={dark ? 'Sun' : 'Moon'} />
+    </button>
+  );
   return (
     <button type="button" role="switch" aria-checked={dark} aria-label="Giao diện tối"
       onClick={toggleTheme}
