@@ -1,28 +1,25 @@
 'use client';
 
 import * as React from 'react';
+import { ApplicationAction, applicationHref, useApplicationIndex } from '@/components/m04/application-action';
+import { ApplicationScore } from '@/components/m04/application-score';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { UserRole } from '@campusjob/contracts';
 import type {
   CvListItemDto,
-  MatchingResultDto,
   PaginationMeta,
   PublicJobPostingDto,
 } from '@campusjob/contracts';
 import { AppHeader } from '@/components/layout/app-header';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageHeader } from '@/components/layout/page-header';
-import { MatchingScoreDetails } from '@/components/m04/matching-score';
-import { SkillGapNotice } from '@/components/students/cv-snapshot-viewer';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
-import { Select } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { JobCard } from '@/components/jobs/job-card';
 import { JobFilterBar } from '@/components/jobs/job-filter-bar';
 import { Pager } from '@/components/m05/pager';
@@ -52,6 +49,7 @@ function JobsContent() {
   const isStudent = user?.role === UserRole.STUDENT;
   const studentUserId = user?.id ?? null;
   const { jobId: resumeJobId, cvId: resumeCvId } = applicationCvContext(searchParams);
+  const applications = useApplicationIndex(isStudent ? studentUserId : null);
   const resumed = React.useRef<string | null>(null);
 
   const [loading, setLoading] = React.useState(true);
@@ -74,8 +72,6 @@ function JobsContent() {
   const [cvs, setCvs] = React.useState<CvListItemDto[]>([]);
   const [target, setTarget] = React.useState<PublicJobPostingDto | null>(null);
   const [cvId, setCvId] = React.useState('');
-  const [preview, setPreview] = React.useState<MatchingResultDto | null>(null);
-  const [previewBusy, setPreviewBusy] = React.useState(false);
   const [coverLetter, setCoverLetter] = React.useState('');
   const [applyingJobId, setApplyingJobId] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
@@ -193,7 +189,6 @@ function JobsContent() {
             response.data[0]?.id ||
             '',
         );
-        setPreview(null);
         setCoverLetter('');
         setTarget(job);
       } catch (err) {
@@ -209,7 +204,13 @@ function JobsContent() {
   );
 
   React.useEffect(() => {
-    if (!resumeJobId || authLoading || loading || error || !isStudent || resumed.current === resumeJobId) {
+    if (!resumeJobId) { resumed.current = null; return; }
+    if (!applications.byJob || authLoading || loading || error || !isStudent || resumed.current === resumeJobId) {
+      return;
+    }
+    const prior = applications.byJob.get(resumeJobId);
+    if (prior) {
+      router.replace(applicationHref(prior.id));
       return;
     }
     resumed.current = resumeJobId;
@@ -250,7 +251,7 @@ function JobsContent() {
     return () => {
       cancelled = true;
     };
-  }, [resumeJobId, resumeCvId, authLoading, loading, error, isStudent, jobs, openApply, router, searchParams]);
+  }, [applications.byJob, resumeJobId, resumeCvId, authLoading, loading, error, isStudent, jobs, openApply, router, searchParams]);
 
   const manageCvs = () => {
     if (target) {
@@ -299,9 +300,9 @@ function JobsContent() {
     setApplyError(null);
     try {
       await m04Api.apply(target.id, cvId, coverLetter);
+      applications.refresh();
       setNotice(`Đã nộp hồ sơ vào ${target.title}.`);
       setTarget(null);
-      setPreview(null);
       setCoverLetter('');
     } catch (err) {
       setApplyError(getM04ErrorMessage(err, 'Không thể nộp hồ sơ.', 'job'));
@@ -315,8 +316,10 @@ function JobsContent() {
     [cvs, cvId],
   );
 
+  const template = `Kính gửi ${target?.companyName || 'Quý công ty'}, tôi mong muốn ứng tuyển vị trí ${target?.title}. Tôi xin gửi CV để quý công ty xem xét. Xin cảm ơn!`;
+
   const closeApplyModal = () => {
-    if (previewBusy || submitting) return;
+    if (submitting) return;
     applyOpenSeqRef.current += 1;
     setTarget(null);
     setApplyError(null);
@@ -334,6 +337,7 @@ function JobsContent() {
 
   return (
     <div className="space-y-6">
+      {resumeJobId && applications.failed && <ApplicationAction jobId={resumeJobId} index={applications} />}
       <PageHeader
         title="Tìm kiếm việc làm & thực tập"
         description="Khám phá việc làm phù hợp, lưu tin và ứng tuyển bằng CV của bạn."
@@ -389,8 +393,13 @@ function JobsContent() {
                     onToggleSave={handleToggleSave}
                     isSaving={savingJobId === job.id}
                     isStudent={isStudent}
-                    onApply={(selectedJob) => void openApply(selectedJob)}
-                    isApplying={applyingJobId === job.id}
+                    applicationAction={isStudent ? (
+                      <ApplicationAction jobId={job.id} index={applications}>
+                        <Button type="button" onClick={() => void openApply(job)} isLoading={applyingJobId === job.id}>
+                          Ứng tuyển
+                        </Button>
+                      </ApplicationAction>
+                    ) : <Button type="button" onClick={() => void openApply(job)}>Ứng tuyển</Button>}
                   />
                 ))}
               </div>
@@ -408,84 +417,57 @@ function JobsContent() {
         isOpen={target !== null}
         onClose={closeApplyModal}
         title={`Ứng tuyển ${target?.title || ''}`}
-        description="CV được lưu thành snapshot tại thời điểm nộp."
+        description={target?.companyName || 'Doanh nghiệp'}
+        className="sm:max-w-[928px] [&_h2]:text-xl"
+        footer={selectedCv && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              <strong>CampusJob lưu bản sao CV tại thời điểm nộp.</strong><br />
+              Chỉnh sửa CV sau này sẽ không thay đổi hồ sơ đã gửi.
+            </p>
+            <div className="ml-auto flex gap-3">
+              <Button type="button" variant="outline" disabled={submitting} onClick={closeApplyModal}>Hủy</Button>
+              <Button type="submit" form="submit-application" isLoading={submitting}>Nộp hồ sơ</Button>
+            </div>
+          </div>
+        )}
       >
-        <form onSubmit={handleSubmitApplication} className="space-y-4">
+        <form id="submit-application" onSubmit={handleSubmitApplication} className="space-y-4">
           {applyError && <Alert variant="destructive">{applyError}</Alert>}
-          {cvs.length === 0 ? (
-            <EmptyState
-              title="Bạn chưa có CV"
-              description="Tải tệp PDF/DOC/DOCX hoặc soạn CV theo mẫu. Sau khi lưu, bạn sẽ quay lại tin này để tiếp tục ứng tuyển."
-              actionLabel="Tải lên hoặc tạo CV"
-              onAction={manageCvs}
-            />
+          {target && selectedCv ? (
+            <div className="grid gap-6 [overflow-wrap:anywhere] md:grid-cols-[1.48fr_1fr]">
+              <div className="flex min-w-0 flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="application-cv" className="font-bold">CV ứng tuyển</label>
+                  <button type="button" className="text-sm font-medium text-primary" onClick={manageCvs}>Quản lý CV</button>
+                </div>
+                <select id="application-cv" aria-label="CV" required value={cvId} disabled={submitting}
+                  onChange={event => { setCvId(event.target.value); setApplyError(null); }}
+                  className="h-14 w-full rounded-xl border bg-card px-3 font-semibold">
+                  {cvs.map(cv => <option key={cv.id} value={cv.id}>{cv.title}{cv.isDefault ? ' (mặc định)' : ''}</option>)}
+                </select>
+                <div className="grid grid-cols-2 gap-2 text-center text-sm font-medium">
+                  <Link className="rounded-lg border p-2 hover:bg-muted" href={`/candidate/cvs?applyTo=${target.id}&action=upload`}>↑ Tải CV lên</Link>
+                  <Link className="rounded-lg border p-2 hover:bg-muted" href={`/candidate/cvs?applyTo=${target.id}&action=create`}>+ Tạo CV mới</Link>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <label htmlFor="cover-letter" className="font-bold">Thư giới thiệu</label>
+                  {(!coverLetter || coverLetter === template) && (
+                    <button type="button" disabled={submitting} onClick={() => setCoverLetter(coverLetter ? '' : template)}
+                      className="text-sm font-medium text-primary">{coverLetter ? 'Xóa mẫu' : 'Dùng mẫu'}</button>
+                  )}
+                </div>
+                <textarea id="cover-letter" className="min-h-36 flex-1 rounded-xl border bg-card p-3 text-sm md:min-h-48"
+                  placeholder="Giới thiệu ngắn về kinh nghiệm và lý do bạn muốn ứng tuyển vị trí này."
+                  disabled={submitting} value={coverLetter} onChange={event => setCoverLetter(event.target.value)} />
+                <div className="flex justify-between text-xs text-muted-foreground">Không bắt buộc <span>{coverLetter.length} ký tự</span></div>
+              </div>
+              <ApplicationScore key={target.id + cvId} job={target} cv={selectedCv} />
+            </div>
           ) : (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!cvId || submitting}
-                isLoading={previewBusy}
-                onClick={async () => {
-                  if (!target) return;
-                  setPreviewBusy(true);
-                  setApplyError(null);
-                  try {
-                    setPreview(await m04Api.previewMatching(target.id, cvId));
-                  } catch (err) {
-                    setApplyError(getM04ErrorMessage(err, 'Không thể xem điểm tạm.', 'job'));
-                  } finally {
-                    setPreviewBusy(false);
-                  }
-                }}
-              >
-                Xem điểm phù hợp tạm tính
-              </Button>
-              {preview && <MatchingScoreDetails score={preview} />}
-              <Select
-                label="CV"
-                disabled={previewBusy}
-                required
-                value={cvId}
-                onChange={(event) => {
-                  setCvId(event.target.value);
-                  setPreview(null);
-                }}
-                options={cvs.map((cv) => ({
-                  value: cv.id,
-                  label: `${cv.title}${cv.isDefault ? ' (mặc định)' : ''}`,
-                }))}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={previewBusy || submitting}
-                onClick={manageCvs}
-              >
-                Tải lên hoặc tạo CV khác
-              </Button>
-              <div className="space-y-1.5">
-                <SkillGapNotice
-                  cvSkills={selectedCv?.skills}
-                  requiredSkills={target?.skills}
-                  emptyCvLabel="CV đang chọn chưa khai báo kỹ năng — thiếu dữ liệu kỹ năng khi đối chiếu matching score."
-                />
-                <p className="text-xs text-muted-foreground">
-                  Hoặc mở nhanh{' '}
-                  <Link href="/candidate/cvs" className="text-primary underline underline-offset-2">
-                    Trang Quản lý CV
-                  </Link>
-                </p>
-              </div>
-              <label className="block text-sm font-medium">
-                Thư giới thiệu
-                <Textarea value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} />
-              </label>
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" disabled={previewBusy || submitting} onClick={closeApplyModal}>Hủy</Button>
-                <Button type="submit" disabled={previewBusy} isLoading={submitting}>Nộp hồ sơ</Button>
-              </div>
-            </>
+            <EmptyState title="Bạn chưa có CV"
+              description="Sau khi lưu CV, bạn sẽ quay lại tin này để tiếp tục ứng tuyển."
+              actionLabel="Tải lên hoặc tạo CV" onAction={manageCvs} />
           )}
         </form>
       </Dialog>

@@ -16,6 +16,7 @@ export interface JobCardProps {
   isSaving?: boolean;
   isStudent?: boolean;
   onApply?: (job: PublicJobPostingDto) => void;
+  applicationAction?: React.ReactNode;
   isApplying?: boolean;
 }
 
@@ -27,6 +28,7 @@ export function JobCard({
   isSaving = false,
   isStudent = false,
   onApply,
+  applicationAction,
   isApplying = false,
 }: JobCardProps) {
   const targetDetailHref = detailHref || `/jobs/${job.id}`;
@@ -161,11 +163,11 @@ export function JobCard({
             Xem chi tiết &rarr;
           </Link>
         </div>
-        {onApply && (
+        {applicationAction ?? (onApply && (
           <Button type="button" onClick={() => onApply(job)} isLoading={isApplying}>
             Ứng tuyển
           </Button>
-        )}
+        ))}
       </CardContent>
     </Card>
   );

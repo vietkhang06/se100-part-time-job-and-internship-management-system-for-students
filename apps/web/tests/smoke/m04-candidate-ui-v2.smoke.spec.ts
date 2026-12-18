@@ -69,6 +69,7 @@ async function mockApplyApi(
     if (path === '/auth/refresh') {
       return route.fulfill({ status: 200, json: { accessToken: 'mock-student-jwt', user: STUDENT_USER } });
     }
+    if (path === '/applications/me') return route.fulfill({ json: [] });
     if (path === '/students/cvs') {
       return route.fulfill({ status: 200, json: { data: [DEFAULT_CV], total: 1 } });
     }
@@ -104,6 +105,7 @@ test('CV deadline expires without reload while the dialog is open', async ({ pag
   }] }));
   await page.goto('/candidate/applications');
   const edit = page.getByRole('button', { name: 'Đổi CV', exact: true });
+  if (page.viewportSize()!.width < 1024) await page.getByRole('button', { name: /Backend NodeJS Intern/ }).click();
   await edit.click();
   const confirm = page.getByRole('button', { name: 'Xác nhận đổi CV' });
   await page.locator('select[name=cvId]').selectOption(DEFAULT_CV.id);
@@ -220,10 +222,15 @@ test.describe('M04 Candidate Apply, Applications & Interviews UI V2 (W-M04-05)',
     });
 
     await page.goto('/candidate/applications');
-    const detailButtons = page.getByRole('button', { name: 'Xem chi tiết' });
-    await detailButtons.nth(0).click();
-    await detailButtons.nth(1).click();
-
+    const mobile = page.viewportSize()!.width < 1024;
+    if (mobile) {
+      await page.getByRole('button', { name: /Backend NodeJS Intern/ }).click();
+      await page.getByRole('button', { name: /Danh sách ứng tuyển/ }).click();
+    }
+    await page.getByRole('button', { name: /Frontend React Intern/ }).click();
+    const panel = page.getByRole('region', { name: 'Chi tiết hồ sơ ứng tuyển' });
+    await expect(panel.getByRole('heading', { name: 'Frontend React Intern' })).toBeVisible();
+    await panel.getByRole('button', { name: 'Xem chi tiết' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('dialog').getByText(/Frontend React Intern/)).toBeVisible();
 
@@ -235,12 +242,14 @@ test.describe('M04 Candidate Apply, Applications & Interviews UI V2 (W-M04-05)',
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
+    if (mobile) await page.getByRole('button', { name: /Danh sách ứng tuyển/ }).click();
+    await page.getByRole('button', { name: /Backend NodeJS Intern/ }).click();
     // Withdraw succeeds while subsequent reload fails -> preserves list + warns without false error
     await page.getByRole('button', { name: 'Rút hồ sơ' }).first().click();
     await page.getByRole('button', { name: 'Xác nhận rút hồ sơ' }).click();
     await expect(page.getByText('Đã rút hồ sơ ứng tuyển.')).toBeVisible();
     await expect(page.getByText(/Đã rút hồ sơ thành công\. Tuy nhiên, chưa thể đồng bộ lại danh sách/)).toBeVisible();
-    await expect(page.getByText('Backend NodeJS Intern')).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Backend NodeJS Intern' })).toBeVisible();
   });
 
   test('Interviews page enforces UTC+7 conversion, resets dialog across interviews & handles reload failure after mutation', async ({ page }) => {
@@ -348,4 +357,37 @@ test.describe('M04 Candidate Apply, Applications & Interviews UI V2 (W-M04-05)',
     await expect(page.getByText('Đã gửi yêu cầu đổi lịch phỏng vấn: QA Engineer Intern.')).toBeVisible();
     await expect(page.getByText(/Đã gửi yêu cầu đổi lịch thành công\. Tuy nhiên, chưa thể đồng bộ lại lịch/)).toBeVisible();
   });
+});
+
+test('NH-04: missing skills explain the unavailable score and do not show a numeric zero', async ({ page }) => {
+  await mockApplyApi(page, []);
+  await page.route('**/api/v1/jobs?*', route => route.fulfill({
+    json: { jobs: [{ ...JOB_A, skills: [] }], page: 1, limit: 10, total: 1, totalPages: 1 },
+  }));
+  await page.route('**/api/v1/students/cvs', route => route.fulfill({
+    json: { data: [{ ...DEFAULT_CV, skills: [] }], total: 1 },
+  }));
+  await page.goto('/jobs');
+  await page.getByRole('button', { name: 'Ứng tuyển', exact: true }).click();
+  const form = page.getByRole('dialog');
+  await expect(form).toContainText('Chưa đủ thông tin kỹ năng để tính điểm phù hợp.');
+  await expect(form).not.toContainText(/requiredSkills|matching score|snapshot|0\s*\/\s*100/i);
+});
+
+test('NH-04: failed status lookup blocks submission, retry opens the existing application', async ({ page }) => {
+  await mockApplyApi(page, []);
+  let failed = true;
+  await page.route('**/api/v1/applications/me', route => failed
+    ? route.fulfill({ status: 500, json: {} })
+    : route.fulfill({ json: [{ id: 'existing', jobId: JOB_A.id, status: 'WITHDRAWN' }] }));
+  await page.goto('/jobs');
+  const retry = page.getByRole('button', { name: /Chưa tải được trạng thái/ });
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ứng tuyển', exact: true })).toHaveCount(0);
+  failed = false;
+  await retry.click();
+  await expect(page.getByText('Đã rút', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Xem đơn' })).toHaveAttribute('href', '/candidate/applications?applicationId=existing');
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Xem đơn' })).toBeVisible();
 });

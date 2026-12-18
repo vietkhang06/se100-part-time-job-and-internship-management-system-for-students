@@ -1,5 +1,7 @@
 'use client';
 
+import { ApplicationAction, useApplicationIndex } from '@/components/m04/application-action';
+import { useAuth } from '@/lib/auth-context';
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -33,6 +35,8 @@ const header = (
 );
 
 function SavedJobsContent() {
+  const { user } = useAuth();
+  const applications = useApplicationIndex(user?.id);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -284,13 +288,14 @@ function SavedJobsContent() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 justify-end pt-2 sm:pt-0">
+                    <div className="flex flex-wrap items-center gap-2 justify-end pt-2 sm:pt-0">
+                      <ApplicationAction index={applications} jobId={item.jobId} />
                       <Link
                         href={buildJobDetailHref(item.jobId, currentSavedJobsUrl)}
-                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
                       >
                         <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                        <span>Xem tin</span>
+                        <span>Xem chi tiết</span>
                       </Link>
 
                       <Button
