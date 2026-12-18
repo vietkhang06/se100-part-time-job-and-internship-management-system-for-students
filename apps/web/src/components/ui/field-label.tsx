@@ -8,11 +8,15 @@ interface FieldLabelProps {
 export function FieldLabel({ htmlFor, label, required }: FieldLabelProps) {
   const text = label.replace(/\s*(?:\(\*\)|\*)(?=\s|$)/, '');
   return (
-    <label htmlFor={htmlFor} className="text-[13px] font-medium leading-snug text-foreground">
+    <label
+      htmlFor={htmlFor}
+      className={`text-[13px] font-medium leading-snug text-foreground ${
+        required || text !== label
+          ? "after:ml-1 after:font-bold after:text-destructive after:content-['*']"
+          : ''
+      }`}
+    >
       {text}
-      {(required || text !== label) && (
-        <span aria-hidden="true" title="Bắt buộc" className="ml-1 font-bold text-destructive">*</span>
-      )}
     </label>
   );
 }
