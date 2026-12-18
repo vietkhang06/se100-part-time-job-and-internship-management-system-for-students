@@ -75,13 +75,20 @@ for (const rejectChange of [false, true]) {
 
         await employer.goto('/employer/interviews');
         await employer.getByLabel('Tin tuyển dụng', { exact: true }).selectOption(jobId);
-        await expect(employer.getByRole('heading', { name: 'Browser Student' })).toBeVisible({ timeout: 30_000 });
+        await employer.getByRole('button', { name: 'Tuần sau' }).click();
+        await employer.getByRole('button', { name: /Browser Student/ }).first().click();
+        await expect(employer.getByRole('heading', { name: 'Browser Student' })).toBeVisible();
+        await employer.getByRole('button', { name: 'Từ chối đề nghị đổi lịch' }).click();
+        const confirmDialog = employer.getByRole('dialog', { name: 'Xác nhận xử lý đổi lịch' });
+        await expect(confirmDialog).toBeVisible();
         const rejected = employer.waitForResponse(response => response.url().endsWith(`/employer/interviews/${interviewId}/change-request`) && response.request().method() === 'PATCH');
-        await employer.getByRole('button', { name: 'Từ chối đổi lịch' }).click();
+        await confirmDialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
         expect((await rejected).status()).toBe(200);
 
         await employer.reload();
-        await expect(employer.locator('strong').filter({hasText:'10:00'}).first()).toBeVisible();
+        await employer.getByLabel('Tin tuyển dụng', { exact: true }).selectOption(jobId);
+        await employer.getByRole('button', { name: 'Tuần sau' }).click();
+        await expect(employer.getByRole('button', { name: /Browser Student/ }).first()).toContainText('10:00');
         await student.reload();
         await expect(student.getByText(/Đổi lịch:.*11:00.*từ chối/i)).toBeVisible();
         await expect(student.locator('strong').filter({hasText:'10:00'}).first()).toBeVisible();
