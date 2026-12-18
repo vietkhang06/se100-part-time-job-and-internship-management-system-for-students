@@ -162,7 +162,11 @@ export function ModerationItemDialog({
   const assignedToMe = assigneeId !== null && assigneeId === currentUserId;
   const assignedToOther = assigneeId !== null && !assignedToMe;
   const canDecide = Boolean(isPending) && (!assignedToOther || isAdmin);
-  const decisionOptions = detail ? (DECISIONS_BY_TARGET[detail.targetType] ?? []) : [];
+  const rawDecisionOptions = detail ? (DECISIONS_BY_TARGET[detail.targetType] ?? []) : [];
+  const decisionOptions =
+    isAdmin && detail?.targetType === 'JOB'
+      ? rawDecisionOptions.filter((d) => d === 'APPROVE')
+      : rawDecisionOptions;
 
   const assigneeText = assigneeId === null ? 'Chưa ai nhận' : assignedToMe ? 'Bạn' : 'Kiểm duyệt viên khác';
 
@@ -242,19 +246,25 @@ export function ModerationItemDialog({
 
   const showProposedAction = detail?.targetType === 'REPORT';
 
+  const handleDialogClose = React.useCallback(() => {
+    if (!isClaiming && !isSubmitting) {
+      onClose();
+    }
+  }, [isClaiming, isSubmitting, onClose]);
+
   return (
     <Dialog
       isOpen={itemId !== null}
-      onClose={onClose}
+      onClose={handleDialogClose}
       title="Chi tiết kiểm duyệt"
       description={detail ? (TARGET_TYPE_LABEL[detail.targetType] ?? detail.targetType) : undefined}
       footer={
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" disabled={isClaiming || isSubmitting} onClick={handleDialogClose}>
           Đóng
         </Button>
       }
     >
-      <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
+      <div className="space-y-4">
         {isLoading && !detail && (
           <div className="flex justify-center py-8">
             <Spinner />
@@ -347,7 +357,12 @@ export function ModerationItemDialog({
                 <Select
                   label="Quyết định"
                   value={decision}
-                  onChange={(e) => setDecision(e.target.value)}
+                  onChange={(e) => {
+                    setDecision(e.target.value);
+                    if (errors.decision || errors.reason) {
+                      setErrors((prev) => ({ ...prev, decision: undefined, reason: undefined }));
+                    }
+                  }}
                   error={errors.decision}
                   disabled={isSubmitting}
                   options={[
@@ -372,7 +387,10 @@ export function ModerationItemDialog({
                   }
                   placeholder="Nêu rõ căn cứ để người liên quan hiểu quyết định này"
                   value={reason}
-                  onChange={(e) => setReason(e.target.value)}
+                  onChange={(e) => {
+                    setReason(e.target.value);
+                    if (errors.reason) setErrors((prev) => ({ ...prev, reason: undefined }));
+                  }}
                   error={errors.reason}
                   disabled={isSubmitting}
                   maxLength={REASON_MAX_LENGTH}
