@@ -18,7 +18,15 @@ export class JobExpiryEmailNotifierAdapter implements IJobExpiryNotifier {
   ) {}
 
   async sendExpiryReminder(data: JobExpiryReminderData): Promise<void> {
-    const formattedDeadline = data.deadline.toISOString().slice(0, 10);
+    const formattedDeadline = `${new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(data.deadline)} (UTC+7)`;
 
     const subject = `[Nhắc nhở] Tin tuyển dụng "${data.jobTitle}" sẽ hết hạn sau ${data.daysRemaining} ngày`;
     const html = `

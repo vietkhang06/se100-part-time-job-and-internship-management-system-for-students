@@ -306,4 +306,157 @@ describe('JobExpirySchedulerService (S6-M03-02)', () => {
     expect(result.correlationId).toBe(customCorrelationId);
     expect(typeof result.correlationId).toBe('string');
   });
+
+  it('biên giờ Việt Nam (UTC+7): tự đóng tin qua 23:59:59+07:00 lúc 00:00:00+07:00 và ghi deadlineDate theo ngày Việt Nam', async () => {
+    const comp = await companyRepo.create({
+      name: 'VN Boundary Corp',
+      taxId: 'TAX-VN-01',
+      verificationStatus: CompanyVerificationStatus.VERIFIED,
+    });
+    await memberRepo.create({
+      companyId: comp.id,
+      userId: 'user-owner-vn',
+      role: CompanyMemberRole.OWNER,
+      status: CompanyMemberStatus.ACTIVE,
+    });
+
+    // 2026-12-20 23:59:59+07:00 === 2026-12-20T16:59:59.000Z (vừa hết hạn tại 00:00:00+07:00 ngày 21)
+    const justExpired = await jobRepo.create({
+      companyId: comp.id,
+      branchId: 'branch-1',
+      title: 'VN Midnight Expired',
+      description: 'Desc',
+      industry: 'IT',
+      type: JobType.PART_TIME,
+      skills: ['JS'],
+      quantity: 1,
+      isSalaryNegotiable: true,
+      deadline: new Date('2026-12-20T16:59:59.000Z'),
+      status: JobStatus.OPEN,
+    });
+
+    // 2026-12-22 00:00:00+07:00 === 2026-12-21T17:00:00.000Z (UTC là ngày 21, nhưng giờ VN là ngày 22)
+    const expiringSoonVn = await jobRepo.create({
+      companyId: comp.id,
+      branchId: 'branch-1',
+      title: 'VN Calendar Day Job',
+      description: 'Desc',
+      industry: 'IT',
+      type: JobType.FULL_TIME,
+      skills: ['TS'],
+      quantity: 1,
+      isSalaryNegotiable: true,
+      deadline: new Date('2026-12-21T17:00:00.000Z'),
+      status: JobStatus.OPEN,
+    });
+
+    // Vượt quá mốc +3 ngày 1ms -> không được nhắc
+    await jobRepo.create({
+      companyId: comp.id,
+      branchId: 'branch-1',
+      title: 'VN Beyond 3 Days',
+      description: 'Desc',
+      industry: 'IT',
+      type: JobType.INTERNSHIP,
+      skills: ['React'],
+      quantity: 1,
+      isSalaryNegotiable: true,
+      deadline: new Date('2026-12-23T17:00:00.001Z'),
+      status: JobStatus.OPEN,
+    });
+
+    const vnMidnightNow = new Date('2026-12-20T17:00:00.000Z'); // 2026-12-21 00:00:00+07:00
+    const result = await service.runJobExpiryCheck('vn-boundary', vnMidnightNow);
+
+    expect(result.closedCount).toBe(1);
+    expect((await jobRepo.findById(justExpired.id))?.status).toBe(JobStatus.CLOSED);
+    expect(result.remindersSent).toBe(1);
+    expect(notifier.sendExpiryReminder).toHaveBeenCalledTimes(1);
+    expect(notifier.sendExpiryReminder).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: expiringSoonVn.id }),
+    );
+    expect(reminderLogRepo.recordReminder).toHaveBeenCalledWith(
+      expiringSoonVn.id,
+      'user-owner-vn',
+      '2026-12-22',
+    );
+  });
+
+  it('đúng người nhận: ưu tiên ACTIVE OWNER và bỏ qua MEMBER/INACTIVE; fallback sang ACTIVE member khi thiếu OWNER', async () => {
+    const compWithOwner = await companyRepo.create({
+      name: 'Owner Priority Co',
+      taxId: 'TAX-OWN-01',
+      verificationStatus: CompanyVerificationStatus.VERIFIED,
+    });
+    await memberRepo.create({
+      companyId: compWithOwner.id,
+      userId: 'active-owner',
+      role: CompanyMemberRole.OWNER,
+      status: CompanyMemberStatus.ACTIVE,
+    });
+    await memberRepo.create({
+      companyId: compWithOwner.id,
+      userId: 'inactive-owner',
+      role: CompanyMemberRole.OWNER,
+      status: CompanyMemberStatus.SUSPENDED,
+    });
+    await memberRepo.create({
+      companyId: compWithOwner.id,
+      userId: 'active-member',
+      role: CompanyMemberRole.MEMBER,
+      status: CompanyMemberStatus.ACTIVE,
+    });
+
+    const compNoOwner = await companyRepo.create({
+      name: 'Fallback Co',
+      taxId: 'TAX-FB-01',
+      verificationStatus: CompanyVerificationStatus.VERIFIED,
+    });
+    await memberRepo.create({
+      companyId: compNoOwner.id,
+      userId: 'fb-active-hr',
+      role: CompanyMemberRole.HR_MANAGER,
+      status: CompanyMemberStatus.ACTIVE,
+    });
+    await memberRepo.create({
+      companyId: compNoOwner.id,
+      userId: 'fb-inactive-admin',
+      role: CompanyMemberRole.ADMIN,
+      status: CompanyMemberStatus.SUSPENDED,
+    });
+
+    const now = new Date('2026-12-20T03:00:00.000Z');
+    const soon = new Date('2026-12-22T03:00:00.000Z');
+    await jobRepo.create({
+      companyId: compWithOwner.id,
+      branchId: 'branch-1',
+      title: 'Owner Priority Job',
+      description: 'Desc',
+      industry: 'IT',
+      type: JobType.FULL_TIME,
+      skills: ['TS'],
+      quantity: 1,
+      isSalaryNegotiable: true,
+      deadline: soon,
+      status: JobStatus.OPEN,
+    });
+    await jobRepo.create({
+      companyId: compNoOwner.id,
+      branchId: 'branch-1',
+      title: 'Fallback Job',
+      description: 'Desc',
+      industry: 'IT',
+      type: JobType.FULL_TIME,
+      skills: ['TS'],
+      quantity: 1,
+      isSalaryNegotiable: true,
+      deadline: soon,
+      status: JobStatus.OPEN,
+    });
+
+    const res = await service.runJobExpiryCheck('recipient-rules', now);
+    expect(res.remindersSent).toBe(2);
+    const recipients = notifier.sendExpiryReminder.mock.calls.map((c) => c[0].recipientId).sort();
+    expect(recipients).toEqual(['active-owner', 'fb-active-hr']);
+  });
 });

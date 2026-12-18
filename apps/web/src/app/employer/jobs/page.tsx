@@ -62,7 +62,21 @@ function jobSalary(job: JobPostingDto) {
 function jobDeadline(value: string | null | undefined) {
   if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('vi-VN');
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+}
+
+function toVietnamDateInput(value: string | null | undefined) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
 }
 
 export default function EmployerJobsPage() {
@@ -169,7 +183,7 @@ export default function EmployerJobsPage() {
     setSalaryMin(job.salaryMin != null ? String(job.salaryMin) : '');
     setSalaryMax(job.salaryMax != null ? String(job.salaryMax) : '');
     setIsSalaryNegotiable(Boolean(job.isSalaryNegotiable));
-    setDeadline(jobDeadline(job.deadline) ? new Date(job.deadline).toISOString().split('T')[0] : '');
+    setDeadline(toVietnamDateInput(job.deadline));
     setDescription(job.description);
     setBenefits(job.benefits || '');
     setSkills(job.skills?.join(', ') || '');
@@ -214,7 +228,7 @@ export default function EmployerJobsPage() {
       return;
     }
 
-    const deadlineDate = new Date(`${deadline}T23:59:59`);
+    const deadlineDate = new Date(`${deadline}T23:59:59+07:00`);
     if (Number.isNaN(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
       setFormError('Hạn nộp hồ sơ phải là thời điểm trong tương lai.');
       return;

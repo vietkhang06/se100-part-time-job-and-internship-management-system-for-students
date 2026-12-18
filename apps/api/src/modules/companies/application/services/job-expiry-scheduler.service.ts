@@ -36,6 +36,15 @@ export interface ExpirySchedulerRunResult {
   errors: string[];
 }
 
+function formatVietnamDate(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
 /**
  * JobExpirySchedulerService
  *
@@ -87,6 +96,7 @@ export class JobExpirySchedulerService
           this.logger.error(`Unhandled error in scheduler loop: ${err.message}`);
         });
       }, intervalMs);
+      this.timer.unref();
     }
   }
 
@@ -99,6 +109,7 @@ export class JobExpirySchedulerService
 
   async runJobExpiryCheck(
     customCorrelationId?: string,
+    now: Date = new Date(),
   ): Promise<ExpirySchedulerRunResult> {
     const correlationId = customCorrelationId || uuidv4();
 
@@ -123,8 +134,6 @@ export class JobExpirySchedulerService
       this.logger.log(
         `[JobExpiryScheduler] [${correlationId}] Starting expiry check run.`,
       );
-
-      const now = new Date();
 
       // Step 1: Tự động đóng các tin tuyển dụng hết hạn (deadline < now)
       closedCount = await this.jobRepo.closeExpiredJobs(now);
@@ -161,7 +170,7 @@ export class JobExpirySchedulerService
             continue;
           }
 
-          const deadlineDate = job.deadline.toISOString().slice(0, 10);
+          const deadlineDate = formatVietnamDate(job.deadline);
           const daysRemaining = Math.max(
             1,
             Math.ceil(
