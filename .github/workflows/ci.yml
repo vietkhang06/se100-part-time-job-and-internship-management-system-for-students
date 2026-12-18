@@ -104,3 +104,31 @@ jobs:
 
       - name: Build Monorepo Artifacts
         run: pnpm build
+
+      - name: M04 PostgreSQL workflow and matching concurrency
+        run: pnpm --filter @campusjob/api exec jest --config test/jest-m04-production-e2e.json --runInBand --forceExit --testTimeout=120000
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: M04 browser regression (Student, Employer, Admin)
+        timeout-minutes: 12
+        env:
+          PLAYWRIGHT_SKIP_SERVER: '1'
+          PLAYWRIGHT_TEST_BASE_URL: http://localhost:13000
+          CAMPUSJOB_FIN_M04_LIVE: '1'
+          M04_BROWSER_PASSWORD: ${{ env.UAT_LOGIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          pnpm test:fixture:m04 seed
+          pnpm --filter @campusjob/api exec ts-node --transpile-only test/database-acceptance-fixture.ts
+          pnpm --filter @campusjob/api start:prod > "$RUNNER_TEMP/m04-api.log" 2>&1 &
+          api=$!
+          NODE_ENV=production pnpm --filter @campusjob/web start > "$RUNNER_TEMP/m04-web.log" 2>&1 &
+          web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for url in "$NEXT_PUBLIC_API_URL/health" "$WEB_URL/login"; do
+            curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused --max-time 10 "$url" -o /dev/null
+          done
+          pnpm exec playwright test gk-live.smoke gk-admin.smoke m04-candidate-ui-v2.smoke m04-interviews.smoke \
+            --project 'Desktop Chrome' --workers=1 --retries=0 --reporter=list

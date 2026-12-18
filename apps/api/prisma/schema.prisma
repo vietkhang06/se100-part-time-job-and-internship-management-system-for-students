@@ -251,6 +251,7 @@ model Application {
   rejectionReason String?
   createdAt       DateTime                   @default(now())
   updatedAt       DateTime                   @updatedAt
+  cvRevision      ApplicationCvRevision?
   matching        ApplicationMatch?
   statusHistory   ApplicationStatusHistory[]
   interviews      Interview[]
@@ -258,6 +259,14 @@ model Application {
   @@unique([studentId, jobId])
   @@index([studentId, status])
   @@index([jobId, status])
+}
+
+model ApplicationCvRevision {
+  applicationId String @id
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  previousCvId String
+  previousSnapshot Json
+  replacedAt DateTime @default(now())
 }
 
 model ApplicationStatusHistory {

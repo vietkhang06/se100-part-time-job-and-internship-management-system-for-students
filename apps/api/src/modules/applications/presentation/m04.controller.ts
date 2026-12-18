@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseFilters, UseGuards } from '@nestjs/common';
+import { EmployerWorkspaceReadService } from '../infrastructure/employer-workspace-read.service';
+import { EmployerCalendarQueryDto, EmployerApplicationsQueryDto } from './m04.dto';
+import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Query, UseFilters, UseGuards } from '@nestjs/common';
 import { UserRole } from '@campusjob/contracts';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { Roles } from '../../../shared/decorators/roles.decorator';
@@ -17,7 +19,7 @@ import { ApplicationMatchingProcessor } from '../infrastructure/application-matc
 @UseGuards(JwtAuthGuard, RolesGuard)
 @UseFilters(M04ExceptionFilter)
 export class M04Controller {
-  constructor(private readonly workflow: M04Workflow, private readonly matching: ApplicationMatchingProcessor) {}
+  constructor(private readonly workflow: M04Workflow, private readonly matching: ApplicationMatchingProcessor, private readonly workspace: EmployerWorkspaceReadService) {}
 
   @Post('applications/me/:id/matching-retry')
   @Roles(UserRole.STUDENT)
@@ -55,9 +57,49 @@ export class M04Controller {
     return this.workflow.getMineDetail(studentId, id);
   }
 
+  @Post('interviews/:id/decline')
+  @Roles(UserRole.STUDENT)
+  decline(@CurrentUser('id') student: string, @Param('id') id: string) {
+    return this.workflow.declineInvitation(student, id);
+  }
+
+  @Patch('applications/me/:id/cv')
+  @Roles(UserRole.STUDENT)
+  replaceCv(@CurrentUser('id') student: string, @Param('id') id: string, @Body() dto: SubmitApplicationDto) {
+    return this.workflow.replaceCv(student, id, dto.cvId);
+  }
+
   @Patch('applications/me/:id/withdraw')
   @Roles(UserRole.STUDENT)
   withdraw(@CurrentUser('id') studentId: string, @Param('id') id: string) { return this.workflow.withdraw(studentId, id); }
+
+  @Get('employer/interviews')
+  @Roles(UserRole.EMPLOYER)
+  async calendar(@CurrentUser('id') employerId: string, @Query() query: EmployerCalendarQueryDto) {
+    const start = new Date(query.start).getTime(), end = new Date(query.end).getTime();
+    if (end <= start || end - start > 32 * 86400000) throw new BadRequestException('Khoảng thời gian lịch không hợp lệ.');
+    if (query.from && query.to && query.from > query.to) throw new BadRequestException('Khoảng ngày không hợp lệ.');
+    const now = Date.now();
+    const jobIds = await this.workspace.calendarJobs(employerId, query.jobId, query.scope);
+    const lists = await Promise.all(jobIds.map(id => this.workflow.listEmployerInterviews(employerId, id)));
+    return lists.flat().filter(item => {
+      const time = new Date(item.interview.scheduledAt).getTime();
+      if (time < start || time >= end) return false;
+      const day = new Date(time + 7 * 3600000).toISOString().slice(0, 10);
+      if ((query.from && day < query.from) || (query.to && day > query.to)) return false;
+      if (query.period && (time > now) !== (query.period === 'upcoming')) return false;
+      if (query.status === 'ACCEPTED' || query.status === 'REJECTED') return item.interview.result === query.status;
+      let state = 'pending';
+      if (item.application.status === 'WITHDRAWN') state = 'withdrawn';
+      else if (item.interview.result) state = 'completed';
+      else if (item.changeRequest?.decision === 'PENDING') state = 'change';
+      else if (item.interview.confirmedAt) state = 'confirmed';
+      return query.status === 'all' || query.status === state;    }).sort((a, b) => new Date(a.interview.scheduledAt).getTime() - new Date(b.interview.scheduledAt).getTime() || a.interview.id.localeCompare(b.interview.id));
+  }
+
+  @Get('employer/applications')
+  @Roles(UserRole.EMPLOYER)
+  workspaceApplications(@CurrentUser('id') employerId: string, @Query() query: EmployerApplicationsQueryDto) { return this.workspace.applications(employerId, query); }
 
   @Get('employer/jobs/:jobId/applications')
   @Roles(UserRole.EMPLOYER)

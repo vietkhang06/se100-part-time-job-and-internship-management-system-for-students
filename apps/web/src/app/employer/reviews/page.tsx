@@ -16,7 +16,6 @@ import { useAsyncResource } from '@/lib/use-async-resource';
 const header = (
   <PageHeader
     title="Đánh giá doanh nghiệp"
-    description="Xem đánh giá của sinh viên dành cho doanh nghiệp của bạn và phản hồi một lần cho mỗi đánh giá."
   />
 );
 

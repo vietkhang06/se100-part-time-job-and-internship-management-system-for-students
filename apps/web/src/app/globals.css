@@ -184,3 +184,31 @@
     transition: grid-template-columns 150ms ease;
   }
 }
+
+@layer components {
+  :where(a, button, summary):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(header button, aside a, main a, main button, summary, [data-interactive-card]) {
+      transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+    }
+  }
+  @media (hover: hover) {
+    :where(header button, aside a, main a, main button, summary):not(:disabled):hover,
+    [data-interactive-card]:has(a:hover) {
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 40%, transparent);
+    }
+  }
+  [data-interactive-card]:focus-within {
+    border-color: var(--ring);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(a, button, summary, [data-interactive-card], aside, header) {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}

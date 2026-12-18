@@ -43,7 +43,7 @@ export function AccountMenu({ name, roleLabel, avatar, links, logout, busy }: Ac
     }}>
       <button ref={trigger} type="button" aria-label={`Tài khoản ${name}, ${roleLabel}`} aria-expanded={open}
         aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}
-        className="flex min-h-11 w-full min-w-0 items-center gap-1 rounded-lg px-1 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-2">
+        className="flex min-h-11 w-full min-w-0 items-center gap-1 rounded-full border border-border bg-card px-1.5 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-2">
         {avatar}
         <span className="min-w-0">
           <span className="block max-w-32 truncate text-xs font-semibold sm:max-w-40 sm:text-sm">{name}</span>

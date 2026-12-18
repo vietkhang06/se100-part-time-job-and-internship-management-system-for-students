@@ -47,7 +47,7 @@ export class ApplicationMatchingProcessor implements OnModuleInit, OnModuleDestr
       if (!row) return;
       const owner = randomUUID(), leaseUntil = new Date(now.getTime() + 180000);
       const claimed = await this.prisma.applicationMatch.updateMany({
-        where: { applicationId: row.applicationId, attempts: row.attempts, state: { in: pending },
+        where: { applicationId: row.applicationId, attempts: row.attempts, input: { equals: row.input as Prisma.InputJsonValue }, state: { in: pending },
           OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }] },
         data: { leaseOwner: owner, leaseUntil, attempts: { increment: 1 } },
       });

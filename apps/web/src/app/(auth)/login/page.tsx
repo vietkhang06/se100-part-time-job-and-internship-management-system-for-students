@@ -1,5 +1,7 @@
 'use client';
 
+import { queueLoginToast } from '@/components/ui/toast';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -43,7 +45,9 @@ export default function LoginPage() {
     setErrors({});
     try {
       const loggedInUser = await login({ email: email.trim(), password });
-      router.replace(getDashboardPath(loggedInUser.role));
+      const destination = getDashboardPath(loggedInUser.role);
+      queueLoginToast(destination);
+      router.replace(destination);
     } catch (error) {
       setErrors({ form: getAuthErrorMessage(error, 'Đăng nhập thất bại. Vui lòng thử lại.') });
       setPassword('');

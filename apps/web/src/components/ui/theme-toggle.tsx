@@ -3,7 +3,7 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/components/providers/theme-provider';
 
-export function ThemeToggle({ className = '', compact = false }: { className?: string; compact?: boolean }) {
+export function ThemeToggle({ className = '' }: { className?: string }) {
   const { theme, toggleTheme } = useTheme();
   const dark = theme === 'dark';
 
@@ -16,7 +16,7 @@ export function ThemeToggle({ className = '', compact = false }: { className?: s
         <Sun className="relative size-3.5 text-foreground" />
         <Moon className="relative size-3.5 text-foreground" />
       </span>
-      {!compact && <span className="hidden xl:inline">{dark ? 'Tối' : 'Sáng'}</span>}
+
     </button>
   );
 }

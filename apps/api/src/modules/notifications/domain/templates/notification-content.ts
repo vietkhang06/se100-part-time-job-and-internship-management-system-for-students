@@ -73,46 +73,54 @@ export function buildNotificationContent(
         sendEmail: false,
       };
     case NotificationEventType.APPLICATION_STATUS_CHANGED:
+      if (payload.status === 'WITHDRAWN' && payload.fromStatus === 'INTERVIEW_SCHEDULED') {
+        return {
+          title: 'Ứng viên từ chối lời mời phỏng vấn',
+          body: `Ứng viên đã từ chối lời mời phỏng vấn cho "${job}" và rút hồ sơ.`,
+          sendEmail: true,
+        };
+      }
       return {
         title: 'Hồ sơ ứng tuyển có cập nhật',
-        body: `Hồ sơ ứng tuyển "${job}" chuyển sang trạng thái: ${str(payload, 'status', 'mới')}.`,
+        body: `Hồ sơ ứng tuyển "${job}" chuyển sang trạng thái: ${applicationLabel(payload.status)}.`,
         sendEmail: true,
       };
     case NotificationEventType.INTERVIEW_INVITED:
       return {
         title: 'Bạn có lời mời phỏng vấn',
-        body: `${company} mời bạn phỏng vấn cho "${job}"${
-          typeof payload['scheduledAt'] === 'string' ? ` vào ${payload['scheduledAt']}` : ''
-        }.`,
+        body: `${company} mời bạn phỏng vấn cho "${job}"${interviewTime(payload.scheduledAt)}.`,
         sendEmail: true,
       };
+    case NotificationEventType.INTERVIEW_REMINDER: {
+      const date = new Date(str(payload, 'scheduledAt', ''));
+      const schedule = Number.isFinite(date.getTime()) ? date.toLocaleString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric',
+      }) : 'thời gian đã hẹn';
+      return { title: 'Nhắc lịch phỏng vấn', body: `Bạn có lịch phỏng vấn cho "${job}" vào ${schedule}.`, sendEmail: false };
+    }
     case NotificationEventType.INTERVIEW_CONFIRMED:
       return {
         title: 'Ứng viên đã xác nhận lịch phỏng vấn',
-        body: `Ứng viên đã xác nhận lịch phỏng vấn cho "${job}".`,
+        body: `Ứng viên đã xác nhận lịch phỏng vấn cho "${job}"${interviewTime(payload.scheduledAt)}.`,
         sendEmail: false,
       };
     case NotificationEventType.INTERVIEW_RESCHEDULE_REQUESTED:
       return {
         title: 'Ứng viên đề nghị đổi lịch phỏng vấn',
-        body: withReason(`Ứng viên đề nghị đổi lịch phỏng vấn cho "${job}".`, payload),
+        body: withReason(`Ứng viên đề nghị đổi lịch phỏng vấn cho "${job}"${interviewTime(payload.proposedAt)}.`, payload),
         sendEmail: true,
       };
     case NotificationEventType.INTERVIEW_RESCHEDULE_RESOLVED:
       return {
         title: 'Đề nghị đổi lịch phỏng vấn đã được phản hồi',
-        body: `Doanh nghiệp đã phản hồi đề nghị đổi lịch phỏng vấn cho "${job}": ${str(
-          payload,
-          'result',
-          'đã xử lý',
-        )}.`,
+        body: `Doanh nghiệp đã phản hồi đề nghị đổi lịch phỏng vấn cho "${job}": ${payload.result === 'APPROVED' ? 'đã duyệt' + interviewTime(payload.proposedAt) : payload.result === 'REJECTED' ? 'đã từ chối' : 'đã xử lý'}.`,
         sendEmail: true,
       };
     case NotificationEventType.INTERVIEW_RESULT_RECORDED:
       return {
         title: 'Kết quả tuyển dụng đã được cập nhật',
         body: withReason(
-          `Kết quả cho hồ sơ ứng tuyển "${job}": ${str(payload, 'result', 'đã xử lý')}.`,
+          `Kết quả cho hồ sơ ứng tuyển "${job}": ${applicationLabel(payload.result)}.`,
           payload,
         ),
         sendEmail: true,
@@ -143,4 +151,27 @@ export function buildNotificationContent(
       return _exhaustive;
     }
   }
+}
+
+function applicationLabel(status: unknown): string {
+  switch (status) {
+    case 'SUBMITTED': return 'đã nộp';
+    case 'REVIEWING': return 'đang xem xét';
+    case 'INTERVIEW_SCHEDULED': return 'đã lên lịch phỏng vấn';
+    case 'WITHDRAWN': return 'đã rút';
+    case 'ACCEPTED': return 'trúng tuyển';
+    case 'REJECTED': return 'không trúng tuyển';
+    default: return 'đã cập nhật';
+  }
+}
+
+function interviewTime(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const local = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh', hourCycle: 'h23',
+    hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric',
+  }).format(date);
+  return ` vào ${local} (UTC+7)`;
 }

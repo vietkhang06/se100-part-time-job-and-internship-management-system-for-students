@@ -117,9 +117,10 @@ function ReviewDialog({ entry, onClose, onProcessed }: {
 
 function JobQueue() {
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
   const [selected, setSelected] = useState<QueueItem | null>(null);
   const [notice, setNotice] = useState('');
-  const load = useCallback(() => request<PaginatedResponse<QueueItem>>(`/moderation/pending-jobs?page=${page}`), [page]);
+  const load = useCallback(() => request<PaginatedResponse<QueueItem>>(`/moderation/pending-jobs?page=${page}&limit=${limit}`), [page, limit]);
   const { data, error, isLoading, reload } = useAsyncResource(load, true, 'Không thể tải hàng chờ.');
   const queue = data?.meta.page === page ? data : null;
 
@@ -132,6 +133,16 @@ function JobQueue() {
   return (
     <div className="space-y-4">
       {header}
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm">
+          Số tin mỗi trang
+          <select className="min-h-10 rounded-md border bg-card px-2 focus-visible:ring-2 focus-visible:ring-primary" value={limit}
+            onChange={event => { setLimit(Number(event.target.value)); setPage(1); }}>
+            <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+          </select>
+        </label>
+        <Button variant="outline" disabled={isLoading} onClick={() => void reload()}>Làm mới hàng chờ</Button>
+      </div>
       {notice && <Alert variant="info">{notice}</Alert>}
       {error ? <ErrorState message={error} onRetry={() => void reload()} />
         : isLoading || !queue ? <Spinner aria-label="Đang tải hàng chờ" />

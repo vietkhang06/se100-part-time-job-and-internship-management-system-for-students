@@ -9,6 +9,11 @@ import {
   M04EventDraft, M04Repository, M04WorkflowError,
 } from '../application/m04-ports';
 
+function deadline(created: Date) {
+  const seconds = Number(process.env.M04_CV_WINDOW_SECONDS ?? 900);
+  return new Date(created.getTime() + (Number.isInteger(seconds) && seconds >= 0 && seconds <= 900 ? seconds : 900) * 1000);
+}
+
 @Injectable()
 export class PrismaM04Repository implements M04Repository {
   constructor(private readonly prisma: PrismaService) {}
@@ -69,7 +74,7 @@ export class PrismaM04Repository implements M04Repository {
   }
 
   async listStudentApplications(studentId: string): Promise<ApplicationRecord[]> {
-    const rows = await this.prisma.application.findMany({ where: { studentId }, orderBy: { createdAt: 'desc' }, include: { matching: { select: { result: true } } } });
+    const rows = await this.prisma.application.findMany({ where: { studentId }, orderBy: { createdAt: 'desc' }, include: { cvRevision: { select: { replacedAt: true } }, matching: { select: { result: true } } } });
     return this.withJobContext(rows.map((row) => this.application(row)));
   }
 
@@ -152,6 +157,47 @@ export class PrismaM04Repository implements M04Repository {
     });
     const applications = await this.withJobContext(rows.map((row) => this.interviewView(row).application));
     return rows.map((row, index) => ({ ...this.interviewView(row), application: applications[index] }));
+  }
+
+  async declineInvitation(id: string, actorId: string, events: readonly M04EventDraft[]) {
+    await this.prisma.$transaction(async tx => {
+      const invitation = await this.lockActiveInterview(tx, id);
+      const applicationId = invitation.applicationId;
+      if (invitation.confirmedAt || invitation.scheduledAt.getTime() <= Date.now() ||
+          await tx.interviewChangeRequest.count({ where: { interviewId: id, decision: 'PENDING' } })) {
+        throw new M04WorkflowError('INVALID_STATE');
+      }
+      const changed = await tx.application.updateMany({
+        where: { id: applicationId, studentId: actorId, status: 'INTERVIEW_SCHEDULED' },
+        data: { status: 'WITHDRAWN' },
+      });
+      if (!changed.count) throw new M04WorkflowError('CONCURRENT_CHANGE');
+      await tx.applicationStatusHistory.create({ data: { applicationId, actorId,
+        fromStatus: 'INTERVIEW_SCHEDULED', toStatus: 'WITHDRAWN', reason: 'Ứng viên từ chối lời mời phỏng vấn' } });
+      await this.enqueueEvents(tx, events, applicationId, { applicationId, interviewId: id });
+    });
+  }
+
+  async replaceCv(id: string, actorId: string, snapshot: CvSnapshotDto, input: CapturedMatchingInput,
+    check: (tx: Prisma.TransactionClient) => Promise<void>) {
+    await this.prisma.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${actorId}))`;
+      await check(tx);
+      await tx.$queryRaw`SELECT id FROM "Application" WHERE id = ${id} FOR UPDATE`;
+      const app = await tx.application.findUnique({ where: { id }, include: { matching: true, cvRevision: true } });
+      if (!app || app.studentId !== actorId || app.status !== 'SUBMITTED' || app.cvRevision ||
+          !app.matching || Date.now() >= deadline(app.createdAt).getTime()) throw new M04WorkflowError('INVALID_STATE');
+      const original = app.matching.input as unknown as CapturedMatchingInput;
+      const updated = { ...original, snapshotId: input.snapshotId, cvText: input.cvText, cvVersion: input.cvVersion };
+      const result = calculateMatching(updated);
+      await tx.applicationCvRevision.create({ data: { applicationId: id, previousCvId: app.cvId,
+        previousSnapshot: app.cvSnapshot as Prisma.InputJsonValue } });
+      await tx.application.update({ where: { id }, data: { cvId: snapshot.originalCvId,
+        cvSnapshot: snapshot as unknown as Prisma.InputJsonValue } });
+      await tx.applicationMatch.delete({ where: { applicationId: id } });
+      await tx.applicationMatch.create({ data: { applicationId: id, input: updated as unknown as Prisma.InputJsonValue,
+        result: result as unknown as Prisma.InputJsonValue, state: result.calculationStatus } });
+    });
   }
 
   async confirmInterview(id: string, at: Date, events: readonly M04EventDraft[] = []): Promise<InterviewRecord> {
@@ -319,9 +365,10 @@ export class PrismaM04Repository implements M04Repository {
     }));
   }
 
-  private application(row: Application & { matching?: { result: Prisma.JsonValue } | null }): ApplicationRecord {
+  private application(row: Application & { cvRevision?: { replacedAt: Date } | null; matching?: { result: Prisma.JsonValue } | null }): ApplicationRecord {
     return {
       id: row.id, studentId: row.studentId, jobId: row.jobId, cvId: row.cvId,
+      replaceUntil: row.status === 'SUBMITTED' && row.cvRevision === null ? deadline(row.createdAt) : null,
       cvSnapshot: row.cvSnapshot as unknown as CvSnapshotDto,
       matchingScore: row.matching?.result as unknown as MatchingResultDto ?? unavailableMatching('INPUT_NOT_CAPTURED'),
       coverLetter: row.coverLetter, status: row.status as ApplicationStatus,

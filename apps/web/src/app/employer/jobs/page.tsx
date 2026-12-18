@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
+import { Pager } from '@/components/m05/pager';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { Dialog } from '@/components/ui/dialog';
@@ -70,9 +71,18 @@ export default function EmployerJobsPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
   const [jobs, setJobs] = React.useState<JobPostingDto[]>([]);
+  const [jobPage, setJobPage] = React.useState(1);
+  const [jobStatus, setJobStatus] = React.useState('');
+  React.useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get('status');
+    if (status && Object.values(JobStatus).includes(status as JobStatus)) setJobStatus(status);
+  }, []);
+  const [jobTotal, setJobTotal] = React.useState(0);
+  const latestLoad = React.useRef(0);
   const [branches, setBranches] = React.useState<CompanyBranchDto[]>([]);
 
   // Action loading state
+  const [confirmedAction, setConfirmedAction] = React.useState<{ jobId: string; action: 'submit' | 'close' } | null>(null);
   const [actionInProgress, setActionInProgress] = React.useState<string | null>(null);
 
   // Create / Edit / Preview modals
@@ -100,21 +110,26 @@ export default function EmployerJobsPage() {
   const [preferredSkills, setPreferredSkills] = React.useState('');
 
   const loadData = React.useCallback(async () => {
+    const revision = ++latestLoad.current;
     try {
       setLoading(true);
       setError(null);
       const [jobsRes, branchesRes] = await Promise.all([
-        fetchEmployerJobs(100),
+        fetchEmployerJobs(20, jobPage, jobStatus),
         fetchEmployerBranches(),
       ]);
+      if (revision !== latestLoad.current) return;
+      const lastPage = Math.max(1, Math.ceil(jobsRes.total / 20));
+      if (jobPage > lastPage) { setJobPage(lastPage); return; }
       setJobs(jobsRes.jobs || []);
+      setJobTotal(jobsRes.total);
       setBranches(branchesRes.data || []);
     } catch (err) {
-      setError(getM03ErrorMessage(err, 'Không thể tải danh sách tin tuyển dụng.'));
+      if (revision === latestLoad.current) setError(getM03ErrorMessage(err, 'Không thể tải danh sách tin tuyển dụng.'));
     } finally {
-      setLoading(false);
+      if (revision === latestLoad.current) setLoading(false);
     }
-  }, []);
+  }, [jobPage, jobStatus]);
 
   React.useEffect(() => {
     if (!authLoading && isAuthenticated) void loadData();
@@ -261,7 +276,8 @@ export default function EmployerJobsPage() {
       }
 
       setIsModalOpen(false);
-      void loadData();
+      await loadData();
+      setConfirmedAction(null);
     } catch (err: any) {
       setFormError(getM03ErrorMessage(err, 'Lưu tin tuyển dụng thất bại.'));
     } finally {
@@ -273,8 +289,10 @@ export default function EmployerJobsPage() {
   const handleAction = async (
     jobId: string,
     action: 'submit' | 'pause' | 'resume' | 'close',
+    confirmed = false,
   ) => {
-    if (action === 'close' && !window.confirm(`Đóng tin “${jobs.find((job) => job.id === jobId)?.title ?? ''}”?`)) return;
+    if (actionInProgress) return;
+    if ((action === 'close' || action === 'submit') && !confirmed) { setError(null); setConfirmedAction({ jobId, action }); return; }
 
     try {
       setActionInProgress(`${action}-${jobId}`);
@@ -294,7 +312,8 @@ export default function EmployerJobsPage() {
         setSuccess('Đã đóng tin tuyển dụng.');
       }
 
-      void loadData();
+      await loadData();
+      setConfirmedAction(null);
     } catch (err) {
       setError(getM03ErrorMessage(err, 'Thao tác trên tin tuyển dụng thất bại.'));
     } finally {
@@ -305,8 +324,7 @@ export default function EmployerJobsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Quản lý tin tuyển dụng"
-        description="Đăng tin mới, theo dõi trạng thái kiểm duyệt, số liệu lượt xem/lưu và chuyển đổi trạng thái tin tuyển dụng."
+        title="Tin tuyển dụng của tôi"
         action={
           <Button variant="primary" onClick={openCreateModal} disabled={authLoading || !isAuthenticated || loading || branches.length === 0} className="gap-2">
             <Plus className="w-4 h-4" />
@@ -315,7 +333,17 @@ export default function EmployerJobsPage() {
         }
       />
 
-      {error && <Alert variant="destructive">{error}</Alert>}
+      {isAuthenticated && <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Trạng thái tin tuyển dụng">
+          {['', ...Object.values(JobStatus)].map(status => <Button key={status} variant={jobStatus === status ? 'primary' : 'outline'} aria-pressed={jobStatus === status} onClick={() => {
+            if (status === jobStatus) return;
+            latestLoad.current++; setLoading(true); setJobPage(1); setJobStatus(status);
+          }}>{status ? JOB_STATUS_MAP[status as JobStatus].label : 'Tất cả'}</Button>)}
+        </div>        {jobStatus && <Button variant="outline" onClick={() => {
+          latestLoad.current++; setLoading(true); setJobPage(1); setJobStatus('');
+        }}>Xóa lọc</Button>}
+      </div>}
+      {error && <Alert variant="destructive">{error} <Button variant="outline" onClick={() => void loadData()}>Thử lại</Button></Alert>}
       {success && <Alert variant="success">{success}</Alert>}
       {!authLoading && !isAuthenticated && (
         <Alert variant="destructive">Vui lòng đăng nhập bằng tài khoản nhà tuyển dụng.</Alert>
@@ -336,17 +364,17 @@ export default function EmployerJobsPage() {
 
       {!authLoading && isAuthenticated && !loading && !error && jobs.length === 0 && (
         <EmptyState
-          title="Chưa có tin tuyển dụng nào"
-          description="Doanh nghiệp của bạn chưa đăng tin tuyển dụng nào. Hãy tạo tin tuyển dụng đầu tiên để tìm kiếm ứng viên tiềm năng!"
+          title={jobStatus ? 'Không có tin phù hợp' : 'Chưa có tin tuyển dụng nào'}
+          description={jobStatus ? 'Chọn trạng thái khác hoặc xóa bộ lọc để xem tất cả tin.' : 'Tạo tin tuyển dụng đầu tiên để tìm ứng viên.'}
           actionLabel="Tạo tin tuyển dụng ngay"
           onAction={branches.length > 0 ? openCreateModal : undefined}
         />
       )}
 
-      {!loading && jobs.length > 0 && (
+      {!loading && !error && jobs.length > 0 && (
         <div className="space-y-4">
           <div className="text-xs text-muted-foreground">
-            Tổng cộng: <strong className="text-foreground">{jobs.length}</strong> tin tuyển dụng
+            Tổng cộng: <strong className="text-foreground">{jobTotal}</strong> tin tuyển dụng
           </div>
 
           <div className="space-y-4">
@@ -364,13 +392,13 @@ export default function EmployerJobsPage() {
               const branchObj = branches.find((b) => b.id === job.branchId);
 
               return (
-                <Card key={job.id} className="border-border hover:shadow-sm transition-shadow">
-                  <CardContent className="p-5 space-y-4">
+                <Card key={job.id} className={`border-l-4 hover:shadow-sm transition-shadow ${job.status === JobStatus.OPEN ? "border-l-emerald-500" : job.status === JobStatus.PENDING_APPROVAL ? "border-l-amber-500" : job.status === JobStatus.CLOSED ? "border-l-red-400" : "border-l-slate-400"}`}>
+                  <CardContent className="p-4 space-y-3">
                     {/* Header: Title, Status & Metrics */}
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="space-y-1.5 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold text-lg text-foreground line-clamp-1">
+                          <h3 className="font-semibold text-xl text-foreground break-words">
                             {job.title}
                           </h3>
                           <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
@@ -532,6 +560,10 @@ export default function EmployerJobsPage() {
       )}
 
       {/* Create / Edit Job Modal */}
+      {isAuthenticated && !loading && !error && jobTotal > 20 && (
+        <Pager meta={{ page: jobPage, totalItems: jobTotal, totalPages: Math.ceil(jobTotal / 20), hasNextPage: jobPage * 20 < jobTotal, hasPrevPage: jobPage > 1 }}
+          onPage={(page) => { latestLoad.current++; setLoading(true); setJobPage(page); }} />
+      )}
       <Dialog
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -796,6 +828,8 @@ export default function EmployerJobsPage() {
           </div>
         )}
       </Dialog>
-    </div>
+      <Dialog isOpen={confirmedAction !== null} onClose={() => { if (!actionInProgress) setConfirmedAction(null); }} title={confirmedAction?.action === 'close' ? 'Xác nhận đóng tin tuyển dụng' : 'Xác nhận gửi kiểm duyệt'}>
+        {confirmedAction && <div className="space-y-4"><p className="font-semibold">{jobs.find(job => job.id === confirmedAction.jobId)?.title}</p><p>{confirmedAction.action === 'close' ? 'Tin sẽ ngừng nhận hồ sơ ứng tuyển mới. Các hồ sơ đã nộp được giữ theo quy trình hiện hành.' : 'Nội dung tin sẽ được chuyển đến hàng chờ kiểm duyệt theo quy trình hiện hành.'}</p>{error && <Alert variant="destructive">{error}</Alert>}<div className="flex justify-end gap-2"><Button autoFocus variant="outline" disabled={!!actionInProgress} onClick={() => setConfirmedAction(null)}>Hủy</Button><Button variant={confirmedAction.action === 'close' ? 'destructive' : 'primary'} isLoading={!!actionInProgress} onClick={() => void handleAction(confirmedAction.jobId, confirmedAction.action, true)}>Xác nhận</Button></div></div>}
+      </Dialog>    </div>
   );
 }

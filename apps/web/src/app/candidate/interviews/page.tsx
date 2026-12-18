@@ -81,13 +81,21 @@ export default function CandidateInterviewsPage() {
     void load({ preserveItems: false });
   }, [load]);
 
-  const handleConfirm = async (item: InterviewView) => {
+  const handleConfirm = async (item: InterviewView, decline = false) => {
     const id = item.interview.id;
     if (busyConfirmIds.has(id)) return;
     setBusyConfirmIds((prev) => new Set(prev).add(id));
     setConfirmError(null);
     setNotice(null);
     try {
+      if (decline) {
+        await m04Api.decline(id);
+        setNotice('Đã từ chối lời mời và rút hồ sơ.');
+        setItems(rows => rows.map(row => row.interview.id === id
+          ? { ...row, application: { ...row.application, status: 'WITHDRAWN' } } : row));
+        await load({ preserveItems: true });
+        return;
+      }
       await m04Api.confirmInterview(id);
       const confirmedAt = new Date().toISOString();
       setItems((prev) =>
@@ -100,7 +108,7 @@ export default function CandidateInterviewsPage() {
       setNotice(`Đã xác nhận tham gia phỏng vấn: ${applicationJobTitle(item.application)}.`);
       await load({ preserveItems: true, successPrefix: 'Đã xác nhận tham gia phỏng vấn.' });
     } catch (e) {
-      setConfirmError(getM04ErrorMessage(e, 'Không thể xác nhận tham gia phỏng vấn.', 'interview'));
+      setConfirmError(getM04ErrorMessage(e, 'Không thể gửi phản hồi phỏng vấn.', 'interview'));
     } finally {
       setBusyConfirmIds((prev) => {
         const next = new Set(prev);
@@ -225,13 +233,17 @@ export default function CandidateInterviewsPage() {
                       <p className="mt-1 text-sm">{item.application.companyName || 'Doanh nghiệp không còn khả dụng'}</p>
                     </div>
                     <Badge variant={interview.result === 'ACCEPTED' ? 'success' : interview.result === 'REJECTED' ? 'destructive' : 'secondary'}>
-                      {interview.result ? applicationStatusLabels[interview.result] : (interview.confirmedAt ? 'Đã xác nhận' : 'Chờ xác nhận')}
+                      {item.application.status === 'WITHDRAWN' ? 'Đã từ chối lời mời' : interview.result ? applicationStatusLabels[interview.result] : (interview.confirmedAt ? 'Đã xác nhận' : 'Chờ xác nhận')}
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
                   <p><strong>{formatDateTime(interview.scheduledAt)}</strong> · {interview.mode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}</p>
-                  <p className="break-all text-muted-foreground">{interview.locationOrLink}</p>
+                  <p className="break-all text-muted-foreground">
+                    {interview.mode === 'ONLINE' && /^https?:\/\//i.test(interview.locationOrLink) && item.application.status !== 'WITHDRAWN'
+                      ? <a href={interview.locationOrLink} target="_blank" rel="noopener noreferrer" className="text-primary underline">{interview.locationOrLink}</a>
+                      : interview.locationOrLink}
+                  </p>
                   {interview.message && <p>{interview.message}</p>}
                   {item.changeRequest && (
                     <Alert variant={item.changeRequest.decision === 'REJECTED' ? 'destructive' : 'info'}>
@@ -248,6 +260,12 @@ export default function CandidateInterviewsPage() {
                       >
                         Xác nhận tham gia
                       </Button>
+                    )}
+                    {actions.confirm && item.changeRequest?.decision !== 'PENDING' && (
+                      <Button variant="outline" size="sm" disabled={isConfirmBusy || Boolean(refreshWarning)}
+                        onClick={() => {
+                          if (window.confirm('Từ chối lời mời sẽ rút hồ sơ và bạn không thể nộp lại vào tin này. Tiếp tục?')) void handleConfirm(item, true);
+                        }}>Từ chối lời mời</Button>
                     )}
                     {actions.requestChange && (
                       <Button

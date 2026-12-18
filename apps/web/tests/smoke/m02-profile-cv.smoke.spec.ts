@@ -1533,7 +1533,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(page.getByText('CV Backend V1')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
     await page.getByRole('button', { name: 'Xem chi tiết' }).click();
-    await expect(page.getByText('Snapshot C-03 bất biến')).toBeVisible();
+    await expect(page.getByText('Thông tin tại thời điểm ứng tuyển')).toBeVisible();
     await expect(page.getByText('Kinh nghiệm TypeScript & NestJS')).toBeVisible();
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1578,7 +1578,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await page.getByRole('button', { name: 'Xem CV' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('Snapshot cũ không ghi nhận tệp đính kèm; không thể xác minh tệp đã nộp để tải xuống.')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Tải tệp CV snapshot' })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Tải CV' })).toHaveCount(0);
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await assertNoHorizontalOverflow(page);

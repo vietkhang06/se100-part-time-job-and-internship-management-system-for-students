@@ -7,7 +7,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
+    "start:prod": "prisma migrate status --schema prisma/schema.prisma && node dist/main",
     "admin:create": "ts-node -r tsconfig-paths/register src/cli/admin-create.ts",
     "student:seed": "ts-node -r tsconfig-paths/register src/cli/seed-student.ts",
     "prisma": "prisma",

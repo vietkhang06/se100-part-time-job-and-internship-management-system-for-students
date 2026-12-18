@@ -44,7 +44,7 @@ function JobDetailContent() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const { user, isLoading: restoringSession } = useAuth();
   const isStudent = user?.role === UserRole.STUDENT;
   const studentUserId = user?.id ?? null;
 
@@ -84,7 +84,8 @@ function JobDetailContent() {
   const studentOverlaySeqRef = React.useRef(0);
 
   React.useEffect(() => {
-    if (!jobId) return;
+    // Wait for the viewer identity before recording a view on reload.
+    if (!jobId || restoringSession) return;
     const reqSeq = ++jobSeqRef.current;
 
     async function loadJob() {
@@ -114,7 +115,7 @@ function JobDetailContent() {
     }
 
     void loadJob();
-  }, [jobId]);
+  }, [jobId, restoringSession]);
 
   const loadStudentOverlays = React.useCallback(async () => {
     const reqSeq = ++studentOverlaySeqRef.current;

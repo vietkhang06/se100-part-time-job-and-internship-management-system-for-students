@@ -17,6 +17,7 @@ import {
   UserRole,
   UserStatus,
 } from '@campusjob/contracts';
+import { EmployerWorkspaceReadService } from '../src/modules/applications/infrastructure/employer-workspace-read.service';
 import { M04Controller } from '../src/modules/applications/presentation/m04.controller';
 import { ApplicationMatchingProcessor } from '../src/modules/applications/infrastructure/application-matching.processor';
 import { M04Workflow } from '../src/modules/applications/application/m04-workflow';
@@ -329,6 +330,7 @@ describe('S2-M01-05: Cross-Module Authorization (E2E & Contract Tests)', () => {
       providers: [
         { provide: M04Workflow, useValue: m04Workflow },
         { provide: ApplicationMatchingProcessor, useValue: app.get(ApplicationMatchingProcessor) },
+        { provide: EmployerWorkspaceReadService, useValue: app.get(EmployerWorkspaceReadService) },
         RolesGuard,
       ],
     }).compile();

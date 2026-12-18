@@ -81,6 +81,26 @@ export class M04Workflow {
     return { ...application, history: await this.repository.getApplicationHistory(id) };
   }
 
+  async declineInvitation(studentId: string, id: string) {
+    const { application } = await this.getMyInterview(studentId, id);
+    const job = await this.jobs.getApplicationContext(application.jobId);
+    await this.repository.declineInvitation(id, studentId, job.managerUserIds.map(recipient =>
+      this.statusEvent(application, job.title, studentId, recipient, ApplicationStatus.WITHDRAWN, 'Ứng viên từ chối lời mời phỏng vấn')));
+    await this.dispatchEvents();
+    return { status: ApplicationStatus.WITHDRAWN };
+  }
+
+  async replaceCv(studentId: string, id: string, cvId: string) {
+    const app = await this.getMine(studentId, id);
+    if (app.status !== ApplicationStatus.SUBMITTED) throw new M04WorkflowError('INVALID_STATE');
+    const snapshot = await this.cvs.getOwnedSnapshot(studentId, cvId);
+    if (snapshot.studentId !== studentId || snapshot.originalCvId !== cvId) throw new M04WorkflowError('FORBIDDEN');
+    const input = captureMatchingInput(snapshot, await this.jobs.getApplicationContext(app.jobId));
+    if (!input) throw new M04WorkflowError('INVALID_STATE');
+    await this.repository.replaceCv(id, studentId, snapshot, input, tx => this.assertApplicationUnlocked(studentId, tx));
+    return this.getMine(studentId, id);
+  }
+
   async withdraw(studentId: string, id: string): Promise<ApplicationRecord> {
     const application = await this.getMine(studentId, id);
     const job = await this.jobs.getApplicationContext(application.jobId);

@@ -14,7 +14,8 @@ export type RecipientRule =
   | 'MODERATOR_GROUP'
   | 'COMPANY_OWNER'
   | 'JOB_MANAGERS'
-  | 'APPLICATION_STUDENT';
+  | 'APPLICATION_STUDENT'
+  | 'INTERVIEW_PARTICIPANTS';
 
 export interface NotificationEventFixture {
   eventType: E;
@@ -33,6 +34,15 @@ export interface NotificationEventFixture {
 }
 
 export const NOTIFICATION_EVENT_FIXTURES: NotificationEventFixture[] = [
+  {
+    eventType: E.INTERVIEW_REMINDER,
+    status: 'IMPLEMENTED', producer: 'M04', actor: 'Bộ nhắc lịch M04', entity: 'Interview',
+    recipient: 'INTERVIEW_PARTICIPANTS', sendEmail: false,
+    requiredPayload: ['interviewId', 'applicationId', 'jobId', 'jobTitle', 'scheduledAt', 'scheduleVersion'],
+    payload: { interviewId: 'interview-1', applicationId: 'application-1', jobId: 'job-1',
+      jobTitle: 'Thực tập Backend', scheduledAt: '2027-01-10T02:00:00Z', scheduleVersion: 'version-1' },
+    dedupeKeyTemplate: 'INTERVIEW_REMINDER:<interviewId>:<scheduleVersion>:<recipientId>', blockers: [],
+  },
   {
     eventType: E.JOB_SUBMITTED_FOR_REVIEW,
     status: 'DRAFT',

@@ -19,10 +19,10 @@ export default function HomePage() {
           <PageContainer className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-8">
             <div className="min-w-0 self-center">
               <h1 className="max-w-[18ch] text-3xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:max-w-[14ch] lg:text-6xl">
-                Tìm việc làm thêm &amp; thực tập <span className="text-primary">phù hợp với lịch học</span>
+                Việc làm thêm và thực tập <span className="text-primary">hợp lịch học</span>
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Khám phá cơ hội từ doanh nghiệp, chuẩn bị CV và theo dõi hồ sơ ứng tuyển tại CampusJob.
+                Tìm việc, chuẩn bị CV và theo dõi hồ sơ ứng tuyển.
               </p>
 
               <HeroSearchForm />
