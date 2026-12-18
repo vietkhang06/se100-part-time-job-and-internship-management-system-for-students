@@ -116,9 +116,11 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
-          <CardTitle>Xác minh tài khoản Email</CardTitle>
-          <CardDescription>
-            Chúng tôi đã gửi thư kích hoạt tài khoản vào hộp thư của bạn. Vui lòng bấm vào liên kết trong email để kích hoạt.
+          <CardTitle>Xác minh email</CardTitle>
+          <CardDescription className="text-balance pb-4">
+            {!token && !error && !resendMessage && (
+              'Mở email từ CampusJob và bấm vào liên kết để kích hoạt tài khoản.'
+            )}
             {loading && (
               <span className="block mt-2">
                 Đang xác minh email của bạn...
@@ -144,8 +146,8 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
             )}
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3 text-left">
-          {!loading && !verifySuccess && (
+        {!loading && !verifySuccess && (
+          <CardContent className="space-y-3 pb-5 text-left">
             <Input
               ref={emailRef}
               label="Email nhận lại liên kết xác minh"
@@ -156,11 +158,11 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
               disabled={resendLoading}
               onChange={(e) => { setResendEmail(e.target.value); setEmailError(undefined); }}
             />
-          )}
-          <p className="text-xs text-muted-foreground text-center">
-            Nếu chưa nhận được email, hãy kiểm tra thư mục Spam hoặc yêu cầu gửi lại.
-          </p>
-        </CardContent>
+            <p className="text-balance text-center text-xs leading-relaxed text-muted-foreground">
+              Chưa nhận được thư? Hãy kiểm tra thư mục Spam hoặc yêu cầu gửi lại.
+            </p>
+          </CardContent>
+        )}
         <CardFooter className="flex flex-wrap justify-center gap-2 border-t border-border">
           {!loading && !verifySuccess && (
             <Button type="button" variant="outline" size="md" onClick={handleResend} disabled={resendLoading || cooldown > 0}>
