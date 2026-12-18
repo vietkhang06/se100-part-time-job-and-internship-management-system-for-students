@@ -86,6 +86,7 @@ for (const rejectChange of [false, true]) {
         expect((await rejected).status()).toBe(200);
 
         await employer.reload();
+        await employer.getByLabel('Tin tuyển dụng', { exact: true }).selectOption(jobId);
         await employer.getByRole('button', { name: 'Tuần sau' }).click();
         await expect(employer.getByRole('button', { name: /Browser Student/ }).first()).toContainText('10:00');
         await student.reload();
