@@ -77,7 +77,7 @@ for (const rejectChange of [false, true]) {
         await employer.getByLabel('Tin tuyển dụng', { exact: true }).selectOption(jobId);
         await employer.getByRole('button', { name: 'Tuần sau' }).click();
         await employer.getByRole('button', { name: /Browser Student/ }).first().click();
-        await expect(employer.getByRole('heading', { name: 'Browser Student' })).toBeVisible({ timeout: 30_000 });
+        await expect(employer.getByRole('heading', { name: 'Browser Student' })).toBeVisible();
         await employer.getByRole('button', { name: 'Từ chối đề nghị đổi lịch' }).click();
         const confirmDialog = employer.getByRole('dialog', { name: 'Xác nhận xử lý đổi lịch' });
         await expect(confirmDialog).toBeVisible();
