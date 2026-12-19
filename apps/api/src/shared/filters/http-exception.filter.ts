@@ -28,12 +28,17 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     let message: string | string[] = 'Internal server error';
     let error = 'Internal Server Error';
+    let retryAfterSeconds: number | undefined;
     let code: string | undefined = undefined;
 
     if (typeof exceptionResponse === 'string') {
       message = exceptionResponse;
     } else if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
       const respObj = exceptionResponse as Record<string, unknown>;
+      const delay = respObj['retryAfterSeconds'];
+      if (status === 429 && typeof delay === 'number' && Number.isSafeInteger(delay) && delay > 0) {
+        retryAfterSeconds = delay;
+      }
       const responseMessage = respObj['message'];
       if (
         typeof responseMessage === 'string' ||
@@ -92,6 +97,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       statusCode: status,
       message,
       error,
+      ...(retryAfterSeconds ? { retryAfterSeconds } : {}),
       ...(code ? { code } : {}),
       timestamp: new Date().toISOString(),
       path: request.url,
