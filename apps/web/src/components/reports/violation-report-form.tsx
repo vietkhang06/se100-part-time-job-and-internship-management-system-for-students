@@ -6,7 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { createReport } from '@/lib/reports-api';
+import {
+  createReport,
+  isValidReportTargetContext,
+  REPORT_TARGETS_BY_ROLE,
+  REPORT_UUID_PATTERN,
+  type ReportTargetContext,
+} from '@/lib/reports-api';
 import {
   VIOLATION_REASON_LABEL,
   VIOLATION_TARGET_LABEL,
@@ -16,66 +22,87 @@ import {
 const DESCRIPTION_MIN = 20;
 const DESCRIPTION_MAX = 2000;
 const MAX_EVIDENCE = 5;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Loại đối tượng mỗi vai trò được báo cáo (UC49). Khớp report-rules.policy ở BE; BE vẫn là nơi quyết định cuối. */
-export const REPORT_TARGETS_BY_ROLE: Record<string, string[]> = {
-  STUDENT: ['COMPANY', 'JOB', 'REVIEW'],
-  EMPLOYER: ['STUDENT', 'REVIEW'],
+export {
+  isValidReportTargetContext,
+  REPORT_TARGETS_BY_ROLE,
+  REPORT_UUID_PATTERN,
+  type ReportTargetContext,
 };
 
 export interface ViolationReportFormProps {
-  /** Đối tượng cố định (nhúng từ trang của đối tượng): ẩn ô chọn loại và mã. */
-  fixedTarget?: { targetType: string; targetId: string };
-  /** Chế độ tự chọn đối tượng: các loại được phép chọn. */
+  /** Đối tượng cố định được truyền từ ngữ cảnh (không cho phép nhập hoặc sửa UUID thủ công). */
+  fixedTarget?: ReportTargetContext;
+  /** Các loại đối tượng vai trò hiện tại được phép báo cáo. */
   allowedTypes?: string[];
-  initialTargetType?: string;
-  initialTargetId?: string;
   onSubmitted?: () => void;
   onCancel?: () => void;
 }
 
 interface FormErrors {
-  targetType?: string;
-  targetId?: string;
   reason?: string;
   description?: string;
   evidence?: string;
   form?: string;
 }
 
-/** Biểu mẫu báo cáo vi phạm (UC49), dùng cho cả hộp thoại nhúng lẫn trang "Gửi báo cáo vi phạm". */
+/** Biểu mẫu báo cáo vi phạm theo ngữ cảnh (UC49), dùng cho cả hộp thoại nhúng lẫn trang báo cáo. */
 export function ViolationReportForm({
   fixedTarget,
   allowedTypes = [],
-  initialTargetType = '',
-  initialTargetId = '',
   onSubmitted,
   onCancel,
 }: ViolationReportFormProps) {
-  const [targetType, setTargetType] = React.useState(
-    allowedTypes.includes(initialTargetType) ? initialTargetType : '',
-  );
-  const [targetId, setTargetId] = React.useState(initialTargetId);
   const [reason, setReason] = React.useState('');
   const [description, setDescription] = React.useState('');
   const [evidenceUrls, setEvidenceUrls] = React.useState<string[]>([]);
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  const effectiveType = fixedTarget ? fixedTarget.targetType : targetType;
-  const effectiveId = fixedTarget ? fixedTarget.targetId : targetId.trim();
+  const submittingRef = React.useRef(false);
+  const sessionIdRef = React.useRef(0);
+  const targetKey = fixedTarget ? `${fixedTarget.targetType}:${fixedTarget.targetId}` : '';
+
+  React.useEffect(() => {
+    sessionIdRef.current += 1;
+    setReason('');
+    setDescription('');
+    setEvidenceUrls([]);
+    setErrors({});
+    setIsSubmitting(false);
+    submittingRef.current = false;
+    return () => {
+      sessionIdRef.current += 1;
+    };
+  }, [targetKey]);
+
+  if (!isValidReportTargetContext(fixedTarget, allowedTypes)) {
+    return (
+      <div className="space-y-4">
+        <Alert variant="destructive" title="Ngữ cảnh báo cáo không hợp lệ">
+          Không xác định được đối tượng hợp lệ để báo cáo. Vui lòng mở trang chi tiết của đối tượng cần báo cáo và nhấn nút Báo cáo vi phạm tại đó.
+        </Alert>
+        {onCancel && (
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Đóng
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  const targetTypeLabel = VIOLATION_TARGET_LABEL[fixedTarget.targetType] ?? fixedTarget.targetType;
+  const targetDisplayName = fixedTarget.targetLabel?.trim() || targetTypeLabel;
 
   const validate = (): boolean => {
     const next: FormErrors = {};
-    if (!fixedTarget) {
-      if (!targetType) next.targetType = 'Vui lòng chọn loại đối tượng.';
-      if (!UUID_PATTERN.test(effectiveId)) next.targetId = 'Mã đối tượng phải là một UUID hợp lệ.';
-    }
     if (!reason) next.reason = 'Vui lòng chọn lý do báo cáo.';
     const text = description.trim();
-    if (text.length < DESCRIPTION_MIN) next.description = `Mô tả cần ít nhất ${DESCRIPTION_MIN} ký tự.`;
-    if (text.length > DESCRIPTION_MAX) next.description = `Mô tả tối đa ${DESCRIPTION_MAX} ký tự.`;
+    if (text.length < DESCRIPTION_MIN) {
+      next.description = `Mô tả chi tiết cần ít nhất ${DESCRIPTION_MIN} ký tự (không tính khoảng trắng thừa).`;
+    } else if (text.length > DESCRIPTION_MAX) {
+      next.description = `Mô tả chi tiết tối đa ${DESCRIPTION_MAX} ký tự.`;
+    }
     const filled = evidenceUrls.map((u) => u.trim()).filter(Boolean);
     if (filled.some((u) => !/^https?:\/\/\S+$/i.test(u))) {
       next.evidence = 'Bằng chứng phải là đường dẫn bắt đầu bằng http:// hoặc https://.';
@@ -86,26 +113,39 @@ export function ViolationReportForm({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting || !validate()) return;
+    if (submittingRef.current || isSubmitting || !validate()) return;
 
+    const submittedSession = sessionIdRef.current;
+    const submittedTarget = {
+      targetType: fixedTarget.targetType,
+      targetId: fixedTarget.targetId,
+    };
+
+    submittingRef.current = true;
     setIsSubmitting(true);
+    setErrors((prev) => ({ ...prev, form: undefined }));
     try {
       const evidence = evidenceUrls
         .map((u) => u.trim())
         .filter(Boolean)
         .map((url) => ({ url }));
       await createReport({
-        targetType: effectiveType,
-        targetId: effectiveId,
+        targetType: submittedTarget.targetType,
+        targetId: submittedTarget.targetId,
         reason,
         description: description.trim(),
         evidence: evidence.length > 0 ? evidence : undefined,
       });
+      if (sessionIdRef.current !== submittedSession) return;
       onSubmitted?.();
     } catch (error) {
+      if (sessionIdRef.current !== submittedSession) return;
       setErrors({ form: getM05ErrorMessage(error, 'Không thể gửi báo cáo. Vui lòng thử lại.') });
     } finally {
-      setIsSubmitting(false);
+      if (sessionIdRef.current === submittedSession) {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -113,35 +153,13 @@ export function ViolationReportForm({
     <form className="space-y-4" onSubmit={handleSubmit} noValidate>
       {errors.form && <Alert variant="destructive">{errors.form}</Alert>}
 
-      {!fixedTarget && (
-        <>
-          <Select
-            label="Loại đối tượng bị báo cáo"
-            value={targetType}
-            onChange={(e) => setTargetType(e.target.value)}
-            error={errors.targetType}
-            disabled={isSubmitting}
-            options={[
-              { label: '-- Chọn loại đối tượng --', value: '' },
-              ...allowedTypes.map((value) => ({ label: VIOLATION_TARGET_LABEL[value] ?? value, value })),
-            ]}
-          />
-          <Input
-            label="Mã đối tượng (UUID)"
-            placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-            value={targetId}
-            onChange={(e) => setTargetId(e.target.value)}
-            error={errors.targetId}
-            disabled={isSubmitting}
-          />
-          <p className="-mt-2 text-xs text-muted-foreground">
-            Mã này lấy từ trang chi tiết của đối tượng. Khi các trang đó có nút "Báo cáo", mã sẽ được điền sẵn. Không lộ mã đối tượng.
-          </p>
-        </>
-      )}
+      <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm" data-testid="report-target-context">
+        <p className="text-xs font-medium text-muted-foreground">Đối tượng bị báo cáo ({targetTypeLabel})</p>
+        <p className="mt-0.5 font-semibold text-foreground break-words">{targetDisplayName}</p>
+      </div>
 
       <Select
-        label="Lý do"
+        label="Lý do *"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         error={errors.reason}
@@ -153,7 +171,7 @@ export function ViolationReportForm({
       />
 
       <Textarea
-        label={`Mô tả chi tiết (tối thiểu ${DESCRIPTION_MIN} ký tự)`}
+        label={`Mô tả chi tiết (tối thiểu ${DESCRIPTION_MIN} ký tự) *`}
         placeholder="Nêu rõ sự việc, thời điểm và thiệt hại (nếu có)"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
@@ -204,7 +222,7 @@ export function ViolationReportForm({
       </div>
 
       <div className="flex gap-2">
-        <Button type="submit" isLoading={isSubmitting}>
+        <Button type="submit" isLoading={isSubmitting} disabled={isSubmitting}>
           Gửi báo cáo
         </Button>
         {onCancel && (

@@ -98,4 +98,33 @@ describe('JobReportTargetResolver (M03 / C-17 / C-08)', () => {
       label: 'Thực tập sinh Lập trình Web Fullstack',
     });
   });
+
+  it('trả về null khi tin tuyển dụng đang ở trạng thái PENDING_APPROVAL (chưa từng công khai)', async () => {
+    const pendingJob = new JobPostingEntity({
+      ...mockJob,
+      status: JobStatus.PENDING_APPROVAL,
+    });
+    jobRepo.findById.mockResolvedValue(pendingJob);
+
+    const result = await resolver.resolve('job-pending');
+
+    expect(result).toBeNull();
+    expect(memberRepo.findActiveMembersByCompanyId).not.toHaveBeenCalled();
+  });
+
+  it('vẫn phân giải được tin tuyển dụng đã đóng (CLOSED) để bảo toàn quyền báo cáo tin từng công khai', async () => {
+    const closedJob = new JobPostingEntity({
+      ...mockJob,
+      status: JobStatus.CLOSED,
+    });
+    jobRepo.findById.mockResolvedValue(closedJob);
+    memberRepo.findActiveMembersByCompanyId.mockResolvedValue([mockOwnerMember]);
+
+    const result = await resolver.resolve('job-closed');
+
+    expect(result).toEqual({
+      ownerUserId: 'user-employer-1',
+      label: 'Thực tập sinh Lập trình Web Fullstack',
+    });
+  });
 });

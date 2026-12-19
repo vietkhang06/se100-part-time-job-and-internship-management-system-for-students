@@ -147,7 +147,61 @@ describe('S2-M05-06: Trust Integration (report → moderation → sanction → n
     await prisma.notification.deleteMany({ where: { recipientId: { in: userIds } } });
     await prisma.auditLog.deleteMany({ where: { actorId: { in: userIds } } });
     await prisma.authSession.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.application.deleteMany({ where: { studentId: { in: userIds } } });
+    await prisma.cv.deleteMany({ where: { studentProfile: { userId: { in: userIds } } } });
+    await prisma.studentProfile.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.jobPosting.deleteMany({ where: { companyId: { in: companyIds } } });
+    await prisma.companyBranch.deleteMany({ where: { companyId: { in: companyIds } } });
+    await prisma.companyMember.deleteMany({ where: { companyId: { in: companyIds } } });
+    await prisma.company.deleteMany({ where: { id: { in: companyIds } } });
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  }
+
+  /** Tạo quan hệ Company -> JobPosting -> Application hợp lệ để Employer được phép báo cáo Student. */
+  async function linkEmployerStudent(employerId: string, studentId: string): Promise<void> {
+    const company = await prisma.company.create({
+      data: {
+        name: `M05I Company ${++seq}`,
+        taxId: `M05I-${RUN_ID}-${seq}`,
+        verificationStatus: 'VERIFIED',
+        members: { create: { userId: employerId, role: 'OWNER', status: 'ACTIVE' } },
+        branches: { create: { branchName: 'HQ', addressLine: '1 Test', city: 'HCM', isHeadquarter: true } },
+      },
+      include: { branches: true },
+    });
+    companyIds.push(company.id);
+    const job = await prisma.jobPosting.create({
+      data: {
+        companyId: company.id,
+        branchId: company.branches[0].id,
+        title: `M05I Job ${seq}`,
+        description: 'M05 integration fixture job',
+        industry: 'IT',
+        type: 'INTERNSHIP',
+        skills: ['TypeScript'],
+        quantity: 1,
+        deadline: new Date(Date.now() + 86400_000),
+        status: 'OPEN',
+      },
+    });
+    jobIds.push(job.id);
+    const profile =
+      (await prisma.studentProfile.findUnique({ where: { userId: studentId } })) ??
+      (await prisma.studentProfile.create({ data: { userId: studentId, university: 'UIT', major: 'SE' } }));
+    const cv =
+      (await prisma.cv.findFirst({ where: { studentProfileId: profile.id } })) ??
+      (await prisma.cv.create({
+        data: { studentProfileId: profile.id, title: 'M05I CV', summary: 'Summary', skills: ['TS'], isDefault: true },
+      }));
+    await prisma.application.create({
+      data: {
+        studentId,
+        jobId: job.id,
+        cvId: cv.id,
+        cvSnapshot: { fullName: 'M05 Student', email: 'm05i@test.local', skills: ['TS'] },
+        status: 'REVIEWING',
+      },
+    });
   }
 
   // ---------- API helpers ----------
@@ -211,6 +265,9 @@ describe('S2-M05-06: Trust Integration (report → moderation → sanction → n
 
   /** Báo cáo mới → Kiểm duyệt viên kết luận "có căn cứ". Trả về báo cáo ở trạng thái SUBSTANTIATED. */
   async function substantiatedReport(reporter: TestUser, targetType: string, targetId: string) {
+    if (targetType === 'STUDENT') {
+      await linkEmployerStudent(reporter.id, targetId);
+    }
     const created = await fileReport(reporter, targetType, targetId).expect(201);
     const item = await latestItem(ModerationTargetType.REPORT, created.body.id);
     await decide(mod1, item.id, { decision: 'SUBSTANTIATE', reason: 'Có bằng chứng xác thực' }).expect(200);
@@ -275,6 +332,7 @@ describe('S2-M05-06: Trust Integration (report → moderation → sanction → n
       reporter = await newUser('a-employer', UserRole.EMPLOYER, true);
       target = await newUser('a-student', UserRole.STUDENT, true);
       bystander = await newUser('a-bystander', UserRole.STUDENT, true);
+      await linkEmployerStudent(reporter.id, target.id);
       // Báo cáo của kịch bản A là lần vi phạm thứ 3 → được khóa ứng tuyển.
       await priorViolations(target.id, 2, 'a');
     });
@@ -495,6 +553,7 @@ describe('S2-M05-06: Trust Integration (report → moderation → sanction → n
     it('[TM-B1] hai Kiểm duyệt viên quyết định cùng lúc một mục: chỉ một quyết định được ghi', async () => {
       const reporter = await newUser('b1-employer', UserRole.EMPLOYER, true);
       const target = await newUser('b1-student', UserRole.STUDENT);
+      await linkEmployerStudent(reporter.id, target.id);
       const created = await fileReport(reporter, 'STUDENT', target.id).expect(201);
       const item = await latestItem(ModerationTargetType.REPORT, created.body.id);
 
@@ -548,6 +607,7 @@ describe('S2-M05-06: Trust Integration (report → moderation → sanction → n
     it('[TM-C1] báo cáo bị bác bỏ thì không thể áp chế tài, người báo cáo có thể gửi lại', async () => {
       const reporter = await newUser('c1-employer', UserRole.EMPLOYER, true);
       const target = await newUser('c1-student', UserRole.STUDENT);
+      await linkEmployerStudent(reporter.id, target.id);
       const created = await fileReport(reporter, 'STUDENT', target.id).expect(201);
       const item = await latestItem(ModerationTargetType.REPORT, created.body.id);
 
