@@ -131,7 +131,7 @@ async function setupStatefulStudentRoutes(page: Page) {
     expireNextCampusOtp: false,
     pendingCampusEmail: null as string | null,
     pendingCampusOtp: '123456',
-    failNextCvListLoad: false,
+    failCvListLoad: false,
     failNextUpload: false,
   };
 
@@ -683,8 +683,7 @@ async function setupStatefulStudentRoutes(page: Page) {
 
     if (pathname.endsWith('/students/cvs')) {
       if (method === 'GET') {
-        if (state.failNextCvListLoad) {
-          state.failNextCvListLoad = false;
+        if (state.failCvListLoad) {
           await route.fulfill({
             status: 500,
             contentType: 'application/json',
@@ -1073,12 +1072,16 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     page,
   }) => {
     const state = await setupStatefulStudentRoutes(page);
-    state.failNextCvListLoad = true;
+    state.failCvListLoad = true;
 
     await page.goto('/candidate/cvs');
     await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
+    await expect(page.getByLabel(/Đã sử dụng .* trên tối đa/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Tạo CV/ })).toHaveCount(0);
+    state.failCvListLoad = false;
     await page.getByRole('button', { name: 'Thử lại' }).click();
     await expect(page.getByText('Chưa có CV nào trong thư viện')).toBeVisible();
+    await expect(page.getByLabel('Đã sử dụng 0 trên tối đa 10 CV')).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
     // Ensure no internal contract jargon appears on UI
@@ -1093,27 +1096,27 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
 
     await dialog.getByRole('radio', { name: /Soạn CV chi tiết/ }).click();
     await dialog.getByRole('button', { name: /Tiếp tục/ }).click();
-    await expect(dialog.getByLabel('Tiêu đề CV * (2 – 100 ký tự)')).toHaveAttribute(
+    await expect(dialog.getByLabel(/^Tiêu đề CV(?= )/u)).toHaveAttribute(
       'aria-invalid',
       'true',
     );
 
-    await dialog.getByLabel('Tiêu đề CV * (2 – 100 ký tự)').click();
-    await dialog.getByLabel('Tiêu đề CV * (2 – 100 ký tự)').pressSequentially('CV Thực tập Backend #1');
-    await expect(dialog.getByLabel('Tiêu đề CV * (2 – 100 ký tự)')).toHaveValue('CV Thực tập Backend #1');
+    await dialog.getByLabel(/^Tiêu đề CV(?= )/u).click();
+    await dialog.getByLabel(/^Tiêu đề CV(?= )/u).pressSequentially('CV Thực tập Backend #1');
+    await expect(dialog.getByLabel(/^Tiêu đề CV(?= )/u)).toHaveValue('CV Thực tập Backend #1');
 
     // Advance Step 1 -> Step 2 (Skills & Education)
     await dialog.getByRole('button', { name: /Tiếp tục/ }).click();
     await dialog.getByRole('button', { name: '+ Thêm học vấn' }).click();
-    await dialog.getByLabel('Trường học * (2 – 150 ký tự)').fill('ĐH Công nghệ Thông tin');
-    await dialog.getByLabel('Chuyên ngành * (2 – 100 ký tự)').fill('Kỹ thuật Phần mềm');
-    await dialog.getByLabel('Bắt đầu * (YYYY-MM)').fill('2022-09');
+    await dialog.getByLabel(/^Trường học(?= )/u).fill('ĐH Công nghệ Thông tin');
+    await dialog.getByLabel(/^Chuyên ngành(?= )/u).fill('Kỹ thuật Phần mềm');
+    await dialog.getByLabel(/^Bắt đầu(?= )/u).fill('2022-09');
     await dialog.getByLabel('Đang theo học tại trường này').check();
     await expect(dialog.getByLabel('Kết thúc (YYYY-MM)')).toBeDisabled();
 
     // Add second education item and ensure unique <label htmlFor> IDs
     await dialog.getByRole('button', { name: '+ Thêm học vấn' }).click();
-    const schoolInputs = dialog.getByLabel('Trường học * (2 – 150 ký tự)');
+    const schoolInputs = dialog.getByLabel(/^Trường học(?= )/u);
     expect(await schoolInputs.count()).toBe(2);
     const id0 = await schoolInputs.nth(0).getAttribute('id');
     const id1 = await schoolInputs.nth(1).getAttribute('id');
@@ -1131,7 +1134,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     // Create CV #2 using Quick Upload (default) with upload validation, failed upload retry & download
     await page.getByRole('button', { name: 'Tạo CV mới', exact: true }).click();
     const dialog2 = page.getByRole('dialog');
-    await dialog2.getByLabel('Tiêu đề CV * (2 – 100 ký tự)').fill('CV Fullstack PDF #2');
+    await dialog2.getByLabel(/^Tiêu đề CV(?= )/u).fill('CV Fullstack PDF #2');
 
     // Reject spoofed/unsupported extension client-side
     const fileInput = dialog2.locator('input[type="file"]');
@@ -1172,6 +1175,11 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     }
     await page.getByRole('button', { name: 'Hiển thị dạng lưới tài liệu' }).click();
 
+    let defaultRequests = 0;
+    page.on('request', request => {
+      if (request.url().endsWith('/default') && request.method() !== 'OPTIONS') defaultRequests++;
+    });
+    state.failCvListLoad = true;
     // Set CV #2 as default via overflow menu and verify toast + persistence across reload
     await page.getByRole('button', { name: 'Thao tác cho CV CV Fullstack PDF #2' }).click();
     await page.getByRole('menuitem', { name: 'Đặt làm mặc định' }).click();
@@ -1179,6 +1187,15 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
       page.getByRole('status').getByText(/Đã đặt ‘CV Fullstack PDF #2’ làm CV mặc định/),
     ).toBeVisible();
 
+    const stale = page.getByText(/Đang hiển thị danh sách đã tải trước đó/);
+    await expect(stale).toBeVisible();
+    await expect(page.locator('[inert]').filter({ hasText: 'CV Fullstack PDF #2' }).first()).toBeAttached();
+    await captureEvidence(page, 'default-stale');
+    state.failCvListLoad = false;
+    await page.getByRole('button', { name: 'Thử lại' }).click();
+    await expect(stale).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Xem CV CV Fullstack PDF #2' })).toBeVisible();
+    expect(defaultRequests).toBe(1);
     await page.reload();
     await expect(page.getByText('cv-backend-real.pdf')).toBeVisible();
     const defaultBadges = page.getByText('CV mặc định', { exact: true });

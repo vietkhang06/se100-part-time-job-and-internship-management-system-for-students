@@ -46,6 +46,13 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
   }
 
   const accounts: Record<string, TestAccount> = {
+    firstLogin: {
+      id: '',
+      email: 'm02-int-first-login@campusjob.local',
+      role: UserRole.STUDENT,
+      status: UserStatus.ACTIVE,
+      token: '',
+    },
     studentA: {
       id: '',
       email: 'm02-int-student-a@campusjob.local',
@@ -196,7 +203,7 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       });
       acc.id = user.id;
 
-      if (acc.role === UserRole.STUDENT) {
+      if (acc.role === UserRole.STUDENT && key !== 'firstLogin') {
         const profile = await prisma.studentProfile.create({
           data: {
             userId: user.id,
@@ -276,6 +283,31 @@ describe('S2-M02-06: M02 Integration Tests (UC11–UC12, UC31–UC35, UC37–UC3
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
     await app.close();
+  });
+
+  it('NH-02 initializes a single profile under concurrent GETs and preserves existing data', async () => {
+    const { id: userId, email } = accounts.firstLogin;
+    const token = await loginUser(email);
+    const where = { userId };
+    const readBatch = () => Promise.all(Array.from({ length: 20 }, () =>
+      request(app.getHttpServer()).get('/api/v1/students/profile')
+        .set('Authorization', 'Bearer ' + token),
+    ));
+
+    expect(await prisma.studentProfile.count({ where })).toBe(0);
+    const responses = await readBatch();
+    expect(responses.map(r => r.status)).toEqual(Array(20).fill(200));
+    const profiles = await prisma.studentProfile.findMany({ where });
+    expect(profiles).toHaveLength(1);
+    const id = profiles[0].id;
+    for (const r of responses) expect(r.body.profile).toMatchObject({ id, userId });
+
+    const original = await prisma.studentProfile.update({ where, data: { bio: 'Keep this bio', major: 'Design' } });
+    for (const r of await readBatch()) {
+      expect(r.status).toBe(200);
+      expect(r.body.profile).toMatchObject({ id, userId, bio: original.bio, major: original.major });
+    }
+    expect(await prisma.studentProfile.findUnique({ where })).toEqual(original);
   });
 
   it('W-M02-03: provides only approved Admin report 08 fields keyed by M04 studentId', async () => {

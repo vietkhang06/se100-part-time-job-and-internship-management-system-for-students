@@ -19,6 +19,10 @@ export default function LoginPage() {
   const { login, isLoading: isAuthLoading } = useAuth();
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [expired, setExpired] = React.useState(false);
+  React.useEffect(() => {
+    setExpired(new URLSearchParams(window.location.search).get('expired') === '1');
+  }, []);
   const [errors, setErrors] = React.useState<{ email?: string; password?: string; form?: string }>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const emailRef = React.useRef<HTMLInputElement>(null);
@@ -97,6 +101,7 @@ export default function LoginPage() {
                 Quên mật khẩu?
               </Link>
             </div>
+            {expired && !errors.form && <p role="status">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</p>}
             {errors.form && <p className="text-sm text-destructive" role="alert">{errors.form}</p>}
             <Button type="submit" variant="primary" className="w-full" isLoading={isSubmitting} disabled={isAuthLoading}>
               Đăng nhập
