@@ -1535,11 +1535,14 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(defaultCheckbox).toBeDisabled();
     await page.getByRole('button', { name: 'Hủy' }).click();
 
+    // The job is still open for this student before the first submission.
+    await page.route('**/api/v1/applications/me', route => route.fulfill({ json: [] }), { times: 1 });
     // 2. Jobs apply modal clearly highlights missing skills on selected CV
     await page.goto('/jobs');
     await page.getByRole('button', { name: 'Ứng tuyển' }).click();
     await expect(page.getByText('Thiếu: PostgreSQL')).toBeVisible();
-    await page.getByLabel('CV').selectOption('cv-empty-2');
+    await page.getByRole('button', { name: 'Chọn CV: CV Backend V1' }).click();
+    await page.getByRole('button', { name: /CV Trống Kỹ Năng/ }).click();
     await expect(page.getByText('CV chưa có danh sách kỹ năng')).toBeVisible();
     await expect(page.getByText('Thiếu: TypeScript')).toBeVisible();
 
@@ -1547,11 +1550,12 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     state.cvs[0].title = 'CV Đã Đổi Sau Khi Nộp';
     state.cvs[0].skills = ['Go', 'Kubernetes'];
     await page.goto('/candidate/applications');
+    if (page.viewportSize()!.width < 768) await page.getByRole('button', { name: /Đã nộp.*2026/ }).click();
     await expect(page.getByText('CV Backend V1')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible();
     await page.getByRole('button', { name: 'Xem chi tiết' }).click();
     await expect(page.getByText('Thông tin tại thời điểm ứng tuyển')).toBeVisible();
-    await expect(page.getByText('Kinh nghiệm TypeScript & NestJS')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Kinh nghiệm TypeScript & NestJS')).toBeVisible();
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await assertNoHorizontalOverflow(page);

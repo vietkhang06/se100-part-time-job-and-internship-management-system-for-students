@@ -16,7 +16,7 @@ export function DialogActions({ children }: { children: React.ReactNode }) {
 export interface DialogProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  title: React.ReactNode;
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;

@@ -1,5 +1,6 @@
 'use client';
 
+import { ApplicationAction, useApplicationIndex } from '@/components/m04/application-action';
 import * as React from 'react';
 import Link from 'next/link';
 import { IdentityImage } from '@/components/ui/identity-image';
@@ -46,6 +47,7 @@ function JobDetailContent() {
   const searchParams = useSearchParams();
   const { user, isLoading: restoringSession } = useAuth();
   const isStudent = user?.role === UserRole.STUDENT;
+  const applications = useApplicationIndex(isStudent ? user.id : null);
   const studentUserId = user?.id ?? null;
 
   const jobId = typeof params?.id === 'string' ? params.id : '';
@@ -566,12 +568,14 @@ function JobDetailContent() {
                 </p>
                 {isStudent ? (
                   <>
-                    <Link
+                    <ApplicationAction index={applications} jobId={job.id}>
+                      <Link
                       href={resumeApplicationHref(job.id)}
                       className="inline-flex h-10 w-full items-center justify-center rounded-md border border-blue-600 bg-blue-600 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-700 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
                       Ứng tuyển ngay
                     </Link>
+                    </ApplicationAction>
                     <Link
                       href={`/candidate/reports?targetType=JOB&targetId=${encodeURIComponent(job.id)}`}
                       className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-destructive transition-colors pt-1"
