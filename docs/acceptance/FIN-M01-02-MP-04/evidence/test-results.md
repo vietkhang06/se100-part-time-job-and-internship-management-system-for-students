@@ -13,7 +13,9 @@
 | Monorepo build | `pnpm build` (outside sandbox) | PASS (`contracts`, `api`, `web` 41/41 pages) | 0 |
 | Playwright smoke (`gk-admin.smoke`) | `pnpm exec playwright test gk-admin.smoke --project "Desktop Chrome" --workers=1 --retries=0 --reporter=list` | 2 skipped (`CAMPUSJOB_FIN_M04_LIVE` unset) | 0 |
 
-## 2. CI Parity Matrix (`.github/workflows/ci.yml`)
+## 2. CI Parity Matrix — Local Windows Sandbox (`.github/workflows/ci.yml`)
+
+> **Lưu ý:** Bảng dưới đây phản ánh kết quả kiểm thử trên môi trường **local Windows sandbox** tại thời điểm chạy trước đó, không phải kết quả cuối cùng của GitHub Actions.
 
 | Workflow/Job Step | Command | Environment | Result | Notes |
 |---|---|---|---|---|
@@ -25,3 +27,15 @@
 | M02 integration E2E | `pnpm test:e2e:m02` | Windows sandbox | NOT RUN | Requires PostgreSQL |
 | M04 PostgreSQL workflow | `jest-m04-production-e2e.json` | Windows sandbox | NOT RUN | Requires PostgreSQL |
 | M04 browser regression | `playwright test gk-live.smoke gk-admin.smoke ...` | Windows sandbox | NOT RUN | Requires PostgreSQL + running API/Web servers |
+
+## 3. GitHub Actions — Final Verification
+
+| Item | Result |
+|---|---|
+| Pull Request | [#115](https://github.com/vietkhang06/se100-part-time-job-and-internship-management-system-for-students/pull/115) |
+| Verified Commit | `fd07c46c011facba40c39b7c91afe0c07712d0a0` |
+| Workflow | CampusJob CI Quality Gate |
+| Workflow Status | Completed |
+| Conclusion | SUCCESS |
+| Workflow Run ID | 50452965858 |
+| Workflow Run URL | https://github.com/vietkhang06/se100-part-time-job-and-internship-management-system-for-students/actions/runs/50452965858 |
