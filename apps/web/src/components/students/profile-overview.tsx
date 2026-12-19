@@ -1,6 +1,7 @@
+import styles from './profile-overview.module.css';
 import {
   BadgeCheck, BriefcaseBusiness, GraduationCap, Shapes,
-  ShieldQuestion, UserRound, type LucideIcon,
+  ShieldQuestion, CircleCheck, type LucideIcon,
 } from 'lucide-react';
 import { JobSeekingStatus, type StudentProfileDto } from '@campusjob/contracts';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ export function ProfileHeader({
   const VerificationIcon = verified ? BadgeCheck : ShieldQuestion;
   const status = profile.jobSeekingStatus ?? JobSeekingStatus.ACTIVELY_LOOKING;
   return (
-    <section aria-label="Hồ sơ cá nhân" className="rounded-2xl bg-[#deebff] bg-no-repeat bg-right p-4 dark:bg-blue-950 sm:p-6 lg:p-7 xl:bg-[url(/candidate/school.webp)] xl:bg-[length:49%_auto] xl:pr-[51%]">
+    <section aria-label="Hồ sơ cá nhân" className={styles.banner + " " + styles.header + " rounded-2xl bg-[#deebff] bg-no-repeat bg-right p-4 dark:bg-blue-950 sm:p-6 lg:p-7 xl:pr-[51%]"}>
       <StudentAvatarUpload
         fullName={displayName}
         avatarUrl={profile.avatarUrl}
@@ -125,27 +126,27 @@ export function ProfilePreview({
       isOpen={open}
       onClose={onClose}
       title="Xem trước hồ sơ"
-      className="max-h-[calc(100dvh-1.5rem)] max-w-[840px] [overflow-wrap:anywhere] sm:max-h-[90dvh] [&_button]:min-h-11 [&_button]:min-w-11"
+      className={styles.preview + " max-h-[calc(100dvh-1.5rem)] max-w-[840px] [overflow-wrap:anywhere] sm:max-h-[90dvh] [&_button]:min-h-11 [&_button]:min-w-11"}
       footer={
         <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-xs text-muted-foreground sm:text-sm">
-            {dirty && <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />}
+          <p className="mr-auto flex min-w-0 items-center gap-2 text-xs text-muted-foreground sm:text-sm">
+            {dirty ? <span className="size-2 shrink-0 rounded-full bg-primary" /> : <CircleCheck size={18} aria-hidden="true" />}
             {dirty ? 'Có thay đổi chưa lưu' : 'Đang hiển thị hồ sơ đã lưu'}
           </p>
-          <Button onClick={onClose} className="shrink-0 rounded-lg px-5">Đóng</Button>
+          <Button onClick={onClose} className="shrink-0 rounded-lg px-5 sm:px-8">Đóng</Button>
         </div>
       }
     >
-      <article className="py-1 text-sm leading-relaxed sm:py-2 sm:text-[15px]">
-        <div className="flex items-center gap-3 rounded-xl bg-[#deebff] bg-right bg-no-repeat p-4 dark:bg-blue-950 md:bg-[url(/candidate/school.webp)] md:bg-[length:45%_auto] md:!pr-[46%] sm:gap-5 sm:p-6">
+      <article className="py-1 text-sm leading-relaxed sm:py-2 sm:text-base">
+        <div className={styles.banner + " flex items-center gap-3 rounded-xl bg-[#deebff] p-4 sm:gap-5 sm:p-6 md:!pr-[46%]"}>
           <span
-            className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-white bg-blue-100 text-2xl font-bold text-blue-900 sm:size-[72px]"
+            className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-white bg-blue-100 text-2xl font-bold text-blue-900 dark:border-[#80a5ef] dark:bg-[#435b87] dark:text-[#b7ceff]"
             aria-hidden="true"
           >
             {getNameInitials(displayName)}
           </span>
-          <div className="min-w-0">
-            <h3 className="text-balance text-xl font-bold leading-tight tracking-tight sm:text-[26px]">
+          <div className="min-w-0 sm:border-l sm:border-border sm:pl-4">
+            <h3 className="text-balance text-xl font-bold leading-tight tracking-tight sm:text-[23px]">
               {displayName}
             </h3>
             {major && <p className="mt-1 font-medium text-muted-foreground">{major}</p>}
@@ -156,7 +157,7 @@ export function ProfilePreview({
         </div>
         <div className="divide-y divide-border">
           <section className="py-5">
-            <SectionHeading icon={UserRound}>Giới thiệu</SectionHeading>
+            <SectionHeading icon={BriefcaseBusiness}>Giới thiệu</SectionHeading>
             <p className="whitespace-pre-line text-muted-foreground">
               {form.bio.trim() || 'Chưa có phần giới thiệu bản thân.'}
             </p>
@@ -170,7 +171,7 @@ export function ProfilePreview({
             </p>
           </section>
           <section className="pt-5">
-            <SectionHeading icon={Shapes}>Kỹ năng chuyên môn</SectionHeading>
+            <SectionHeading icon={Shapes}>Kỹ năng nổi bật</SectionHeading>
             <SkillChips skills={form.skills} />
           </section>
         </div>
