@@ -1581,7 +1581,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
       status: 200, contentType: 'application/json',
       body: JSON.stringify({ jobs: [{ id: 'job-1', title: 'Backend Intern', skills: ['TypeScript', 'PostgreSQL'] }] }),
     }));
-    await page.route(/\/api\/v1\/employer\/jobs\/job-1\/applications\?/, (route) => route.fulfill({
+    await page.route(/\/api\/v1\/employer\/applications\?/, (route) => route.fulfill({
       status: 200, contentType: 'application/json',
       body: JSON.stringify({ data: [application], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
     }));
@@ -1590,15 +1590,105 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     }));
 
     await page.goto('/employer/applications');
-    await expect(page.getByText('Thiếu kỹ năng yêu cầu (1): PostgreSQL')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText('Điểm phù hợp: Chưa khả dụng')).toBeVisible();
+    await page.getByRole('combobox', { name: 'Tin tuyển dụng', exact: true }).selectOption('job-1');
+    await expect(page.getByText('Kỹ năng chưa được ghi nhận (1): PostgreSQL')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Điểm phù hợp: Chưa có điểm')).toBeVisible();
     await page.getByRole('button', { name: 'Xem CV' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText('Snapshot cũ không ghi nhận tệp đính kèm; không thể xác minh tệp đã nộp để tải xuống.')).toBeVisible();
+    await expect(dialog.getByText('Hồ sơ này chưa ghi nhận tệp CV đã nộp để tải xuống.')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Tải CV' })).toHaveCount(0);
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await assertNoHorizontalOverflow(page);
     }
   });
+});
+
+test('NH-05: structured CV preview and print preserve every entry', async ({ page }, info) => {
+  const state = await setupStatefulStudentRoutes(page);
+  Object.assign(state.profile, { fullName: 'Ngọc Huyền', email: 'huyen@example.com', phone: '0901234567' });
+  state.profile.university = 'Đại học Công nghệ Thông tin';
+  await page.setViewportSize({ width: 1440, height: 1800 });
+  const cv = {
+    id: 'cv-paper', title: 'Thực tập sinh Backend', isDefault: true,
+    summary: 'Tôi muốn phát triển API cho các ứng dụng web và tối ưu truy vấn khi lượng dữ liệu tăng.',
+    fileUrl: null, fileAssetId: null, fileAsset: null,
+    skills: ['TypeScript', 'Node.js', 'PostgreSQL', 'Git'],
+    educations: [{ school: 'Trường Đại học Công nghệ Thông tin – ĐHQG TP.HCM', major: 'Khoa học máy tính', gpa: '3,53/4,00', startDate: '2024-09', isCurrent: true }],
+    experiences: [{ position: 'Thực tập sinh Backend', company: 'Công ty phần mềm Minh An', startDate: '2026-07', endDate: '2026-08', description: 'Xây dựng API quản lý công việc bằng Node.js và PostgreSQL.' }],
+    projects: [{ name: 'Cổng việc làm sinh viên', role: 'Lập trình viên', description: 'Thiết kế dữ liệu và kiểm thử API.' }],
+    certifications: [{ name: 'SQL cơ bản', issuer: 'CampusJob', issueDate: '2026-06' }],
+    languages: [{ language: 'Tiếng Anh', proficiency: 'B2' }],
+    createdAt: '2026-10-12T08:00:00.000Z', updatedAt: '2026-10-12T08:00:00.000Z',
+  };
+  state.cvs = [cv];
+  const open = async () => {
+    await page.goto('/candidate/cvs');
+    await page.getByRole('button', { name: 'Xem trước CV ' + cv.title }).first().click({ timeout: 20000 });
+  };
+  await open();
+  const paper = page.locator('#cv-printable-document');
+  await expect(paper).toContainText('Công ty phần mềm Minh An');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await paper.screenshot({ path: info.outputPath('sample.png'), animations: 'disabled' });
+  await expect(paper).toContainText('Ngọc Huyền');
+  await expect(paper).toContainText('07/2026 – 08/2026');
+  await expect(paper).toContainText('09/2024 – Hiện tại');
+  await expect(paper).toContainText('Tiếng Anh · B2');
+  await expect(paper).toContainText('SQL cơ bản');
+  const print = async (filename: string) => {
+    if (page.context().browser()?.browserType().name() === 'chromium') {
+      const pdf = await page.pdf({ path: info.outputPath(filename + '.pdf'), preferCSSPageSize: true });
+      const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+      const document = await getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise;
+      try {
+        let content = '';
+        for (let i = 1; i <= document.numPages; i++) {
+          const sheet = await document.getPage(i);
+          const viewport = sheet.getViewport({ scale: 1 });
+          expect(Math.round(viewport.width)).toBe(595);
+          expect(Math.round(viewport.height)).toBe(842);
+          const { items } = await sheet.getTextContent();
+          const text = items.map(item => 'str' in item ? item.str : '').join('');
+          expect(text.trim()).not.toBe('');
+          content += text;
+        }
+        expect(content).toContain('Ngọc Huyền');
+        expect(content).toContain('SQL cơ bản');
+        expect(content).not.toContain('In CV (A4)');
+        if (filename === 'long') {
+          expect(document.numPages).toBeGreaterThan(1);
+          expect(content.match(/END-\d+/g)).toEqual(cv.experiences.map((_, i) => 'END-' + (i + 1)));
+        } else {
+          expect(document.numPages).toBe(1);
+        }
+      } finally {
+        await document.destroy();
+      }
+    }
+  };
+  await print('sample');
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1800 });
+    await page.evaluate(() => document.documentElement.classList.toggle('dark', innerWidth === 768));
+    await expect.poll(() => paper.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    await paper.screenshot({ path: info.outputPath('paper-' + width + '.png'), animations: 'disabled' });
+  }
+  cv.experiences = Array.from({ length: 18 }, (_, index) => ({
+    ...cv.experiences[0], position: 'Backend ' + (index + 1),
+    description: 'Kiểm thử API và đồng bộ dữ liệu. '.repeat(6) + 'END-' + (index + 1),
+  }));
+  cv.educations[0].school = 'Trường Đại học ' + 'ABC'.repeat(40);
+  await open();
+  await expect(paper).toContainText('END-18');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => paper.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await print('long');
+  cv.experiences = [];
+  cv.educations = [];
+  cv.summary = '';
+  await open();
+  await expect(paper).toContainText('SQL cơ bản');
+  await expect(paper.getByRole('heading', { name: 'Kinh nghiệm' })).toHaveCount(0);
+  await expect(paper.getByRole('heading', { name: 'Học vấn' })).toHaveCount(0);
 });
