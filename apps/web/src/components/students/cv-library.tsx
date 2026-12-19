@@ -27,7 +27,7 @@ export interface CvLibraryProps {
   onDownload: (cv: CvListItemDto) => void;
   onSetDefault: (cvId: string) => void;
   onDelete: (cv: CvListItemDto) => void;
-  onCreate: () => void;
+  onCreate?: () => void;
 }
 
 export function CvLibrary({
@@ -70,7 +70,7 @@ export function CvLibrary({
               <span>Bản sao CV được lưu thế nào khi ứng tuyển?</span>
             </button>
           </div>
-          {!isAtLimit && (
+          {onCreate && !isAtLimit && (
             <Button type="button" variant="outline" size="sm" onClick={onCreate}>
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Tạo CV khác</span>
@@ -170,7 +170,7 @@ export function CvLibrary({
             />
           ))}
 
-          {!isAtLimit && (
+          {onCreate && !isAtLimit && (
             <CreateCvEntry remainingSlots={MAX_CVS_LIMIT - totalCvs} onCreate={onCreate} />
           )}
         </div>
