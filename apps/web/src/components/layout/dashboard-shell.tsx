@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import type { UserRole } from '@campusjob/contracts';
 import { AppHeader } from '@/components/layout/app-header';
+import { CandidateNavigation } from './candidate-navigation';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import type { NavItem } from '@/config/navigation.config';
 import { getDashboardPath, useAuth } from '@/lib/auth-context';
@@ -23,6 +24,7 @@ export function DashboardShell({ children, items, roleTitle, navigationRoles }: 
   const pathname = usePathname();
   const { showToast } = useToast();
   const home = user ? getDashboardPath(user.role) : '';
+  const candidate = showSidebar && user?.role === 'STUDENT' && home === '/candidate';
   const current = items.find(item => item.href === pathname);
   const parent = items.filter(item => item.href !== home && pathname.startsWith(item.href + '/'))
     .sort((a, b) => b.href.length - a.href.length)[0];
@@ -32,10 +34,10 @@ export function DashboardShell({ children, items, roleTitle, navigationRoles }: 
   }, [home, pathname, showSidebar, showToast]);
 
   return (
-    <div className="dashboard-shell flex min-h-screen flex-col bg-background">
+    <div data-candidate={candidate || undefined} className="dashboard-shell flex min-h-screen flex-col bg-background">
       <AppHeader variant="dashboard" />
       <div className="dashboard-content flex flex-1 flex-col">
-        {showSidebar && <AppSidebar items={items} roleTitle={roleTitle} />}
+        {candidate ? <CandidateNavigation /> : showSidebar && <AppSidebar items={items} roleTitle={roleTitle} />}
         <main className={`min-w-0 flex-1 p-3 text-base sm:p-6 md:p-8${showSidebar ? '' : ' md:col-span-2'}`}>
           {showSidebar && homeItem && pathname !== home && (current || parent) && (
             <nav aria-label="Đường dẫn trang" className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

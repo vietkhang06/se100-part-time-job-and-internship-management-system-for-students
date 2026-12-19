@@ -68,6 +68,9 @@ export function AppHeader({
           : 'hidden lg:flex shrink-0 items-center gap-6 text-sm font-medium text-muted-foreground'
       }
     >
+      {!isDashboard && user?.role === 'STUDENT' && (
+        <Link href="/candidate" className="font-semibold text-primary hover:underline">Không gian ứng viên</Link>
+      )}
       {PUBLIC_NAV_ITEMS.map((item) => (
         <Link
           key={item.href}
@@ -127,7 +130,7 @@ export function AppHeader({
           <div className="flex h-full min-w-0 flex-1 items-center justify-between gap-2 pl-1 pr-3 sm:gap-3 sm:pl-4 sm:pr-4 md:px-4 lg:px-8">
             {desktopNav}
             <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3">
-              <ThemeToggle />
+              <ThemeToggle compact={user?.role === 'STUDENT'} />
               {user && <NotificationBell key={`notifications-${user.id}`} />}
               {accountSection}
             </div>

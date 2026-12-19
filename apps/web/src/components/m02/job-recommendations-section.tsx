@@ -95,11 +95,19 @@ export function JobRecommendationsSection({
 
       {saveError && <Alert variant="destructive">{saveError}</Alert>}
 
+      {slice.stale && items.length > 0 && (
+        <ErrorState
+          title="Chưa cập nhật được gợi ý việc làm"
+          message="Đang hiển thị danh sách đã tải trước đó."
+          onRetry={onRetry}
+        />
+      )}
+
       {slice.status === 'LOADING' ? (
         <div className="flex justify-center py-6">
           <Spinner />
         </div>
-      ) : slice.status === 'UNAVAILABLE' ? (
+      ) : slice.status === 'UNAVAILABLE' || (slice.stale && items.length === 0) ? (
         <ErrorState
           title="Không thể tải gợi ý việc làm"
           message={slice.error || 'Nguồn gợi ý tạm thời gặp sự cố.'}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell } from 'lucide-react';
+import { CandidateIcon } from '@/components/ui/candidate-icon';
 import type { NotificationDto } from '@campusjob/contracts';
 import { formatDateTime } from '@/lib/m05-labels';
 import { getUnreadNotificationCount, listMyNotifications, markNotificationAsRead, NOTIFICATION_READ_EVENT } from '@/lib/notifications-api';
@@ -77,7 +77,7 @@ export function NotificationBell() {
         aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
         onClick={() => { setRows(null); setError(false); setOpenedOn(open ? null : pathname); }}
         className="relative inline-flex size-11 items-center justify-center rounded-lg text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-        <Bell className="size-5" aria-hidden="true" />
+        <CandidateIcon name="Bell" />
         {!!unread && <span aria-hidden="true" className="absolute right-0 top-0 min-w-4 rounded-full bg-primary px-1 text-center text-xs font-bold text-primary-foreground">{unread > 99 ? '99+' : unread}</span>}
       </button>
       {open && <section id="header-notifications" aria-label="Thông báo gần đây" className="absolute right-2 top-full z-50 mt-1 flex max-h-[min(65dvh,30rem)] w-[min(calc(100vw-1rem),24rem)] flex-col rounded-xl border bg-card shadow-lg sm:right-0">

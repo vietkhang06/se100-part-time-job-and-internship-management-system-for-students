@@ -1096,27 +1096,27 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
 
     await dialog.getByRole('radio', { name: /Soạn CV chi tiết/ }).click();
     await dialog.getByRole('button', { name: /Tiếp tục/ }).click();
-    await expect(dialog.getByLabel('Tiêu đề CV * (2 – 100 ký tự)')).toHaveAttribute(
+    await expect(dialog.getByLabel(/^Tiêu đề CV(?= )/u)).toHaveAttribute(
       'aria-invalid',
       'true',
     );
 
-    await dialog.getByLabel('Tiêu đề CV * (2 – 100 ký tự)').click();
-    await dialog.getByLabel('Tiêu đề CV * (2 – 100 ký tự)').pressSequentially('CV Thực tập Backend #1');
-    await expect(dialog.getByLabel('Tiêu đề CV * (2 – 100 ký tự)')).toHaveValue('CV Thực tập Backend #1');
+    await dialog.getByLabel(/^Tiêu đề CV(?= )/u).click();
+    await dialog.getByLabel(/^Tiêu đề CV(?= )/u).pressSequentially('CV Thực tập Backend #1');
+    await expect(dialog.getByLabel(/^Tiêu đề CV(?= )/u)).toHaveValue('CV Thực tập Backend #1');
 
     // Advance Step 1 -> Step 2 (Skills & Education)
     await dialog.getByRole('button', { name: /Tiếp tục/ }).click();
     await dialog.getByRole('button', { name: '+ Thêm học vấn' }).click();
-    await dialog.getByLabel('Trường học * (2 – 150 ký tự)').fill('ĐH Công nghệ Thông tin');
-    await dialog.getByLabel('Chuyên ngành * (2 – 100 ký tự)').fill('Kỹ thuật Phần mềm');
-    await dialog.getByLabel('Bắt đầu * (YYYY-MM)').fill('2022-09');
+    await dialog.getByLabel(/^Trường học(?= )/u).fill('ĐH Công nghệ Thông tin');
+    await dialog.getByLabel(/^Chuyên ngành(?= )/u).fill('Kỹ thuật Phần mềm');
+    await dialog.getByLabel(/^Bắt đầu(?= )/u).fill('2022-09');
     await dialog.getByLabel('Đang theo học tại trường này').check();
     await expect(dialog.getByLabel('Kết thúc (YYYY-MM)')).toBeDisabled();
 
     // Add second education item and ensure unique <label htmlFor> IDs
     await dialog.getByRole('button', { name: '+ Thêm học vấn' }).click();
-    const schoolInputs = dialog.getByLabel('Trường học * (2 – 150 ký tự)');
+    const schoolInputs = dialog.getByLabel(/^Trường học(?= )/u);
     expect(await schoolInputs.count()).toBe(2);
     const id0 = await schoolInputs.nth(0).getAttribute('id');
     const id1 = await schoolInputs.nth(1).getAttribute('id');
@@ -1134,7 +1134,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     // Create CV #2 using Quick Upload (default) with upload validation, failed upload retry & download
     await page.getByRole('button', { name: 'Tạo CV mới', exact: true }).click();
     const dialog2 = page.getByRole('dialog');
-    await dialog2.getByLabel('Tiêu đề CV * (2 – 100 ký tự)').fill('CV Fullstack PDF #2');
+    await dialog2.getByLabel(/^Tiêu đề CV(?= )/u).fill('CV Fullstack PDF #2');
 
     // Reject spoofed/unsupported extension client-side
     const fileInput = dialog2.locator('input[type="file"]');

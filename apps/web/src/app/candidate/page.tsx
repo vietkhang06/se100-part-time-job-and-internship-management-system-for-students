@@ -2,21 +2,20 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Bookmark, CalendarClock, FileText } from 'lucide-react';
+import Image from 'next/image';
+import { CandidateIcon as Icon } from '@/components/ui/candidate-icon';
+import { CANONICAL_CITIES } from '@/lib/m03-labels';
+import { MAX_CVS_LIMIT } from '@/components/students/cv-studio-header';
 import type { CvListItemDto, JobRecommendationsResponseDto, StudentProfileDto } from '@campusjob/contracts';
-import { StudentIdentityImage } from '@/components/ui/identity-image';
 import { PageHeader } from '@/components/layout/page-header';
 import { JobRecommendationsSection } from '@/components/m02/job-recommendations-section';
 import { RoleGate } from '@/components/m05/role-gate';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 
 import { useAuth } from '@/lib/auth-context';
 import { m02Api } from '@/lib/m02-api';
 import {
-  findStrictDefaultCv,
   type DashboardSourceStatus,
 } from '@/lib/m02-dashboard';
 
@@ -24,8 +23,6 @@ import { fetchSavedJobIds, fetchSavedJobs } from '@/lib/m03-api';
 import {
   ApplicationItem,
   InterviewView,
-  applicationJobTitle,
-  applicationStatusLabels,
   formatDateTime,
   m04Api,
 } from '@/lib/m04-api';
@@ -160,127 +157,81 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
 
   const profile = profileSlice.data;
   const name = fullName || profile?.fullName || 'Sinh viên';
-  const defaultCv = findStrictDefaultCv(cvsSlice.data);
-  const recentApplications = [...(applicationsSlice.data ?? [])]
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 3);
   const upcomingInterviews = (interviewsSlice.data ?? []).filter(({ application, interview }) =>
     application.status === 'INTERVIEW_SCHEDULED' && !interview.result && Date.parse(interview.scheduledAt) > Date.now()
   ).sort((a, b) => Date.parse(a.interview.scheduledAt) - Date.parse(b.interview.scheduledAt));
 
-  const statCards = [
-    { icon: Bookmark, tone: 'bg-primary/10 text-primary', label: 'Tin đã lưu', href: '/candidate/saved-jobs', count: savedCountSlice.data?.total, status: savedCountSlice.status, action: 'Xem tin' },
-    { icon: FileText, tone: 'bg-violet-500/10 text-violet-700 dark:text-violet-300', label: 'Hồ sơ ứng tuyển', href: '/candidate/applications', count: applicationsSlice.data?.length, status: applicationsSlice.status, action: 'Xem hồ sơ' },
-    { icon: CalendarClock, tone: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', label: 'Lịch phỏng vấn', href: '/candidate/interviews', count: interviewsSlice.data ? upcomingInterviews.length : undefined, status: interviewsSlice.status, action: 'Xem lịch' },
-  ];
-  const notice = [profileSlice, cvsSlice, applicationsSlice, interviewsSlice, savedCountSlice].some((slice) => slice.error);
-  const linkStyle = 'rounded-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+  const activities = [
+    { icon: 'Bookmark', label: 'Tin đã lưu', href: '/candidate/saved-jobs', count: savedCountSlice.data?.total, source: savedCountSlice },
+    { icon: 'Layers', label: 'Đã ứng tuyển', href: '/candidate/applications', count: applicationsSlice.data?.length, source: applicationsSlice },
+    { icon: 'Calendar', label: 'Lịch phỏng vấn', href: '/candidate/interviews', count: interviewsSlice.data ? upcomingInterviews.length : undefined, source: interviewsSlice },
+  ] as const;
+  const cvReady = cvsSlice.status === 'AVAILABLE' && !cvsSlice.stale;
+  const full = (cvsSlice.data?.length ?? 0) >= MAX_CVS_LIMIT;
+  const notice = [profileSlice, cvsSlice, applicationsSlice, interviewsSlice, savedCountSlice].some(slice => slice.error);
+  const empty = !recommendationsSlice.stale && !recommendationsSlice.error &&
+    recommendationsSlice.status === 'AVAILABLE' && recommendationsSlice.data?.items.length === 0;
 
   return (
-    <div className="space-y-4">
-      <Card className="border-t-[3px] border-t-primary bg-card p-0">
-        <CardContent className="flex flex-wrap items-center gap-3 p-4 sm:gap-4 sm:p-5">
-          <StudentIdentityImage name={name} url={profile?.avatarUrl} className="size-10 text-base sm:size-12 sm:text-lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="break-words text-xl font-bold sm:text-2xl">Chào, {name}</h1>
-            <p className="break-words text-sm text-muted-foreground">
-              {['Sinh viên', profile?.major, profile?.university].filter(Boolean).join(' · ')}
-            </p>
-          </div>
-          <Link href="/jobs" className="basis-full rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-semibold sm:basis-auto text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-            Tìm việc làm <span aria-hidden="true">→</span>
-          </Link>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {statCards.map(({ icon: Icon, tone, label, href, count, status, action }) => (
-          <Link key={href} href={href} className="flex min-w-0 flex-col items-start gap-1 rounded-xl border border-border bg-card p-2.5 sm:gap-2 sm:p-4 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-            <span aria-hidden="true" className={`inline-grid size-6 place-items-center rounded-md sm:size-9 ${tone}`}>
-              <Icon className="size-3.5 sm:size-5" />
-            </span>
-            <span className="break-words text-xs font-medium text-muted-foreground sm:text-sm">{label}</span>
-            <strong className="text-2xl tabular-nums">{count ?? (status === 'LOADING' ? '…' : '—')}</strong>
-            <span className="text-xs font-semibold text-primary sm:text-sm">{action} <span aria-hidden="true">→</span></span>
-          </Link>
-        ))}
-      </div>
-
-      {notice && <Alert variant="warning">
-        Một số dữ liệu chưa đồng bộ. <Button size="sm" variant="outline" disabled={isRefreshing} onClick={() => void loadAll()}>Thử lại</Button>
-      </Alert>}
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <Summary title="Hồ sơ ứng tuyển gần đây" href="/candidate/applications" status={applicationsSlice.status}
-          empty="Chưa có hồ sơ ứng tuyển." hasItems={recentApplications.length > 0}>
-          {recentApplications.map((item) => (
-            <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
-              <div className="min-w-0">
-                <Link href={`/candidate/applications?applicationId=${encodeURIComponent(item.id)}`} className={`break-words ${linkStyle}`}>{applicationJobTitle(item)}</Link>
-                <p className="break-words text-sm text-muted-foreground">{item.companyName}</p>
-              </div>
-              <Badge variant="secondary">{applicationStatusLabels[item.status]}</Badge>
-            </div>
-          ))}
-        </Summary>
-
-        <Summary title="Lịch phỏng vấn sắp tới" href="/candidate/interviews" status={interviewsSlice.status}
-          empty="Chưa có lịch phỏng vấn sắp tới." hasItems={upcomingInterviews.length > 0}>
-          {upcomingInterviews.slice(0, 3).map(({ interview, application }) => (
-            <div key={interview.id} className="rounded-lg border border-border p-3 text-sm">
-              <p className="break-words font-semibold">{applicationJobTitle(application)}</p>
-              <p className="break-words text-muted-foreground">{application.companyName} · {interview.mode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}</p>
-              <p className="text-muted-foreground">{formatDateTime(interview.scheduledAt)} · Giờ Việt Nam</p>
-            </div>
-          ))}
-        </Summary>
-
-        <Summary title="Hồ sơ và CV" status="AVAILABLE" hasItems>
-          <Link href="/candidate/profile" className={linkStyle}>Cập nhật hồ sơ cá nhân →</Link>
-          <Link href="/candidate/cvs" className={linkStyle}>Quản lý CV →</Link>
-          {cvsSlice.status === 'AVAILABLE' && <p className="break-words text-sm text-muted-foreground">
-            {defaultCv ? `CV mặc định: ${defaultCv.title}` : 'Chưa có CV mặc định.'}
-          </p>}
-        </Summary>
-
-        <Summary title="Tin đã lưu" href="/candidate/saved-jobs" status={savedCountSlice.status}
-          empty="Chưa có tin đã lưu." hasItems={Boolean(savedCountSlice.data?.savedJobs?.length)}>
-          {savedCountSlice.data?.savedJobs?.map((item) => (
-            <div key={item.id} className="rounded-lg border border-border p-3 text-sm">
-              {item.isAvailable && item.job
-                ? <Link href={`/jobs/${item.jobId}`} className={`break-words ${linkStyle}`}>{item.job.title}</Link>
-                : <p className="break-words font-medium">{item.job?.title ?? 'Tin đã lưu'} · Không còn khả dụng</p>}
-              {item.job?.companyName && <p className="break-words text-muted-foreground">{item.job.companyName}</p>}
-            </div>
-          ))}
-        </Summary>
-      </div>
-
-      <JobRecommendationsSection slice={recommendationsSlice} savedJobIds={savedJobIds}
-        onSavedJobIdsChange={setSavedJobIds} onRetry={() => void loadAll()} />
-    </div>
-  );
-}
-
-function Summary({ title, href, status, hasItems, empty, children }: {
-  title: string;
-  href?: string;
-  status: DashboardSourceStatus;
-  hasItems: boolean;
-  empty?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
+    <div className="cj-home">
+      <h1>Chào {name}!</h1>
+      {notice && <Alert variant="destructive">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-bold">{title}</h2>
-          {href && <Link href={href} aria-label={`Xem tất cả: ${title}`} className="text-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Xem tất cả</Link>}
+          Một số thông tin chưa được cập nhật.
+          <Button variant="outline" disabled={isRefreshing} onClick={() => void loadAll()}>Thử lại</Button>
         </div>
-        {status === 'LOADING' ? <p role="status" className="text-sm text-muted-foreground">Đang tải…</p>
-          : status === 'UNAVAILABLE' ? <p className="text-sm text-muted-foreground">Tạm thời không thể tải dữ liệu.</p>
-            : hasItems ? <div className="grid gap-2">{children}</div>
-              : <p className="text-sm text-muted-foreground">{empty}</p>}
-      </CardContent>
-    </Card>
+      </Alert>}
+      <div className="cj-summary">
+        <section className="cj-banner">
+          <Image src="/candidate/cv.png" alt="" width={438} height={304} priority unoptimized />
+          <div>
+            <h2>{full ? 'Quản lý CV ứng tuyển' : 'Chuẩn bị CV ứng tuyển'}</h2>
+            <p>{full ? 'Bạn đã lưu đủ 10 CV. Hãy chọn CV phù hợp để ứng tuyển.' : 'Tạo CV trên CampusJob hoặc tải lên CV có sẵn.'}</p>
+          </div>
+          <div className="cj-actions">
+            {full || !cvReady ? <Link href="/candidate/cvs">Quản lý CV</Link> : <>
+              <Link href="/candidate/cvs?action=create"><Icon name="Plus" />Tạo CV</Link>
+              <Link href="/candidate/cvs?action=upload"><Icon name="Upload" />Tải CV lên</Link>
+            </>}
+          </div>
+        </section>
+        <section className="cj-activity">
+          <h2>Hoạt động của bạn</h2>
+          <div>
+            {activities.map(({ icon, label, href, count, source }) =>
+              <Link key={href} href={href} aria-busy={source.status === 'LOADING'}>
+                <Icon name={icon} size={26} />
+                <span>{label}</span>
+                <strong aria-label={count == null ? (source.error ? 'Chưa tải được' : 'Đang tải') : undefined}>{count ?? '—'}</strong>
+                <Icon name="ChevronRight" size={18} />
+              </Link>
+            )}
+          </div>
+        </section>
+      </div>
+      {upcomingInterviews.length > 0 && <Link className="cj-next" href="/candidate/interviews">
+        <Icon name="Calendar" /> Phỏng vấn sắp tới · {formatDateTime(upcomingInterviews[0].interview.scheduledAt)}
+      </Link>}
+      <section className="cj-discover">
+        <div className="cj-row">
+          <h2>Khám phá việc làm</h2>
+          <Link href="/jobs">Xem tất cả <Icon name="ArrowRight" size={18} /></Link>
+        </div>
+        <form action="/jobs" role="search">
+          <label><Icon name="Search" /><input name="keyword" aria-label="Từ khóa tìm việc" placeholder="Vị trí, kỹ năng hoặc công ty" /></label>
+          <label><Icon name="MapPin" /><select name="city" aria-label="Địa điểm" defaultValue="">
+            <option value="">Địa điểm</option>
+            {CANONICAL_CITIES.map(city => <option key={city}>{city}</option>)}
+          </select><Icon name="ChevronDown" size={16} /></label>
+          <button type="submit">Tìm việc</button>
+        </form>
+        {empty ? <div className="cj-empty">
+          <Icon name="BriefcaseBusiness" size={56} />
+          <h3>Chưa có gợi ý phù hợp</h3>
+          <p>Bạn có thể tìm theo vị trí hoặc kỹ năng ở trên.</p>
+        </div> : <JobRecommendationsSection slice={recommendationsSlice} savedJobIds={savedJobIds}
+          onSavedJobIdsChange={setSavedJobIds} onRetry={() => void loadAll()} />}
+      </section>
+    </div>
   );
 }

@@ -374,7 +374,7 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
 
       // Verify tabs exist
       await expect(page.getByRole('button', { name: 'Hàng chờ báo cáo' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Chờ phán quyết (UC59)' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Chờ phán quyết', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Nhật ký Audit' })).toBeVisible();
 
       // Switch to Audit Log tab

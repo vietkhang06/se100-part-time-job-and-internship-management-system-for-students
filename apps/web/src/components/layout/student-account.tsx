@@ -6,6 +6,7 @@ import { StudentIdentityImage } from '@/components/ui/identity-image';
 import { m02Api } from '@/lib/m02-api';
 
 const studentLinks = [
+  { href: '/candidate', title: 'Không gian ứng viên' },
   { href: '/candidate/profile', title: 'Hồ sơ cá nhân' },
   { href: '/candidate/settings', title: 'Cài đặt' },
 ];

@@ -249,8 +249,10 @@ function CandidateCvsContent() {
     });
   }, []);
 
-  const openCreateModal = () => {
+  const [initialFlow, setInitialFlow] = useState<'quick_upload' | 'detailed_builder'>('quick_upload');
+  const openCreateModal = useCallback((flow: typeof initialFlow = 'quick_upload') => {
     if (!listReady || cvs.length >= MAX_CVS_LIMIT) return;
+    setInitialFlow(flow);
     clearToasts();
     setActionError(null);
     setEditorMode('create');
@@ -268,7 +270,20 @@ function CandidateCvsContent() {
     lastFailedFileRef.current = null;
     setUploadedAsset(null);
     setExistingFileAsset(null);
-  };
+  }, [clearToasts, cvs.length, listReady]);
+
+  const action = params.get('action');
+  const handledAction = useRef(false);
+  useEffect(() => {
+    if (!action) { handledAction.current = false; return; }
+    if (handledAction.current || !listReady ||
+      (action !== 'create' && action !== 'upload')) return;
+    handledAction.current = true;
+    openCreateModal(action === 'create' ? 'detailed_builder' : 'quick_upload');
+    const next = new URLSearchParams(params);
+    next.delete('action');
+    window.history.replaceState(null, '', '/candidate/cvs' + (next.size ? '?' + next : ''));
+  }, [action, params, listReady, openCreateModal]);
 
   const openEditModal = useCallback(
     async (cvId: string) => {
@@ -696,7 +711,7 @@ function CandidateCvsContent() {
           cvCount={listReady || hasCachedCvs ? cvs.length : null}
           loading={loading}
           onRefresh={() => void loadCvs()}
-          onCreate={listReady ? openCreateModal : undefined}
+          onCreate={listReady ? () => openCreateModal() : undefined}
           createButtonRef={createCvButtonRef}
         />
 
@@ -734,7 +749,7 @@ function CandidateCvsContent() {
           />
         )}
         {!hasCachedCvs && loading && <CvStudioSkeleton />}
-        {!hasCachedCvs && listReady && <CvEmptyState onCreate={openCreateModal} />}
+        {!hasCachedCvs && listReady && <CvEmptyState onCreate={() => openCreateModal()} />}
         {hasCachedCvs && (
           <div inert={!listReady} aria-busy={loading} className="space-y-8">
             {cvs.length >= MAX_CVS_LIMIT && (
@@ -797,7 +812,7 @@ function CandidateCvsContent() {
                 setDeleteErrorKind(null);
                 setDeleteTarget(item);
               }}
-              onCreate={listReady ? openCreateModal : undefined}
+              onCreate={listReady ? () => openCreateModal() : undefined}
             />
           </div>
         )}
@@ -805,6 +820,7 @@ function CandidateCvsContent() {
 
       {/* MODAL TẠO / SỬA CV */}
       <CvFormModal
+        initialFlow={initialFlow}
         mode={editorMode}
         loading={editorLoading}
         loadError={editorLoadError}
