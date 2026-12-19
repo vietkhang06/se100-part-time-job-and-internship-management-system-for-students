@@ -12,7 +12,7 @@ Theo tài liệu kiến trúc `docs/ROLES_AND_STATES.md` và mã nguồn enum `U
 |---|---|---|
 | `STUDENT` | Sinh viên đang theo học hoặc mới tốt nghiệp | Tìm kiếm việc làm, lưu tin, nộp hồ sơ bằng CV snapshot, quản lý CV cá nhân, xác minh email trường (`.edu.vn`), xem lịch phỏng vấn, gửi đánh giá. |
 | `EMPLOYER` | Nhà tuyển dụng / Đại diện pháp lý doanh nghiệp | Quản lý thông tin công ty, chi nhánh, đăng tin và quản lý tin tuyển dụng, xem CV snapshot ứng viên, chuyển trạng thái hồ sơ ứng tuyển, lên lịch phỏng vấn. |
-| `MODERATOR` | Kiểm duyệt viên (Ban cán sự trường / Quản trị nội dung) | Thẩm định và duyệt hồ sơ doanh nghiệp mới, kiểm duyệt tin tuyển dụng trước khi công khai, xử lý khiếu nại và báo cáo vi phạm. |
+| `MODERATOR` | Kiểm duyệt viên (Ban cán sự trường / Quản trị nội dung) | Kiểm duyệt tin tuyển dụng trước khi công khai, xử lý khiếu nại và báo cáo vi phạm (không duyệt xác thực doanh nghiệp; quyền duyệt doanh nghiệp thuộc `ADMIN`). |
 | `ADMIN` | Quản trị viên cấp cao nhất của hệ thống | Toàn quyền kiểm soát hệ thống, quản lý tài khoản người dùng, phân quyền, xem nhật ký kiểm toán (Audit Log), cấu hình thông số và bảo trì hệ thống. |
 
 ---
@@ -51,7 +51,8 @@ Theo tài liệu kiến trúc `docs/ROLES_AND_STATES.md` và mã nguồn enum `U
 | **FR-13: Lịch phỏng vấn** | `POST /api/v1/interviews`<br>`PATCH /api/v1/interviews/:id` | Authenticated | `EMPLOYER` (Tạo/Sửa)<br>`STUDENT` (Xác nhận) | Phân tách quyền tạo lịch và phản hồi xác nhận. |
 | **FR-14: Đánh giá công ty** | `POST /api/v1/reviews`<br>`GET /api/v1/reviews` | POST: Authenticated<br>GET: Public | POST: `STUDENT`<br>GET: Public | Sinh viên đánh giá công ty; cộng đồng xem công khai. |
 | **FR-15: Báo cáo vi phạm** | `POST /api/v1/reports` | Authenticated | `STUDENT`, `EMPLOYER` | Ứng viên hoặc doanh nghiệp gửi báo cáo vi phạm. |
-| **FR-16: Kiểm duyệt nội dung** | `PATCH /api/v1/moderation/jobs/:id`<br>`PATCH /api/v1/moderation/companies/:id` | Authenticated | `MODERATOR`, `ADMIN` | Chỉ kiểm duyệt viên và admin được phê duyệt tin/công ty. |
+| **FR-16: Kiểm duyệt nội dung** | `PATCH /api/v1/moderation/items/:id/decision` (hoặc `POST /api/v1/moderation/items/:id/decision`) | Authenticated | `MODERATOR`, `ADMIN` | Chỉ kiểm duyệt viên và admin được kiểm duyệt tin, đánh giá và báo cáo vi phạm. |
+| **FR-16b: Xác thực doanh nghiệp & Chỉ số tin** | `GET /api/v1/admin/companies`<br>`GET /api/v1/admin/companies/:id`<br>`PATCH /api/v1/companies/:id/verification-status`<br>`GET /api/v1/admin/jobs/metrics`<br>`GET /api/v1/admin/jobs/:jobId/metrics` | Authenticated | `ADMIN` | Chỉ Quản trị viên (`ADMIN`) được duyệt/từ chối xác thực doanh nghiệp và xem chỉ số tin hệ thống (`docs/ADMIN_COMPANIES_API_CONTRACT.md`, `docs/api/JOB_METRICS_SPECIFICATION.md`, `docs/M03_API_DEMO_RUNBOOK.md`). |
 | **FR-17: Thông báo** | `GET /api/v1/notifications`<br>`PATCH /api/v1/notifications/:id/read` | Authenticated | `STUDENT`, `EMPLOYER`, `MODERATOR`, `ADMIN` | Nhận thông báo liên quan đến tài khoản cá nhân. |
 | **FR-18: Quản lý tệp tin** | `POST /api/v1/storage/upload` | Authenticated | `STUDENT`, `EMPLOYER`, `MODERATOR`, `ADMIN` | Upload avatar, CV, giấy tờ pháp lý có kiểm tra quota. |
 | **FR-19: Quản trị & Audit** | `GET /api/v1/admin/users`<br>`GET /api/v1/admin/audit-logs` | Authenticated | `ADMIN` | Chỉ quản trị viên tối cao được xem audit logs và quản lý user. |

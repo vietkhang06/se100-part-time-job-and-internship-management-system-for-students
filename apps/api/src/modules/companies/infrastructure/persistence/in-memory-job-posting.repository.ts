@@ -249,8 +249,7 @@ export class InMemoryJobPostingRepository
     return true;
   }
 
-  async closeExpiredJobs(): Promise<number> {
-    const now = new Date();
+  async closeExpiredJobs(now: Date = new Date()): Promise<number> {
     let count = 0;
     for (const job of this.jobs.values()) {
       if (job.status !== JobStatus.CLOSED && job.deadline.getTime() < now.getTime()) {
