@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import { ApplicationAction, applicationHref, useApplicationIndex } from '@/components/m04/application-action';
-import { ApplicationScore } from '@/components/m04/application-score';
-import Link from 'next/link';
+import { ApplicationDialog } from '@/components/m04/application-dialog';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { UserRole } from '@campusjob/contracts';
 import type {
@@ -16,7 +15,6 @@ import { PageContainer } from '@/components/layout/page-container';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
@@ -413,64 +411,22 @@ function JobsContent() {
         </div>
       </div>
 
-      <Dialog
-        isOpen={target !== null}
-        onClose={closeApplyModal}
-        title={`Ứng tuyển ${target?.title || ''}`}
-        description={target?.companyName || 'Doanh nghiệp'}
-        className="sm:max-w-[928px] [&_h2]:text-xl"
-        footer={selectedCv && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              <strong>CampusJob lưu bản sao CV tại thời điểm nộp.</strong><br />
-              Chỉnh sửa CV sau này sẽ không thay đổi hồ sơ đã gửi.
-            </p>
-            <div className="ml-auto flex gap-3">
-              <Button type="button" variant="outline" disabled={submitting} onClick={closeApplyModal}>Hủy</Button>
-              <Button type="submit" form="submit-application" isLoading={submitting}>Nộp hồ sơ</Button>
-            </div>
-          </div>
-        )}
-      >
-        <form id="submit-application" onSubmit={handleSubmitApplication} className="space-y-4">
-          {applyError && <Alert variant="destructive">{applyError}</Alert>}
-          {target && selectedCv ? (
-            <div className="grid gap-6 [overflow-wrap:anywhere] md:grid-cols-[1.48fr_1fr]">
-              <div className="flex min-w-0 flex-col gap-3">
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="application-cv" className="font-bold">CV ứng tuyển</label>
-                  <button type="button" className="text-sm font-medium text-primary" onClick={manageCvs}>Quản lý CV</button>
-                </div>
-                <select id="application-cv" aria-label="CV" required value={cvId} disabled={submitting}
-                  onChange={event => { setCvId(event.target.value); setApplyError(null); }}
-                  className="h-14 w-full rounded-xl border bg-card px-3 font-semibold">
-                  {cvs.map(cv => <option key={cv.id} value={cv.id}>{cv.title}{cv.isDefault ? ' (mặc định)' : ''}</option>)}
-                </select>
-                <div className="grid grid-cols-2 gap-2 text-center text-sm font-medium">
-                  <Link className="rounded-lg border p-2 hover:bg-muted" href={`/candidate/cvs?applyTo=${target.id}&action=upload`}>↑ Tải CV lên</Link>
-                  <Link className="rounded-lg border p-2 hover:bg-muted" href={`/candidate/cvs?applyTo=${target.id}&action=create`}>+ Tạo CV mới</Link>
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <label htmlFor="cover-letter" className="font-bold">Thư giới thiệu</label>
-                  {(!coverLetter || coverLetter === template) && (
-                    <button type="button" disabled={submitting} onClick={() => setCoverLetter(coverLetter ? '' : template)}
-                      className="text-sm font-medium text-primary">{coverLetter ? 'Xóa mẫu' : 'Dùng mẫu'}</button>
-                  )}
-                </div>
-                <textarea id="cover-letter" className="min-h-36 flex-1 rounded-xl border bg-card p-3 text-sm md:min-h-48"
-                  placeholder="Giới thiệu ngắn về kinh nghiệm và lý do bạn muốn ứng tuyển vị trí này."
-                  disabled={submitting} value={coverLetter} onChange={event => setCoverLetter(event.target.value)} />
-                <div className="flex justify-between text-xs text-muted-foreground">Không bắt buộc <span>{coverLetter.length} ký tự</span></div>
-              </div>
-              <ApplicationScore key={target.id + cvId} job={target} cv={selectedCv} />
-            </div>
-          ) : (
-            <EmptyState title="Bạn chưa có CV"
-              description="Sau khi lưu CV, bạn sẽ quay lại tin này để tiếp tục ứng tuyển."
-              actionLabel="Tải lên hoặc tạo CV" onAction={manageCvs} />
-          )}
-        </form>
-      </Dialog>
+      {target && (
+        <ApplicationDialog
+          job={target}
+          cvs={cvs}
+          cv={selectedCv}
+          choose={id => { setCvId(id); setApplyError(null); }}
+          letter={coverLetter}
+          setLetter={setCoverLetter}
+          template={template}
+          error={applyError}
+          busy={submitting}
+          submit={handleSubmitApplication}
+          close={closeApplyModal}
+          manage={manageCvs}
+        />
+      )}
     </div>
   );
 }

@@ -105,7 +105,7 @@ test('CV deadline expires without reload while the dialog is open', async ({ pag
   }] }));
   await page.goto('/candidate/applications');
   const edit = page.getByRole('button', { name: 'Đổi CV', exact: true });
-  if (page.viewportSize()!.width < 1024) await page.getByRole('button', { name: /Backend NodeJS Intern/ }).click();
+  if (page.viewportSize()!.width < 768) await page.getByRole('button', { name: /Backend NodeJS Intern/ }).click();
   await edit.click();
   const confirm = page.getByRole('button', { name: 'Xác nhận đổi CV' });
   await page.locator('select[name=cvId]').selectOption(DEFAULT_CV.id);
@@ -222,7 +222,7 @@ test.describe('M04 Candidate Apply, Applications & Interviews UI V2 (W-M04-05)',
     });
 
     await page.goto('/candidate/applications');
-    const mobile = page.viewportSize()!.width < 1024;
+    const mobile = page.viewportSize()!.width < 768;
     if (mobile) {
       await page.getByRole('button', { name: /Backend NodeJS Intern/ }).click();
       await page.getByRole('button', { name: /Danh sách ứng tuyển/ }).click();

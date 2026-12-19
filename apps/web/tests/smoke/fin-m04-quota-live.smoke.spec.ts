@@ -46,7 +46,7 @@ test('FIN-M04 browser: five active applications, withdrawal and duplicate policy
   const shot = async (name: string) => {
     await page.evaluate(() => document.fonts.ready);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', fullPage: true });
+    await page.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', fullPage: !['apply', 'picker', 'score', 'apply-mobile', 'score-mobile'].includes(name) });
   };
 
   await page.goto('/jobs/' + jobs[0].id);
@@ -54,13 +54,35 @@ test('FIN-M04 browser: five active applications, withdrawal and duplicate policy
   const form = page.getByRole('dialog', { name: 'Ứng tuyển ' + jobs[0].title });
   await expect(form).toContainText('Browser Test Company');
   await form.getByLabel('Thư giới thiệu').fill('Tôi mong muốn ứng tuyển vào vị trí này.');
-  const select = form.getByLabel('CV', { exact: true });
-  await select.selectOption(cvId);
-  await select.selectOption('10000000-0000-4000-8000-000000000006');
+  const selector = form.getByRole('button', { name: /^Chọn CV:/ });
+  await selector.press('Enter');
+  const picker = page.getByRole('dialog', { name: 'Chọn CV' });
+  await expect(picker.getByRole('button', { name: /Browser CV/ })).toHaveAttribute('aria-pressed', 'true');
+  await shot('picker');
+  await picker.getByRole('button', { name: /CV Backend/ }).click();
+  await expect(selector).toHaveAttribute('data-cv-id', cvId);
+  await expect(selector).toBeFocused();
+  await selector.click();
+  await picker.getByRole('button', { name: /Browser CV/ }).click();
   await expect(form).toContainText('Browser Test Company');
   await expect(form.getByLabel('Thư giới thiệu')).toHaveValue('Tôi mong muốn ứng tuyển vào vị trí này.');
   await expect(form.getByText('Đang tính điểm…')).toHaveCount(0);
+  const showScore = form.getByRole('button', { name: 'Xem chi tiết điểm' });
+  await expect(showScore).toBeVisible();
   await shot('apply');
+  await showScore.press('Enter');
+  const score = page.getByRole('dialog', { name: 'Chi tiết điểm' });
+  await expect(score.getByRole('table')).toBeVisible();
+  await shot('score');
+  await page.keyboard.press('Escape');
+  await expect(showScore).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot('apply-mobile');
+  await showScore.click();
+  await shot('score-mobile');
+  await score.getByRole('button', { name: 'Quay lại ứng tuyển' }).click();
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await expect(form.getByLabel('Thư giới thiệu')).toHaveValue('Tôi mong muốn ứng tuyển vào vị trí này.');
   const submitted = page.waitForResponse(r => r.url().endsWith('/apply') && r.request().method() === 'POST');
   await form.getByRole('button', { name: 'Nộp hồ sơ' }).click();
   expect((await submitted).status()).toBe(201);
@@ -91,8 +113,8 @@ test('FIN-M04 browser: five active applications, withdrawal and duplicate policy
   await expect(panel).toContainText('CV Backend');
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });
-    if (width < 1024) {
-      await panel.getByRole('button', { name: /Danh sách ứng tuyển/ }).click();
+    if (width < 768) {
+      await page.getByRole('button', { name: /Danh sách ứng tuyển/ }).click();
       await shot(width + '-list');
       await page.getByRole('button', { name: /M04 Browser Test Job/ }).click();
       await expect(panel).toContainText('CV Backend');

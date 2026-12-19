@@ -8,7 +8,7 @@ import { twMerge } from 'tailwind-merge';
 export interface DialogProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  title: React.ReactNode;
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;

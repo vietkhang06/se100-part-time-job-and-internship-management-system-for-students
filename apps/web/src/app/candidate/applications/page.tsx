@@ -8,6 +8,9 @@ import { CvSnapshotViewer } from '@/components/students/cv-snapshot-viewer';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ArrowLeft, ArrowRightLeft, Check, Search, SlidersHorizontal } from 'lucide-react';
+import { SubmittedCv } from '@/components/m04/submitted-cv';
+import '@/components/m04/application.css';
 import { IdentityImage } from '@/components/ui/identity-image';
 import { applicationHref } from '@/components/m04/application-action';
 import { Dialog } from '@/components/ui/dialog';
@@ -152,7 +155,7 @@ function CandidateApplicationsContent() {
   }
 
   React.useEffect(() => {
-    if (!selected || loading || loadError || (!initialApplicationId && window.innerWidth < 1024)) return;
+    if (!selected || loading || loadError || (!initialApplicationId && window.innerWidth < 768)) return;
     if (autoOpenedAppIdRef.current !== selected.id) {
       autoOpenedAppIdRef.current = selected.id;
       void openDetail(selected.id);
@@ -183,13 +186,22 @@ function CandidateApplicationsContent() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className={initialApplicationId ? 'hidden lg:flex items-center justify-between gap-3' : 'flex flex-wrap items-center justify-between gap-3'}>
+    <div className="nh-history">
+      <div className={'nh-tools ' + (initialApplicationId ? 'hidden md:flex items-center justify-between gap-3' : 'flex flex-wrap items-center justify-between gap-3')}>
         <h1 className="text-2xl font-bold">Lịch sử ứng tuyển</h1>
-        <input type="search" aria-label="Tìm vị trí, công ty" placeholder="Tìm vị trí, công ty"
+        <label className="nh-search"><Search size={17} /><input type="search" aria-label="Tìm vị trí, công ty" placeholder="Tìm vị trí, công ty"
           className="w-full rounded-lg border bg-card px-4 py-2 text-sm sm:w-64" value={query}
-          onChange={event => { setQuery(event.target.value); clearSelection(); }} />
+          onChange={event => { setQuery(event.target.value); clearSelection(); }} /></label>
+        <label className="nh-filter">
+          <SlidersHorizontal size={17} />{filter ? applicationStatusLabels[filter as ApplicationItem['status']] : 'Bộ lọc'}
+          <select aria-label="Bộ lọc trạng thái" value={filter} onChange={e => { setFilter(e.target.value); clearSelection(); }}>
+            <option value="">Tất cả</option>
+            {Object.entries(applicationStatusLabels).map(([id, name]) => <option value={id} key={id}>{name}</option>)}
+          </select>
+        </label>
       </div>
+      {initialApplicationId && <button type="button" aria-label="Danh sách ứng tuyển" onClick={clearSelection}
+        className="mb-4 flex items-center gap-4 text-xl font-bold md:hidden"><ArrowLeft />Chi tiết ứng tuyển</button>}
       {notice && <Alert variant="success">{notice}</Alert>}
       {detailError && <Alert variant="destructive">{detailError}</Alert>}
       {refreshWarning && (
@@ -206,8 +218,8 @@ function CandidateApplicationsContent() {
       ) : !loadError && items.length === 0 ? (
         <EmptyState title="Chưa có hồ sơ ứng tuyển" description="Hồ sơ đã nộp sẽ xuất hiện tại đây." />
       ) : !loadError ? (
-        <div className="grid min-w-0 overflow-hidden rounded-2xl border bg-card [overflow-wrap:anywhere] lg:grid-cols-[37%_minmax(0,1fr)]">
-          <div className={initialApplicationId ? 'hidden lg:block lg:border-r' : 'lg:border-r'}>
+        <div className="nh-columns grid min-w-0 overflow-hidden rounded-2xl border bg-card [overflow-wrap:anywhere] md:grid-cols-[37%_minmax(0,1fr)]">
+          <div className={initialApplicationId ? 'hidden md:block md:border-r' : 'md:border-r'}>
             <div className="flex flex-wrap gap-3 border-b px-4 text-sm">
               {['', 'SUBMITTED', 'WITHDRAWN'].map(status => (
                 <button type="button" key={status} aria-pressed={filter === status}
@@ -238,22 +250,15 @@ function CandidateApplicationsContent() {
             {!visible.length && <p className="p-5">Không có đơn phù hợp.</p>}
           </div>
           {item ? (
-            <section aria-label="Chi tiết hồ sơ ứng tuyển" className={(initialApplicationId ? 'block' : 'hidden lg:block') + ' min-w-0 space-y-5 p-5'}>
-              <button type="button" className="text-sm text-primary lg:hidden" onClick={clearSelection}>← Danh sách ứng tuyển</button>
+            <section aria-label="Chi tiết hồ sơ ứng tuyển" className={(initialApplicationId ? 'block' : 'hidden md:block') + ' min-w-0 space-y-5 p-5'}>
               <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-4">
                 <div><h2 className="text-xl font-bold">{applicationJobTitle(item)}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">{item.companyName}</p>
                 </div>
-                <Badge variant="secondary">{applicationStatusLabels[item.status]}</Badge>
+                <Badge className="nh-status" variant="secondary">{applicationStatusLabels[item.status]}</Badge>
               </div>
               <h3 className="font-bold">CV đã nộp</h3>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm">
-                <div><strong>{item.cvSnapshot.title}</strong>
-                  <p className="text-muted-foreground">{formatDateTime(item.createdAt)}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" isLoading={detailBusyId === item.id}
-                    onClick={() => { setShowCopy(true); void openDetail(item.id); }}>Xem chi tiết</Button>
+              <SubmittedCv key={item.id} item={item} open={() => { setShowCopy(true); void openDetail(item.id); }}>
                   {canReplaceCv(item, now) && (
                     <Button size="sm" variant="outline" disabled={updating} onClick={async () => {
                       setUpdating(true);
@@ -263,10 +268,9 @@ function CandidateApplicationsContent() {
                       try { setChoices((await m04Api.cvs()).data); }
                       catch { setRevisionError('Không tải được danh sách CV.'); }
                       finally { setUpdating(false); }
-                    }}>Đổi CV</Button>
+                    }}><ArrowRightLeft size={16} />Đổi CV</Button>
                   )}
-                </div>
-              </div>
+              </SubmittedCv>
               <h3 className="font-bold">Kỹ năng trong CV</h3>
               <div className="flex flex-wrap gap-2">
                 {item.cvSnapshot.skills?.map(skill => <span className="rounded-lg bg-blue-100 dark:bg-blue-950 px-2 py-1 text-sm text-primary" key={skill}>{skill}</span>)}
@@ -283,10 +287,10 @@ function CandidateApplicationsContent() {
                 </details> : <p className="text-sm text-muted-foreground">Chưa có điểm phù hợp.{jobsById[item.jobId]?.skills?.length === 0 && ' Tin tuyển dụng chưa nêu kỹ năng yêu cầu.'}</p>}
               {item.cvSnapshot.summary && <div><h3 className="font-bold">Mục tiêu nghề nghiệp</h3><p className="mt-2 text-sm">{item.cvSnapshot.summary}</p></div>}
               {item.rejectionReason && <p className="text-sm text-destructive">Lý do: {item.rejectionReason}</p>}
-              <div className="space-y-3 border-y py-4">
+              <div className="nh-timeline space-y-3 border-y py-4">
                 <h3 className="font-bold">Lịch sử trạng thái</h3>
                 {item.history?.length ? item.history.map(event => <div key={event.id} className="flex flex-wrap justify-between gap-1 text-sm">
-                  <span>{applicationStatusLabels[event.toStatus]}</span><span>{formatDateTime(event.createdAt)}</span>
+                  <span className="flex items-center gap-2"><Check size={18} />{event.toStatus === 'SUBMITTED' ? 'Đã nộp hồ sơ' : applicationStatusLabels[event.toStatus]}</span><span>{formatDateTime(event.createdAt)}</span>
                 </div>) : <p className="text-sm">Đã nộp hồ sơ · {formatDateTime(item.createdAt)}</p>}
               </div>
               <div className="flex flex-wrap justify-end gap-2">
@@ -295,7 +299,7 @@ function CandidateApplicationsContent() {
                     )}
                     {['SUBMITTED', 'REVIEWING'].includes(item.status) && (
                       <Button
-                        variant="outline" className="text-destructive"
+                        variant="outline" className="nh-withdraw text-destructive"
                         size="sm"
                         disabled={withdrawBusyId !== null || Boolean(refreshWarning)}
                         onClick={() => {
