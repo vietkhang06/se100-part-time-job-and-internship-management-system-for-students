@@ -4,8 +4,9 @@
 
 | Suite | Command | Passed / Total | Exit Code |
 |---|---|---|---|
-| Reviews Unit Tests | `pnpm --filter @campusjob/api test -- --testPathPattern="reviews"` | 42 / 42 (7 suites) | 0 |
-| Web Unit Tests | `pnpm --filter @campusjob/web test` | 159 / 159 (22 suites) | 0 |
+| Policy Regression Tests (post-fix) | `pnpm --filter @campusjob/api test -- --testPathPattern="review-rules.policy.spec.ts"` | 33 / 33 (1 suite) | 0 |
+| Reviews Unit Tests (post-fix) | `pnpm --filter @campusjob/api test -- --testPathPattern="reviews"` | 59 / 59 (7 suites) | 0 |
+| Web Unit Tests (historical) | `pnpm --filter @campusjob/web test` | 159 / 159 (22 suites) | 0 |
 | M05 Trust Integration E2E (PostgreSQL) | `pnpm --filter @campusjob/api exec jest --config test/jest-e2e.json --testPathPattern="m05-trust-integration" --runInBand --forceExit` | 36 / 36 (1 suite) | 0 |
 | FIN-M05-04 Live Browser Smoke | `pnpm exec playwright test fin-m05-public-reviews.smoke --project 'Desktop Chrome' --workers=1 --retries=0 --reporter=list` | 1 / 1 | 0 |
 

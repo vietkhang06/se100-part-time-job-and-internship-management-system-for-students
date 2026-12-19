@@ -21,3 +21,8 @@ Verified via `apps/api/src/modules/reviews/domain/policies/review-rules.policy.s
 - 10 visible, 4 one-star -> `TRUE`
 - Hide one 1-star (9 visible, 3 one-star) -> `FALSE`
 - Restore (10 visible, 4 one-star) -> `TRUE`
+
+## Invalid Input & Regression Validation (PR #114 Fix)
+Added `visibleOneStarCount > visibleReviewCount` guard in `isOneStarWarningThresholdMet`:
+- `RC-01` (`10, 11 -> false`) and `RC-02` (`10, 100 -> false`) failed on the pre-fix implementation and passed after the fix.
+- `RC-03`..`RC-17` (negative, non-integer, `NaN`, `Infinity`, and boundary cases) all passed (`33/33` tests in `review-rules.policy.spec.ts`).

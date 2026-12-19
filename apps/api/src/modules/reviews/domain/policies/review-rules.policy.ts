@@ -36,7 +36,11 @@ export function isOneStarWarningThresholdMet(
   if (!Number.isInteger(visibleReviewCount) || !Number.isInteger(visibleOneStarCount)) {
     return false;
   }
-  if (visibleReviewCount < WARNING_MIN_VISIBLE_REVIEWS || visibleOneStarCount < 0) {
+  if (
+    visibleReviewCount < WARNING_MIN_VISIBLE_REVIEWS ||
+    visibleOneStarCount < 0 ||
+    visibleOneStarCount > visibleReviewCount
+  ) {
     return false;
   }
   return visibleOneStarCount * 100 > visibleReviewCount * WARNING_ONE_STAR_PERCENT_THRESHOLD;

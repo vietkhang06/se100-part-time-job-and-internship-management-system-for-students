@@ -55,5 +55,27 @@ describe('review-rules.policy', () => {
       // Restore that 1-star review -> 10 visible, 4 one-star -> threshold TRUE
       expect(isOneStarWarningThresholdMet(10, 4)).toBe(true);
     });
+
+    it.each([
+      ['RC-01: one-star > visible (10, 11)', 10, 11, false],
+      ['RC-02: one-star > visible (10, 100)', 10, 100, false],
+      ['RC-03: one-star > visible (0, 1)', 0, 1, false],
+      ['RC-04: negative one-star (10, -1)', 10, -1, false],
+      ['RC-05: negative visible (-10, 0)', -10, 0, false],
+      ['RC-06: non-integer visible (10.5, 4)', 10.5, 4, false],
+      ['RC-07: non-integer one-star (10, 3.5)', 10, 3.5, false],
+      ['RC-08: all 10 are one-star (10, 10)', 10, 10, true],
+      ['RC-09: exact 30% boundary (10, 3)', 10, 3, false],
+      ['RC-10: above 30% boundary (10, 4)', 10, 4, true],
+      ['RC-11: below min 10 (9, 9)', 9, 9, false],
+      ['RC-12: exact 30% at 20 (20, 6)', 20, 6, false],
+      ['RC-13: above 30% at 20 (20, 7)', 20, 7, true],
+      ['RC-14: NaN visible (NaN, 4)', Number.NaN, 4, false],
+      ['RC-15: NaN one-star (10, NaN)', 10, Number.NaN, false],
+      ['RC-16: Infinity visible (Infinity, 4)', Number.POSITIVE_INFINITY, 4, false],
+      ['RC-17: Infinity one-star (10, Infinity)', 10, Number.POSITIVE_INFINITY, false],
+    ])('%s -> %s', (_label, visibleReviews, visibleOneStar, expected) => {
+      expect(isOneStarWarningThresholdMet(visibleReviews, visibleOneStar)).toBe(expected);
+    });
   });
 });
