@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, BriefcaseBusiness, GraduationCap, Pencil, Shapes,
+  BadgeCheck, BriefcaseBusiness, GraduationCap, Shapes,
   ShieldQuestion, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { JobSeekingStatus, type StudentProfileDto } from '@campusjob/contracts';
@@ -30,20 +30,18 @@ function SeekingStatus({ status }: { status: JobSeekingStatus }) {
 }
 
 export function ProfileHeader({
-  profile, displayName, editing, saving, onEdit, onAvatarChange,
+  profile, displayName, saving, onAvatarChange,
 }: {
   profile: StudentProfileDto;
   displayName: string;
-  editing: boolean;
   saving: boolean;
-  onEdit: () => void;
   onAvatarChange: (profile: StudentProfileDto) => void;
 }) {
   const verified = profile.isCampusVerified;
   const VerificationIcon = verified ? BadgeCheck : ShieldQuestion;
   const status = profile.jobSeekingStatus ?? JobSeekingStatus.ACTIVELY_LOOKING;
   return (
-    <section aria-label="Hồ sơ cá nhân" className="rounded-xl bg-blue-800 p-4 text-white dark:bg-blue-950 sm:p-6 lg:px-8 lg:py-7">
+    <section aria-label="Hồ sơ cá nhân" className="rounded-2xl bg-[#deebff] bg-no-repeat bg-right p-4 dark:bg-blue-950 sm:p-6 lg:p-7 xl:bg-[url(/candidate/school.webp)] xl:bg-[length:49%_auto] xl:pr-[51%]">
       <StudentAvatarUpload
         fullName={displayName}
         avatarUrl={profile.avatarUrl}
@@ -52,32 +50,16 @@ export function ProfileHeader({
       >
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-xl font-bold leading-tight tracking-tight sm:text-2xl lg:text-3xl">{displayName}</h1>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-100">
+            <h2 className="text-xl font-bold leading-tight tracking-tight sm:text-2xl lg:text-3xl">{displayName}</h2>
+            <span className="sr-only">
               <VerificationIcon size={16} aria-hidden="true" />
               {verified ? 'Đã xác thực' : 'Chưa xác thực'}
             </span>
           </div>
-          <p className="mt-2 text-sm font-semibold lg:text-base">{profile.major || 'Chưa thêm chuyên ngành'}</p>
-          <p className="mt-0.5 text-sm text-blue-100">{profile.university || 'Chưa thêm trường đại học'}</p>
+          <p className="mt-1 text-pretty text-sm">{[profile.major, profile.university].filter(Boolean).join(' · ') || 'Chưa cập nhật học vấn'}</p>
         </div>
-        <div className="col-span-full flex items-center justify-between gap-2 lg:contents">
-          <div className="flex lg:col-start-2 lg:row-start-2">
-            <SeekingStatus status={status} />
-          </div>
-          {!editing && (
-            <Button
-              id="profile-edit"
-              onClick={onEdit}
-              variant="outline"
-              title="Chỉnh sửa hồ sơ"
-              aria-label="Chỉnh sửa hồ sơ"
-              className="h-11 min-w-11 shrink-0 rounded-lg border-0 px-3 text-blue-900 hover:bg-blue-50 focus-visible:ring-white focus-visible:ring-offset-blue-800 dark:bg-white dark:text-blue-900 dark:hover:bg-blue-100 lg:col-start-3 lg:row-span-2 lg:row-start-1"
-            >
-              <Pencil size={16} aria-hidden="true" />
-              <span className="hidden min-[375px]:inline">Chỉnh sửa<span className="hidden lg:inline"> hồ sơ</span></span>
-            </Button>
-          )}
+        <div className="col-span-full flex justify-center min-[500px]:col-start-2 min-[500px]:justify-start">
+          <SeekingStatus status={status} />
         </div>
       </StudentAvatarUpload>
     </section>
@@ -87,7 +69,7 @@ export function ProfileHeader({
 export function SectionHeading({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
   return (
     <h2 className="mb-3 flex items-center gap-2.5 text-base font-semibold tracking-tight sm:text-lg">
-      <Icon size={20} className="shrink-0 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+      <Icon size={20} className="shrink-0 text-primary" aria-hidden="true" />
       {children}
     </h2>
   );
@@ -95,7 +77,7 @@ export function SectionHeading({ icon: Icon, children }: { icon: LucideIcon; chi
 
 export function ProfileSummary({ form }: { form: StudentProfileFormValues }) {
   return (
-    <div className="divide-y divide-border rounded-xl bg-card px-4 sm:px-6">
+    <div className="divide-y divide-border rounded-2xl border border-border bg-card px-4 sm:px-7 sm:[&>section>:not(h2)]:ml-8">
       <section className="py-5 sm:py-6">
         <SectionHeading icon={GraduationCap}>Học vấn</SectionHeading>
         <p className="font-semibold">{form.university || 'Chưa thêm trường đại học'}</p>
@@ -113,8 +95,8 @@ export function ProfileSummary({ form }: { form: StudentProfileFormValues }) {
       </section>
       <section className="py-5 sm:py-6">
         <SectionHeading icon={BriefcaseBusiness}>Định hướng nghề nghiệp</SectionHeading>
-        <p className="text-sm font-medium text-blue-700 dark:text-blue-300">{JOB_SEEKING_LABELS[form.jobSeekingStatus]}</p>
-        <h3 className="mb-1 mt-4 text-sm font-semibold">Giới thiệu bản thân</h3>
+        <p className="sr-only">{JOB_SEEKING_LABELS[form.jobSeekingStatus]}</p>
+        <h3 className="sr-only">Giới thiệu bản thân</h3>
         <p className="whitespace-pre-line text-sm leading-6 text-muted-foreground">{form.bio.trim() || 'Chưa có phần giới thiệu bản thân.'}</p>
       </section>
       <section className="py-5 sm:py-6">
@@ -143,7 +125,7 @@ export function ProfilePreview({
       isOpen={open}
       onClose={onClose}
       title="Xem trước hồ sơ"
-      className="max-h-[calc(100dvh-1.5rem)] max-w-[700px] [overflow-wrap:anywhere] sm:max-h-[90dvh] [&_button]:min-h-11 [&_button]:min-w-11"
+      className="max-h-[calc(100dvh-1.5rem)] max-w-[840px] [overflow-wrap:anywhere] sm:max-h-[90dvh] [&_button]:min-h-11 [&_button]:min-w-11"
       footer={
         <div className="flex items-center justify-between gap-3">
           <p className="flex items-center gap-2 text-xs text-muted-foreground sm:text-sm">
@@ -155,7 +137,7 @@ export function ProfilePreview({
       }
     >
       <article className="py-1 text-sm leading-relaxed sm:py-2 sm:text-[15px]">
-        <div className="flex items-center gap-3 rounded-xl bg-blue-900 p-4 text-white dark:bg-blue-950 sm:gap-5 sm:p-6">
+        <div className="flex items-center gap-3 rounded-xl bg-[#deebff] bg-right bg-no-repeat p-4 dark:bg-blue-950 md:bg-[url(/candidate/school.webp)] md:bg-[length:45%_auto] md:!pr-[46%] sm:gap-5 sm:p-6">
           <span
             className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-white bg-blue-100 text-2xl font-bold text-blue-900 sm:size-[72px]"
             aria-hidden="true"
@@ -166,7 +148,7 @@ export function ProfilePreview({
             <h3 className="text-balance text-xl font-bold leading-tight tracking-tight sm:text-[26px]">
               {displayName}
             </h3>
-            {major && <p className="mt-1 font-medium text-blue-100">{major}</p>}
+            {major && <p className="mt-1 font-medium text-muted-foreground">{major}</p>}
             <div className="mt-2 flex">
               <SeekingStatus status={form.jobSeekingStatus} />
             </div>
