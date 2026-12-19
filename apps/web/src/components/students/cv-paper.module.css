@@ -1,0 +1,87 @@
+.document, .thumbnail {
+  container-type: inline-size;
+  margin-inline: auto;
+  max-width: 794px;
+  color-scheme: light;
+  background: white;
+}
+
+.thumbnail {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.paper {
+  --accent: #2454d8;
+  color: #172341;
+  font: 400 14px/1.55 'Be Vietnam Pro', sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 5.5%;
+}
+
+.thumbnail .paper { font-size: 1.8cqw; }
+.document { box-shadow: 0 3px 16px #101b3614; }
+.identity { border-bottom: .22em solid var(--accent); padding-bottom: 1.15em; }
+.paper h1 { font-size: 2.15em; font-weight: 700; line-height: 1.22; letter-spacing: -.025em; }
+.paper h2 { font-size: 1.3em; font-weight: 600; color: var(--accent); margin-top: .18em; }
+.paper p { white-space: pre-wrap; }
+.identity p, .subtitle { color: #43536e; }
+.identity p { margin-top: .55em; font-size: .94em; }
+.paper section { margin-top: 1.4em; }
+.paper h3 {
+  font-size: 1.05em;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+  font-weight: 700;
+  color: var(--accent);
+  padding-bottom: .28em;
+  margin-bottom: .55em;
+  border-bottom: .08em solid #b8ccf8;
+}
+
+.entry + .entry { margin-top: .95em; }
+.line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1em 1em; }
+.line strong { flex: 1 1 55%; min-width: 0; font-size: 1.05em; }
+.line span { color: #365385; font-size: .92em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.entry p { margin-top: .18em; }
+.paper a { color: var(--accent); text-decoration: underline; }
+
+@media screen {
+  @container (max-width: 480px) {
+    .document .paper { font-size: 13px; }
+    .document .line { display: block; }
+    .document .line span { display: block; }
+    .document h1 { font-size: 1.75em; }
+  }
+}
+
+@media print {
+  /* Keep only the path to the document in normal flow, even inside a scrollable dialog. */
+  body:has(.document) *:has(.document) > :not(:has(.document)):not(.document),
+  body:has(.document) > :not(:has(.document)) { display: none !important; }
+
+  body:has(.document) *:has(.document), .document {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    container-type: normal;
+  }
+
+  .document :global(#cv-printable-document) {
+    position: static !important;
+    font-size: 10.5pt;
+    print-color-adjust: exact;
+  }
+  .paper h3, .line, .subtitle { break-after: avoid; }
+  .identity, .entry { break-inside: avoid; }
+  .paper p { orphans: 2; widows: 2; }
+}
