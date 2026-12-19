@@ -357,6 +357,7 @@ for (const action of ['create', 'upload']) {
     await expect(dialog).toHaveCount(0);
     await page.getByRole('button', { name: 'Thử lại' }).click();
     await expect(dialog).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('retry-' + action + '.png'), animations: 'disabled' });
     await expect(page).toHaveURL('/candidate/cvs?applyTo=' + job);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

@@ -718,7 +718,7 @@ function CandidateCvsContent() {
     <div className="mx-auto w-full max-w-[1120px] space-y-8">
       <div className="space-y-8 no-print">
         <CvStudioHeader
-          cvCount={cvs.length}
+          cvCount={listReady ? cvs.length : null}
           loading={loading}
           onRefresh={() => void loadCvs()}
           onCreate={listReady ? () => openCreateModal() : undefined}

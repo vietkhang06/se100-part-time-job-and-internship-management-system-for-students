@@ -49,7 +49,7 @@ export function CvCapacityIndicator({
 }
 
 export interface CvStudioHeaderProps {
-  cvCount: number;
+  cvCount: number | null;
   loading: boolean;
   onRefresh: () => void;
   onCreate?: () => void;
@@ -63,7 +63,7 @@ export function CvStudioHeader({
   onCreate,
   createButtonRef,
 }: CvStudioHeaderProps) {
-  const isAtLimit = cvCount >= MAX_CVS_LIMIT;
+  const isAtLimit = cvCount !== null && cvCount >= MAX_CVS_LIMIT;
 
   return (
     <PageHeader
@@ -72,7 +72,7 @@ export function CvStudioHeader({
       className="sm:flex-wrap"
       action={
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end max-w-full">
-        {!loading && <CvCapacityIndicator currentCount={cvCount} />}
+        {cvCount !== null && <CvCapacityIndicator currentCount={cvCount} />}
 
         <div className="flex items-center gap-2">
           <Button
@@ -91,22 +91,24 @@ export function CvStudioHeader({
             />
           </Button>
 
-          {onCreate && <Button
-            ref={createButtonRef}
-            type="button"
-            variant="primary"
-            disabled={loading || isAtLimit}
-            title={
-              isAtLimit
-                ? 'Đã đạt tối đa 10 CV. Hãy xóa hoặc chỉnh sửa CV hiện có.'
-                : 'Tạo CV mới'
-            }
-            onClick={onCreate}
-            className="whitespace-nowrap"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Tạo CV mới</span>
-          </Button>}
+          {onCreate && (
+            <Button
+              ref={createButtonRef}
+              type="button"
+              variant="primary"
+              disabled={loading || isAtLimit}
+              title={
+                isAtLimit
+                  ? 'Đã đạt tối đa 10 CV. Hãy xóa hoặc chỉnh sửa CV hiện có.'
+                  : 'Tạo CV mới'
+              }
+              onClick={onCreate}
+              className="whitespace-nowrap"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Tạo CV mới</span>
+            </Button>
+          )}
         </div>
       </div>
       }
