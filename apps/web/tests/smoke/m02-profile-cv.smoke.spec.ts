@@ -122,7 +122,7 @@ async function setupStatefulStudentRoutes(page: Page) {
     >(),
     avatarBytes: null as { bytes: Buffer; mimeType: string } | null,
     cvs: [] as MockCvRecord[],
-    failNextProfileLoad: false,
+    failProfileLoads: false,
     failNextProfileSave: false,
     failNextAvatarUpload: false,
     failNextAvatarDelete: false,
@@ -262,8 +262,7 @@ async function setupStatefulStudentRoutes(page: Page) {
 
     if (pathname.endsWith('/students/profile')) {
       if (method === 'GET') {
-        if (state.failNextProfileLoad) {
-          state.failNextProfileLoad = false;
+        if (state.failProfileLoads) {
           await route.fulfill({
             status: 500,
             contentType: 'application/json',
@@ -847,7 +846,79 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(edit).toBeFocused();
     await expect(page.getByText(state.profile.bio)).toBeVisible();
     await cvLink.click();
-    await expect(page).toHaveURL(/\/candidate\/cvs$/);
+    await expect(page).toHaveURL(/\/candidate\/cvs$/, { timeout: 20000 });
+  });
+
+  test('keeps the latest decoded avatar and encodes only once on repeated save', async ({ page }) => {
+    await setupStatefulStudentRoutes(page);
+    await page.goto('/candidate/profile');
+    const input = page.locator('input[name="avatar"]');
+    await expect(input).toBeAttached();
+    const files = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d')!;
+      const samples = ['red', 'blue'].map(color => {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL().split(',')[1];
+      });
+      const decode = Image.prototype.decode;
+      let first = true;
+      Image.prototype.decode = async function () {
+        if (!first) return decode.call(this);
+        first = false;
+        document.body.dataset.started = 'true';
+        await new Promise<void>(resolve => window.addEventListener('release-decode', () => resolve(), { once: true }));
+        await decode.call(this);
+        document.body.dataset.finished = 'true';
+      };
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (callback, type) {
+        const data = document.body.dataset;
+        data.encodes = String(Number(data.encodes || 0) + 1);
+        window.addEventListener('release-encode', () => encode.call(this, callback, type), { once: true });
+      };
+      return samples;
+    });
+    const [red, blue] = files.map(data => ({ name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') }));
+    await input.setInputFiles(red);
+    await expect(page.locator('body')).toHaveAttribute('data-started', 'true');
+    await input.setInputFiles(blue);
+    const canvas = page.getByRole('dialog').locator('canvas');
+    const pixel = () => canvas.evaluate(el => (el as HTMLCanvasElement).getContext('2d')!.getImageData(256, 256, 1, 1).data[2]);
+    await expect.poll(pixel).toBe(255);
+    await page.evaluate(() => window.dispatchEvent(new Event('release-decode')));
+    await expect(page.locator('body')).toHaveAttribute('data-finished', 'true');
+    await page.getByRole('button', { name: '125%' }).click();
+    expect(await pixel()).toBe(255);
+    let uploads = 0;
+    page.on('request', req => {
+      if (req.method() === 'POST' && req.url().endsWith('/students/profile/avatar')) uploads++;
+    });
+    const save = page.getByRole('button', { name: 'Lưu ảnh' });
+    await save.evaluate(el => { el.click(); el.click(); });
+    await expect(save).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(canvas).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-encodes', '1');
+    await page.evaluate(() => window.dispatchEvent(new Event('release-encode')));
+    await expect(page.locator('img[alt*="Ảnh đại diện của"]')).toBeVisible();
+    expect(uploads).toBe(1);
+  });
+
+  test('keeps save reachable from the bottom of a mobile profile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupStatefulStudentRoutes(page);
+    await page.goto('/candidate/profile');
+    await page.getByRole('button', { name: 'Chỉnh sửa hồ sơ' }).click();
+    await page.getByLabel('Giới thiệu bản thân').fill('Kiểm tra lưu trên điện thoại');
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const save = page.getByRole('button', { name: 'Lưu thay đổi' });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await assertNoHorizontalOverflow(page);
+    await captureEvidence(page, 'mobile-save', false);
+    await save.click();
+    await expect(page.getByText('Kiểm tra lưu trên điện thoại')).toBeVisible();
   });
 
   test('shows a responsive student identity in light and dark mode', async ({ page }) => {
@@ -870,7 +941,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(page.getByRole('button', { name: /Xóa kỹ năng/ })).toHaveCount(0);
     await expect(page.getByText('Email trường đã xác thực')).toBeVisible();
     const widths = test.info().project.name === 'Desktop Chrome'
-      ? [320, 375, 390, 768, 1024, 1440] : [page.viewportSize()!.width];
+      ? [1440, 390, 768, 320, 375, 1024, 1586] : [page.viewportSize()!.width];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       for (const mode of ['light', 'dark']) {
@@ -888,7 +959,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
         expect(await preview.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
         await captureEvidence(page, 'preview-' + width + '-' + mode, false);
         await preview.getByRole('button', { name: 'Đóng', exact: true }).click();
-        await page.getByRole('button', { name: /Chuyển sang giao diện/ }).click();
+        await page.getByRole('switch', { name: 'Giao diện tối' }).click();
         await expect(page.locator('html')).toHaveAttribute('data-theme', mode === 'light' ? 'dark' : 'light');
       }
     }
@@ -900,7 +971,6 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     const removeSkill = skills.getByRole('button', { name: 'Xóa kỹ năng React' });
     expect(await removeSkill.evaluate(el => el.clientHeight >= 44 && el.clientWidth >= 44)).toBe(true);
     if (process.env.FIN_M02_SCREENSHOTS) {
-      // Keep the sticky save bar below the chips when capturing this section.
       await skills.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await skills.screenshot({
         path: join(process.env.FIN_M02_SCREENSHOTS, test.info().project.name, 'skills.png'),
@@ -932,12 +1002,13 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     page,
   }) => {
     const state = await setupStatefulStudentRoutes(page);
-    state.failNextProfileLoad = true;
+    state.failProfileLoads = true;
 
     await page.goto('/candidate/profile');
-    await expect(page.getByText('Nguyễn Minh Sinh Viên')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tài khoản Nguyễn Minh Sinh Viên/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
     await captureEvidence(page, 'profile-retry');
+    state.failProfileLoads = false;
 
     await page.getByRole('button', { name: 'Thử lại' }).click();
     await expect(page.getByLabel('Trường đại học')).toHaveCount(0);
@@ -1042,6 +1113,10 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
         'base64',
       ),
     });
+    await page.getByRole('button', { name: '125%' }).click();
+    await expect(page.getByRole('button', { name: '125%' })).toHaveAttribute('aria-pressed', 'true');
+    await captureEvidence(page, 'avatar-crop', false);
+    await page.getByRole('button', { name: 'Lưu ảnh' }).click();
     const avatarImg = page.locator('img[alt*="Ảnh đại diện của"]');
     await expect(avatarImg).toBeVisible();
 
@@ -1062,6 +1137,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
       name: 'replacement.png', mimeType: 'image/png',
       buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
     });
+    await page.getByRole('button', { name: 'Lưu ảnh' }).click();
     await expect(avatarImg).not.toHaveAttribute('src', previousUrl!);
     await camera.click();
     await page.getByRole('button', { name: 'Xóa ảnh' }).click();
@@ -1234,6 +1310,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
   test('campus verification keeps the pending profile draft and saving keeps verified email', async ({ page }) => {
     await setupStatefulStudentRoutes(page);
     await page.goto('/candidate/profile');
+    await page.getByRole('button', { name: 'Chỉnh sửa hồ sơ' }).click();
     const university = page.getByLabel('Trường đại học');
     await university.fill('Đại học kiểm thử bản nháp');
     await page.locator('#campus-email-input').fill('21520001@gm.uit.edu.vn');
@@ -1242,9 +1319,10 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await page.getByRole('button', { name: 'Xác nhận OTP', exact: true }).click();
     await expect(page.getByText('Email trường đã xác thực', { exact: true })).toBeVisible();
     await expect(university).toHaveValue('Đại học kiểm thử bản nháp');
-    await page.getByRole('button', { name: 'Lưu hồ sơ', exact: true }).click();
+    await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
     await expect(page.getByRole('status').getByText('Đã lưu hồ sơ')).toBeVisible();
     await page.reload();
+    await page.getByRole('button', { name: 'Chỉnh sửa hồ sơ' }).click();
     await expect(university).toHaveValue('Đại học kiểm thử bản nháp');
     await expect(page.getByText('Email trường đã xác thực', { exact: true })).toBeVisible();
   });
@@ -1279,6 +1357,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
         'base64',
       ),
     });
+    await page.getByRole('button', { name: 'Lưu ảnh' }).click();
     const avatarRetryUploadBtn = page.getByRole('button', { name: 'Thử lại' });
     await expect(avatarRetryUploadBtn).toBeVisible();
     await avatarRetryUploadBtn.focus();

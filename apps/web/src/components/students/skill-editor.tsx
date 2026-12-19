@@ -22,7 +22,7 @@ export function SkillChips({
       {skills.map((skill, index) => (
         <li
           key={skill}
-          className="inline-flex min-h-8 max-w-full items-center rounded-full bg-blue-50 pl-3 text-sm font-medium leading-5 text-blue-800 dark:bg-blue-950 dark:text-blue-200"
+          className="inline-flex min-h-8 max-w-full items-center rounded-lg bg-blue-100 pl-3 text-sm font-medium leading-5 text-blue-800 dark:bg-blue-950 dark:text-blue-200"
         >
           <span className={renderAction ? 'min-w-0 py-1.5' : 'min-w-0 py-1.5 pr-3'}>{skill}</span>
           {renderAction?.(skill, index)}

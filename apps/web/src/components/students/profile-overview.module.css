@@ -1,0 +1,90 @@
+.banner {
+  position: relative;
+  isolation: isolate;
+  --art-width: 45%;
+}
+
+.header {
+  --art-width: 49%;
+}
+
+@media (min-width: 768px) {
+  .banner:not(.header)::after {
+    content: "";
+  }
+}
+
+@media (min-width: 1280px) {
+  .header::after {
+    content: "";
+  }
+}
+
+.banner::after {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--art-width);
+  aspect-ratio: 632 / 130;
+  pointer-events: none;
+  background: url("/candidate/school.webp") center / contain no-repeat;
+}
+
+:global(.dark) .banner {
+  background-color: #2d3b59;
+}
+
+/* Figma 21:1686 removes the paper color before tinting the campus drawing. */
+:global(.dark) .banner::after {
+  background-image: linear-gradient(#a3c1ff, #a3c1ff),
+    linear-gradient(#dfe8f8, #dfe8f8), url("/candidate/school.webp");
+  background-blend-mode: color, difference, normal;
+  mix-blend-mode: screen;
+  opacity: 0.95;
+}
+
+.preview {
+  border-radius: 22px;
+}
+
+.preview > div:first-child {
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .preview > div {
+    padding-inline: 30px;
+  }
+
+  .preview > div:first-child h2 {
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  .preview article section {
+    padding: 26px 10px;
+  }
+
+  .preview article section > :not(h2) {
+    margin-left: 32px;
+  }
+}
+
+:global(.dark) .preview {
+  --card: #303746;
+  --foreground: #f5f7ff;
+  --muted-foreground: #c6cfdf;
+  --border: #454d5e;
+  --primary: #96b7ff;
+  --primary-foreground: #152340;
+}
+
+:global(.dark) .preview > div {
+  border-color: var(--border);
+}
+
+:global(.dark) .preview li {
+  background: #353948;
+  color: #dbe6ff;
+}
