@@ -205,7 +205,9 @@ test.describe('M04 Candidate Apply, Applications & Interviews UI V2 (W-M04-05)',
       }
       if (path === '/applications/me/app-a') {
         await detailAHeld.promise;
-        return route.fulfill({ status: 200, json: { ...appA, history: [] } });
+        return route.fulfill({ status: 200, json: { ...appA, history: failReload ? [
+          { id: 'withdrawn', toStatus: 'WITHDRAWN', createdAt: new Date().toISOString() },
+        ] : [] } });
       }
       if (path === '/applications/me/app-b') {
         return route.fulfill({ status: 200, json: { ...appB, history: [] } });
@@ -249,6 +251,7 @@ test.describe('M04 Candidate Apply, Applications & Interviews UI V2 (W-M04-05)',
     await page.getByRole('button', { name: 'Xác nhận rút hồ sơ' }).click();
     await expect(page.getByText('Đã rút hồ sơ ứng tuyển.')).toBeVisible();
     await expect(page.getByText(/Đã rút hồ sơ thành công\. Tuy nhiên, chưa thể đồng bộ lại danh sách/)).toBeVisible();
+    await expect(panel.locator('.nh-timeline')).toContainText('Đã rút');
     await expect(panel.getByRole('heading', { name: 'Backend NodeJS Intern' })).toBeVisible();
   });
 
@@ -391,3 +394,60 @@ test('NH-04: failed status lookup blocks submission, retry opens the existing ap
   await page.reload();
   await expect(page.getByRole('link', { name: 'Xem đơn' })).toBeVisible();
 });
+
+test('NH-04: submitting locks the CV links and modal dismissal', async ({ page }) => {
+  await mockApplyApi(page, []);
+  const held = deferred();
+  await page.route('**/jobs/*/apply', async route => {
+    await held.promise;
+    await route.fulfill({ status: 503, json: {} });
+  });
+  await page.goto('/jobs');
+  await page.getByRole('button', { name: 'Ứng tuyển' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Nộp hồ sơ' }).click();
+  try {
+    await expect(dialog.getByRole('button', { name: 'Quản lý CV' })).toBeDisabled();
+    await expect(dialog.locator('[inert] a')).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+  } finally {
+    held.release();
+  }
+  await expect(dialog.getByRole('link', { name: 'Tạo CV mới' })).toBeVisible();
+});
+
+for (const width of [390, 768, 1440]) {
+  test('NH-04: layout ' + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 992 });
+    await mockApplyApi(page, []);
+    const app = {
+      id: 'app-layout', jobId: JOB_A.id, jobTitle: JOB_A.title, companyName: JOB_A.companyName,
+      cvId: DEFAULT_CV.id, cvSnapshot: { ...DEFAULT_CV, summary: 'Phát triển API và dịch vụ web cho doanh nghiệp.' },
+      status: 'SUBMITTED', createdAt: '2026-12-06T07:00:00.000Z',
+      replaceUntil: new Date(Date.now() + 60000).toISOString(),
+      history: [{ id: 'created', toStatus: 'SUBMITTED', createdAt: '2026-12-06T07:00:00.000Z' }],
+    };
+    await page.route('**/applications/me', route => route.fulfill({ json: [app] }));
+    await page.route('**/applications/me/app-layout', route => route.fulfill({ json: app }));
+    await page.goto('/candidate/applications?applicationId=app-layout');
+    const panel = page.getByRole('region', { name: 'Chi tiết hồ sơ ứng tuyển' });
+    await expect(panel.getByRole('heading', { name: JOB_A.title })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Đổi CV' })).toBeVisible();
+    const capture = async (name: string) => {
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      await page.screenshot({ fullPage: name !== 'apply', style: 'nextjs-portal { display:none }', path: info.outputPath(name + '-' + width + '.png'), animations: 'disabled' });
+    };
+    await capture('history');
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await capture('history-dark');
+    await page.unroute('**/applications/me');
+    await page.route('**/matching-preview', route => route.fulfill({ json: { state: 'PROVISIONAL', coreScore: 21.6 } }));
+    await page.goto('/jobs');
+    await page.getByRole('button', { name: 'Ứng tuyển' }).click();
+    await expect(page.getByRole('dialog').getByLabel('Thư giới thiệu')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('21,6')).toBeVisible();
+    await capture('apply');
+  });
+}

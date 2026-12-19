@@ -98,17 +98,20 @@
   .nh-title,.nh-footer .nh-copy,.nh-match>p{display:none}
   .nh-mobile-title,.nh-form>.nh-copy{display:block}
   .nh-form{display:flex;flex-direction:column;gap:16px}
-  .nh-choice{min-height:54px;margin-top:9px}
+  .nh-choice{min-height:54px;margin-top:12px}
+  .nh-create a{min-height:40px}
   .nh-choice b{font-size:14px}
-  .nh-match{padding:12px 14px;gap:9px;position:relative}
-  .nh-ring{width:90px;height:90px}
+  .nh-match{padding:14px 14px 8px;gap:9px;position:relative}
+  .nh-match .nh-skills b{font-size:14px}
+  .nh-footer button:first-of-type{min-width:105px}
+  .nh-ring{width:86px;height:86px}
   .nh-match .nh-more{position:absolute;top:71px;left:121px;background:none;color:var(--nh-blue);min-height:24px;border:0;font-size:13px}
   .nh-match:has(.nh-more)>.flex>div:last-child{padding-bottom:24px}
   .nh-match:not(:has(.nh-ring)) .nh-more{position:static}
   .nh-skills{padding-top:9px}
   .nh-skills>span{margin-top:7px}
   .nh-modal .nh-mobile-note{display:flex;margin:0}
-  .nh-letter textarea{min-height:110px;font-size:13px}
+  .nh-letter textarea{min-height:110px;font-size:13px;resize:none}
   .nh-form>.nh-copy,.nh-copy b{display:inline;font-size:12px;font-weight:400}
   .nh-footer button{padding:0 14px;font-size:14px}
   .nh-footer button:last-child{flex:1}
@@ -135,7 +138,27 @@
 .nh-columns>div>div:first-child button{border-color:transparent;padding:19px 0}
 .nh-columns>div>div:first-child button[aria-pressed=true]{border-color:var(--nh-blue);font-weight:700}
 .nh-columns>section{padding:clamp(18px,1.8vw,30px)}
-.nh-columns>section>div:first-child{padding-bottom:15px;margin-bottom:12px}
+.nh-columns>section>*+*{margin-top:16px}
+.nh-columns>section>h3+div{margin-top:0}
+.nh-position{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding-bottom:16px}
+.nh-position h2{line-height:1.35}
+.nh-position p{grid-column:1;color:var(--dim)}
+.nh-position .nh-status{grid-column:2;grid-row:1}
+.nh-position .nh-status[data-status=WITHDRAWN]{background:var(--soft);color:var(--dim)}
+.nh-company-logo{background:var(--track);color:var(--nh-blue);border-radius:22%}
+.nh-create[inert],.nh-more:disabled{opacity:.55}
+@media(min-width:1101px){
+  [data-candidate] main:has(.nh-history){padding:28px 32px}
+  .nh-tools{margin-bottom:24px}
+  .nh-tools label{height:50px}
+  .nh-columns>div>button{min-height:134px;padding:20px 22px;gap:14px}
+  .nh-columns>div>button .nh-company-logo{width:50px;height:50px;background:var(--nh-blue);color:var(--surface)}
+  .nh-columns>div>div:first-child{padding-inline:22px;min-height:72px;font-size:16px}
+  .nh-columns>section{display:flex;flex-direction:column}
+  .nh-columns>section>.nh-timeline{flex:1;min-height:144px;margin-bottom:0}
+  .nh-columns>section>.nh-decision:not(:empty){margin-top:14px}
+  .nh-columns .nh-paper{width:78px;height:110px}
+}
 .nh-columns h2{font-size:clamp(20px,1.6vw,25px)}
 .nh-columns h3{font-size:clamp(16px,1.24vw,20px);margin-bottom:12px}
 .nh-status{background:var(--tint);color:var(--nh-blue);border-radius:999px;border:none;padding:6px 10px}
@@ -180,7 +203,18 @@
   .nh-search input{min-width:0}
   .nh-columns{min-height:0}
   .nh-columns>section{padding:16px;font-size:13px}
-  .nh-columns>section>*{margin-bottom:14px}
+  .nh-columns>section>*{margin-block:0 12px}
+  .nh-columns>section>*:last-child{margin-bottom:0}
+  .nh-columns>section>.nh-position{gap:6px 8px;padding-bottom:10px;margin-bottom:10px}
+  .nh-position p{grid-row:1;font-size:13px;font-weight:500}
+  .nh-position h2{grid-row:2;grid-column:1/-1;font-size:19px}
+  .nh-columns>section h3{font-size:16px;margin-bottom:10px}
+  .nh-columns .nh-submitted{gap:10px}
+  .nh-columns .nh-cv-actions{gap:8px}
+  .nh-columns .nh-cv-actions>*{padding-inline:6px}
+  .nh-columns .nh-timeline{margin-bottom:10px}
+  .nh-columns .nh-timeline div{font-size:13px}
+  .nh-columns .nh-preview>span:last-child{gap:4px}
   .nh-columns>div>button{min-height:96px;padding:12px}
   .nh-columns>div>button[aria-current=true]{background:transparent;border-left-color:transparent}
   .nh-submitted{padding:11px}

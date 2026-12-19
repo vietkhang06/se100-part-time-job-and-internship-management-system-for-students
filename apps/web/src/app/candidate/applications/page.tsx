@@ -8,7 +8,7 @@ import { CvSnapshotViewer } from '@/components/students/cv-snapshot-viewer';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ArrowRightLeft, Check, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Check, Info, Search, SlidersHorizontal } from 'lucide-react';
 import { SubmittedCv } from '@/components/m04/submitted-cv';
 import '@/components/m04/application.css';
 import { IdentityImage } from '@/components/ui/identity-image';
@@ -177,7 +177,10 @@ function CandidateApplicationsContent() {
       setNotice('Đã rút hồ sơ ứng tuyển.');
       setDetail((prev) => (prev?.id === id ? null : prev));
       setWithdrawTarget(null);
-      await load({ preserveItems: true, successPrefix: 'Đã rút hồ sơ thành công.' });
+      await Promise.all([
+        load({ preserveItems: true, successPrefix: 'Đã rút hồ sơ thành công.' }),
+        openDetail(id),
+      ]);
     } catch (e) {
       setWithdrawError(getM04ErrorMessage(e, 'Không thể rút hồ sơ.', 'application'));
     } finally {
@@ -236,7 +239,7 @@ function CandidateApplicationsContent() {
                   window.history.pushState(null, '', applicationHref(row.id));
                   if (row.id === autoOpenedAppIdRef.current) void openDetail(row.id);
                 }}>
-                <IdentityImage name={row.companyName || 'Doanh nghiệp'} src={jobsById[row.jobId]?.companyLogoUrl} className="size-10 shrink-0" square />
+                <IdentityImage name={row.companyName || 'Doanh nghiệp'} src={jobsById[row.jobId]?.companyLogoUrl} className="nh-company-logo size-10 shrink-0" square />
                 <span className="min-w-0 flex-1 space-y-1">
                   <strong className="block">{applicationJobTitle(row)}</strong>
                   <span className="block text-muted-foreground">{row.companyName || 'Doanh nghiệp không còn khả dụng'}</span>
@@ -250,12 +253,15 @@ function CandidateApplicationsContent() {
             {!visible.length && <p className="p-5">Không có đơn phù hợp.</p>}
           </div>
           {item ? (
-            <section aria-label="Chi tiết hồ sơ ứng tuyển" className={(initialApplicationId ? 'block' : 'hidden md:block') + ' min-w-0 space-y-5 p-5'}>
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-4">
-                <div><h2 className="text-xl font-bold">{applicationJobTitle(item)}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{item.companyName}</p>
-                </div>
-                <Badge className="nh-status" variant="secondary">{applicationStatusLabels[item.status]}</Badge>
+            <section aria-label="Chi tiết hồ sơ ứng tuyển" className={(initialApplicationId ? 'block' : 'hidden md:block') + ' min-w-0 p-5'}>
+              <div className="nh-position border-b">
+                <h2 className="text-xl font-bold">{applicationJobTitle(item)}</h2>
+                  <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                  <IdentityImage name={item.companyName || 'Doanh nghiệp'} src={jobsById[item.jobId]?.companyLogoUrl}
+                    className="nh-company-logo size-7 md:hidden" square />
+                  {item.companyName}
+                </p>
+                <Badge className="nh-status" data-status={item.status} variant="secondary">{applicationStatusLabels[item.status]}</Badge>
               </div>
               <h3 className="font-bold">CV đã nộp</h3>
               <SubmittedCv key={item.id} item={item} open={() => { setShowCopy(true); void openDetail(item.id); }}>
@@ -284,7 +290,7 @@ function CandidateApplicationsContent() {
               {item.matchingScore && ['AVAILABLE', 'PROVISIONAL'].includes(item.matchingScore.state) ?
                 <details><summary className="cursor-pointer text-sm text-primary">Điểm phù hợp · {matchingLabel(item.matchingScore)}</summary>
                   <MatchingScoreDetails score={item.matchingScore} />
-                </details> : <p className="text-sm text-muted-foreground">Chưa có điểm phù hợp.{jobsById[item.jobId]?.skills?.length === 0 && ' Tin tuyển dụng chưa nêu kỹ năng yêu cầu.'}</p>}
+                </details> : <p className="flex items-start gap-2 text-sm text-muted-foreground"><Info className="text-primary" size={18} />Chưa có điểm phù hợp.{jobsById[item.jobId]?.skills?.length === 0 && ' Tin tuyển dụng chưa nêu kỹ năng yêu cầu.'}</p>}
               {item.cvSnapshot.summary && <div><h3 className="font-bold">Mục tiêu nghề nghiệp</h3><p className="mt-2 text-sm">{item.cvSnapshot.summary}</p></div>}
               {item.rejectionReason && <p className="text-sm text-destructive">Lý do: {item.rejectionReason}</p>}
               <div className="nh-timeline space-y-3 border-y py-4">
@@ -293,7 +299,7 @@ function CandidateApplicationsContent() {
                   <span className="flex items-center gap-2"><Check size={18} />{event.toStatus === 'SUBMITTED' ? 'Đã nộp hồ sơ' : applicationStatusLabels[event.toStatus]}</span><span>{formatDateTime(event.createdAt)}</span>
                 </div>) : <p className="text-sm">Đã nộp hồ sơ · {formatDateTime(item.createdAt)}</p>}
               </div>
-              <div className="flex flex-wrap justify-end gap-2">
+              <div className="nh-decision flex flex-wrap justify-end gap-2">
                 {['ACCEPTED', 'REJECTED'].includes(item.status) && !submittedReviews.includes(item.id) && (
                       <Button variant="outline" size="sm" onClick={() => setReviewTarget(item)}>Đánh giá doanh nghiệp</Button>
                     )}

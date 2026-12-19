@@ -46,7 +46,7 @@ export function ApplicationDialog({ job, cvs, cv, choose, letter, setLetter, tem
 
   const copyNotice = <p className="nh-copy"><b>CampusJob lưu bản sao CV tại thời điểm nộp.</b> Chỉnh sửa CV sau này sẽ không thay đổi hồ sơ đã gửi.</p>;
   return (
-    <Dialog isOpen onClose={apply ? close : back}
+    <Dialog isOpen onClose={busy ? () => undefined : apply ? close : back}
       className={'nh-modal nh-' + view}
       title={pick ? 'Chọn CV' : <span className="nh-heading">
         <span className="nh-mark"><Zap size={25} /></span>
@@ -82,7 +82,7 @@ export function ApplicationDialog({ job, cvs, cv, choose, letter, setLetter, tem
                 onClick={event => openSubview('pick', event.currentTarget)}>
                 <FileText size={34} /><b>{cv.title}</b>{cv.isDefault && <span>Mặc định</span>}<ChevronDown size={16} />
               </button>
-              <div className="nh-create">
+              <div className="nh-create" inert={busy} aria-disabled={busy}>
                 <Link href={`/candidate/cvs?applyTo=${job.id}&action=upload`}><Upload size={16} />Tải CV lên</Link>
                 <Link href={`/candidate/cvs?applyTo=${job.id}&action=create`}><Plus size={16} />Tạo CV mới</Link>
               </div>
@@ -94,7 +94,7 @@ export function ApplicationDialog({ job, cvs, cv, choose, letter, setLetter, tem
                 </div>}
                 <div><b>Điểm phù hợp</b>
                   <small role="status"><Clock3 size={13} />{message}</small>
-                  {retry && <button type="button" onClick={retry}>Thử lại</button>}
+                  {retry && <button type="button" disabled={busy} onClick={retry}>Thử lại</button>}
                 </div>
               </div>
               <p>Điểm tham khảo khi đối chiếu CV với tin tuyển dụng, không dự báo kết quả tuyển dụng.</p>
@@ -103,7 +103,7 @@ export function ApplicationDialog({ job, cvs, cv, choose, letter, setLetter, tem
                 {gap.matchedSkills.map(skill => <span key={skill} className="nh-met">✓ {skill}</span>)}
                 {gap.missingSkills.map(skill => <span key={skill}><span className="sr-only">Thiếu: </span>{skill}</span>)}
               </div>}
-              {score && <button className="nh-more" type="button" onClick={event => openSubview('score', event.currentTarget)}>Xem chi tiết điểm <ChevronRight size={16} /></button>}
+              {score && <button className="nh-more" type="button" disabled={busy} onClick={event => openSubview('score', event.currentTarget)}>Xem chi tiết điểm <ChevronRight size={16} /></button>}
               <small className="nh-mobile-note"><Info size={14} /> Điểm chỉ mang tính tham khảo.</small>
             </aside>
             <div className="nh-letter">
