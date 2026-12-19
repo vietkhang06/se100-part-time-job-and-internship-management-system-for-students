@@ -49,6 +49,11 @@ export function StudentAvatarUpload({
   const [imageLoadError, setImageLoadError] = React.useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = React.useState(0);
 
+  const selection = React.useRef(0);
+  const saveLock = React.useRef(false);
+  const [encoding, setEncoding] = React.useState(false);
+  React.useEffect(() => () => { selection.current += 1; }, []);
+
   const [crop, setCrop] = React.useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = React.useState(1);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
@@ -117,7 +122,7 @@ export function StudentAvatarUpload({
     };
   }, [avatarUrl, reloadNonce]);
 
-  const busy = disabled || uploading || deleting;
+  const busy = disabled || encoding || uploading || deleting;
 
   React.useLayoutEffect(() => {
     if (restoreFocusAfterDelete.current && !busy && !avatarUrl) {
@@ -170,7 +175,10 @@ export function StudentAvatarUpload({
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = event.target.files?.[0];
     event.target.value = '';
-    if (!selected) return;
+    if (!selected || busy || saveLock.current) return;
+    const current = ++selection.current;
+    setActionError(null);
+    setPendingRetryFile(null);
     setCrop(null);
     if (validateAvatarUploadFile(selected)) {
       void uploadFile(selected);
@@ -180,15 +188,40 @@ export function StudentAvatarUpload({
     const url = URL.createObjectURL(selected);
     image.src = url;
     void image.decode().then(() => {
+      if (current !== selection.current) return;
       setZoom(1);
       setCrop(image);
     }).catch(() => {
+      if (current !== selection.current) return;
       setActionError({ title: 'Không đọc được ảnh', message: 'Vui lòng chọn ảnh khác.' });
     }).finally(() => URL.revokeObjectURL(url));
   };
 
+  async function saveCrop() {
+    const canvas = canvasRef.current;
+    if (!canvas || busy || saveLock.current) return;
+    saveLock.current = true;
+    setEncoding(true);
+    const current = selection.current;
+    try {
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (current !== selection.current) return;
+      setCrop(null);
+      if (!blob) throw new Error('Empty avatar');
+      await uploadFile(new File([blob], 'avatar.png', { type: blob.type }));
+    } catch {
+      if (current !== selection.current) return;
+      setCrop(null);
+      setActionError({ title: 'Không tạo được ảnh', message: 'Vui lòng chọn lại ảnh.' });
+    } finally {
+      saveLock.current = false;
+      if (current === selection.current) setEncoding(false);
+    }
+  }
+
   const handleDeleteAvatar = async () => {
     if (!avatarUrl || busy) return;
+    selection.current += 1;
     clearToasts();
     setActionError(null);
     setPendingRetryFile(null);
@@ -313,7 +346,7 @@ export function StudentAvatarUpload({
         {children}
       </div>
       {(imageLoadError || actionError) && <div className="mt-4 space-y-2">{errorAlerts}</div>}
-      <Dialog isOpen={Boolean(crop)} onClose={() => setCrop(null)} title="Căn ảnh đại diện"
+      <Dialog isOpen={Boolean(crop)} onClose={() => { if (!saveLock.current) setCrop(null); }} title="Căn ảnh đại diện"
         description="Chọn mức thu phóng để vừa khung tròn." className="max-w-[552px]">
         <div className="rounded-xl bg-muted p-3">
           <canvas ref={canvasRef} width={512} height={512} aria-label="Ảnh sau khi căn"
@@ -321,21 +354,15 @@ export function StudentAvatarUpload({
         </div>
         <div className="my-5 flex justify-center gap-3">
           {[1, 1.25].map(level => (
-            <Button key={level} variant="outline" aria-pressed={level === zoom}
+            <Button key={level} disabled={busy} variant="outline" aria-pressed={level === zoom}
               className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
               onClick={() => setZoom(level)}>{level * 100}%</Button>
           ))}
         </div>
         <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
-          <Button variant="outline" className="mr-auto" onClick={() => fileInputRef.current?.click()}>Chọn lại</Button>
-          <Button variant="outline" onClick={() => setCrop(null)}>Hủy</Button>
-          <Button disabled={busy} onClick={() => {
-            canvasRef.current?.toBlob(blob => {
-              setCrop(null);
-              if (blob) void uploadFile(new File([blob], 'avatar.png', { type: blob.type }));
-              else setActionError({ title: 'Không tạo được ảnh', message: 'Vui lòng chọn lại ảnh.' });
-            }, 'image/png');
-          }}>Lưu ảnh</Button>
+          <Button variant="outline" disabled={busy} className="mr-auto" onClick={() => fileInputRef.current?.click()}>Chọn lại</Button>
+          <Button variant="outline" disabled={busy} onClick={() => setCrop(null)}>Hủy</Button>
+          <Button disabled={busy} isLoading={encoding} onClick={saveCrop}>Lưu ảnh</Button>
         </div>
       </Dialog>
       <Dialog

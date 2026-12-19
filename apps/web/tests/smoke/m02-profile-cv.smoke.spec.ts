@@ -849,6 +849,78 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     await expect(page).toHaveURL(/\/candidate\/cvs$/, { timeout: 20000 });
   });
 
+  test('keeps the latest decoded avatar and encodes only once on repeated save', async ({ page }) => {
+    await setupStatefulStudentRoutes(page);
+    await page.goto('/candidate/profile');
+    const input = page.locator('input[name="avatar"]');
+    await expect(input).toBeAttached();
+    const files = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d')!;
+      const samples = ['red', 'blue'].map(color => {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL().split(',')[1];
+      });
+      const decode = Image.prototype.decode;
+      let first = true;
+      Image.prototype.decode = async function () {
+        if (!first) return decode.call(this);
+        first = false;
+        document.body.dataset.started = 'true';
+        await new Promise<void>(resolve => window.addEventListener('release-decode', () => resolve(), { once: true }));
+        await decode.call(this);
+        document.body.dataset.finished = 'true';
+      };
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (callback, type) {
+        const data = document.body.dataset;
+        data.encodes = String(Number(data.encodes || 0) + 1);
+        window.addEventListener('release-encode', () => encode.call(this, callback, type), { once: true });
+      };
+      return samples;
+    });
+    const [red, blue] = files.map(data => ({ name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') }));
+    await input.setInputFiles(red);
+    await expect(page.locator('body')).toHaveAttribute('data-started', 'true');
+    await input.setInputFiles(blue);
+    const canvas = page.getByRole('dialog').locator('canvas');
+    const pixel = () => canvas.evaluate(el => (el as HTMLCanvasElement).getContext('2d')!.getImageData(256, 256, 1, 1).data[2]);
+    await expect.poll(pixel).toBe(255);
+    await page.evaluate(() => window.dispatchEvent(new Event('release-decode')));
+    await expect(page.locator('body')).toHaveAttribute('data-finished', 'true');
+    await page.getByRole('button', { name: '125%' }).click();
+    expect(await pixel()).toBe(255);
+    let uploads = 0;
+    page.on('request', req => {
+      if (req.method() === 'POST' && req.url().endsWith('/students/profile/avatar')) uploads++;
+    });
+    const save = page.getByRole('button', { name: 'Lưu ảnh' });
+    await save.evaluate(el => { el.click(); el.click(); });
+    await expect(save).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(canvas).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-encodes', '1');
+    await page.evaluate(() => window.dispatchEvent(new Event('release-encode')));
+    await expect(page.locator('img[alt*="Ảnh đại diện của"]')).toBeVisible();
+    expect(uploads).toBe(1);
+  });
+
+  test('keeps save reachable from the bottom of a mobile profile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupStatefulStudentRoutes(page);
+    await page.goto('/candidate/profile');
+    await page.getByRole('button', { name: 'Chỉnh sửa hồ sơ' }).click();
+    await page.getByLabel('Giới thiệu bản thân').fill('Kiểm tra lưu trên điện thoại');
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const save = page.getByRole('button', { name: 'Lưu thay đổi' });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await assertNoHorizontalOverflow(page);
+    await captureEvidence(page, 'mobile-save', false);
+    await save.click();
+    await expect(page.getByText('Kiểm tra lưu trên điện thoại')).toBeVisible();
+  });
+
   test('shows a responsive student identity in light and dark mode', async ({ page }) => {
     const state = await setupStatefulStudentRoutes(page);
     Object.assign(state.profile, {

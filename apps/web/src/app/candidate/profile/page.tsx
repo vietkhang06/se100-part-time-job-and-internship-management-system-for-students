@@ -521,14 +521,16 @@ function CandidateProfileContent() {
 
   return (
     <div className="mx-auto max-w-[1252px] space-y-5 px-1 pb-6 [overflow-wrap:anywhere] sm:px-0 lg:space-y-6 [&_button]:min-h-11 [&_input]:min-h-11 [&_select]:min-h-11">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight lg:text-[32px]">
+      <div className={editing
+        ? "sticky top-16 z-20 flex flex-wrap items-center justify-between gap-2 bg-background py-2 md:static md:py-0"
+        : "flex flex-wrap items-center justify-between gap-3"}>
+        <h1 className={editing ? "sr-only md:not-sr-only md:text-2xl md:font-bold lg:text-[32px]" : "text-2xl font-bold tracking-tight lg:text-[32px]"}>
           {editing ? 'Chỉnh sửa hồ sơ' : 'Hồ sơ cá nhân'}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" aria-label="Xem trước hồ sơ" aria-haspopup="dialog"
             onClick={() => setPreviewOpen(true)} className="px-3">
-            <Eye size={17} aria-hidden="true" /> Xem trước
+            <Eye size={17} aria-hidden="true" /> <span className={editing ? "hidden sm:inline" : undefined}>Xem trước</span>
           </Button>
           {editing ? (
             <>
@@ -561,7 +563,7 @@ function CandidateProfileContent() {
           {editing ? (
             <form
               id="profile-form"
-              className="rounded-2xl border border-border bg-card px-4 sm:px-6 [&>section+section]:border-t [&>section+section]:border-border [&>section]:border-0 [&>section]:rounded-none [&>section]:px-0 [&>section]:py-5"
+              className="[&_*]:scroll-mt-36 md:[&_*]:scroll-mt-20 rounded-2xl border border-border bg-card px-4 sm:px-6 [&>section+section]:border-t [&>section+section]:border-border [&>section]:border-0 [&>section]:rounded-none [&>section]:px-0 [&>section]:py-5"
               onSubmit={handleSubmit}
               noValidate
             >
