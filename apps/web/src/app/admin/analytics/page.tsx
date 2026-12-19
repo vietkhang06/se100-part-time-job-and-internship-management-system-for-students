@@ -68,7 +68,13 @@ function AnalyticsContent() {
     <div className="space-y-6">
       {header}
       <form className="space-y-4 rounded-lg border border-border bg-card p-4" onSubmit={event => {
-        event.preventDefault(); setExportError(null); setApplied({ id, filters: { ...draft, page: undefined } });
+        event.preventDefault();
+        if (!draft.fromDate || !draft.toDate || draft.fromDate > draft.toDate) {
+          setExportError('Khoảng ngày không hợp lệ: Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.');
+          return;
+        }
+        setExportError(null);
+        setApplied({ id, filters: { ...draft, page: undefined } });
       }}>
         <Select label="Báo cáo" value={id} onChange={e => changeReport(e.target.value as AnalyticsReportId)}
           options={Object.entries(ANALYTICS_REPORTS).map(([value, report]) => ({ value, label: report.title }))} />
