@@ -143,7 +143,7 @@ test('Candidate menu, theme, keyboard and history', async ({ page }, info) => {
   const mobile = page.viewportSize()!.width < 768;
   const current = sidebar.locator('a[aria-current=page]:visible');
   await expect(mobile ? toggle : current).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Hồ sơ ứng tuyển gần đây' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Chào/ })).toBeVisible();
   if (!mobile) await expect(page.locator('header a[href="/jobs"]:visible')).toHaveCount(1);
   if (!mobile) await expect(page.locator('header a[href="/companies"]:visible')).toHaveCount(1);
   for (const theme of ['light', 'dark']) {
