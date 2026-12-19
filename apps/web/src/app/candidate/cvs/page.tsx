@@ -258,10 +258,11 @@ function CandidateCvsContent() {
     });
   }, []);
 
+  const listReady = !loading && !loadError;
   const [initialFlow, setInitialFlow] = useState<'quick_upload' | 'detailed_builder'>('quick_upload');
   const openCreateModal = useCallback((flow: typeof initialFlow = 'quick_upload') => {
+    if (!listReady || cvs.length >= MAX_CVS_LIMIT) return;
     setInitialFlow(flow);
-    if (cvs.length >= MAX_CVS_LIMIT) return;
     clearToasts();
     setActionError(null);
     setEditorMode('create');
@@ -279,20 +280,20 @@ function CandidateCvsContent() {
     lastFailedFileRef.current = null;
     setUploadedAsset(null);
     setExistingFileAsset(null);
-  }, [clearToasts, cvs.length]);
+  }, [clearToasts, cvs.length, listReady]);
 
   const action = params.get('action');
   const handledAction = useRef(false);
   useEffect(() => {
     if (!action) { handledAction.current = false; return; }
-    if (handledAction.current || loading || loadError || applicationJobId ||
+    if (handledAction.current || !listReady ||
       (action !== 'create' && action !== 'upload')) return;
     handledAction.current = true;
     openCreateModal(action === 'create' ? 'detailed_builder' : 'quick_upload');
     const next = new URLSearchParams(params);
     next.delete('action');
-    router.replace('/candidate/cvs' + (next.size ? '?' + next : ''), { scroll: false });
-  }, [action, params, router, loading, loadError, openCreateModal, applicationJobId]);
+    window.history.replaceState(null, '', '/candidate/cvs' + (next.size ? '?' + next : ''));
+  }, [action, params, listReady, openCreateModal]);
 
   const openEditModal = useCallback(
     async (cvId: string) => {
@@ -720,7 +721,7 @@ function CandidateCvsContent() {
           cvCount={cvs.length}
           loading={loading}
           onRefresh={() => void loadCvs()}
-          onCreate={() => openCreateModal()}
+          onCreate={listReady ? () => openCreateModal() : undefined}
           createButtonRef={createCvButtonRef}
         />
 

@@ -52,7 +52,7 @@ export interface CvStudioHeaderProps {
   cvCount: number;
   loading: boolean;
   onRefresh: () => void;
-  onCreate: () => void;
+  onCreate?: () => void;
   createButtonRef?: React.Ref<HTMLButtonElement>;
 }
 
@@ -91,7 +91,7 @@ export function CvStudioHeader({
             />
           </Button>
 
-          <Button
+          {onCreate && <Button
             ref={createButtonRef}
             type="button"
             variant="primary"
@@ -106,7 +106,7 @@ export function CvStudioHeader({
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Tạo CV mới</span>
-          </Button>
+          </Button>}
         </div>
       </div>
       }

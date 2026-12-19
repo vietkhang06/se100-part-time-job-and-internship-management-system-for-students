@@ -169,7 +169,8 @@ function CandidateActivity({ userId, fullName }: { userId: string | null; fullNa
   const cvReady = cvsSlice.status === 'AVAILABLE' && !cvsSlice.stale;
   const full = (cvsSlice.data?.length ?? 0) >= MAX_CVS_LIMIT;
   const notice = [profileSlice, cvsSlice, applicationsSlice, interviewsSlice, savedCountSlice].some(slice => slice.error);
-  const empty = recommendationsSlice.status === 'AVAILABLE' && recommendationsSlice.data?.items.length === 0;
+  const empty = !recommendationsSlice.stale && !recommendationsSlice.error &&
+    recommendationsSlice.status === 'AVAILABLE' && recommendationsSlice.data?.items.length === 0;
 
   return (
     <div className="cj-home">

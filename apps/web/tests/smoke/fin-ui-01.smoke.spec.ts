@@ -321,3 +321,55 @@ test('Approved brand, favicon and responsive home hero', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('link', { name: 'CampusJob', exact: true })).toBeVisible();
 });
+
+test('NH03: failed refresh replaces stale empty recommendations with retry', async ({ page }, info) => {
+  await mockStudent(page);
+  await page.route('**/students/profile', route => route.fulfill({ status: 503, json: {} }));
+  await page.goto('/candidate');
+  const empty = page.getByText('Chưa có gợi ý phù hợp');
+  await expect(empty).toBeVisible();
+  await page.unroute('**/students/profile');
+  await page.route('**/students/job-recommendations**', route => route.fulfill({ status: 503, json: {} }), { times: 2 });
+  const retry = page.getByRole('button', { name: 'Thử lại' });
+  await retry.click();
+  const failure = page.getByText('Không thể tải gợi ý việc làm', { exact: true });
+  await expect(failure).toBeVisible();
+  await expect(empty).toHaveCount(0);
+  await capture(page, info, 'recommendations-retry');
+  const failed = page.waitForResponse(r => r.url().includes('/students/job-recommendations') && r.status() === 503);
+  await retry.click();
+  await failed;
+  await expect(failure).toBeVisible();
+  await retry.click();
+  await expect(empty).toBeVisible();
+  await expect(failure).toHaveCount(0);
+});
+
+for (const action of ['create', 'upload']) {
+  test('NH03: retry CV action once and preserve application ' + action, async ({ page }) => {
+    await mockStudent(page);
+    await page.route('**/students/cvs', route => route.fulfill({ status: 503, json: {} }));
+    const job = '51000000-0000-4000-8000-000000000004';
+    await page.goto('/candidate/cvs?action=' + action + '&applyTo=' + job);
+    const dialog = page.getByRole('dialog');
+    await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
+    await page.unroute('**/students/cvs');
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole('button', { name: 'Thử lại' }).click();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL('/candidate/cvs?applyTo=' + job);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('Quay lại ứng tuyển')).toBeVisible();
+    const data = Array.from({ length: 10 }, (_, i) => ({
+      id: 'cv-' + i, title: 'CV ' + i, isDefault: i === 0, fileAsset: null,
+      createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
+    }));
+    await page.route('**/students/cvs', route => route.fulfill({ json: { data, total: 10 } }));
+    await page.route('**/students/cvs/*', route => route.fulfill({ status: 503, json: {} }));
+    await page.goto('/candidate/cvs?action=' + action);
+    await expect(page.getByText('Đã đạt giới hạn 10 CV', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL('/candidate/cvs');
+    await expect(dialog).toHaveCount(0);
+  });
+}
