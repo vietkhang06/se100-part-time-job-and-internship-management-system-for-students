@@ -30,7 +30,7 @@ export class VerifyEmailUseCase {
 
   async execute(dto: VerifyEmailDto): Promise<VerifyEmailResponseDto> {
     if (!dto.token || dto.token.trim() === '') {
-      throw new BadRequestException('Verification token is required');
+      throw new BadRequestException({ code: 'VERIFICATION_INVALID', message: 'Verification token is required' });
     }
 
     const tokenHash = TokenUtils.hashToken(dto.token.trim());
@@ -38,7 +38,7 @@ export class VerifyEmailUseCase {
     // 1. Find token
     const token = await this.tokenRepository.findByTokenHash(tokenHash);
     if (!token) {
-      throw new BadRequestException('Invalid or expired verification token');
+      throw new BadRequestException({ code: 'VERIFICATION_INVALID', message: 'Invalid or expired verification token' });
     }
 
     // 2. Validate token state
@@ -67,9 +67,10 @@ export class VerifyEmailUseCase {
     );
 
     if (!success) {
-      throw new BadRequestException(
-        'Verification token has already been used or is no longer valid',
-      );
+      throw new BadRequestException({
+        code: token.isExpired() ? 'VERIFICATION_EXPIRED' : 'VERIFICATION_USED',
+        message: 'Verification token has already been used or is no longer valid',
+      });
     }
 
     const user = await this.userRepository.findById(token.userId);

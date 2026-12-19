@@ -1,11 +1,29 @@
 import { test, expect } from '@playwright/test';
 
-test('NH-01: expired session on a private page returns to login', async ({ page }) => {
-  await page.route('**/auth/refresh', route => route.fulfill({ status: 401, json: {} }));
-  await page.goto('/candidate/applications');
-  await expect(page).toHaveURL(/\/login\?expired=1/);
-  await expect(page.getByRole('status').filter({ hasText: 'Phiên đăng nhập đã hết hạn' })).toBeVisible();
-});
+for (const [role, path] of Object.entries({
+  STUDENT: '/candidate', EMPLOYER: '/employer', MODERATOR: '/moderator/moderation', ADMIN: '/admin',
+})) {
+  test('NH-01: anonymous vs expired ' + role, async ({ page }) => {
+    let active = false;
+    await page.route('**/api/v1/**', route => {
+      if (!route.request().url().endsWith('/auth/refresh')) return route.fulfill({ status: 503, json: {} });
+      return active ? route.fulfill({ json: { accessToken: 'fixture', user: {
+        id: role, role, fullName: 'Test', email: 'test@example.test', status: 'ACTIVE', emailVerified: true,
+      } } }) : route.fulfill({ status: 401, json: {} });
+    });
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByText(/Phiên đăng nhập đã hết hạn/)).toHaveCount(0);
+    active = true;
+    await page.goto(path);
+    await page.waitForFunction(() => sessionStorage.getItem('campusjob:authenticated') === '1');
+    active = false;
+    await page.reload();
+    await expect(page).toHaveURL(/\/login\?expired=1/);
+    await expect(page.getByRole('status').filter({ hasText: 'Phiên đăng nhập đã hết hạn' })).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath(role + '.png') });
+  });
+}
 
 test('NH-01: registration, resend and one-time verification with local Mailpit', async ({ page, request }) => {
   test.skip(process.env.NH01_LOCAL !== '1', 'Requires local test database and Mailpit');
@@ -71,4 +89,22 @@ test('NH-01: registration, resend and one-time verification with local Mailpit',
   await page.reload();
   await expect(page).toHaveURL(/\/login\?expired=1/, { timeout: 15000 });
   await shot('logout');
+});
+
+test('NH-01: resend uses server delay independent of message language', async ({ page }) => {
+  await page.route('**/auth/refresh', route => route.fulfill({ status: 401, json: {} }));
+  await page.route('**/auth/resend-verification', route => route.fulfill({
+    status: 429, json: { message: 'Vui lòng đợi thêm.', retryAfterSeconds: 17 },
+  }));
+  await page.goto('/verify-email?email=student@example.test');
+  await page.getByRole('button', { name: 'Gửi lại email xác minh' }).click();
+  await expect(page.getByRole('button', { name: /Gửi lại sau .*1[67]s/ })).toBeDisabled();
+  await page.screenshot({ path: test.info().outputPath('retry-delay.png') });
+});
+
+test('NH-01: transient refresh failure does not report expiry', async ({ page }) => {
+  await page.route('**/auth/refresh', route => route.fulfill({ status: 503, json: {} }));
+  await page.goto('/candidate/cvs');
+  await expect(page.getByText('Cần đăng nhập', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/candidate\/cvs$/);
 });

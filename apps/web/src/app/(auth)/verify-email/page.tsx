@@ -93,7 +93,8 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
     } catch (error) {
       if (error instanceof ApiClientError) {
         if (error.status === 429) {
-          const remaining = Number(error.message.match(/(\d+) seconds/)?.[1] || 60);
+          const delay = error.errorResponse.retryAfterSeconds;
+          const remaining = typeof delay === 'number' && Number.isSafeInteger(delay) && delay > 0 ? delay : 60;
           setCooldown(remaining);
           setError('Vui lòng chờ trước khi yêu cầu gửi lại email.');
         } else {

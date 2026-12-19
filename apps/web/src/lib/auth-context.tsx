@@ -20,6 +20,15 @@ interface AuthContextValue {
   refresh: () => Promise<AuthUserDto | null>;
 }
 
+// Keep only a per-tab flag across reloads. Never persist credentials.
+const sessionKey = 'campusjob:authenticated';
+function rememberSession(active: boolean) {
+  try {
+    if (active) window.sessionStorage.setItem(sessionKey, '1');
+    else window.sessionStorage.removeItem(sessionKey);
+  } catch { /* Storage may be blocked. */ }
+}
+
 const AuthContext = React.createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -31,25 +40,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => invalidateCvPdfCache();
   }, [user?.id]);
 
+  const signedIn = React.useRef(false);
   const refresh = React.useCallback(async () => {
-  try {
-    const response = await refreshSession();
-    setUser(response.user);
-    return response.user;
-  } catch {
-    setAccessToken(null);
-    setUser(null);
-    return null;
-  }
-}, []);
+    try {
+      const response = await refreshSession();
+      signedIn.current = true;
+      rememberSession(true);
+      setUser(response.user);
+      return response.user;
+    } catch {
+      // Only an explicit refresh 401 ends the session (handled by onExpired).
+      return null;
+    }
+  }, []);
 
   React.useEffect(() => {
     let cancelled = false;
 
+    let redirecting = false;
     const onExpired = () => {
+      if (redirecting) return;
+      let expired = signedIn.current;
+      try { expired ||= window.sessionStorage.getItem(sessionKey) === '1'; } catch { /* In-memory only */ }
+      signedIn.current = false;
+      rememberSession(false);
       setUser(null);
       if (/^\/(candidate|employer|admin|moderator|notifications)(\/|$)/.test(window.location.pathname)) {
-        window.location.replace('/login?expired=1');
+        redirecting = true;
+        window.location.replace(expired ? '/login?expired=1' : '/login');
       }
     };
     window.addEventListener('auth:expired', onExpired);
@@ -70,11 +88,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     setAccessToken(response.accessToken);
+    signedIn.current = true;
+    rememberSession(true);
     setUser(response.user);
     return response.user;
   }, []);
 
   const logout = React.useCallback(async () => {
+    signedIn.current = false;
+    rememberSession(false);
     try {
       await apiClient<LogoutResponseDto>('/auth/logout', { method: 'POST' });
     } finally {
