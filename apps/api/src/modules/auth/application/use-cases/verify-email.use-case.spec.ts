@@ -137,8 +137,8 @@ describe('VerifyEmailUseCase', () => {
     // Concurrent request consumed it in DB before this transaction committed
     tokenRepository.consumeTokenAndVerifyUser.mockResolvedValue(false);
 
-    await expect(useCase.execute({ token: rawToken })).rejects.toThrow(
-      BadRequestException,
-    );
+    await expect(useCase.execute({ token: rawToken })).rejects.toMatchObject({
+      response: { code: 'VERIFICATION_USED' },
+    });
   });
 });

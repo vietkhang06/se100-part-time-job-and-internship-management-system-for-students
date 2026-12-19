@@ -30,7 +30,7 @@ export class VerifyEmailUseCase {
 
   async execute(dto: VerifyEmailDto): Promise<VerifyEmailResponseDto> {
     if (!dto.token || dto.token.trim() === '') {
-      throw new BadRequestException('Verification token is required');
+      throw new BadRequestException({ code: 'VERIFICATION_INVALID', message: 'Verification token is required' });
     }
 
     const tokenHash = TokenUtils.hashToken(dto.token.trim());
@@ -38,16 +38,26 @@ export class VerifyEmailUseCase {
     // 1. Find token
     const token = await this.tokenRepository.findByTokenHash(tokenHash);
     if (!token) {
-      throw new BadRequestException('Invalid or expired verification token');
+      throw new BadRequestException({ code: 'VERIFICATION_INVALID', message: 'Invalid or expired verification token' });
     }
 
     // 2. Validate token state
     if (token.isUsed()) {
-      throw new BadRequestException('Verification token has already been used');
+      const latest = await this.tokenRepository.findLatestByUserId(token.userId);
+      if (latest && latest.id !== token.id) {
+        throw new BadRequestException({
+          code: 'VERIFICATION_SUPERSEDED',
+          message: 'Verification token is no longer valid. Use the latest email.',
+        });
+      }
+      throw new BadRequestException({
+        code: 'VERIFICATION_USED',
+        message: 'Verification token has already been used',
+      });
     }
 
     if (token.isExpired()) {
-      throw new BadRequestException('Verification token has expired');
+      throw new BadRequestException({ code: 'VERIFICATION_EXPIRED', message: 'Verification token has expired' });
     }
 
     // 3. Concurrency-safe atomic token consumption
@@ -57,9 +67,10 @@ export class VerifyEmailUseCase {
     );
 
     if (!success) {
-      throw new BadRequestException(
-        'Verification token has already been used or is no longer valid',
-      );
+      throw new BadRequestException({
+        code: token.isExpired() ? 'VERIFICATION_EXPIRED' : 'VERIFICATION_USED',
+        message: 'Verification token has already been used or is no longer valid',
+      });
     }
 
     const user = await this.userRepository.findById(token.userId);

@@ -98,6 +98,7 @@ export enum CvErrorCode {
 }
 
 export interface ApiErrorResponse {
+  retryAfterSeconds?: number;
   statusCode: number;
   message: string | string[];
   error: string;
