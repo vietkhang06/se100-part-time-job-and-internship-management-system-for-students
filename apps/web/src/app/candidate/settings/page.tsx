@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { NotificationEventType, type NotificationEmailPreferenceDto } from '@campusjob/contracts';
+import { NotificationEventType } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ import {
   updateNotificationPreference,
 } from '@/lib/notifications-api';
 import {
-  NOTIFICATION_EVENT_METAS,
+  getNotificationEventsForRole,
   NOTIFICATION_CATEGORY_LABEL,
   NotificationEventMeta,
 } from '@/lib/notification-labels';
@@ -118,29 +118,30 @@ function CandidateNotificationPreferencesContent() {
     }
   }
 
-  // Nhóm 15 sự kiện theo category để hiển thị trực quan
+  // Chỉ hiển thị các sự kiện thuộc vai trò Sinh viên (STUDENT) và ẩn nhóm trống
+  const studentEvents = React.useMemo(() => getNotificationEventsForRole('STUDENT'), []);
   const categories: Array<{ id: string; title: string; events: NotificationEventMeta[] }> = [
     {
       id: 'APPLICATION',
       title: NOTIFICATION_CATEGORY_LABEL.APPLICATION,
-      events: NOTIFICATION_EVENT_METAS.filter((e) => e.category === 'APPLICATION'),
+      events: studentEvents.filter((e) => e.category === 'APPLICATION'),
     },
     {
       id: 'INTERVIEW',
       title: NOTIFICATION_CATEGORY_LABEL.INTERVIEW,
-      events: NOTIFICATION_EVENT_METAS.filter((e) => e.category === 'INTERVIEW'),
+      events: studentEvents.filter((e) => e.category === 'INTERVIEW'),
     },
     {
       id: 'TRUST',
       title: NOTIFICATION_CATEGORY_LABEL.TRUST,
-      events: NOTIFICATION_EVENT_METAS.filter((e) => e.category === 'TRUST'),
+      events: studentEvents.filter((e) => e.category === 'TRUST'),
     },
     {
       id: 'JOB',
       title: NOTIFICATION_CATEGORY_LABEL.JOB,
-      events: NOTIFICATION_EVENT_METAS.filter((e) => e.category === 'JOB'),
+      events: studentEvents.filter((e) => e.category === 'JOB'),
     },
-  ];
+  ].filter((cat) => cat.events.length > 0);
 
   return (
     <div className="space-y-6">
@@ -189,10 +190,18 @@ function CandidateNotificationPreferencesContent() {
                             <span className="font-medium text-foreground text-sm sm:text-base">
                               {meta.title}
                             </span>
+                            {!isEmailCapable && (
+                              <Badge variant="secondary">Luôn bật</Badge>
+                            )}
                           </div>
                           <p className="text-xs sm:text-sm text-muted-foreground">
                             {meta.description}
                           </p>
+                          {!isEmailCapable && (
+                            <p className="text-xs text-muted-foreground">
+                              Thông báo trong ứng dụng luôn được bật để đảm bảo bạn không bỏ lỡ cập nhật quan trọng.
+                            </p>
+                          )}
                           {feedback && (
                             <p
                               className={`text-xs font-medium ${
@@ -205,7 +214,7 @@ function CandidateNotificationPreferencesContent() {
                         </div>
 
                         <div className="flex items-center gap-3 shrink-0">
-                          {isEmailCapable && (
+                          {isEmailCapable ? (
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
@@ -234,6 +243,20 @@ function CandidateNotificationPreferencesContent() {
                               {isUpdating && (
                                 <span className="text-xs text-muted-foreground">Đang lưu...</span>
                               )}
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={true}
+                                aria-label={`${meta.title} luôn bật`}
+                                title="Thông báo trong ứng dụng luôn bật"
+                                disabled
+                                className="relative inline-flex h-6 w-11 shrink-0 cursor-not-allowed rounded-full border-2 border-transparent bg-primary/60 opacity-75"
+                              >
+                                <span className="pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-white shadow-lg ring-0" />
+                              </button>
                             </div>
                           )}
                         </div>
