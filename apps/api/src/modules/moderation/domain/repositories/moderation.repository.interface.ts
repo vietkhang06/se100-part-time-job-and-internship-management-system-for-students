@@ -8,6 +8,7 @@ import { ModerationDecisionEntity, ModerationItemEntity } from '../entities/mode
 export const MODERATION_REPOSITORY_TOKEN = Symbol('MODERATION_REPOSITORY_TOKEN');
 
 export interface EnqueueData {
+  jobSubmission?: boolean;
   targetType: ModerationTargetType;
   targetId: string;
   submitterId: string | null;

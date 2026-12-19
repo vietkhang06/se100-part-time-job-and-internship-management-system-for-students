@@ -339,6 +339,7 @@ describe('Auth flow (e2e): happy path & error paths', () => {
     it('5. does not accept the same verification link a second time', async () => {
       const res = await verifyEmail(state.verificationToken);
       expectApiError(res, 400, /already been used/i);
+      expect(res.body.code).toBe('VERIFICATION_USED');
     });
 
     it('6. logs in: returns an access token and sets an HttpOnly refresh cookie', async () => {
@@ -589,7 +590,9 @@ describe('Auth flow (e2e): happy path & error paths', () => {
       await resend(email).expect(200);
       const { token: secondToken } = parseVerificationMail(mailsTo(email)[1]);
 
-      expectApiError(await verifyEmail(firstToken), 400, /already been used|no longer valid|invalid/i);
+      const replaced = await verifyEmail(firstToken);
+      expectApiError(replaced, 400, /no longer valid/i);
+      expect(replaced.body.code).toBe('VERIFICATION_SUPERSEDED');
       await verifyEmail(secondToken).expect(200);
     });
 

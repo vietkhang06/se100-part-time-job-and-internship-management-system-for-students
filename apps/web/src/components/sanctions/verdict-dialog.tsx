@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { ViolationReportDetailDto } from '@campusjob/contracts';
-import { Dialog } from '@/components/ui/dialog';
+import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
@@ -150,14 +150,14 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
               disabled={isSubmitting}
               maxLength={REASON_MAX}
             />
-            <div className="flex gap-2">
-              <Button type="submit" isLoading={isSubmitting} variant={action && action !== CLOSE_VALUE ? 'destructive' : 'primary'}>
-                {action === CLOSE_VALUE ? 'Đóng báo cáo' : 'Ghi nhận phán quyết'}
-              </Button>
+            <DialogActions>
               <Button type="button" variant="outline" onClick={requestClose} disabled={isSubmitting}>
                 Hủy
               </Button>
-            </div>
+              <Button type="submit" isLoading={isSubmitting} variant={action && action !== CLOSE_VALUE ? 'destructive' : 'primary'}>
+                {action === CLOSE_VALUE ? 'Đóng báo cáo' : 'Ghi nhận phán quyết'}
+              </Button>
+            </DialogActions>
           </form>
         </div>
       )}

@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { CompanyVerificationStatus, JobStatus, JobType } from '@campusjob/contracts';
+import { CompanyVerificationStatus, JobStatus, JobType, ModerationStatus, ModerationTargetType } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import { JobPostingEntity } from '../../domain/entities/job-posting.entity';
 import {
@@ -44,8 +44,8 @@ export class PrismaJobPostingRepository
       preferredSkills: raw.preferredSkills,
       quantity: raw.quantity,
       salary: raw.salary,
-      salaryMin: raw.salaryMin ? Number(raw.salaryMin) : null,
-      salaryMax: raw.salaryMax ? Number(raw.salaryMax) : null,
+      salaryMin: raw.salaryMin != null ? Number(raw.salaryMin) : null,
+      salaryMax: raw.salaryMax != null ? Number(raw.salaryMax) : null,
       isSalaryNegotiable: raw.isSalaryNegotiable,
       schedule: raw.schedule,
       benefits: raw.benefits,
@@ -125,7 +125,11 @@ export class PrismaJobPostingRepository
     };
   }
 
-  async update(id: string, data: UpdateJobPostingData): Promise<JobPostingEntity> {
+  async update(
+    id: string,
+    data: UpdateJobPostingData,
+    guard?: { status: JobStatus; contentVersion?: Date },
+  ): Promise<JobPostingEntity> {
     const updateData: any = {};
     if (data.branchId !== undefined) updateData.branchId = data.branchId;
     if (data.title !== undefined) updateData.title = data.title;
@@ -151,11 +155,32 @@ export class PrismaJobPostingRepository
     if (data.rejectedAt !== undefined) updateData.rejectedAt = data.rejectedAt;
     if (data.hiddenByModeration !== undefined) updateData.hiddenByModeration = data.hiddenByModeration;
 
-    const row = await this.prisma.jobPosting.update({
-      where: { id },
-      data: updateData,
-    });
-    return this.toDomain(row);
+    const where = { id, status: guard?.status, updatedAt: guard?.contentVersion };
+    try {
+      if (!guard?.contentVersion) {
+        const row = await this.prisma.jobPosting.update({ where, data: updateData });
+        return this.toDomain(row);
+      }
+      return await this.prisma.$transaction(async (tx) => {
+        // Cùng khóa với thao tác gửi duyệt để phiên bản đang xét không bị sửa.
+        await tx.$queryRaw`SELECT id FROM "JobPosting" WHERE id = ${id} FOR UPDATE`;
+        const latest = await tx.moderationItem.findFirst({
+          where: { targetType: ModerationTargetType.JOB, targetId: id },
+          orderBy: { round: 'desc' },
+          include: { decisions: { where: { targetSyncedAt: null }, select: { id: true } } },
+        });
+        if (latest?.status === ModerationStatus.PENDING || latest?.decisions.length) {
+          throw new ConflictException('Tin đang được kiểm duyệt. Vui lòng chờ kết quả trước khi chỉnh sửa.');
+        }
+        const row = await tx.jobPosting.update({ where, data: updateData });
+        return this.toDomain(row);
+      });
+    } catch (error) {
+      if (guard && error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new ConflictException('Tin vừa thay đổi trạng thái hoặc nội dung. Vui lòng tải lại trang.');
+      }
+      throw error;
+    }
   }
 
   async countByBranchId(branchId: string): Promise<number> {

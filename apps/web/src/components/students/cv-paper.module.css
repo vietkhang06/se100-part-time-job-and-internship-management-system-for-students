@@ -1,0 +1,144 @@
+.document, .thumbnail {
+  container-type: inline-size;
+  margin-inline: auto;
+  max-width: 794px;
+  color-scheme: light;
+  background: white;
+}
+
+.thumbnail {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.paper {
+  --accent: #2454d8;
+  color: #172341;
+  font: 400 14px/1.55 'Be Vietnam Pro', sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 5.5%;
+}
+
+.thumbnail .paper { font-size: 1.8cqw; }
+.document { box-shadow: 0 3px 16px #101b3614; }
+.identity {
+  display: grid;
+  grid-template-columns: 46.6% 53.4%;
+  grid-template-rows: auto 1fr;
+  background: #dfebff;
+  border-radius: .8em .8em 0 0;
+  border-bottom: .16em solid var(--accent);
+  min-height: 9.8em;
+  padding-top: 1.25em;
+}
+.identity h1 { grid-column: 1 / -1; padding-inline: .58em; }
+.contact { grid-column: 1; grid-row: 2; padding: 0 .75em 1.25em 1.5em; }
+.campus {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  width: 100%;
+  height: auto;
+}
+.paper h1 { font-size: 2.55em; font-weight: 700; line-height: 1.18; letter-spacing: -.025em; }
+.paper h2 { font-size: 1.3em; font-weight: 700; color: var(--accent); margin-top: .18em; }
+.paper p { white-space: pre-wrap; }
+.subtitle { color: #43536e; }
+.identity p { margin-top: .55em; font-size: .92em; text-wrap: balance; }
+.identity p + p { margin-top: .12em; }
+.paper section { margin-top: 1.4em; }
+.paper h3 {
+  display: flex;
+  align-items: center;
+  gap: .75em;
+  font-size: 1.03em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: .42em;
+}
+.paper h3::before {
+  content: '';
+  flex: none;
+  width: .95em;
+  height: .76em;
+  background: currentColor;
+  clip-path: polygon(0 0, 45% 21%, 45% 100%, 0 78%, 0 0, 55% 21%, 100% 0, 100% 78%, 55% 100%, 55% 21%);
+}
+.paper h3::after {
+  content: '';
+  flex: 1;
+  border-top: .08em solid #c4d6f4;
+}
+.signature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5em 1.4em;
+  margin-top: 2.5em;
+  border-top: .08em solid #c4d6f4;
+  padding-top: 1.3em;
+  color: #43536e;
+  font-size: .82em;
+}
+.signature > span:first-child { display: flex; align-items: center; gap: .5em; }
+.signature img { width: 1.5em; height: 1.5em; }
+.signature strong { color: #172341; }
+.signature strong span { color: var(--accent); }
+
+.entry + .entry { margin-top: .95em; }
+.line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1em 1em; }
+.line strong { flex: 1 1 55%; min-width: 0; font-size: 1.05em; }
+.line span { color: #365385; font-size: .92em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.entry p { margin-top: .18em; }
+.paper a { color: var(--accent); text-decoration: underline; }
+
+@media screen {
+  @container (max-width: 480px) {
+    .document .paper { font-size: 13px; }
+    .document .line { display: block; }
+    .document .line span { display: block; }
+    .document h1 { font-size: 1.75em; }
+    .document .identity { display: flex; flex-direction: column; padding: 1em 0 0; }
+    .document .contact { padding: 0 1em .5em; }
+    .document .campus { order: 1; align-self: flex-end; width: 72%; }
+  }
+}
+
+@media print {
+  /* Keep only the path to the document in normal flow, even inside a scrollable dialog. */
+  body:has(.document) *:has(.document) > :not(:has(.document)):not(.document),
+  body:has(.document) > :not(:has(.document)) { display: none !important; }
+
+  body:has(.document) *:has(.document), .document {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    container-type: normal;
+  }
+
+  .document :global(#cv-printable-document) {
+    position: static !important;
+    font-size: 10.5pt;
+    display: flex !important;
+    flex-direction: column;
+    min-height: 266mm;
+    color: #172341 !important;
+    print-color-adjust: exact;
+  }
+  .paper section:last-of-type { margin-bottom: 1.8em; }
+  .signature { margin-top: auto; }
+  .paper h3, .line, .subtitle { break-after: avoid; }
+  .identity, .entry, .signature { break-inside: avoid; }
+  .paper p { orphans: 2; widows: 2; }
+}

@@ -1,7 +1,7 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma, UserRole, UserStatus } from '@prisma/client';
 import type { ModerationDecision, ModerationItem } from '@prisma/client';
-import { ModerationStatus, ModerationTargetType } from '@campusjob/contracts';
+import { JobErrorCode, JobStatus, ModerationStatus, ModerationTargetType } from '@campusjob/contracts';
 import { lockUserRow } from '../../../../shared/database/lock-user-row';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
@@ -51,6 +51,10 @@ export class PrismaModerationRepository implements IModerationRepository {
   }
 
   async enqueue(data: EnqueueData): Promise<{ item: ModerationItemEntity; created: boolean }> {
+    if (data.targetType === ModerationTargetType.JOB && data.jobSubmission) {
+      return this.enqueueJob(data);
+    }
+
     const findLatest = () =>
       this.prisma.moderationItem.findFirst({
         where: { targetType: data.targetType, targetId: data.targetId },
@@ -86,6 +90,49 @@ export class PrismaModerationRepository implements IModerationRepository {
       }
       throw err;
     }
+  }
+
+  private enqueueJob(data: EnqueueData): Promise<{ item: ModerationItemEntity; created: boolean }> {
+    return this.prisma.$transaction(async (tx) => {
+      // Các lần gửi cùng một tin phải đọc và ghi vòng duyệt lần lượt.
+      await tx.$queryRaw`SELECT id FROM "JobPosting" WHERE id = ${data.targetId} FOR UPDATE`;
+      const job = await tx.jobPosting.findUnique({ where: { id: data.targetId } });
+      if (!job || job.status === JobStatus.OPEN || job.status === JobStatus.CLOSED || job.deadline <= new Date()) {
+        throw new BadRequestException({
+          message: 'Tin không còn ở trạng thái có thể gửi kiểm duyệt.',
+          code: JobErrorCode.JOB_INVALID_STATE_TRANSITION,
+        });
+      }
+
+      const latest = await tx.moderationItem.findFirst({
+        where: { targetType: data.targetType, targetId: data.targetId },
+        orderBy: { round: 'desc' },
+        include: { decisions: { where: { targetSyncedAt: null }, select: { id: true } } },
+      });
+      if (latest?.status === ModerationStatus.PENDING) {
+        return { item: this.toItem(latest), created: false };
+      }
+      if (latest?.decisions.length) {
+        throw new ConflictException('Quyết định kiểm duyệt trước đang được đồng bộ. Vui lòng thử lại.');
+      }
+
+      const item = await tx.moderationItem.create({
+        data: {
+          targetType: data.targetType,
+          targetId: data.targetId,
+          submitterId: data.submitterId,
+          summary: job.title.slice(0, 300),
+          round: (latest?.round ?? 0) + 1,
+        },
+      });
+      if (job.status !== JobStatus.PENDING_APPROVAL || job.rejectionReason !== null || job.rejectedAt !== null) {
+        await tx.jobPosting.update({
+          where: { id: job.id },
+          data: { status: JobStatus.PENDING_APPROVAL, rejectionReason: null, rejectedAt: null },
+        });
+      }
+      return { item: this.toItem(item), created: true };
+    });
   }
 
   async findById(id: string): Promise<ModerationItemWithDecisions | null> {

@@ -52,4 +52,48 @@ export const adminUsersApi = {
       method: 'PATCH',
       body: JSON.stringify({ enabled }),
     }),
+
+  listAuditLogs: (params: ListAdminAuditLogsParams = {}) => {
+    const query = new URLSearchParams({
+      page: String(params.page ?? 1),
+      pageSize: String(params.pageSize ?? 20),
+    });
+    if (params.accountId?.trim()) query.set('accountId', params.accountId.trim());
+    if (params.action?.trim()) query.set('action', params.action.trim());
+    if (params.entityType?.trim()) query.set('entityType', params.entityType.trim());
+    if (params.fromDate?.trim()) query.set('fromDate', params.fromDate.trim());
+    if (params.toDate?.trim()) query.set('toDate', params.toDate.trim());
+    return apiClient<ListAdminAuditLogsResponse>(`/admin/audit-logs?${query.toString()}`);
+  },
 };
+
+export type AuditSummaryValue = string | number | boolean | null;
+
+export interface AdminAuditLogItem {
+  id: string;
+  actorId: string | null;
+  actorName: string | null;
+  actorRole: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  summary: Record<string, AuditSummaryValue>;
+  createdAt: string;
+}
+
+export interface ListAdminAuditLogsParams {
+  accountId?: string;
+  action?: string;
+  entityType?: string;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ListAdminAuditLogsResponse {
+  items: AdminAuditLogItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}

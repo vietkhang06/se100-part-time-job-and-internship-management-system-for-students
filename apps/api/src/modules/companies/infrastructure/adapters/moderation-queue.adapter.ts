@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { HttpException, Inject, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ModerationTargetType } from '@campusjob/contracts';
 import {
   IModerationQueue,
@@ -37,6 +37,7 @@ export class ModerationQueueAdapter implements IJobModerationQueuePort {
         targetId: job.id,
         submitterId,
         summary: job.title,
+        jobSubmission: true,
       });
 
       return {
@@ -45,6 +46,7 @@ export class ModerationQueueAdapter implements IJobModerationQueuePort {
         outcome: res.outcome,
       };
     } catch (error: any) {
+      if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException({
         statusCode: 503,
         message: `Lỗi kết nối tới hàng đợi kiểm duyệt: ${error?.message ?? 'Unknown error'}`,

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Brand } from '@/components/ui/brand';
-import { CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, Sparkles } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export interface AuthShellProps {
@@ -52,10 +52,10 @@ export function AuthShell({ children, badgeText = 'CampusJob SE100' }: AuthShell
                 {badgeText}
               </span>
               <div className="space-y-2">
-                <h1 className="text-xl lg:text-2xl font-bold tracking-tight text-foreground">
+                <h1 className="text-balance text-xl lg:text-2xl font-bold tracking-tight text-foreground">
                   Kết nối việc làm thêm & thực tập đáng tin cậy cho sinh viên
                 </h1>
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="text-balance text-sm leading-relaxed text-muted-foreground">
                   Nền tảng chuẩn hóa quy trình tuyển dụng giữa sinh viên, doanh nghiệp và ban kiểm duyệt nhà trường.
                 </p>
               </div>
@@ -63,18 +63,12 @@ export function AuthShell({ children, badgeText = 'CampusJob SE100' }: AuthShell
                 {HIGHLIGHTS.map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm text-foreground">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>{item}</span>
+                    <span className="text-balance">{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="mt-8 rounded-xl border border-border bg-secondary/50 p-4 text-xs text-muted-foreground flex items-start gap-2.5">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <span>
-                Tài khoản và phiên đăng nhập của bạn luôn được bảo vệ an toàn.
-              </span>
-            </div>
           </section>
 
           <section className="min-w-0 flex items-center justify-center">

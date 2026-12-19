@@ -20,6 +20,15 @@ interface AuthContextValue {
   refresh: () => Promise<AuthUserDto | null>;
 }
 
+// Keep only a per-tab flag across reloads. Never persist credentials.
+const sessionKey = 'campusjob:authenticated';
+function rememberSession(active: boolean) {
+  try {
+    if (active) window.sessionStorage.setItem(sessionKey, '1');
+    else window.sessionStorage.removeItem(sessionKey);
+  } catch { /* Storage may be blocked. */ }
+}
+
 const AuthContext = React.createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -31,27 +40,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => invalidateCvPdfCache();
   }, [user?.id]);
 
+  const signedIn = React.useRef(false);
   const refresh = React.useCallback(async () => {
-  try {
-    const response = await refreshSession();
-    setUser(response.user);
-    return response.user;
-  } catch {
-    setAccessToken(null);
-    setUser(null);
-    return null;
-  }
-}, []);
+    try {
+      const response = await refreshSession();
+      signedIn.current = true;
+      rememberSession(true);
+      setUser(response.user);
+      return response.user;
+    } catch {
+      // Only an explicit refresh 401 ends the session (handled by onExpired).
+      return null;
+    }
+  }, []);
 
   React.useEffect(() => {
     let cancelled = false;
 
+    let redirecting = false;
+    const onExpired = () => {
+      if (redirecting) return;
+      let expired = signedIn.current;
+      try { expired ||= window.sessionStorage.getItem(sessionKey) === '1'; } catch { /* In-memory only */ }
+      signedIn.current = false;
+      rememberSession(false);
+      setUser(null);
+      if (/^\/(candidate|employer|admin|moderator|notifications)(\/|$)/.test(window.location.pathname)) {
+        redirecting = true;
+        window.location.replace(expired ? '/login?expired=1' : '/login');
+      }
+    };
+    window.addEventListener('auth:expired', onExpired);
     void refresh().finally(() => {
       if (!cancelled) setIsLoading(false);
     });
 
     return () => {
       cancelled = true;
+      window.removeEventListener('auth:expired', onExpired);
     };
   }, [refresh]);
 
@@ -62,11 +88,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     setAccessToken(response.accessToken);
+    signedIn.current = true;
+    rememberSession(true);
     setUser(response.user);
     return response.user;
   }, []);
 
   const logout = React.useCallback(async () => {
+    signedIn.current = false;
+    rememberSession(false);
     try {
       await apiClient<LogoutResponseDto>('/auth/logout', { method: 'POST' });
     } finally {
@@ -100,18 +130,6 @@ export function useAuth() {
 
 export function getAuthErrorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiClientError) {
-    if (
-      error.errorResponse.code === 'EMAIL_ALREADY_EXISTS' ||
-      /email is already registered/i.test(error.message)
-    ) {
-      return 'Email này đã được đăng ký.';
-    }
-    if (/verification token has already been used/i.test(error.message)) {
-      return 'Liên kết xác minh này đã được sử dụng hoặc đã có thư xác minh mới hơn. Vui lòng kiểm tra email mới nhất.';
-    }
-    if (/verification token.*expired|invalid verification token/i.test(error.message)) {
-      return 'Liên kết xác minh không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu gửi lại email xác minh.';
-    }
     if (error.status === 401) return 'Email hoặc mật khẩu không chính xác.';
     if (error.status === 403) return error.message || 'Tài khoản chưa được phép đăng nhập.';
     if (error.status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.';

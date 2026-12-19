@@ -23,6 +23,7 @@ export class EnqueueModerationItemUseCase implements IModerationQueue {
       targetId: input.targetId,
       submitterId: input.submitterId ?? null,
       summary: input.summary ? input.summary.slice(0, 300) : null,
+      jobSubmission: input.jobSubmission,
     });
     return {
       itemId: item.id,

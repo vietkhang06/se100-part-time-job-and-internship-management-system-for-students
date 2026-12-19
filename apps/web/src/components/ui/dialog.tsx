@@ -5,10 +5,18 @@ import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
+export function DialogActions({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4 max-sm:[&>button]:flex-1">
+      {children}
+    </div>
+  );
+}
+
 export interface DialogProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  title: React.ReactNode;
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -191,7 +199,7 @@ export function Dialog({
         </div>
 
         {footer && (
-          <div className="shrink-0 border-t border-border/60 bg-card px-4 py-3 sm:px-6 sm:py-3.5 print:hidden">
+          <div className="shrink-0 border-t border-border/60 bg-card [&>div]:flex-wrap [&>div]:gap-2 [&>div]:justify-end px-4 py-3 sm:px-6 sm:py-3.5 print:hidden">
             {footer}
           </div>
         )}

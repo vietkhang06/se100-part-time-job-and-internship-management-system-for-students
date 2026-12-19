@@ -67,15 +67,6 @@ function getEmployerJobStatusMeta(job: JobPostingDto): {
   isQueued: boolean;
 } {
   if (job.status === JobStatus.PENDING_APPROVAL) {
-    if (job.rejectionReason) {
-      return {
-        label: 'Bị từ chối',
-        variant: 'destructive',
-        borderClass: 'border-l-red-500',
-        canSubmit: true,
-        isQueued: false,
-      };
-    }
     if (job.inModerationQueue === true) {
       return {
         label: 'Chờ duyệt',
@@ -83,6 +74,15 @@ function getEmployerJobStatusMeta(job: JobPostingDto): {
         borderClass: 'border-l-amber-500',
         canSubmit: false,
         isQueued: true,
+      };
+    }
+    if (job.rejectionReason) {
+      return {
+        label: 'Bị từ chối',
+        variant: 'destructive',
+        borderClass: 'border-l-red-500',
+        canSubmit: true,
+        isQueued: false,
       };
     }
     return {
@@ -148,6 +148,7 @@ export default function EmployerJobsPage() {
   // Action loading state
   const [confirmedAction, setConfirmedAction] = React.useState<{ jobId: string; action: 'submit' | 'close' } | null>(null);
   const [actionInProgress, setActionInProgress] = React.useState<string | null>(null);
+  const actionPending = React.useRef(false);
 
   // Create / Edit / Preview modals
   const [isModalOpen, setIsModalOpen] = React.useState(false);
@@ -227,7 +228,7 @@ export default function EmployerJobsPage() {
     setBranchId(job.branchId);
     setIndustry(job.industry);
     setType(job.type);
-    setSchedule(job.schedule || 'Linh hoạt theo lịch học');
+    setSchedule(job.schedule ?? '');
     setQuantity(job.quantity || 1);
     setSalary(job.salary || '');
     setSalaryMin(job.salaryMin != null ? String(job.salaryMin) : '');
@@ -309,14 +310,18 @@ export default function EmployerJobsPage() {
           salaryMin: min,
           salaryMax: max,
           isSalaryNegotiable,
-          deadline: deadlineDate.toISOString(),
+          deadline: deadline === toVietnamDateInput(editingJob.deadline)
+            ? undefined
+            : deadlineDate.toISOString(),
           description: description.trim(),
           benefits: benefits.trim() || null,
           skills: skillsArray,
           preferredSkills: preferredSkillsArray,
         };
-        await updateEmployerJob(editingJob.id, updatePayload);
-        setSuccess(`Cập nhật tin tuyển dụng "${title}" thành công.`);
+        const { job } = await updateEmployerJob(editingJob.id, updatePayload);
+        setSuccess(editingJob.status !== JobStatus.PENDING_APPROVAL && job.status === JobStatus.PENDING_APPROVAL
+          ? 'Đã lưu nội dung mới. Hãy gửi kiểm duyệt để công khai lại tin tuyển dụng.'
+          : `Cập nhật tin tuyển dụng "${title}" thành công.`);
       } else {
         const createPayload: CreateJobPostingRequestDto = {
           title: title.trim(),
@@ -355,10 +360,11 @@ export default function EmployerJobsPage() {
     action: 'submit' | 'pause' | 'resume' | 'close',
     confirmed = false,
   ) => {
-    if (actionInProgress) return;
+    if (actionPending.current) return;
     if ((action === 'close' || action === 'submit') && !confirmed) { setError(null); setConfirmedAction({ jobId, action }); return; }
 
     try {
+      actionPending.current = true;
       setActionInProgress(`${action}-${jobId}`);
       setError(null);
 
@@ -381,6 +387,7 @@ export default function EmployerJobsPage() {
     } catch (err) {
       setError(getM03ErrorMessage(err, 'Thao tác trên tin tuyển dụng thất bại.'));
     } finally {
+      actionPending.current = false;
       setActionInProgress(null);
     }
   };
@@ -453,7 +460,7 @@ export default function EmployerJobsPage() {
               const branchObj = branches.find((b) => b.id === job.branchId);
 
               return (
-                <Card key={job.id} className={`border-l-4 hover:shadow-sm transition-shadow ${statusMeta.borderClass}`}>
+                <Card key={job.id} role="group" aria-label={job.title} className={`border-l-4 hover:shadow-sm transition-shadow ${statusMeta.borderClass}`}>
                   <CardContent className="p-4 space-y-3">
                     {/* Header: Title, Status & Metrics */}
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -500,7 +507,7 @@ export default function EmployerJobsPage() {
                     </div>
 
                     {/* Rejection notice */}
-                    {job.rejectionReason && (
+                    {job.rejectionReason && !statusMeta.isQueued && (
                       <div className="p-3 bg-destructive/10 rounded-lg border border-destructive/20 text-xs text-destructive flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                         <div>
@@ -538,8 +545,7 @@ export default function EmployerJobsPage() {
                         <span>Xem trước</span>
                       </Button>
 
-                      {/* Edit Button (Available unless closed) */}
-                      {job.status !== JobStatus.CLOSED && (
+                      {job.status !== JobStatus.CLOSED && !statusMeta.isQueued && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -634,7 +640,9 @@ export default function EmployerJobsPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingJob ? 'Chỉnh sửa tin tuyển dụng' : 'Tạo mới tin tuyển dụng'}
-        description="Điền đầy đủ thông tin vị trí tuyển dụng để tạo tin và gửi kiểm duyệt."
+        description={editingJob && editingJob.status !== JobStatus.PENDING_APPROVAL
+          ? 'Thay đổi nội dung sẽ đưa tin về trạng thái chưa gửi duyệt. Bạn cần gửi duyệt để công khai lại tin.'
+          : 'Điền thông tin vị trí tuyển dụng và kiểm tra trước khi gửi kiểm duyệt.'}
         className="max-w-2xl max-h-[90vh] overflow-y-auto"
       >
         <form onSubmit={handleSubmitForm} className="space-y-4 py-2">

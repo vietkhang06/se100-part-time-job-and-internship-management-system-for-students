@@ -34,6 +34,8 @@ import { CompanyEntity } from '../../domain/entities/company.entity';
  * TUYỆT ĐỐI chỉ dùng trong test, không bao giờ đăng ký vào production module.
  */
 class FakeJobModerationQueue implements IJobModerationQueuePort {
+  constructor(private readonly jobRepo: InMemoryJobPostingRepository) {}
+
   public submissions: Array<{ jobId: string; submitterId: string }> = [];
   public callCount = 0;
 
@@ -51,6 +53,11 @@ class FakeJobModerationQueue implements IJobModerationQueuePort {
       };
     }
     this.submissions.push({ jobId: job.id, submitterId });
+    await this.jobRepo.update(job.id, {
+      status: JobStatus.PENDING_APPROVAL,
+      rejectionReason: null,
+      rejectedAt: null,
+    });
     return {
       itemId: `mod-item-${job.id}`,
       round: 1,
@@ -79,7 +86,7 @@ describe('S2-M03-05 & S5-M03-01: Job Moderation Contract & Adapter Integration',
     memberRepo = new InMemoryCompanyMemberRepository();
     branchRepo = new InMemoryCompanyBranchRepository();
     jobRepo = new InMemoryJobPostingRepository();
-    fakeModerationQueue = new FakeJobModerationQueue();
+    fakeModerationQueue = new FakeJobModerationQueue(jobRepo);
 
     submitJobUseCase = new SubmitJobPostingUseCase(
       jobRepo,

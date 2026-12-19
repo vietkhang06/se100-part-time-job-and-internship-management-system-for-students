@@ -1,3 +1,4 @@
+import { FieldLabel } from './field-label';
 import * as React from 'react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -19,13 +20,12 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="w-full min-w-0 flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={selectId} className="text-[13px] font-medium leading-snug text-foreground">
-            {label}
-          </label>
+          <FieldLabel htmlFor={selectId} label={label} required={props.required || !!props["aria-required"] && props["aria-required"] !== "false"} />
         )}
         <select
           id={selectId}
           ref={ref}
+          aria-required={label?.includes('*') || props.required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={twMerge(

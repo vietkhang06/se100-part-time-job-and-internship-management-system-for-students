@@ -36,7 +36,7 @@ test('FIN-M04 live: Student applies, Employer invites, both reschedule, Employer
     await student.getByRole('link', { name: 'Ứng tuyển ngay', exact: true }).click();
     const applyDialog = student.getByRole('dialog', { name: `Ứng tuyển ${jobTitle}` });
     await expect(applyDialog).toBeVisible({ timeout: 20_000 });
-    await expect(applyDialog.getByLabel('CV', { exact: true })).toHaveValue('10000000-0000-4000-8000-000000000006', { timeout: 20_000 });
+    await expect(applyDialog.getByRole('button', { name: 'Chọn CV: Browser CV' })).toHaveAttribute('data-cv-id', '10000000-0000-4000-8000-000000000006', { timeout: 20_000 });
     const applied = student.waitForResponse(response => response.url().endsWith(`/jobs/${jobId}/apply`) && response.request().method() === 'POST');
     await applyDialog.getByRole('button', { name: 'Nộp hồ sơ' }).click();
     expect((await applied).status()).toBe(201);

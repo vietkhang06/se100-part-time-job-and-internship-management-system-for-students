@@ -75,7 +75,11 @@ export interface IJobPostingRepository {
     companyId: string,
     options?: { status?: JobStatus; page?: number; limit?: number },
   ): Promise<{ jobs: JobPostingEntity[]; total: number }>;
-  update(id: string, data: UpdateJobPostingData): Promise<JobPostingEntity>;
+  update(
+    id: string,
+    data: UpdateJobPostingData,
+    guard?: { status: JobStatus; contentVersion?: Date },
+  ): Promise<JobPostingEntity>;
   countByBranchId(branchId: string): Promise<number>;
   searchPublic(
     options: SearchPublicJobsOptions,

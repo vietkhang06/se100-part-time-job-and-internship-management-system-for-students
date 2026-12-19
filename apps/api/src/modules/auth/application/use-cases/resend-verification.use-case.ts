@@ -79,7 +79,7 @@ export class ResendVerificationUseCase {
       if (elapsed < RESEND_COOLDOWN_MS) {
         const remainingSec = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
         throw new HttpException(
-          `Please wait ${remainingSec} seconds before requesting another verification email`,
+          { message: `Please wait ${remainingSec} seconds before requesting another verification email`, retryAfterSeconds: remainingSec },
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }

@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -8,8 +8,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
-import { apiClient } from '@/lib/api-client';
-import { getAuthErrorMessage } from '@/lib/auth-context';
+import { apiClient, ApiClientError } from '@/lib/api-client';
 import { PASSWORD_RULES, validateEmail, validateNewPassword } from '@/lib/validation';
 import { UserRole, type RegisterRequestDto, type RegisterResponseDto } from '@campusjob/contracts';
 
@@ -29,7 +28,8 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ fullName?: string; email?: string; password?: string }>({});
   const [error, setError] = useState('');
-  const [successEmail, setSuccessEmail] = useState('');
+  const router = useRouter();
+  const submitting = useRef(false);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -53,12 +53,12 @@ export default function RegisterPage() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (loading) return;
+    if (submitting.current) return;
 
     setError('');
-    setSuccessEmail('');
     if (!validate()) return;
 
+    submitting.current = true;
     setLoading(true);
     try {
       await apiClient<RegisterResponseDto>('/auth/register', {
@@ -69,10 +69,16 @@ export default function RegisterPage() {
           email: formData.email.trim(),
         }),
       });
-      setSuccessEmail(formData.email.trim());
+      router.replace('/verify-email?email=' + encodeURIComponent(formData.email.trim()));
     } catch (err) {
-      setError(getAuthErrorMessage(err, 'Đã xảy ra lỗi. Vui lòng thử lại.'));
-    } finally {
+      if (err instanceof ApiClientError) {
+        setError(err.errorResponse.code === 'EMAIL_ALREADY_EXISTS' || err.status === 409
+          ? 'Email này đã được đăng ký.'
+          : 'Không thể đăng ký. Vui lòng kiểm tra thông tin và thử lại.');
+      } else {
+        setError('Đã xảy ra lỗi. Vui lòng thử lại.');
+      }
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -81,53 +87,15 @@ export default function RegisterPage() {
     <AuthShell badgeText="Tạo tài khoản mới">
       <Card className="w-full">
         <CardHeader className="text-center">
-          <Image
-            src="/icon.png"
-            width={40}
-            height={40}
-            alt="CampusJob"
-            unoptimized
-            className="mx-auto mb-2 size-10 object-contain"
-          />
+          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold">
+            CJ
+          </div>
           <CardTitle>Đăng ký tài khoản</CardTitle>
           <CardDescription>
             Bắt đầu tìm kiếm cơ hội hoặc tuyển dụng nhân tài sinh viên
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {successEmail ? (
-            <div className="space-y-4">
-              <Alert variant="success" role="status">
-                Đăng ký thành công cho <strong>{successEmail}</strong>! Vui lòng kiểm tra hộp thư để xác thực tài khoản.
-              </Alert>
-              <Link
-                href={`/verify-email?email=${encodeURIComponent(successEmail)}`}
-                className="block"
-              >
-                <Button type="button" variant="primary" className="w-full">
-                  Đi tới trang xác minh
-                </Button>
-              </Link>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  setSuccessEmail('');
-                  setError('');
-                  setFieldErrors({});
-                  setFormData({
-                    fullName: '',
-                    email: '',
-                    role: UserRole.STUDENT,
-                    password: '',
-                  });
-                }}
-              >
-                Đăng ký tài khoản khác
-              </Button>
-            </div>
-          ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={loading}>
             <div className="space-y-1.5">
               <span id="register-role-label" className="text-[13px] font-medium leading-snug text-foreground block">
@@ -212,11 +180,11 @@ export default function RegisterPage() {
               </Alert>
             )}
 
+
             <Button type="submit" variant="primary" className="w-full" isLoading={loading} disabled={loading}>
               {loading ? 'Đang đăng ký...' : 'Đăng ký tài khoản'}
             </Button>
           </form>
-          )}
         </CardContent>
         <CardFooter className="justify-center border-t border-border text-xs text-muted-foreground">
           Đã có tài khoản?{' '}

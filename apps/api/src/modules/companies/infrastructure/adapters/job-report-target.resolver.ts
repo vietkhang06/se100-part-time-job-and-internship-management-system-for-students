@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CompanyMemberRole, CompanyMemberStatus } from '@campusjob/contracts';
+import { CompanyMemberRole, CompanyMemberStatus, JobStatus } from '@campusjob/contracts';
 import {
   IReportTargetResolver,
   ResolvedReportTarget,
@@ -28,7 +28,7 @@ export class JobReportTargetResolver implements IReportTargetResolver {
 
   async resolve(targetId: string): Promise<ResolvedReportTarget | null> {
     const job = await this.jobRepo.findById(targetId);
-    if (!job) {
+    if (!job || job.status === JobStatus.PENDING_APPROVAL) {
       return null;
     }
 

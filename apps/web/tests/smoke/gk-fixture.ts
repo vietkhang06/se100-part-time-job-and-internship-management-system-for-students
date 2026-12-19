@@ -8,7 +8,7 @@ const db = target ? new URL(target) : null;
 export const liveEnabled = process.env.CAMPUSJOB_FIN_M04_LIVE === '1'
   && /^http:\/\/localhost:\d+$/.test(process.env.PLAYWRIGHT_TEST_BASE_URL ?? '')
   && db && ['localhost', '127.0.0.1'].includes(db.hostname)
-  && ['/campusjob_m04_pr93_gk1712_test', '/campusjob_m04_test'].includes(db.pathname)
+  && ['/campusjob_m04_pr93_gk1712_test', '/campusjob_m04_test', '/campusjob_m04_pr93_nh04_test'].includes(db.pathname)
   && !!process.env.M04_BROWSER_PASSWORD;
 
 if (process.env.CI && process.env.CAMPUSJOB_FIN_M04_LIVE === '1' && (!liveEnabled || !process.env.UAT_LOGIN_PASSWORD)) {

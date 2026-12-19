@@ -125,18 +125,18 @@ export class AnalyticsService {
           ${jobIndustry} GROUP BY 1 ORDER BY 1`;
         break;
       case 'RPT-06':
-        sql = Prisma.sql`SELECT (SELECT count(*)::int FROM "JobViewLog" WHERE "createdAt">=${from} AND "createdAt"<${to}) AS "viewCount",
+        sql = Prisma.sql`SELECT (SELECT count(*)::int FROM "JobViewLog" WHERE "createdAt">=(${from}::timestamptz AT TIME ZONE 'UTC') AND "createdAt"<(${to}::timestamptz AT TIME ZONE 'UTC')) AS "viewCount",
           count(*)::int AS "applicationCount", count(*) FILTER (WHERE EXISTS (
-            SELECT 1 FROM "Interview" i WHERE i."applicationId"=a.id AND i."createdAt"<${to}
+            SELECT 1 FROM "Interview" i WHERE i."applicationId"=a.id AND i."createdAt"<(${to}::timestamptz AT TIME ZONE 'UTC')
           ))::int AS "interviewedApplicationCount", count(*) FILTER (WHERE EXISTS (
-            SELECT 1 FROM "ApplicationStatusHistory" h WHERE h."applicationId"=a.id AND h."toStatus"='ACCEPTED' AND h."createdAt"<${to}
-          ))::int AS "hiredCount" FROM "Application" a WHERE a."createdAt">=${from} AND a."createdAt"<${to}`;
+            SELECT 1 FROM "ApplicationStatusHistory" h WHERE h."applicationId"=a.id AND h."toStatus"='ACCEPTED' AND h."createdAt"<(${to}::timestamptz AT TIME ZONE 'UTC')
+          ))::int AS "hiredCount" FROM "Application" a WHERE a."createdAt">=(${from}::timestamptz AT TIME ZONE 'UTC') AND a."createdAt"<(${to}::timestamptz AT TIME ZONE 'UTC')`;
         break;
       default:
         sql = Prisma.sql`SELECT to_char(r."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh','YYYY-MM') AS month,
           r."companyId", c.name AS "companyName", count(*)::int AS "reviewCount", round(avg(r.rating),2)::float8 AS "averageRating"
           FROM "Review" r LEFT JOIN "Company" c ON c.id=r."companyId"
-          WHERE r.visibility='VISIBLE' AND r."createdAt">=${from} AND r."createdAt"<${to}
+          WHERE r.visibility='VISIBLE' AND r."createdAt">=(${from}::timestamptz AT TIME ZONE 'UTC') AND r."createdAt"<(${to}::timestamptz AT TIME ZONE 'UTC')
           ${companyId ? Prisma.sql`AND r."companyId"=${companyId}` : Prisma.empty}
           GROUP BY 1,2,3 ORDER BY 1,2`;
     }

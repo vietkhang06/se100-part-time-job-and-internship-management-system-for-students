@@ -108,13 +108,17 @@ export class PrismaStudentProfileRepository
   }
 
   async createOrFind(userId: string): Promise<StudentProfileEntity> {
-    const raw = await this.prisma.studentProfile.upsert({
+    const existing = await this.findByUserId(userId);
+    if (existing) return existing;
+
+    // Concurrent first reads may both miss. Let PostgreSQL arbitrate the unique userId
+    // without updating profile data (including updatedAt) on the losing request.
+    await this.prisma.studentProfile.createMany({
+      data: [{ userId, jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING }],
+      skipDuplicates: true,
+    });
+    const raw = await this.prisma.studentProfile.findUniqueOrThrow({
       where: { userId },
-      update: {},
-      create: {
-        userId,
-        jobSeekingStatus: JobSeekingStatus.ACTIVELY_LOOKING,
-      },
       include: STUDENT_PROFILE_INCLUDE,
     });
     return this.toDomain(raw);

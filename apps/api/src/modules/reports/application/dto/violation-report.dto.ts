@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -17,6 +17,16 @@ import {
 } from 'class-validator';
 import { ViolationReason, ViolationTargetType } from '@campusjob/contracts';
 import { MAX_EVIDENCE_PER_REPORT } from '../../domain/policies/report-rules.policy';
+
+export class ResolveReportTargetQueryDto {
+  @ApiProperty({ enum: ViolationTargetType })
+  @IsEnum(ViolationTargetType)
+  targetType!: ViolationTargetType;
+
+  @ApiProperty({ description: 'Id của đối tượng cần báo cáo' })
+  @IsUUID()
+  targetId!: string;
+}
 
 export class EvidenceInputDto {
   @ApiPropertyOptional({ example: 'https://example.com/screenshot.png' })
@@ -51,6 +61,7 @@ export class CreateViolationReportDto {
   reason!: ViolationReason;
 
   @ApiProperty({ minLength: 20, maxLength: 2000 })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @MinLength(20)
   @MaxLength(2000)

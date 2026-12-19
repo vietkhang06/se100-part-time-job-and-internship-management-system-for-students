@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
-import { Dialog } from '@/components/ui/dialog';
+import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
@@ -327,7 +327,7 @@ export default function EmployerBranchesPage() {
           {formError && <Alert variant="destructive">{formError}</Alert>}
 
           <Input
-            label="Tên chi nhánh / Văn phòng"
+            label="Tên chi nhánh / Văn phòng (*)"
             placeholder="VD: Trụ sở Hà Nội, Chi nhánh Q1..."
             value={branchName}
             onChange={(e) => setBranchName(e.target.value)}
@@ -335,7 +335,7 @@ export default function EmployerBranchesPage() {
           />
 
           <Input
-            label="Địa chỉ cụ thể"
+            label="Địa chỉ cụ thể (*)"
             placeholder="VD: Tòa nhà FPT Tower, Số 10 Phạm Văn Bạch"
             value={addressLine}
             onChange={(e) => setAddressLine(e.target.value)}
@@ -355,7 +355,7 @@ export default function EmployerBranchesPage() {
               onChange={(e) => setDistrict(e.target.value)}
             />
             <Input
-              label="Tỉnh / Thành phố"
+              label="Tỉnh / Thành phố (*)"
               placeholder="VD: Hà Nội"
               value={city}
               onChange={(e) => setCity(e.target.value)}
@@ -397,7 +397,7 @@ export default function EmployerBranchesPage() {
             </label>
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-border">
+          <DialogActions>
             <Button
               type="button"
               variant="outline"
@@ -408,7 +408,7 @@ export default function EmployerBranchesPage() {
             <Button type="submit" variant="primary" disabled={submitting}>
               {submitting ? 'Đang lưu...' : editingBranch ? 'Lưu thay đổi' : 'Tạo chi nhánh'}
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
 

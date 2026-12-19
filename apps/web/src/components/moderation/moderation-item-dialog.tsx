@@ -162,7 +162,11 @@ export function ModerationItemDialog({
   const assignedToMe = assigneeId !== null && assigneeId === currentUserId;
   const assignedToOther = assigneeId !== null && !assignedToMe;
   const canDecide = Boolean(isPending) && (!assignedToOther || isAdmin);
-  const decisionOptions = detail ? (DECISIONS_BY_TARGET[detail.targetType] ?? []) : [];
+  const rawDecisionOptions = detail ? (DECISIONS_BY_TARGET[detail.targetType] ?? []) : [];
+  const decisionOptions =
+    isAdmin && detail?.targetType === 'JOB'
+      ? rawDecisionOptions.filter((d) => d === 'APPROVE')
+      : rawDecisionOptions;
 
   const assigneeText = assigneeId === null ? 'Chưa ai nhận' : assignedToMe ? 'Bạn' : 'Kiểm duyệt viên khác';
 
@@ -242,25 +246,31 @@ export function ModerationItemDialog({
 
   const showProposedAction = detail?.targetType === 'REPORT';
 
+  const handleDialogClose = React.useCallback(() => {
+    if (!isClaiming && !isSubmitting) {
+      onClose();
+    }
+  }, [isClaiming, isSubmitting, onClose]);
+
   return (
     <Dialog
       isOpen={itemId !== null}
-      onClose={onClose}
+      onClose={handleDialogClose}
       title="Chi tiết kiểm duyệt"
       description={detail ? (TARGET_TYPE_LABEL[detail.targetType] ?? detail.targetType) : undefined}
       className="max-w-2xl"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={isClaiming || isSubmitting} onClick={handleDialogClose}>
             Đóng
           </Button>
           {isPending && !assignedToMe && (!assignedToOther || isAdmin) && (
-            <Button type="button" variant="primary" isLoading={isClaiming} onClick={handleClaim}>
+            <Button type="button" variant="primary" isLoading={isClaiming} disabled={isSubmitting} onClick={handleClaim}>
               {assignedToOther ? 'Nhận lại xử lý' : 'Nhận xử lý'}
             </Button>
           )}
           {canDecide && (
-            <Button type="submit" form="moderation-decision-form" variant="primary" isLoading={isSubmitting}>
+            <Button type="submit" form="moderation-decision-form" variant="primary" isLoading={isSubmitting} disabled={isClaiming}>
               Ghi nhận quyết định
             </Button>
           )}

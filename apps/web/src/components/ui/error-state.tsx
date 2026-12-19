@@ -42,7 +42,8 @@ export function ErrorState({
         </svg>
       </div>
       <h4 className="text-base font-semibold text-foreground mb-1">{title}</h4>
-      <p className="max-w-md text-sm text-muted-foreground mb-5">{message}</p>
+      <p className="max-w-md text-sm text-muted-foreground mb-5">{message === 'Failed to fetch' ? 'Không thể kết nối đến máy chủ. Vui lòng thử lại.'
+            : message === 'Internal Server Error' ? 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.' : message}</p>
       {onRetry && (
         <Button onClick={onRetry} variant="outline" size="sm">
           Thử lại
