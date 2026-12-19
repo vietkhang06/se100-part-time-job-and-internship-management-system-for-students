@@ -45,13 +45,22 @@ describe('MP-02 Contextual Reporting (Real AppModule + PostgreSQL)', () => {
   let studentToken = '';
   let studentId = '';
   let student2Token = '';
+  let student2Id = '';
+  let studentNoAppId = '';
   let employerToken = '';
   let employerId = '';
+  let employerBToken = '';
+  let employerBId = '';
+  let employerNoCompanyToken = '';
   let moderatorToken = '';
   let adminToken = '';
 
   let companyId = '';
+  let companyBId = '';
   let jobId = '';
+  let jobBId = '';
+  let reviewAId = '';
+  let reviewBId = '';
   const createdUserIds: string[] = [];
 
   const api = () => request(app.getHttpServer());
@@ -101,11 +110,38 @@ describe('MP-02 Contextual Reporting (Real AppModule + PostgreSQL)', () => {
     studentToken = s1.token;
 
     const s2 = await createAndLoginUser('student2', UserRole.STUDENT);
+    student2Id = s2.id;
     student2Token = s2.token;
+
+    const s3 = await prisma.user.create({
+      data: {
+        email: `${PREFIX}student3-noapp-${RUN_ID}-${++seq}@campusjob.local`,
+        fullName: `MP02 student3 ${seq}`,
+        passwordHash: await PasswordHasher.hash(PASSWORD),
+        role: UserRole.STUDENT,
+        status: UserStatus.ACTIVE,
+      },
+    });
+    createdUserIds.push(s3.id);
+    studentNoAppId = s3.id;
 
     const emp = await createAndLoginUser('employer', UserRole.EMPLOYER);
     employerId = emp.id;
     employerToken = emp.token;
+
+    const empB = await prisma.user.create({
+      data: {
+        email: `${PREFIX}employerB-${RUN_ID}-${++seq}@campusjob.local`,
+        fullName: `MP02 employerB ${seq}`,
+        passwordHash: await PasswordHasher.hash(PASSWORD),
+        role: UserRole.EMPLOYER,
+        status: UserStatus.ACTIVE,
+      },
+    });
+    createdUserIds.push(empB.id);
+    employerBId = empB.id;
+
+    employerNoCompanyToken = (await createAndLoginUser('emp-nocomp', UserRole.EMPLOYER)).token;
 
     moderatorToken = (await createAndLoginUser('mod', UserRole.MODERATOR)).token;
     adminToken = (await createAndLoginUser('admin', UserRole.ADMIN)).token;
@@ -150,6 +186,95 @@ describe('MP-02 Contextual Reporting (Real AppModule + PostgreSQL)', () => {
       },
     });
     jobId = job.id;
+
+    const companyB = await prisma.company.create({
+      data: {
+        name: `MP02 Corp B ${RUN_ID}`,
+        taxId: `MP02B-${RUN_ID}-${++seq}`,
+        verificationStatus: CompanyVerificationStatus.VERIFIED,
+        members: {
+          create: {
+            userId: employerBId,
+            role: CompanyMemberRole.OWNER,
+            status: CompanyMemberStatus.ACTIVE,
+          },
+        },
+        branches: {
+          create: {
+            branchName: 'Trụ sở B',
+            addressLine: '456 Lê Lợi',
+            city: 'TP. Hồ Chí Minh',
+            isHeadquarter: true,
+          },
+        },
+      },
+      include: { branches: true },
+    });
+    companyBId = companyB.id;
+
+    const jobB = await prisma.jobPosting.create({
+      data: {
+        company: { connect: { id: companyBId } },
+        branch: { connect: { id: companyB.branches[0].id } },
+        title: `MP02 Job B ${RUN_ID}`,
+        description: 'Mô tả công việc B kiểm thử MP-02.',
+        industry: 'CNTT',
+        type: JobType.INTERNSHIP,
+        skills: ['TypeScript'],
+        quantity: 1,
+        deadline: new Date(Date.now() + 7 * 86400_000),
+        status: JobStatus.OPEN,
+      },
+    });
+    jobBId = jobB.id;
+
+    const prof1 = await prisma.studentProfile.create({ data: { userId: studentId, university: 'UIT', major: 'SE' } });
+    const cv1 = await prisma.cv.create({
+      data: { studentProfileId: prof1.id, title: 'CV 1', summary: 'Summary', skills: ['TS'], isDefault: true },
+    });
+    const appA = await prisma.application.create({
+      data: {
+        studentId,
+        jobId,
+        cvId: cv1.id,
+        cvSnapshot: { fullName: 'MP02 student1', email: 's1@test.local', skills: ['TS'] },
+        status: 'ACCEPTED',
+      },
+    });
+    const revA = await prisma.review.create({
+      data: {
+        applicationId: appA.id,
+        companyId,
+        studentId,
+        rating: 4,
+        comment: 'Review thuộc công ty A.',
+      },
+    });
+    reviewAId = revA.id;
+
+    const prof2 = await prisma.studentProfile.create({ data: { userId: student2Id, university: 'UIT', major: 'SE' } });
+    const cv2 = await prisma.cv.create({
+      data: { studentProfileId: prof2.id, title: 'CV 2', summary: 'Summary', skills: ['TS'], isDefault: true },
+    });
+    const appB = await prisma.application.create({
+      data: {
+        studentId: student2Id,
+        jobId: jobBId,
+        cvId: cv2.id,
+        cvSnapshot: { fullName: 'MP02 student2', email: 's2@test.local', skills: ['TS'] },
+        status: 'ACCEPTED',
+      },
+    });
+    const revB = await prisma.review.create({
+      data: {
+        applicationId: appB.id,
+        companyId: companyBId,
+        studentId: student2Id,
+        rating: 3,
+        comment: 'Review thuộc công ty B.',
+      },
+    });
+    reviewBId = revB.id;
   });
 
   afterAll(async () => {
@@ -162,13 +287,17 @@ describe('MP-02 Contextual Reporting (Real AppModule + PostgreSQL)', () => {
     await prisma.notification.deleteMany({
       where: { recipientId: { in: createdUserIds } },
     });
-    if (jobId) {
-      await prisma.jobPosting.deleteMany({ where: { id: jobId } });
+    await prisma.review.deleteMany({ where: { id: { in: [reviewAId, reviewBId].filter(Boolean) } } });
+    await prisma.application.deleteMany({ where: { studentId: { in: createdUserIds } } });
+    await prisma.cv.deleteMany({ where: { studentProfile: { userId: { in: createdUserIds } } } });
+    await prisma.studentProfile.deleteMany({ where: { userId: { in: createdUserIds } } });
+    if (jobId || jobBId) {
+      await prisma.jobPosting.deleteMany({ where: { id: { in: [jobId, jobBId].filter(Boolean) } } });
     }
-    if (companyId) {
-      await prisma.companyBranch.deleteMany({ where: { companyId } });
-      await prisma.companyMember.deleteMany({ where: { companyId } });
-      await prisma.company.deleteMany({ where: { id: companyId } });
+    for (const cid of [companyId, companyBId].filter(Boolean)) {
+      await prisma.companyBranch.deleteMany({ where: { companyId: cid } });
+      await prisma.companyMember.deleteMany({ where: { companyId: cid } });
+      await prisma.company.deleteMany({ where: { id: cid } });
     }
     if (createdUserIds.length > 0) {
       await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
@@ -379,5 +508,99 @@ describe('MP-02 Contextual Reporting (Real AppModule + PostgreSQL)', () => {
     );
     expect(adminFound).toBeDefined();
     expect(adminFound?.targetId).toBe(jobId);
+  });
+
+  it('enforces P1 object-level authorization (Anti-IDOR) for EMPLOYER -> STUDENT and EMPLOYER -> REVIEW on both GET and POST', async () => {
+    const beforeCount = await prisma.violationReport.count({
+      where: { reporterId: { in: createdUserIds } },
+    });
+
+    // Allowed: Employer A -> Student 1 (applied to Company A) & Review A (belongs to Company A)
+    const allowedStu = await api()
+      .get('/api/v1/reports/target-context')
+      .query({ targetType: ViolationTargetType.STUDENT, targetId: studentId })
+      .set(bearer(employerToken))
+      .expect(200);
+    expect(allowedStu.body.targetLabel).toContain('MP02 student1');
+
+    const allowedRev = await api()
+      .get('/api/v1/reports/target-context')
+      .query({ targetType: ViolationTargetType.REVIEW, targetId: reviewAId })
+      .set(bearer(employerToken))
+      .expect(200);
+    expect(allowedRev.body.targetLabel).toContain('Đánh giá 4 sao');
+
+    // Denied: Employer A -> Student 2 (only applied to Company B)
+    await api()
+      .get('/api/v1/reports/target-context')
+      .query({ targetType: ViolationTargetType.STUDENT, targetId: student2Id })
+      .set(bearer(employerToken))
+      .expect(404);
+    await api()
+      .post('/api/v1/reports')
+      .set(bearer(employerToken))
+      .send({
+        targetType: ViolationTargetType.STUDENT,
+        targetId: student2Id,
+        reason: ViolationReason.HARASSMENT,
+        description: 'Cố tình báo cáo sinh viên thuộc doanh nghiệp khác.',
+      })
+      .expect(404);
+
+    // Denied: Employer A -> Student with no application relationship
+    await api()
+      .get('/api/v1/reports/target-context')
+      .query({ targetType: ViolationTargetType.STUDENT, targetId: studentNoAppId })
+      .set(bearer(employerToken))
+      .expect(404);
+    await api()
+      .post('/api/v1/reports')
+      .set(bearer(employerToken))
+      .send({
+        targetType: ViolationTargetType.STUDENT,
+        targetId: studentNoAppId,
+        reason: ViolationReason.SPAM,
+        description: 'Cố tình báo cáo sinh viên không có quan hệ ứng tuyển.',
+      })
+      .expect(404);
+
+    // Denied: Employer A -> Review B (belongs to Company B)
+    await api()
+      .get('/api/v1/reports/target-context')
+      .query({ targetType: ViolationTargetType.REVIEW, targetId: reviewBId })
+      .set(bearer(employerToken))
+      .expect(404);
+    await api()
+      .post('/api/v1/reports')
+      .set(bearer(employerToken))
+      .send({
+        targetType: ViolationTargetType.REVIEW,
+        targetId: reviewBId,
+        reason: ViolationReason.FAKE_INFORMATION,
+        description: 'Cố tình báo cáo đánh giá của doanh nghiệp khác.',
+      })
+      .expect(404);
+
+    // Denied: Employer with no active company membership
+    await api()
+      .get('/api/v1/reports/target-context')
+      .query({ targetType: ViolationTargetType.STUDENT, targetId: studentId })
+      .set(bearer(employerNoCompanyToken))
+      .expect(404);
+    await api()
+      .post('/api/v1/reports')
+      .set(bearer(employerNoCompanyToken))
+      .send({
+        targetType: ViolationTargetType.STUDENT,
+        targetId: studentId,
+        reason: ViolationReason.SPAM,
+        description: 'Nhà tuyển dụng không thuộc doanh nghiệp nào cố tình báo cáo.',
+      })
+      .expect(404);
+
+    const afterCount = await prisma.violationReport.count({
+      where: { reporterId: { in: createdUserIds } },
+    });
+    expect(afterCount).toBe(beforeCount);
   });
 });

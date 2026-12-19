@@ -194,4 +194,88 @@ test.describe('MP-02 Contextual Reporting Live Browser Verification', () => {
     await expect(reviewDialog.getByText('Đã gửi báo cáo')).toBeVisible({ timeout: 15000 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '09-employer-reviews-cta.png') });
   });
+
+  test('P2 Modal lifecycle: stale success/error after close/reopen or target switch does not mutate active session', async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    await loginMp02(page, 'student');
+    await page.goto(`/companies/${mp02Ids.company}`);
+    const cta = page.getByRole('button', { name: 'Báo cáo doanh nghiệp' });
+    await expect(cta).toBeVisible({ timeout: 20000 });
+
+    let releaseFirst: ((status: number) => void) | null = null;
+    let postCount = 0;
+
+    await page.route('**/api/v1/reports', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      postCount += 1;
+      const callIndex = postCount;
+      if (callIndex <= 2) {
+        await new Promise<void>((resolve) => {
+          releaseFirst = (status: number) => {
+            void route.fulfill({
+              status,
+              contentType: 'application/json',
+              body: JSON.stringify(
+                status === 201
+                  ? { id: `00000000-0000-4000-8000-00000000010${callIndex}`, status: 'UNDER_REVIEW' }
+                  : { message: 'Lỗi giả lập phiên cũ', code: 'INTERNAL_ERROR' },
+              ),
+            });
+            resolve();
+          };
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000103', status: 'UNDER_REVIEW' }),
+      });
+    });
+
+    // 1. Submit A -> close modal -> reopen same target A -> old response resolves 201
+    await cta.click();
+    let dialog = page.getByRole('dialog');
+    await dialog.getByLabel(/Lý do/).selectOption('FRAUD');
+    await dialog.getByLabel(/Mô tả chi tiết/).fill('Kiểm thử vòng đời modal phiên 1 với mô tả đủ hai mươi ký tự.');
+    await dialog.getByRole('button', { name: 'Gửi báo cáo' }).click();
+    await expect.poll(() => releaseFirst !== null).toBe(true);
+    await dialog.getByRole('button', { name: 'Đóng hộp thoại' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await cta.click();
+    dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    releaseFirst!(201);
+    releaseFirst = null;
+    await expect(dialog.getByText('Đã gửi báo cáo')).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Gửi báo cáo' })).toBeEnabled();
+
+    // 2. Submit A -> close modal -> reopen same target A -> old response rejects 500
+    await dialog.getByLabel(/Lý do/).selectOption('SPAM');
+    await dialog.getByLabel(/Mô tả chi tiết/).fill('Kiểm thử vòng đời modal phiên 2 với lỗi cũ không tràn sang phiên mới.');
+    await dialog.getByRole('button', { name: 'Gửi báo cáo' }).click();
+    await expect.poll(() => releaseFirst !== null).toBe(true);
+    await dialog.getByRole('button', { name: 'Đóng hộp thoại' }).click();
+
+    await cta.click();
+    dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    releaseFirst!(500);
+    releaseFirst = null;
+    await expect(dialog.getByText('Lỗi giả lập phiên cũ')).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Gửi báo cáo' })).toBeEnabled();
+
+    // 3. Active session double-submit sends only 1 request and shows success
+    await dialog.getByLabel(/Lý do/).selectOption('FRAUD');
+    await dialog.getByLabel(/Mô tả chi tiết/).fill('Kiểm thử gửi thành công trong phiên hiện tại với double click.');
+    await dialog.getByRole('button', { name: 'Gửi báo cáo' }).dblclick();
+    await expect(dialog.getByText('Đã gửi báo cáo')).toBeVisible({ timeout: 10000 });
+    expect(postCount).toBe(3);
+  });
 });

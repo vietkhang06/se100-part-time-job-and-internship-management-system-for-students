@@ -9,6 +9,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
+  CompanyMemberStatus,
   ModerationTargetType,
   NotificationEventType,
   UserRole,
@@ -16,6 +17,7 @@ import {
   ViolationReportDto,
   ViolationTargetType,
 } from '@campusjob/contracts';
+import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   CreateReportEvidenceItem,
   IViolationReportRepository,
@@ -64,6 +66,8 @@ export class CreateViolationReportUseCase {
     private readonly notifications: INotificationPublisher,
     @Optional()
     private readonly fileAssetService?: FileAssetService,
+    @Optional()
+    private readonly prisma?: PrismaService,
   ) {}
 
   /** Xác thực quyền báo cáo và phân giải thông tin đối tượng theo C-17. */
@@ -102,11 +106,88 @@ export class CreateViolationReportUseCase {
       });
     }
 
+    await this.assertObjectLevelAuthorization(reporter, targetType, targetId);
+
     return {
       targetType,
       targetId,
       targetLabel: target.label.slice(0, 200),
     };
+  }
+
+  /**
+   * Object-level authorization (Anti-IDOR):
+   * - EMPLOYER chỉ được truy cập/báo cáo STUDENT đã ứng tuyển vào doanh nghiệp mình đang là thành viên ACTIVE,
+   *   hoặc REVIEW thuộc doanh nghiệp mình đang là thành viên ACTIVE.
+   * - Trả 404 REPORT_TARGET_NOT_FOUND để không tiết lộ sự tồn tại của đối tượng ngoài phạm vi.
+   */
+  private async assertObjectLevelAuthorization(
+    reporter: { id: string; role: UserRole },
+    targetType: ViolationTargetType,
+    targetId: string,
+  ): Promise<void> {
+    if (reporter.role !== UserRole.EMPLOYER) {
+      return;
+    }
+    if (!this.prisma) {
+      throw new ServiceUnavailableException({
+        message: 'Chưa thể xác thực quyền báo cáo đối tượng lúc này.',
+        code: 'REPORT_TARGET_UNAVAILABLE',
+      });
+    }
+
+    const memberships = await this.prisma.companyMember.findMany({
+      where: { userId: reporter.id, status: CompanyMemberStatus.ACTIVE },
+      select: { companyId: true },
+    });
+    const companyIds = memberships.map((m) => m.companyId);
+    if (companyIds.length === 0) {
+      throw new NotFoundException({
+        message: 'Không tìm thấy đối tượng cần báo cáo.',
+        code: 'REPORT_TARGET_NOT_FOUND',
+      });
+    }
+
+    if (targetType === ViolationTargetType.STUDENT) {
+      const jobs = await this.prisma.jobPosting.findMany({
+        where: { companyId: { in: companyIds } },
+        select: { id: true },
+      });
+      const jobIds = jobs.map((j) => j.id);
+      const app =
+        jobIds.length > 0
+          ? await this.prisma.application.findFirst({
+              where: {
+                studentId: targetId,
+                jobId: { in: jobIds },
+              },
+              select: { id: true },
+            })
+          : null;
+      if (!app) {
+        throw new NotFoundException({
+          message: 'Không tìm thấy đối tượng cần báo cáo.',
+          code: 'REPORT_TARGET_NOT_FOUND',
+        });
+      }
+      return;
+    }
+
+    if (targetType === ViolationTargetType.REVIEW) {
+      const review = await this.prisma.review.findFirst({
+        where: {
+          id: targetId,
+          companyId: { in: companyIds },
+        },
+        select: { id: true },
+      });
+      if (!review) {
+        throw new NotFoundException({
+          message: 'Không tìm thấy đối tượng cần báo cáo.',
+          code: 'REPORT_TARGET_NOT_FOUND',
+        });
+      }
+    }
   }
 
   /** UC49 — gửi báo cáo, kiểm tra đối tượng, chặn trùng, rồi chuyển sang hàng chờ kiểm duyệt. */

@@ -61,10 +61,21 @@ Module báo cáo **không có đường nào gọi chế tài**: kết luận UC
 
 | Method | Path | Vai trò | Mô tả |
 |---|---|---|---|
-| POST | `/reports` | Student, Employer | UC49 — body `{ targetType, targetId, reason, description (20–2000 ký tự), evidence?[] }` |
+| GET | `/reports/target-context?targetType&targetId` | Student, Employer | Xác thực quyền báo cáo (kể cả object-level authorization) và trả `{ targetType, targetId, targetLabel }` |
+| POST | `/reports` | Student, Employer | UC49 — body `{ targetType, targetId, reason, description (20–2000 ký tự sau trim), evidence?[] }` |
 | GET | `/reports/mine?page&limit` | Student, Employer | UC48 |
 | GET | `/reports/:id` | Student, Employer | Chi tiết báo cáo của mình (người khác → 404) |
 | GET | `/reports/review/:id` | Moderator, Admin | UC52 — đầy đủ báo cáo, bằng chứng, `reporterId` |
+
+### 7.1. `GET /api/v1/reports/target-context`
+- **Mục đích:** Xác thực ngữ cảnh đối tượng trước khi hiển thị biểu mẫu báo cáo theo ngữ cảnh (không tin tưởng query params ở FE). Áp dụng cùng logic kiểm tra quyền như `POST /api/v1/reports`.
+- **Auth & Roles:** Bearer JWT, `STUDENT` hoặc `EMPLOYER` (chưa đăng nhập → `401`; vai trò khác → `403`).
+- **Query parameters:** `targetType` (`COMPANY | STUDENT | JOB | REVIEW`), `targetId` (UUID).
+- **Object-level authorization (Anti-IDOR):**
+  - `EMPLOYER -> STUDENT`: chỉ cho phép nếu sinh viên đã có `Application` vào tin tuyển dụng thuộc doanh nghiệp mà Employer là thành viên `ACTIVE`; ngoài phạm vi → `404 REPORT_TARGET_NOT_FOUND`.
+  - `EMPLOYER -> REVIEW`: chỉ cho phép nếu `Review` thuộc doanh nghiệp mà Employer là thành viên `ACTIVE`; ngoài phạm vi → `404 REPORT_TARGET_NOT_FOUND`.
+- **Response `200 OK`:** `{ "targetType": "JOB", "targetId": "<uuid>", "targetLabel": "Backend NodeJS Intern" }`
+- **Error codes:** `400 REPORT_TARGET_NOT_ALLOWED`, `400 REPORT_SELF_TARGET`, `404 REPORT_TARGET_NOT_FOUND`, `503 REPORT_TARGET_UNAVAILABLE`.
 
 ## 8. Cổng cho S2-M05-04 (chế tài)
 

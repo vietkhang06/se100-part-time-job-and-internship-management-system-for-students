@@ -60,17 +60,20 @@ export function ViolationReportForm({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const submittingRef = React.useRef(false);
+  const sessionIdRef = React.useRef(0);
   const targetKey = fixedTarget ? `${fixedTarget.targetType}:${fixedTarget.targetId}` : '';
-  const activeTargetKeyRef = React.useRef(targetKey);
-  activeTargetKeyRef.current = targetKey;
 
   React.useEffect(() => {
+    sessionIdRef.current += 1;
     setReason('');
     setDescription('');
     setEvidenceUrls([]);
     setErrors({});
     setIsSubmitting(false);
     submittingRef.current = false;
+    return () => {
+      sessionIdRef.current += 1;
+    };
   }, [targetKey]);
 
   if (!isValidReportTargetContext(fixedTarget, allowedTypes)) {
@@ -112,7 +115,7 @@ export function ViolationReportForm({
     event.preventDefault();
     if (submittingRef.current || isSubmitting || !validate()) return;
 
-    const submittedKey = targetKey;
+    const submittedSession = sessionIdRef.current;
     const submittedTarget = {
       targetType: fixedTarget.targetType,
       targetId: fixedTarget.targetId,
@@ -133,13 +136,13 @@ export function ViolationReportForm({
         description: description.trim(),
         evidence: evidence.length > 0 ? evidence : undefined,
       });
-      if (activeTargetKeyRef.current !== submittedKey) return;
+      if (sessionIdRef.current !== submittedSession) return;
       onSubmitted?.();
     } catch (error) {
-      if (activeTargetKeyRef.current !== submittedKey) return;
+      if (sessionIdRef.current !== submittedSession) return;
       setErrors({ form: getM05ErrorMessage(error, 'Không thể gửi báo cáo. Vui lòng thử lại.') });
     } finally {
-      if (activeTargetKeyRef.current === submittedKey) {
+      if (sessionIdRef.current === submittedSession) {
         submittingRef.current = false;
         setIsSubmitting(false);
       }
