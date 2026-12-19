@@ -603,4 +603,54 @@ describe('MP-02 Contextual Reporting (Real AppModule + PostgreSQL)', () => {
     });
     expect(afterCount).toBe(beforeCount);
   });
+
+  it('blocks Student from resolving or reporting an unpublished (PENDING_APPROVAL) JOB without leaking targetLabel or mutating DB', async () => {
+    const pendingJob = await prisma.jobPosting.create({
+      data: {
+        company: { connect: { id: companyBId } },
+        branch: { connect: { id: (await prisma.companyBranch.findFirstOrThrow({ where: { companyId: companyBId } })).id } },
+        title: `MP02 Secret Pending Job ${RUN_ID}`,
+        description: 'Tin nội bộ chưa duyệt, không được phép lộ cho Student.',
+        industry: 'CNTT',
+        type: JobType.INTERNSHIP,
+        skills: ['TypeScript'],
+        quantity: 1,
+        deadline: new Date(Date.now() + 7 * 86400_000),
+        status: JobStatus.PENDING_APPROVAL,
+      },
+    });
+
+    const beforeCount = await prisma.violationReport.count({
+      where: { reporterId: { in: createdUserIds } },
+    });
+
+    try {
+      const getRes = await api()
+        .get('/api/v1/reports/target-context')
+        .query({ targetType: ViolationTargetType.JOB, targetId: pendingJob.id })
+        .set(bearer(studentToken))
+        .expect(404);
+      expect(getRes.body.code).toBe('REPORT_TARGET_NOT_FOUND');
+      expect(JSON.stringify(getRes.body)).not.toContain('Secret Pending Job');
+
+      const postRes = await api()
+        .post('/api/v1/reports')
+        .set(bearer(studentToken))
+        .send({
+          targetType: ViolationTargetType.JOB,
+          targetId: pendingJob.id,
+          reason: ViolationReason.FRAUD,
+          description: 'Cố tình báo cáo tin tuyển dụng chưa từng công khai.',
+        })
+        .expect(404);
+      expect(postRes.body.code).toBe('REPORT_TARGET_NOT_FOUND');
+
+      const afterCount = await prisma.violationReport.count({
+        where: { reporterId: { in: createdUserIds } },
+      });
+      expect(afterCount).toBe(beforeCount);
+    } finally {
+      await prisma.jobPosting.deleteMany({ where: { id: pendingJob.id } });
+    }
+  });
 });

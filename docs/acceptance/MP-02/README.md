@@ -17,7 +17,7 @@
 
 | Finding | Root cause | Resolution | Status |
 |---|---|---|---|
-| **P1 — Object-level authorization / Anti-IDOR** | `resolveTargetContext` only checked `canReportTarget(role, targetType)` and resolver existence, allowing an `EMPLOYER` to resolve/report any `STUDENT` or `REVIEW` by UUID. | Added `assertObjectLevelAuthorization()` in `CreateViolationReportUseCase` (shared by `GET /reports/target-context` and `POST /reports`): `EMPLOYER` can only access `STUDENT` with an `Application` to their `ACTIVE` company's `JobPosting` and `REVIEW` belonging to their `ACTIVE` company; fail-closed `503 REPORT_TARGET_UNAVAILABLE` if `PrismaService` unavailable; `404 REPORT_TARGET_NOT_FOUND` for out-of-scope targets. | **RESOLVED** |
+| **P1 — Object-level authorization / Anti-IDOR** | `resolveTargetContext` only checked `canReportTarget(role, targetType)` and resolver existence, allowing an `EMPLOYER` to resolve/report any `STUDENT` or `REVIEW` by UUID; `JobReportTargetResolver` also resolved `PENDING_APPROVAL` jobs without checking publication status. | Added `assertObjectLevelAuthorization()` in `CreateViolationReportUseCase` (shared by `GET /reports/target-context` and `POST /reports`): `EMPLOYER` can only access `STUDENT` with an `Application` to their `ACTIVE` company's `JobPosting` and `REVIEW` belonging to their `ACTIVE` company; fail-closed `503 REPORT_TARGET_UNAVAILABLE` if `PrismaService` unavailable; `404 REPORT_TARGET_NOT_FOUND` for out-of-scope targets. In `JobReportTargetResolver`, `PENDING_APPROVAL` jobs (identified via M03 `findPublicById` / `JobStatus` as never published) return `null` (`404 REPORT_TARGET_NOT_FOUND` on both `GET` and `POST`). Note: pre-fix `PENDING_APPROVAL` behavior was identified by source inspection; regression E2E (`5/5`) was run post-fix. `CLOSED` is verified at resolver unit-test level (`job-report-target.resolver.spec.ts`); `PAUSED` and `hiddenByModeration` remain `PENDING BUSINESS DECISION` if stricter restriction is needed by Owner. | **RESOLVED** |
 | **P2 — Async modal lifecycle** | `activeTargetKeyRef` only compared `targetType:targetId`, so closing and reopening the modal on the same target did not invalidate stale in-flight callbacks. | Replaced with `sessionIdRef` in `ViolationReportForm` (incremented on mount/unmount and target change) to ignore stale success/error/loading resets while preserving `submittingRef` double-submit protection. | **RESOLVED** |
 | **P2 — API contract** | `GET /api/v1/reports/target-context` was not documented. | Documented `GET /api/v1/reports/target-context` (auth, roles, object-level authorization, query/response, error codes) in `docs/api/VIOLATION_REPORT_API_CONTRACT.md`. | **RESOLVED** |
 
@@ -36,7 +36,7 @@
 | **MP02-AC03** | Hiển thị đúng tên đối tượng | **PASS** | `targetLabel` rendered in `data-testid="report-target-context"` (`02`, `04`, `08`, `09`). |
 | **MP02-AC04** | Không yêu cầu nhập UUID thủ công | **PASS** | Manual UUID input removed; `input[placeholder*="xxxx"]` count = 0 in live Playwright. |
 | **MP02-AC05** | Validation đúng contract | **PASS** | `CreateViolationReportDto` trims `description`; 400 on whitespace-only (`mp02-contextual-reporting.e2e-spec.ts`) & `03-validation-errors-vi.png`. |
-| **MP02-AC06** | Backend chặn target tampering trái quyền | **PASS** | `mp02-contextual-reporting.e2e-spec.ts` (4/4) verified 401/403/400/404 on tampered `targetType`/`targetId`, mismatch, unauthorized roles, and Employer out-of-scope `STUDENT`/`REVIEW` with 0 DB mutations. |
+| **MP02-AC06** | Backend chặn target tampering trái quyền | **PASS** | `mp02-contextual-reporting.e2e-spec.ts` (5/5) verified 401/403/400/404 on tampered `targetType`/`targetId`, mismatch, unauthorized roles, Employer out-of-scope `STUDENT`/`REVIEW`, and Student `PENDING_APPROVAL` `JOB` with 0 DB mutations. |
 | **MP02-AC07** | Report lưu đúng reporter và target | **PASS** | `mp02-contextual-reporting.e2e-spec.ts` verified PostgreSQL `ViolationReport` row (`reporterId`, `targetType`, `targetId`, `evidence`). |
 | **MP02-AC08** | Moderator/Admin nhận đúng report | **PASS** | Live Moderator queue/dialog (`05-moderator-report-detail.png`) + `mp02-contextual-reporting.e2e-spec.ts` (Moderator & Admin reception). |
 | **MP02-AC09** | Evidence access an toàn | **PASS** | `reports.controller.spec.ts` (9/9) + `mp02-contextual-reporting.e2e-spec.ts` verified Anti-IDOR (404) and no `storageKey` leakage. |
@@ -50,13 +50,14 @@
 
 | Suite / Check | Result | Notes |
 |---|---|---|
-| `pnpm --filter @campusjob/api test:e2e mp02-contextual-reporting` | **4/4 PASS** | Real `AppModule` + PostgreSQL |
+| `pnpm --filter @campusjob/api test:e2e mp02-contextual-reporting` | **5/5 PASS** | Real `AppModule` + PostgreSQL (includes `PENDING_APPROVAL` JOB block) |
 | `pnpm --filter @campusjob/api test:e2e m05-trust-integration` | **36/36 PASS** | Real `AppModule` + PostgreSQL (`V01`) |
+| `pnpm --filter @campusjob/api test -- --testPathPattern=job-report-target.resolver.spec.ts` | **5/5 PASS** | `JobReportTargetResolver` (`PENDING_APPROVAL` blocked, `CLOSED` preserved) |
 | `pnpm --filter @campusjob/api test -- --testPathPattern=reports` | **57/57 PASS** | 7 suites |
 | `pnpm --filter @campusjob/web test` | **167/167 PASS** | 23 suites (includes `reports-context.spec.ts` 8/8) |
 | `apps/web/tests/smoke/mp02-contextual-reporting.smoke.spec.ts` | **3/3 PASS (9.5s)** | Live API + Web + PostgreSQL (`V03`, `V04`) |
 | `pnpm build` / `pnpm lint` / `pnpm typecheck` | **PASS** | 0 errors (`V05`) |
-| GitHub Actions CI | **PENDING — awaiting push** | — |
+| GitHub Actions CI (`f21a4f5b3738567097e0eacc15394ae2941f276f`) | **SUCCESS** | Workflow: `CampusJob CI Quality Gate`, Run ID: `50446274492`, Status: `Completed`, URL: https://github.com/vietkhang06/se100-part-time-job-and-internship-management-system-for-students/actions/runs/50446274492 (CI of reviewed commit; post-fix commit awaiting push) |
 
 ---
 

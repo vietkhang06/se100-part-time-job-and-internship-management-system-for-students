@@ -74,6 +74,7 @@ Module báo cáo **không có đường nào gọi chế tài**: kết luận UC
 - **Object-level authorization (Anti-IDOR):**
   - `EMPLOYER -> STUDENT`: chỉ cho phép nếu sinh viên đã có `Application` vào tin tuyển dụng thuộc doanh nghiệp mà Employer là thành viên `ACTIVE`; ngoài phạm vi → `404 REPORT_TARGET_NOT_FOUND`.
   - `EMPLOYER -> REVIEW`: chỉ cho phép nếu `Review` thuộc doanh nghiệp mà Employer là thành viên `ACTIVE`; ngoài phạm vi → `404 REPORT_TARGET_NOT_FOUND`.
+  - `STUDENT -> JOB`: không cho phép resolve hoặc báo cáo tin tuyển dụng đang ở trạng thái `PENDING_APPROVAL` (chưa từng công khai); cả `GET /reports/target-context` và `POST /reports` trả về `404 REPORT_TARGET_NOT_FOUND`.
 - **Response `200 OK`:** `{ "targetType": "JOB", "targetId": "<uuid>", "targetLabel": "Backend NodeJS Intern" }`
 - **Error codes:** `400 REPORT_TARGET_NOT_ALLOWED`, `400 REPORT_SELF_TARGET`, `404 REPORT_TARGET_NOT_FOUND`, `503 REPORT_TARGET_UNAVAILABLE`.
 
