@@ -1,3 +1,5 @@
+import Image from 'next/image';
+import { BrandMark } from '@/components/ui/brand';
 import type { CvDto } from '@campusjob/contracts';
 import { isValidHttpUrl } from '@/lib/m02-validation';
 import styles from './cv-paper.module.css';
@@ -44,15 +46,20 @@ function Entry({ title, dates, subtitle, description, url, miniature }: {
 }
 
 export function CvPaper({ cv, name, email, phone, university, major, miniature }: Props) {
-  const school = [university, major].filter(Boolean).join(' · ');
-  const contacts = [email, phone, school].filter(Boolean);
+  const contacts = [email, phone].filter(Boolean);
   return (
     <div className={miniature ? styles.thumbnail : styles.document} aria-hidden={miniature}>
       <div className={styles.paper} id={miniature ? undefined : 'cv-printable-document'}>
         <div className={styles.identity}>
+          <Image src="/cv-campus.png" width={632} height={130} alt="" unoptimized
+            loading={miniature ? 'lazy' : 'eager'} className={styles.campus} />
           {name && <h1>{name}</h1>}
-          <h2>{cv.title}</h2>
-          {contacts.length > 0 && <p>{contacts.join('  ·  ')}</p>}
+          <div className={styles.contact}>
+            <h2>{cv.title}</h2>
+            {contacts.length > 0 && <p>{contacts.join('  ·  ')}</p>}
+            {university && <p>{university}</p>}
+            {major && <p>{major}</p>}
+          </div>
         </div>
         {cv.summary?.trim() && (
           <section><h3>Mục tiêu nghề nghiệp</h3><p>{cv.summary}</p></section>
@@ -76,9 +83,6 @@ export function CvPaper({ cv, name, email, phone, university, major, miniature }
             ))}
           </section>
         )}
-        {cv.skills.length > 0 && (
-          <section><h3>Kỹ năng</h3><p>{cv.skills.join('  ·  ')}</p></section>
-        )}
         {cv.projects.length > 0 && (
           <section>
             <h3>Dự án tiêu biểu</h3>
@@ -88,6 +92,9 @@ export function CvPaper({ cv, name, email, phone, university, major, miniature }
                 description={project.description} url={project.url} miniature={miniature} />
             ))}
           </section>
+        )}
+        {cv.skills.length > 0 && (
+          <section><h3>Kỹ năng chuyên môn</h3><p>{cv.skills.join('  ·  ')}</p></section>
         )}
         {!!cv.languages?.length && (
           <section>
@@ -106,6 +113,10 @@ export function CvPaper({ cv, name, email, phone, university, major, miniature }
             ))}
           </section>
         )}
+        <div className={styles.signature}>
+          <span>Tạo bằng <BrandMark size={18} /><strong>Campus<span>Job</span></strong></span>
+          <span>{[name, cv.title].filter(Boolean).join('  ·  ')}</span>
+        </div>
       </div>
     </div>
   );

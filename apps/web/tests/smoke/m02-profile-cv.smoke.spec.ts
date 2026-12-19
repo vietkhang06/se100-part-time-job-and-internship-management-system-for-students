@@ -1634,6 +1634,9 @@ test('NH-05: structured CV preview and print preserve every entry', async ({ pag
   const paper = page.locator('#cv-printable-document');
   await expect(paper).toContainText('Công ty phần mềm Minh An');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const illustration = paper.locator('img[src="/cv-campus.png"]');
+  await expect.poll(() => illustration.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(632);
+  await expect(paper).toContainText('Tạo bằng');
   await paper.screenshot({ path: info.outputPath('sample.png'), animations: 'disabled' });
   await expect(paper).toContainText('Ngọc Huyền');
   await expect(paper).toContainText('07/2026 – 08/2026');
@@ -1676,6 +1679,14 @@ test('NH-05: structured CV preview and print preserve every entry', async ({ pag
     await page.setViewportSize({ width, height: 1800 });
     await page.evaluate(() => document.documentElement.classList.toggle('dark', innerWidth === 768));
     await expect.poll(() => paper.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    const university = paper.getByText(state.profile.university, { exact: true });
+    await expect(university).toBeVisible();
+    const school = await university.boundingBox();
+    const art = await illustration.boundingBox();
+    const contact = await paper.getByText('huyen@example.com', { exact: false }).boundingBox();
+    expect(school && contact && school.y >= contact.y + contact.height).toBeTruthy();
+    expect(school && art && (school.x + school.width <= art.x || school.y + school.height <= art.y)).toBeTruthy();
+    expect(art && contact && (contact.x + contact.width <= art.x || contact.y + contact.height <= art.y)).toBeTruthy();
     await paper.screenshot({ path: info.outputPath('paper-' + width + '.png'), animations: 'disabled' });
   }
   cv.experiences = Array.from({ length: 18 }, (_, index) => ({
