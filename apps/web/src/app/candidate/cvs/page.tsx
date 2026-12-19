@@ -7,6 +7,7 @@
  *  - Bảo đảm bất biến chỉ có 1 CV mặc định, bảo vệ FileAsset & CV Snapshot ứng tuyển.
  */
 
+import { CvLoadVersion } from '@/lib/cv-load-version';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Dialog } from '@/components/ui/dialog';
@@ -100,7 +101,7 @@ function CandidateCvsContent() {
   const { showToast, clearToasts } = useToast();
   const createCvButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  const listVersion = useRef(0);
+  const listVersion = useRef(new CvLoadVersion());
   const [loading, setLoading] = useState(true);
   const [cvs, setCvs] = useState<CvListItemDto[]>([]);
   const [detailsById, setDetailsById] = useState<Record<string, CvDto>>({});
@@ -154,13 +155,13 @@ function CandidateCvsContent() {
     null,
   );
 
-  const hydrateMissingDetails = useCallback((items: CvListItemDto[], version: number) => {
+  const hydrateMissingDetails = useCallback((items: CvListItemDto[], isCurrent: () => boolean) => {
     const ordered = [...items].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
     ordered.forEach((item) => {
       m02Api
         .getCvDetail(item.id)
         .then((res) => {
-          if (version !== listVersion.current) return;
+          if (!isCurrent()) return;
           setDetailsById((prev) => {
             const existing = prev[item.id];
             if (existing && existing.updatedAt === res.cv.updatedAt) {
@@ -177,21 +178,21 @@ function CandidateCvsContent() {
 
   const loadCvs = useCallback(async (completedSummary?: string) => {
     // A mutation can start a newer reload before a manual refresh resolves.
-    const version = ++listVersion.current;
+    const isCurrent = listVersion.current.begin();
     setLoading(true);
     setLoadError(null);
     setActionError(null);
     try {
       const { data } = await m02Api.listCvs();
-      if (version !== listVersion.current) return;
+      if (!isCurrent()) return;
       setCvs(data);
-      hydrateMissingDetails(data, version);
+      hydrateMissingDetails(data, isCurrent);
     } catch (err) {
-      if (version !== listVersion.current) return;
+      if (!isCurrent()) return;
       const message = formatM02ErrorMessage(err, 'Không thể tải danh sách CV. Vui lòng thử lại.');
       setLoadError(completedSummary ? completedSummary + '. Chưa cập nhật được danh sách CV. ' + message : message);
     } finally {
-      if (version === listVersion.current) setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [hydrateMissingDetails]);
 
@@ -199,6 +200,7 @@ function CandidateCvsContent() {
   const hasCachedCvs = cvs.length > 0;
 
   useEffect(() => {
+    const versions = listVersion.current;
     void loadCvs();
     m02Api
       .getProfile()
@@ -206,6 +208,7 @@ function CandidateCvsContent() {
       .catch(() => {
         // Non-blocking enrichment for structured CV paper header
       });
+    return () => { versions.invalidate(); };
   }, [loadCvs]);
 
   const defaultCv = useMemo(() => cvs.find((item) => item.isDefault) ?? null, [cvs]);
@@ -733,7 +736,7 @@ function CandidateCvsContent() {
         {!hasCachedCvs && loading && <CvStudioSkeleton />}
         {!hasCachedCvs && listReady && <CvEmptyState onCreate={openCreateModal} />}
         {hasCachedCvs && (
-          <div className="space-y-8">
+          <div inert={!listReady} aria-busy={loading} className="space-y-8">
             {cvs.length >= MAX_CVS_LIMIT && (
               <Alert variant="info" title="Đã đạt giới hạn 10 CV">
                 Mỗi tài khoản sinh viên lưu trữ tối đa 10 phiên bản CV. Hãy chỉnh sửa hoặc xóa bớt

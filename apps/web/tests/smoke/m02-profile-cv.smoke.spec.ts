@@ -1175,6 +1175,11 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
     }
     await page.getByRole('button', { name: 'Hiển thị dạng lưới tài liệu' }).click();
 
+    let defaultRequests = 0;
+    page.on('request', request => {
+      if (request.url().endsWith('/default') && request.method() !== 'OPTIONS') defaultRequests++;
+    });
+    state.failCvListLoad = true;
     // Set CV #2 as default via overflow menu and verify toast + persistence across reload
     await page.getByRole('button', { name: 'Thao tác cho CV CV Fullstack PDF #2' }).click();
     await page.getByRole('menuitem', { name: 'Đặt làm mặc định' }).click();
@@ -1182,6 +1187,15 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
       page.getByRole('status').getByText(/Đã đặt ‘CV Fullstack PDF #2’ làm CV mặc định/),
     ).toBeVisible();
 
+    const stale = page.getByText(/Đang hiển thị danh sách đã tải trước đó/);
+    await expect(stale).toBeVisible();
+    await expect(page.locator('[inert]').filter({ hasText: 'CV Fullstack PDF #2' }).first()).toBeAttached();
+    await captureEvidence(page, 'default-stale');
+    state.failCvListLoad = false;
+    await page.getByRole('button', { name: 'Thử lại' }).click();
+    await expect(stale).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Xem CV CV Fullstack PDF #2' })).toBeVisible();
+    expect(defaultRequests).toBe(1);
     await page.reload();
     await expect(page.getByText('cv-backend-real.pdf')).toBeVisible();
     const defaultBadges = page.getByText('CV mặc định', { exact: true });
