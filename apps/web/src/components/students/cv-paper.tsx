@@ -46,8 +46,7 @@ function Entry({ title, dates, subtitle, description, url, miniature }: {
 }
 
 export function CvPaper({ cv, name, email, phone, university, major, miniature }: Props) {
-  const school = [university, major].filter(Boolean).join(' · ');
-  const contacts = [email, phone, school].filter(Boolean);
+  const contacts = [email, phone].filter(Boolean);
   return (
     <div className={miniature ? styles.thumbnail : styles.document} aria-hidden={miniature}>
       <div className={styles.paper} id={miniature ? undefined : 'cv-printable-document'}>
@@ -58,6 +57,8 @@ export function CvPaper({ cv, name, email, phone, university, major, miniature }
           <div className={styles.contact}>
             <h2>{cv.title}</h2>
             {contacts.length > 0 && <p>{contacts.join('  ·  ')}</p>}
+            {university && <p>{university}</p>}
+            {major && <p>{major}</p>}
           </div>
         </div>
         {cv.summary?.trim() && (

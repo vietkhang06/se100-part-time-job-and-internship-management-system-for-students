@@ -47,7 +47,8 @@
 .paper h2 { font-size: 1.3em; font-weight: 700; color: var(--accent); margin-top: .18em; }
 .paper p { white-space: pre-wrap; }
 .subtitle { color: #43536e; }
-.identity p { margin-top: .8em; font-size: .92em; }
+.identity p { margin-top: .55em; font-size: .92em; text-wrap: balance; }
+.identity p + p { margin-top: .12em; }
 .paper section { margin-top: 1.4em; }
 .paper h3 {
   display: flex;
