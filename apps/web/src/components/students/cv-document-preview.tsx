@@ -1,5 +1,6 @@
 'use client';
 
+import { CvPaper } from './cv-paper';
 import * as React from 'react';
 import { clsx } from 'clsx';
 import { FileText, Link2 } from 'lucide-react';
@@ -201,7 +202,9 @@ export function CvDocumentPreview({
       );
     }
 
-    // 4. Internally structured CV -> Render real stored CV template using real fields
+    if (detail) {
+      return <CvPaper cv={detail} name={studentName} email={studentEmail} miniature />;
+    }
     return (
       <StructuredPaperSheet
         cv={cv}

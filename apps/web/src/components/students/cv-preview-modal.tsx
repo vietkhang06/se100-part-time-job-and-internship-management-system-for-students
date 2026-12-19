@@ -1,5 +1,6 @@
 'use client';
 
+import { CvPaper } from './cv-paper';
 import * as React from 'react';
 import { clsx } from 'clsx';
 import { Download, ExternalLink, FileText, Pencil, Printer, ZoomIn, ZoomOut } from 'lucide-react';
@@ -268,6 +269,9 @@ export function CvPreviewModal({
                 </div>
               )}
             </div>
+          ) : !hasFileAsset && !hasExternalUrl ? (
+            <CvPaper cv={cv} name={userFullName} email={userEmail} phone={userPhone}
+              university={userUniversity} major={userMajor} />
           ) : (
             <div className="rounded-lg border border-border bg-muted p-3 sm:p-6 print:border-0 print:bg-white print:p-0">
               {/* Non-PDF attachment banner when viewing structured sheet */}

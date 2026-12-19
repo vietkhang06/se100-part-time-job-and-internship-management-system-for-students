@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ArrowLeft,
   Briefcase,
+  Flag,
   Users,
 } from 'lucide-react';
 import { UserRole } from '@campusjob/contracts';
@@ -31,12 +32,22 @@ import {
   unsaveJob,
 } from '@/lib/m03-api';
 import { getM03ErrorMessage } from '@/lib/m03-labels';
+import { Button } from '@/components/ui/button';
 import { Pager } from '@/components/m05/pager';
+import { ViolationReportDialog } from '@/components/reports/violation-report-dialog';
 import { ReviewItems, ReviewSummaryCard } from '@/components/reviews/review-list';
 import { listCompanyReviews } from '@/lib/reviews-api';
 import { useAsyncResource } from '@/lib/use-async-resource';
 
-function CompanyReviews({ companyId }: { companyId: string }) {
+function CompanyReviews({
+  companyId,
+  isStudent,
+  onReportReview,
+}: {
+  companyId: string;
+  isStudent: boolean;
+  onReportReview: (review: { id: string; rating: number }) => void;
+}) {
   const [page, setPage] = React.useState(1);
   const load = React.useCallback(() => listCompanyReviews(companyId, page), [companyId, page]);
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải đánh giá doanh nghiệp.');
@@ -48,7 +59,25 @@ function CompanyReviews({ companyId }: { companyId: string }) {
         : data.data.length === 0 ? <EmptyState title="Chưa có đánh giá công khai" description="Các đánh giá hiển thị sẽ xuất hiện tại đây." />
         : <>
           <ReviewSummaryCard summary={data.summary} />
-          <ReviewItems reviews={data.data} />
+          <ReviewItems
+            reviews={data.data}
+            renderActions={
+              isStudent
+                ? (review) => (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => onReportReview({ id: review.id, rating: review.rating })}
+                    >
+                      <Flag className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                      Báo cáo đánh giá
+                    </Button>
+                  )
+                : undefined
+            }
+          />
           <Pager meta={data.meta} onPage={setPage} />
         </>}
     </section>
@@ -70,6 +99,11 @@ export default function CompanyDetailPage() {
   const [company, setCompany] = React.useState<PublicCompanyDetailDto | null>(null);
   const [savedJobIds, setSavedJobIds] = React.useState<Set<string>>(new Set());
   const [savingJobId, setSavingJobId] = React.useState<string | null>(null);
+  const [reportTarget, setReportTarget] = React.useState<{
+    targetType: 'COMPANY' | 'REVIEW';
+    targetId: string;
+    targetLabel: string;
+  } | null>(null);
 
   React.useEffect(() => {
     if (!companyId) return;
@@ -215,14 +249,34 @@ export default function CompanyDetailPage() {
               </div>
 
               <div className="flex-1 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
-                    {company.name}
-                  </h1>
-                  <Badge variant="success" className="gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Đã xác thực</span>
-                  </Badge>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
+                      {company.name}
+                    </h1>
+                    <Badge variant="success" className="gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Đã xác thực</span>
+                    </Badge>
+                  </div>
+                  {isStudent && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() =>
+                        setReportTarget({
+                          targetType: 'COMPANY',
+                          targetId: company.id,
+                          targetLabel: company.name,
+                        })
+                      }
+                    >
+                      <Flag className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                      Báo cáo doanh nghiệp
+                    </Button>
+                  )}
                 </div>
 
                 {company.industry && (
@@ -344,8 +398,27 @@ export default function CompanyDetailPage() {
             </div>
           )}
         </section>
-        <CompanyReviews key={companyId} companyId={companyId} />
+        <CompanyReviews
+          key={companyId}
+          companyId={companyId}
+          isStudent={isStudent}
+          onReportReview={(review) =>
+            setReportTarget({
+              targetType: 'REVIEW',
+              targetId: review.id,
+              targetLabel: `Đánh giá ${review.rating} sao`,
+            })
+          }
+        />
       </PageContainer>
+
+      <ViolationReportDialog
+        isOpen={reportTarget !== null}
+        onClose={() => setReportTarget(null)}
+        targetType={reportTarget?.targetType ?? 'COMPANY'}
+        targetId={reportTarget?.targetId ?? ''}
+        targetLabel={reportTarget?.targetLabel}
+      />
     </div>
   );
 }

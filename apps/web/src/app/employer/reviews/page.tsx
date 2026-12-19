@@ -10,6 +10,7 @@ import { Pager } from '@/components/m05/pager';
 import { RoleGate } from '@/components/m05/role-gate';
 import { ReviewItems, ReviewSummaryCard } from '@/components/reviews/review-list';
 import { ReplyDialog } from '@/components/reviews/reply-dialog';
+import { ViolationReportDialog } from '@/components/reports/violation-report-dialog';
 import { listEmployerReviews } from '@/lib/reviews-api';
 import { useAsyncResource } from '@/lib/use-async-resource';
 
@@ -30,6 +31,7 @@ export default function EmployerReviewsPage() {
 function EmployerReviewsContent() {
   const [page, setPage] = React.useState(1);
   const [replyingId, setReplyingId] = React.useState<string | null>(null);
+  const [reportTarget, setReportTarget] = React.useState<{ targetId: string; targetLabel: string } | null>(null);
   const load = React.useCallback(() => listEmployerReviews(page), [page]);
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải đánh giá.');
   const reviews = data?.data ?? [];
@@ -54,13 +56,29 @@ function EmployerReviewsContent() {
           ) : (
             <ReviewItems
               reviews={reviews}
-              renderActions={(review) =>
-                review.reply ? null : (
-                  <Button type="button" size="sm" variant="outline" onClick={() => setReplyingId(review.id)}>
-                    Phản hồi
+              renderActions={(review) => (
+                <div className="flex flex-wrap gap-2">
+                  {!review.reply && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => setReplyingId(review.id)}>
+                      Phản hồi
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() =>
+                      setReportTarget({
+                        targetId: review.id,
+                        targetLabel: `Đánh giá ${review.rating} sao`,
+                      })
+                    }
+                  >
+                    Báo cáo đánh giá
                   </Button>
-                )
-              }
+                </div>
+              )}
             />
           )}
           <Pager meta={data.meta} isLoading={isLoading} onPage={setPage} />
@@ -71,6 +89,14 @@ function EmployerReviewsContent() {
         reviewId={replyingId}
         onClose={() => setReplyingId(null)}
         onReplied={() => void reload()}
+      />
+
+      <ViolationReportDialog
+        isOpen={reportTarget !== null}
+        onClose={() => setReportTarget(null)}
+        targetType="REVIEW"
+        targetId={reportTarget?.targetId ?? ''}
+        targetLabel={reportTarget?.targetLabel}
       />
     </div>
   );

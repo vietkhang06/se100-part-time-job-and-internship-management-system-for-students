@@ -12,11 +12,11 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', isLoading = false, children, disabled, ...props }, ref) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer';
+      'inline-flex max-w-full items-center justify-center text-balance font-semibold rounded-lg [&_svg]:shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer';
 
     const variants = {
       primary:
-        'bg-blue-600 text-white border border-blue-600 shadow-sm hover:bg-blue-700 hover:border-blue-700 focus-visible:ring-primary',
+        'bg-primary text-primary-foreground border border-primary shadow-sm hover:bg-primary-hover hover:border-primary-hover focus-visible:ring-primary',
       secondary:
         'bg-slate-900 text-white border border-slate-900 shadow-sm hover:bg-slate-800 hover:border-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100 dark:hover:bg-slate-200 focus-visible:ring-slate-500',
       outline:
@@ -30,14 +30,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const sizes = {
-      sm: 'h-8 px-3 text-xs gap-1.5',
-      md: 'h-10 px-4 text-sm gap-2',
-      lg: 'h-12 px-6 text-base gap-2.5',
+      sm: 'min-h-8 py-1 px-3 text-xs gap-1.5',
+      md: 'min-h-10 py-1 px-4 text-sm gap-2',
+      lg: 'min-h-12 py-1 px-6 text-base gap-2.5',
     };
 
     return (
       <button
         ref={ref}
+        aria-busy={isLoading || undefined}
         disabled={disabled || isLoading}
         className={twMerge(clsx(baseStyles, variants[variant], sizes[size], className))}
         {...props}

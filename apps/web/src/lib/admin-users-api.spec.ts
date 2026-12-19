@@ -47,4 +47,31 @@ describe('adminUsersApi (W-M01-02)', () => {
     expect(fetchMock.mock.calls[1][1]?.method).toBe('PATCH');
     expect(fetchMock.mock.calls[1][1]?.body).toBe(JSON.stringify({ enabled: true }));
   });
+
+  it('builds query string for listAuditLogs with filters and pagination', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [], total: 0, page: 3, pageSize: 20 }),
+    } as Response);
+
+    await adminUsersApi.listAuditLogs({
+      accountId: 'acc-1',
+      action: 'MODERATOR_ROLE_GRANTED',
+      entityType: 'USER',
+      fromDate: '2026-12-01',
+      toDate: '2026-12-19',
+      page: 3,
+      pageSize: 20,
+    });
+
+    const calledUrl = String(fetchMock.mock.calls[0][0]);
+    expect(calledUrl).toContain('/admin/audit-logs?');
+    expect(calledUrl).toContain('accountId=acc-1');
+    expect(calledUrl).toContain('action=MODERATOR_ROLE_GRANTED');
+    expect(calledUrl).toContain('entityType=USER');
+    expect(calledUrl).toContain('fromDate=2026-12-01');
+    expect(calledUrl).toContain('toDate=2026-12-19');
+    expect(calledUrl).toContain('page=3');
+    expect(calledUrl).toContain('pageSize=20');
+  });
 });

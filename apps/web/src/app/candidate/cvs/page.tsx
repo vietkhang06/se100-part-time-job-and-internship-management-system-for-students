@@ -7,6 +7,7 @@
  *  - Bảo đảm bất biến chỉ có 1 CV mặc định, bảo vệ FileAsset & CV Snapshot ứng tuyển.
  */
 
+import { CvLoadVersion } from '@/lib/cv-load-version';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Dialog } from '@/components/ui/dialog';
@@ -100,6 +101,7 @@ function CandidateCvsContent() {
   const { showToast, clearToasts } = useToast();
   const createCvButtonRef = useRef<HTMLButtonElement | null>(null);
 
+  const listVersion = useRef(new CvLoadVersion());
   const [loading, setLoading] = useState(true);
   const [cvs, setCvs] = useState<CvListItemDto[]>([]);
   const [detailsById, setDetailsById] = useState<Record<string, CvDto>>({});
@@ -153,12 +155,13 @@ function CandidateCvsContent() {
     null,
   );
 
-  const hydrateMissingDetails = useCallback((items: CvListItemDto[]) => {
+  const hydrateMissingDetails = useCallback((items: CvListItemDto[], isCurrent: () => boolean) => {
     const ordered = [...items].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
     ordered.forEach((item) => {
       m02Api
         .getCvDetail(item.id)
         .then((res) => {
+          if (!isCurrent()) return;
           setDetailsById((prev) => {
             const existing = prev[item.id];
             if (existing && existing.updatedAt === res.cv.updatedAt) {
@@ -173,44 +176,31 @@ function CandidateCvsContent() {
     });
   }, []);
 
-  const loadCvs = useCallback(async () => {
+  const loadCvs = useCallback(async (completedSummary?: string) => {
+    // A mutation can start a newer reload before a manual refresh resolves.
+    const isCurrent = listVersion.current.begin();
     setLoading(true);
     setLoadError(null);
     setActionError(null);
     try {
-      const res = await m02Api.listCvs();
-      setCvs(res.data);
-      hydrateMissingDetails(res.data);
+      const { data } = await m02Api.listCvs();
+      if (!isCurrent()) return;
+      setCvs(data);
+      hydrateMissingDetails(data, isCurrent);
     } catch (err) {
-      setLoadError(
-        formatM02ErrorMessage(err, 'Không thể tải danh sách CV. Vui lòng thử lại.'),
-      );
+      if (!isCurrent()) return;
+      const message = formatM02ErrorMessage(err, 'Không thể tải danh sách CV. Vui lòng thử lại.');
+      setLoadError(completedSummary ? completedSummary + '. Chưa cập nhật được danh sách CV. ' + message : message);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [hydrateMissingDetails]);
 
-  const refreshCvsAfterMutation = useCallback(
-    async (completedSummary: string) => {
-      try {
-        const res = await m02Api.listCvs();
-        setCvs(res.data);
-        hydrateMissingDetails(res.data);
-      } catch (err) {
-        setActionError({
-          title: 'Chưa đồng bộ được danh sách CV mới nhất',
-          message: `${completedSummary}, nhưng chưa tải lại được danh sách từ máy chủ. ${formatM02ErrorMessage(
-            err,
-            'Kiểm tra kết nối rồi thử tải lại.',
-          )}`,
-          canRetryReload: true,
-        });
-      }
-    },
-    [hydrateMissingDetails],
-  );
+  const listReady = !loading && !loadError;
+  const hasCachedCvs = cvs.length > 0;
 
   useEffect(() => {
+    const versions = listVersion.current;
     void loadCvs();
     m02Api
       .getProfile()
@@ -218,6 +208,7 @@ function CandidateCvsContent() {
       .catch(() => {
         // Non-blocking enrichment for structured CV paper header
       });
+    return () => { versions.invalidate(); };
   }, [loadCvs]);
 
   const defaultCv = useMemo(() => cvs.find((item) => item.isDefault) ?? null, [cvs]);
@@ -258,8 +249,10 @@ function CandidateCvsContent() {
     });
   }, []);
 
-  const openCreateModal = () => {
-    if (cvs.length >= MAX_CVS_LIMIT) return;
+  const [initialFlow, setInitialFlow] = useState<'quick_upload' | 'detailed_builder'>('quick_upload');
+  const openCreateModal = useCallback((flow: typeof initialFlow = 'quick_upload') => {
+    if (!listReady || cvs.length >= MAX_CVS_LIMIT) return;
+    setInitialFlow(flow);
     clearToasts();
     setActionError(null);
     setEditorMode('create');
@@ -277,7 +270,20 @@ function CandidateCvsContent() {
     lastFailedFileRef.current = null;
     setUploadedAsset(null);
     setExistingFileAsset(null);
-  };
+  }, [clearToasts, cvs.length, listReady]);
+
+  const action = params.get('action');
+  const handledAction = useRef(false);
+  useEffect(() => {
+    if (!action) { handledAction.current = false; return; }
+    if (handledAction.current || !listReady ||
+      (action !== 'create' && action !== 'upload')) return;
+    handledAction.current = true;
+    openCreateModal(action === 'create' ? 'detailed_builder' : 'quick_upload');
+    const next = new URLSearchParams(params);
+    next.delete('action');
+    window.history.replaceState(null, '', '/candidate/cvs' + (next.size ? '?' + next : ''));
+  }, [action, params, listReady, openCreateModal]);
 
   const openEditModal = useCallback(
     async (cvId: string) => {
@@ -543,7 +549,7 @@ function CandidateCvsContent() {
       setExistingFileAsset(null);
       if (actionDoneText) {
         showToast(actionDoneText);
-        await refreshCvsAfterMutation(actionDoneText);
+        await loadCvs(actionDoneText);
       }
     } catch (err) {
       setFormError(
@@ -607,7 +613,7 @@ function CandidateCvsContent() {
         ? `Đã đặt ‘${targetTitle}’ làm CV mặc định`
         : 'Đã đặt CV mặc định';
       showToast(doneText);
-      await refreshCvsAfterMutation(doneText);
+      await loadCvs(doneText);
     } catch (err) {
       setActionError({
         title: 'Chưa đặt được CV mặc định',
@@ -681,7 +687,7 @@ function CandidateCvsContent() {
       window.requestAnimationFrame(() => {
         createCvButtonRef.current?.focus();
       });
-      await refreshCvsAfterMutation(doneText);
+      await loadCvs(doneText);
     } catch (err) {
       const isInUse = isCvInUseDeleteError(err);
       const isTransient = !isInUse && isTransientRetryableError(err);
@@ -702,10 +708,10 @@ function CandidateCvsContent() {
     <div className="mx-auto w-full max-w-[1120px] space-y-8">
       <div className="space-y-8 no-print">
         <CvStudioHeader
-          cvCount={cvs.length}
+          cvCount={listReady || hasCachedCvs ? cvs.length : null}
           loading={loading}
           onRefresh={() => void loadCvs()}
-          onCreate={openCreateModal}
+          onCreate={listReady ? () => openCreateModal() : undefined}
           createButtonRef={createCvButtonRef}
         />
 
@@ -736,14 +742,16 @@ function CandidateCvsContent() {
           </Alert>
         )}
 
-        {loading ? (
-          <CvStudioSkeleton />
-        ) : loadError ? (
-          <ErrorState message={loadError} onRetry={() => void loadCvs()} />
-        ) : cvs.length === 0 ? (
-          <CvEmptyState onCreate={openCreateModal} />
-        ) : (
-          <div className="space-y-8">
+        {loadError && (
+          <ErrorState
+            message={hasCachedCvs ? loadError + ' Đang hiển thị danh sách đã tải trước đó.' : loadError}
+            onRetry={() => void loadCvs()}
+          />
+        )}
+        {!hasCachedCvs && loading && <CvStudioSkeleton />}
+        {!hasCachedCvs && listReady && <CvEmptyState onCreate={() => openCreateModal()} />}
+        {hasCachedCvs && (
+          <div inert={!listReady} aria-busy={loading} className="space-y-8">
             {cvs.length >= MAX_CVS_LIMIT && (
               <Alert variant="info" title="Đã đạt giới hạn 10 CV">
                 Mỗi tài khoản sinh viên lưu trữ tối đa 10 phiên bản CV. Hãy chỉnh sửa hoặc xóa bớt
@@ -804,7 +812,7 @@ function CandidateCvsContent() {
                 setDeleteErrorKind(null);
                 setDeleteTarget(item);
               }}
-              onCreate={openCreateModal}
+              onCreate={listReady ? () => openCreateModal() : undefined}
             />
           </div>
         )}
@@ -812,6 +820,7 @@ function CandidateCvsContent() {
 
       {/* MODAL TẠO / SỬA CV */}
       <CvFormModal
+        initialFlow={initialFlow}
         mode={editorMode}
         loading={editorLoading}
         loadError={editorLoadError}
@@ -984,6 +993,7 @@ function CandidateCvsContent() {
 }
 
 export default function CandidateCvsPage() {
+  const { user } = useAuth();
   return (
     <Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}>
     <RoleGate
@@ -997,7 +1007,7 @@ export default function CandidateCvsPage() {
         </div>
       }
     >
-      <CandidateCvsContent />
+      <CandidateCvsContent key={user?.id} />
     </RoleGate>
     </Suspense>
   );

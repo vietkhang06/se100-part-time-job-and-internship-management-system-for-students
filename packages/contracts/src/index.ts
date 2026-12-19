@@ -98,6 +98,7 @@ export enum CvErrorCode {
 }
 
 export interface ApiErrorResponse {
+  retryAfterSeconds?: number;
   statusCode: number;
   message: string | string[];
   error: string;
@@ -834,6 +835,7 @@ export interface JobPostingDto {
   rejectionReason?: string | null;
   rejectedAt?: string | null;
   hiddenByModeration?: boolean;
+  inModerationQueue?: boolean;
   createdAt: string;
   updatedAt: string;
 }

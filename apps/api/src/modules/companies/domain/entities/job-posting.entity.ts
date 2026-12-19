@@ -137,7 +137,7 @@ export class JobPostingEntity {
     }
   }
 
-  toDto(extras?: { saveCount?: number }): JobPostingDto {
+  toDto(extras?: { saveCount?: number; inModerationQueue?: boolean }): JobPostingDto {
     return {
       id: this.id,
       companyId: this.companyId,
@@ -159,9 +159,12 @@ export class JobPostingEntity {
       status: this.status,
       viewCount: this.viewCount,
       saveCount: extras?.saveCount,
-      rejectionReason: this.rejectionReason,
-      rejectedAt: this.rejectedAt ? this.rejectedAt.toISOString() : null,
+      rejectionReason: extras?.inModerationQueue ? null : this.rejectionReason,
+      rejectedAt: extras?.inModerationQueue ? null : this.rejectedAt?.toISOString() ?? null,
       hiddenByModeration: this.hiddenByModeration,
+      ...(extras?.inModerationQueue !== undefined
+        ? { inModerationQueue: extras.inModerationQueue }
+        : {}),
       createdAt: this.createdAt.toISOString(),
       updatedAt: this.updatedAt.toISOString(),
     };

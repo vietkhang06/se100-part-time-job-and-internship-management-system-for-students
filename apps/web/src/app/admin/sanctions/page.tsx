@@ -17,6 +17,8 @@ import { RoleGate } from '@/components/m05/role-gate';
 import { VerdictDialog } from '@/components/sanctions/verdict-dialog';
 import { SanctionDetailDialog } from '@/components/sanctions/sanction-detail-dialog';
 import { SanctionItems } from '@/components/sanctions/sanction-list';
+import { ApiClientError } from '@/lib/api-client';
+import { adminUsersApi, type AdminUserItem } from '@/lib/admin-users-api';
 import { listReportsAwaitingVerdict, listSanctions } from '@/lib/sanctions-api';
 import { refreshVerdictListAfterOutcome } from '@/lib/sanctions-ui-state';
 import { useAsyncResource } from '@/lib/use-async-resource';
@@ -153,8 +155,49 @@ function HistoryTab() {
   const [status, setStatus] = React.useState('');
   const [type, setType] = React.useState('');
   const [targetId, setTargetId] = React.useState('');
+  const [targetQuery, setTargetQuery] = React.useState('');
+  const [selectedTarget, setSelectedTarget] = React.useState<AdminUserItem | null>(null);
+  const [targetResults, setTargetResults] = React.useState<AdminUserItem[]>([]);
+  const [isSearchingTarget, setIsSearchingTarget] = React.useState(false);
+  const [targetSearchError, setTargetSearchError] = React.useState<string | null>(null);
+  const searchSeqRef = React.useRef(0);
   const [page, setPage] = React.useState(1);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const trimmed = targetQuery.trim();
+    if (!trimmed || selectedTarget) {
+      setTargetResults([]);
+      setTargetSearchError(null);
+      setIsSearchingTarget(false);
+      return;
+    }
+    const seq = ++searchSeqRef.current;
+    setIsSearchingTarget(true);
+    setTargetSearchError(null);
+    const timer = setTimeout(() => {
+      void adminUsersApi
+        .list({ search: trimmed, page: 1, pageSize: 10 })
+        .then((res) => {
+          if (searchSeqRef.current !== seq) return;
+          setTargetResults(res.items);
+        })
+        .catch((err) => {
+          if (searchSeqRef.current !== seq) return;
+          setTargetSearchError(
+            err instanceof ApiClientError ? err.message : 'Không thể tìm đối tượng chế tài.',
+          );
+          setTargetResults([]);
+        })
+        .finally(() => {
+          if (searchSeqRef.current === seq) {
+            setIsSearchingTarget(false);
+          }
+        });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [targetQuery, selectedTarget]);
+
   const load = React.useCallback(
     () =>
       listSanctions({
@@ -190,15 +233,74 @@ function HistoryTab() {
             }}
             options={TYPE_FILTER}
           />
-          <Input
-            label="Mã đối tượng (UUID)"
-            placeholder="Lọc theo ID..."
-            value={targetId}
-            onChange={(e) => {
-              setTargetId(e.target.value);
-              setPage(1);
-            }}
-          />
+          <div className="relative space-y-1">
+            <Input
+              label="Tìm đối tượng theo tên hoặc email"
+              placeholder="Nhập tên hoặc email..."
+              value={selectedTarget ? `${selectedTarget.fullName} (${selectedTarget.email})` : targetQuery}
+              onChange={(e) => {
+                setSelectedTarget(null);
+                setTargetId('');
+                setTargetQuery(e.target.value);
+                setPage(1);
+              }}
+            />
+            {selectedTarget && (
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  Đã chọn: {selectedTarget.fullName} · {selectedTarget.role}
+                </span>
+                <button
+                  type="button"
+                  className="text-primary hover:underline"
+                  onClick={() => {
+                    setSelectedTarget(null);
+                    setTargetId('');
+                    setTargetQuery('');
+                    setPage(1);
+                  }}
+                >
+                  Xóa chọn
+                </button>
+              </div>
+            )}
+            {!selectedTarget && targetQuery.trim().length > 0 && (
+              <div className="absolute z-20 mt-1 w-full rounded-md border border-border bg-card shadow-md max-h-60 overflow-y-auto">
+                {isSearchingTarget ? (
+                  <div className="p-3 text-xs text-muted-foreground">Đang tìm đối tượng...</div>
+                ) : targetSearchError ? (
+                  <div className="p-3 text-xs text-destructive">{targetSearchError}</div>
+                ) : targetResults.length === 0 ? (
+                  <div className="p-3 text-xs text-muted-foreground">
+                    Không tìm thấy tài khoản phù hợp.
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {targetResults.map((user) => (
+                      <li key={user.id}>
+                        <button
+                          type="button"
+                          className="w-full px-3 py-2 text-left text-xs hover:bg-secondary/40"
+                          onClick={() => {
+                            setSelectedTarget(user);
+                            setTargetId(user.id);
+                            setTargetQuery(user.fullName);
+                            setTargetResults([]);
+                            setPage(1);
+                          }}
+                        >
+                          <div className="font-medium text-foreground">{user.fullName}</div>
+                          <div className="text-muted-foreground">
+                            {user.email} · {user.role} · {user.status}
+                          </div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </Card>
 

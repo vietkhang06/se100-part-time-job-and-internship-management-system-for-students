@@ -37,7 +37,10 @@ export function refreshSession(): Promise<RefreshResponseDto> {
         return response;
       })
       .catch((error) => {
-        setAccessToken(null);
+        if (error instanceof ApiClientError && error.status === 401) {
+          setAccessToken(null);
+          if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth:expired'));
+        }
         throw error;
       })
       .finally(() => {

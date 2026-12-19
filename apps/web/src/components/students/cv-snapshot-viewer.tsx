@@ -44,7 +44,7 @@ export function SkillGapNotice({
 
       {hasJobSkillsProp && !analysis.jobHasRequiredSkills && (
         <p className="text-xs text-muted-foreground">
-          Tin tuyển dụng chưa khai báo danh sách kỹ năng yêu cầu (<code>requiredSkills</code> rỗng).
+          {analysis.cvHasSkills ? 'Tin tuyển dụng chưa nêu kỹ năng yêu cầu.' : 'Chưa đủ thông tin kỹ năng để tính điểm phù hợp.'}
         </p>
       )}
 
@@ -351,4 +351,3 @@ export function CvSnapshotViewer({
     </div>
   );
 }
-

@@ -4,6 +4,7 @@ import { queueLoginToast } from '@/components/ui/toast';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { BrandMark } from '@/components/ui/brand';
 import * as React from 'react';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -18,6 +19,10 @@ export default function LoginPage() {
   const { login, isLoading: isAuthLoading } = useAuth();
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [expired, setExpired] = React.useState(false);
+  React.useEffect(() => {
+    setExpired(new URLSearchParams(window.location.search).get('expired') === '1');
+  }, []);
   const [errors, setErrors] = React.useState<{ email?: string; password?: string; form?: string }>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const emailRef = React.useRef<HTMLInputElement>(null);
@@ -61,9 +66,7 @@ export default function LoginPage() {
     <AuthShell badgeText="Đăng nhập hệ thống">
       <Card className="w-full">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold">
-            CJ
-          </div>
+          <div className="mx-auto mb-2"><BrandMark size={40} /></div>
           <CardTitle>Đăng nhập CampusJob</CardTitle>
           <CardDescription>
             Truy cập hệ thống quản lý việc làm & thực tập sinh viên
@@ -98,6 +101,7 @@ export default function LoginPage() {
                 Quên mật khẩu?
               </Link>
             </div>
+            {expired && !errors.form && <p role="status">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</p>}
             {errors.form && <p className="text-sm text-destructive" role="alert">{errors.form}</p>}
             <Button type="submit" variant="primary" className="w-full" isLoading={isSubmitting} disabled={isAuthLoading}>
               Đăng nhập

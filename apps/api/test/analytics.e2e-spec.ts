@@ -212,4 +212,39 @@ describe('UC55 production HTTP and real guarded PostgreSQL', () => {
       }
     } finally { spy.mockRestore(); }
   });
+  it('returns identical RPT-06 and RPT-07 results under PostgreSQL UTC and Asia/Ho_Chi_Minh session timezones', async () => {
+    const existingJob = await db.jobPosting.findFirstOrThrow();
+    const tzReviewIds = [randomUUID(), randomUUID(), randomUUID()];
+    const tzAppIds = [randomUUID(), randomUUID()];
+    const tzViewId = randomUUID();
+    try {
+      await db.jobViewLog.create({ data: { id: tzViewId, jobId: existingJob.id, viewerKey: 'tz-boundary', viewDate: '2026-12-19', createdAt: new Date('2026-12-18T17:00:00.000Z') } });
+      await db.application.createMany({ data: [
+        { id: tzAppIds[0], jobId: existingJob.id, studentId: randomUUID(), cvId: id(40), cvSnapshot: {}, createdAt: new Date('2026-12-18T16:59:59.999Z') },
+        { id: tzAppIds[1], jobId: existingJob.id, studentId: randomUUID(), cvId: id(40), cvSnapshot: {}, createdAt: new Date('2026-12-18T17:00:00.000Z') },
+      ] });
+      await db.review.createMany({ data: [
+        { id: tzReviewIds[0], applicationId: randomUUID(), studentId: id(1), companyId: id(20), rating: 2, visibility: 'VISIBLE', createdAt: new Date('2026-12-18T16:59:59.999Z') },
+        { id: tzReviewIds[1], applicationId: randomUUID(), studentId: id(1), companyId: id(20), rating: 4, visibility: 'VISIBLE', createdAt: new Date('2026-12-18T17:00:00.000Z') },
+        { id: tzReviewIds[2], applicationId: randomUUID(), studentId: id(1), companyId: id(20), rating: 5, visibility: 'VISIBLE', createdAt: new Date('2026-12-19T16:59:59.999Z') },
+      ] });
+      const resultsByTz: Record<string, { rpt06: unknown; rpt07: unknown }> = {};
+      for (const tz of ['UTC', 'Asia/Ho_Chi_Minh']) {
+        await db.$executeRawUnsafe(`SET TIME ZONE '${tz}'`);
+        const shown = await db.$queryRaw<{ TimeZone: string }[]>`SHOW TIME ZONE`;
+        expect(shown[0].TimeZone).toBe(tz);
+        const rpt06 = await get('06', { fromDate: '2026-12-19', toDate: '2026-12-19' }).expect(200);
+        const rpt07 = await get('07', { fromDate: '2026-12-19', toDate: '2026-12-19', companyId: id(20) }).expect(200);
+        expect(rpt06.body.data.items[0]).toMatchObject({ viewCount: 1, applicationCount: 1, interviewedApplicationCount: 0, hiredCount: 0 });
+        expect(rpt07.body.data.items).toEqual([expect.objectContaining({ month: '2026-12', reviewCount: 2, averageRating: 4.5 })]);
+        resultsByTz[tz] = { rpt06: rpt06.body.data.items[0], rpt07: rpt07.body.data.items };
+      }
+      expect(resultsByTz['UTC']).toEqual(resultsByTz['Asia/Ho_Chi_Minh']);
+    } finally {
+      await db.$executeRawUnsafe(`SET TIME ZONE 'UTC'`);
+      await db.review.deleteMany({ where: { id: { in: tzReviewIds } } });
+      await db.application.deleteMany({ where: { id: { in: tzAppIds } } });
+      await db.jobViewLog.deleteMany({ where: { id: tzViewId } });
+    }
+  });
 });

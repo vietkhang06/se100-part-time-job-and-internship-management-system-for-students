@@ -26,6 +26,7 @@ import { CurrentUser } from '../../../../shared/decorators/current-user.decorato
 import {
   CreateViolationReportDto,
   ListMyReportsQueryDto,
+  ResolveReportTargetQueryDto,
 } from '../../application/dto/violation-report.dto';
 import { CreateViolationReportUseCase } from '../../application/use-cases/create-violation-report.use-case';
 import { ListMyReportsUseCase } from '../../application/use-cases/list-my-reports.use-case';
@@ -52,6 +53,16 @@ export class ReportsController {
     @Body() body: CreateViolationReportDto,
   ): Promise<ViolationReportDto> {
     return this.createReport.execute(user, body);
+  }
+
+  @Get('target-context')
+  @Roles(UserRole.STUDENT, UserRole.EMPLOYER)
+  @ApiOperation({ summary: 'Xác thực và lấy tên hiển thị đối tượng trước khi mở biểu mẫu báo cáo' })
+  async targetContext(
+    @CurrentUser() user: { id: string; role: UserRole },
+    @Query() query: ResolveReportTargetQueryDto,
+  ): Promise<{ targetType: string; targetId: string; targetLabel: string }> {
+    return this.createReport.resolveTargetContext(user, query.targetType, query.targetId);
   }
 
   @Get('mine')

@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { BriefcaseBusiness, Building2, CalendarDays, Files } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
 import { RoleGate } from '@/components/m05/role-gate';
+import { ApiClientError } from '@/lib/api-client';
 import { fetchEmployerJobs } from '@/lib/m03-api';
 import { useAsyncResource } from '@/lib/use-async-resource';
 
@@ -22,8 +24,24 @@ const workspaces = [
   { href: '/employer/interviews', label: 'Lịch phỏng vấn', detail: 'Xem lịch, đề xuất đổi lịch và ghi nhận kết quả', icon: CalendarDays },
 ];
 
-function loadJobTotal() {
-  return Promise.all([fetchEmployerJobs(1), fetchEmployerJobs(1, 1, 'OPEN'), fetchEmployerJobs(1, 1, 'PENDING_APPROVAL')]).then(([all, open, pending]) => ({ all: all.total, open: open.total, pending: pending.total }));
+async function loadJobTotal() {
+  try {
+    const [all, open, pending] = await Promise.all([
+      fetchEmployerJobs(1),
+      fetchEmployerJobs(1, 1, 'OPEN'),
+      fetchEmployerJobs(1, 1, 'PENDING_APPROVAL'),
+    ]);
+    return { hasCompany: true, all: all.total, open: open.total, pending: pending.total };
+  } catch (err) {
+    if (
+      err instanceof ApiClientError &&
+      (err.errorResponse.code === 'EMPLOYER_HAS_NO_COMPANY' ||
+        (err.status === 404 && err.message.includes('chưa được liên kết với doanh nghiệp')))
+    ) {
+      return { hasCompany: false, all: 0, open: 0, pending: 0 };
+    }
+    throw err;
+  }
 }
 
 function EmployerOverview() {
@@ -32,6 +50,22 @@ function EmployerOverview() {
   return (
     <div className="space-y-6">
       {header}
+      {total && !total.hasCompany && (
+        <Card className="flex flex-col gap-4 border-primary/30 bg-accent/40 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <Building2 aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-foreground">Chưa có hồ sơ doanh nghiệp</h2>
+              <p className="text-sm text-muted-foreground">
+                Hãy tạo hồ sơ doanh nghiệp và tải lên giấy phép kinh doanh để bắt đầu đăng tin tuyển dụng.
+              </p>
+            </div>
+          </div>
+          <Link href="/employer/company" className="shrink-0">
+            <Button variant="primary">Tạo hồ sơ doanh nghiệp</Button>
+          </Link>
+        </Card>
+      )}
       <Card className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-semibold">

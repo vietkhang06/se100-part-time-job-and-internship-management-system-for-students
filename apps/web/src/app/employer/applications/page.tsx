@@ -5,6 +5,7 @@ import { useAsyncResource } from '@/lib/use-async-resource';
 import { ApplicationTimeline } from '@/components/m04/application-timeline';
 import { MatchingScoreDetails, matchingLabel } from '@/components/m04/matching-score';
 import { CvSnapshotViewer } from '@/components/students/cv-snapshot-viewer';
+import { ViolationReportDialog } from '@/components/reports/violation-report-dialog';
 import { PageHeader } from '@/components/layout/page-header';
 import { Pager } from '@/components/m05/pager';
 import { Alert } from '@/components/ui/alert';
@@ -61,6 +62,7 @@ export default function EmployerApplicationsPage() {
   const detailTrigger = useRef<string | null>(null);
   const actionTrigger = useRef<{ id: string; kind: 'view' | 'reject' | 'invite' } | null>(null);
   const [action, setAction] = useState<Action>(null);
+  const [reportTarget, setReportTarget] = useState<{ targetId: string; targetLabel: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -228,6 +230,17 @@ export default function EmployerApplicationsPage() {
           <Button data-application-id={item.id} data-application-action="reject" size="sm" variant="soft-destructive" disabled={busy} onClick={() => openAction('reject', item)}>Từ chối</Button>
         </>
       )}
+      <Button
+        data-application-id={item.id}
+        data-application-action="report"
+        size="sm"
+        variant="ghost"
+        className="text-muted-foreground hover:text-destructive"
+        disabled={busy}
+        onClick={() => setReportTarget({ targetId: item.studentId, targetLabel: item.cvSnapshot.fullName })}
+      >
+        Báo cáo ứng viên
+      </Button>
     </div>
   );
 
@@ -353,7 +366,7 @@ export default function EmployerApplicationsPage() {
       )}
     {!loading && !error && meta && <Pager meta={{ ...meta, totalItems: meta.total,
       hasPrevPage: meta.page > 1, hasNextPage: meta.page < meta.totalPages }} isLoading={busy} onPage={setPage} />}
-    <Dialog isOpen={detail !== null} onClose={closeDetail} title="CV đã nộp" description={detail ? `${detail.cvSnapshot.fullName} · ${applicationJobTitle(detail)}` : undefined} className="max-w-3xl" footer={<div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={closeDetail}>Đóng</Button>{detail?.status === 'REVIEWING' && <><Button disabled={busy} onClick={() => openAction('invite', detail)}>Mời phỏng vấn</Button><Button variant="soft-destructive" disabled={busy} onClick={() => openAction('reject', detail)}>Từ chối hồ sơ</Button></>}</div>}>
+    <Dialog isOpen={detail !== null} onClose={closeDetail} title="CV đã nộp" description={detail ? `${detail.cvSnapshot.fullName} · ${applicationJobTitle(detail)}` : undefined} className="max-w-3xl" footer={<div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={closeDetail}>Đóng</Button>{detail && <Button variant="ghost" className="text-muted-foreground hover:text-destructive" disabled={busy} onClick={() => { const next = { targetId: detail.studentId, targetLabel: detail.cvSnapshot.fullName }; setDetail(null); setReportTarget(next); }}>Báo cáo ứng viên</Button>}{detail?.status === 'REVIEWING' && <><Button disabled={busy} onClick={() => openAction('invite', detail)}>Mời phỏng vấn</Button><Button variant="soft-destructive" disabled={busy} onClick={() => openAction('reject', detail)}>Từ chối hồ sơ</Button></>}</div>}>
       {detail && <div className="space-y-5">
         <section className="rounded-xl border border-border p-4"><h3 className="text-lg font-semibold">{detail.cvSnapshot.fullName}</h3><p className="break-words">{applicationJobTitle(detail)}</p><div className="mt-2 flex flex-wrap gap-2"><Badge>{applicationStatusLabels[detail.status]}</Badge><span className="text-sm text-muted-foreground">Nộp lúc {formatDateTime(detail.createdAt)}</span></div></section>
         <CvSnapshotViewer key={detail.id} snapshot={detail.cvSnapshot} applicationId={detail.id} requiredSkills={selectedJob?.skills} coverLetter={detail.coverLetter} />
@@ -373,5 +386,12 @@ export default function EmployerApplicationsPage() {
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={closeAction}>Hủy</Button><Button type="submit" variant={action?.kind === 'reject' ? 'destructive' : 'primary'} isLoading={busy}>Xác nhận</Button></div>
       </form>
     </Dialog>
+    <ViolationReportDialog
+      isOpen={reportTarget !== null}
+      onClose={() => setReportTarget(null)}
+      targetType="STUDENT"
+      targetId={reportTarget?.targetId ?? ''}
+      targetLabel={reportTarget?.targetLabel}
+    />
   </div>;
 }

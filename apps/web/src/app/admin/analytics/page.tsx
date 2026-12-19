@@ -68,10 +68,16 @@ function AnalyticsContent() {
     <div className="space-y-6">
       {header}
       <form className="space-y-4 rounded-lg border border-border bg-card p-4" onSubmit={event => {
-        event.preventDefault(); setExportError(null); setApplied({ id, filters: { ...draft, page: undefined } });
+        event.preventDefault();
+        if (!draft.fromDate || !draft.toDate || draft.fromDate > draft.toDate) {
+          setExportError('Khoảng ngày không hợp lệ: Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.');
+          return;
+        }
+        setExportError(null);
+        setApplied({ id, filters: { ...draft, page: undefined } });
       }}>
         <Select label="Báo cáo" value={id} onChange={e => changeReport(e.target.value as AnalyticsReportId)}
-          options={Object.entries(ANALYTICS_REPORTS).map(([value, report]) => ({ value, label: `${value} — ${report.title}` }))} />
+          options={Object.entries(ANALYTICS_REPORTS).map(([value, report]) => ({ value, label: report.title }))} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input label="Từ ngày" type="date" required value={draft.fromDate} max={draft.toDate} onChange={e => setDraft({ ...draft, fromDate: e.target.value })} />
           <Input label="Đến ngày" type="date" required value={draft.toDate} min={draft.fromDate} onChange={e => setDraft({ ...draft, toDate: e.target.value })} />

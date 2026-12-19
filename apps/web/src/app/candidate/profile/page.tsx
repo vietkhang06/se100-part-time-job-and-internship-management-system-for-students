@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { BadgeCheck, BriefcaseBusiness, Contact, Eye, FileText, GraduationCap, RefreshCw, Shapes, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, BriefcaseBusiness, Contact, Eye, Pencil, FileText, GraduationCap, RefreshCw, Shapes, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -510,7 +510,7 @@ function CandidateProfileContent() {
     return (
       <div className="space-y-5" role="status" aria-label="Đang tải hồ sơ sinh viên">
         <div className="h-44 animate-pulse rounded-xl bg-muted" />
-        <div className="h-80 animate-pulse rounded-xl bg-card" />
+        <div className="h-80 animate-pulse rounded-2xl border border-border bg-card" />
       </div>
     );
   }
@@ -520,43 +520,50 @@ function CandidateProfileContent() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-1 pb-6 [overflow-wrap:anywhere] sm:px-0 lg:space-y-6 [&_button]:min-h-11 [&_input]:min-h-11 [&_select]:min-h-11">
+    <div className="mx-auto max-w-[1252px] space-y-5 px-1 pb-6 [overflow-wrap:anywhere] sm:px-0 lg:space-y-6 [&_button]:min-h-11 [&_input]:min-h-11 [&_select]:min-h-11">
+      <div className={editing
+        ? "sticky top-16 z-20 flex flex-wrap items-center justify-between gap-2 bg-background py-2 md:static md:py-0"
+        : "flex flex-wrap items-center justify-between gap-3"}>
+        <h1 className={editing ? "sr-only md:not-sr-only md:text-2xl md:font-bold lg:text-[32px]" : "text-2xl font-bold tracking-tight lg:text-[32px]"}>
+          {editing ? 'Chỉnh sửa hồ sơ' : 'Hồ sơ cá nhân'}
+        </h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" aria-label="Xem trước hồ sơ" aria-haspopup="dialog"
+            onClick={() => setPreviewOpen(true)} className="px-3">
+            <Eye size={17} aria-hidden="true" /> <span className={editing ? "hidden sm:inline" : undefined}>Xem trước</span>
+          </Button>
+          {editing ? (
+            <>
+                <Button type="button" variant="outline" disabled={saving} onClick={cancelEditing}>
+                  Hủy
+                </Button>
+                <Button form="profile-form" type="submit" isLoading={saving} disabled={!isDirty || Boolean(skillDraft.trim())}>
+                  {saving ? 'Đang lưu…' : 'Lưu thay đổi'}
+                </Button>
+            </>
+          ) : (
+            <Button id="profile-edit" aria-label="Chỉnh sửa hồ sơ" className="px-3" onClick={() => {
+              setEditing(true);
+              focusElementById('profile-student-code');
+            }}>
+              <Pencil size={16} aria-hidden="true" /> Chỉnh sửa<span className="hidden sm:inline"> hồ sơ</span>
+            </Button>
+          )}
+        </div>
+      </div>
       <ProfileHeader
         profile={profile}
         displayName={displayName}
-        editing={editing}
         saving={saving}
         onAvatarChange={handleAvatarProfileUpdated}
-        onEdit={() => {
-          setEditing(true);
-          focusElementById('profile-student-code');
-        }}
       />
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.86fr)_minmax(16rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-6">
-        <div className="grid grid-cols-2 gap-2 lg:col-start-2 lg:grid-cols-1 lg:gap-3">
-          <Link
-            href="/candidate/cvs"
-            className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-2 py-2 text-center text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
-          >
-            <FileText size={17} className="shrink-0" aria-hidden="true" />
-            Quản lý CV
-          </Link>
-          <Button
-            variant="outline"
-            className="h-auto rounded-lg px-2 py-2 shadow-none"
-            onClick={() => setPreviewOpen(true)}
-            aria-haspopup="dialog"
-          >
-            <Eye size={18} className="hidden shrink-0 min-[360px]:block" aria-hidden="true" />
-            Xem trước hồ sơ
-          </Button>
-        </div>
-        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.86fr)_minmax(16rem,1fr)] lg:gap-6">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           {editing ? (
             <form
               id="profile-form"
-              className="space-y-5"
+              className="[&_*]:scroll-mt-36 md:[&_*]:scroll-mt-20 rounded-2xl border border-border bg-card px-4 sm:px-6 [&>section+section]:border-t [&>section+section]:border-border [&>section]:border-0 [&>section]:rounded-none [&>section]:px-0 [&>section]:py-5"
               onSubmit={handleSubmit}
               noValidate
             >
@@ -584,9 +591,32 @@ function CandidateProfileContent() {
                 </div>
               )}
 
-              <section className="rounded-xl bg-card p-4 sm:p-6">
+              <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
                 <SectionHeading icon={GraduationCap}>Học vấn</SectionHeading>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.45fr_1fr] gap-4">
+                  <Input
+                    label="Trường đại học"
+                    name="university"
+                    placeholder="VD: Đại học Công nghệ Thông tin - ĐHQG TP.HCM"
+                    maxLength={PROFILE_LIMITS.UNIVERSITY_MAX}
+                    value={form.university}
+                    error={fieldErrors.university}
+                    disabled={saving}
+                    onChange={handleFieldChange}
+                    onBlur={handleFieldBlur}
+                  />
+
+                  <Input
+                    label="Chuyên ngành đào tạo"
+                    name="major"
+                    placeholder="VD: Kỹ thuật Phần mềm"
+                    maxLength={PROFILE_LIMITS.MAJOR_MAX}
+                    value={form.major}
+                    error={fieldErrors.major}
+                    disabled={saving}
+                    onChange={handleFieldChange}
+                    onBlur={handleFieldBlur}
+                  />
                   <div className="space-y-1.5">
                     <Input
                       label="Mã số sinh viên (tùy chọn)"
@@ -623,32 +653,10 @@ function CandidateProfileContent() {
                     onBlur={handleFieldBlur}
                   />
 
-                  <Input
-                    label="Trường đại học"
-                    name="university"
-                    placeholder="VD: Đại học Công nghệ Thông tin - ĐHQG TP.HCM"
-                    maxLength={PROFILE_LIMITS.UNIVERSITY_MAX}
-                    value={form.university}
-                    error={fieldErrors.university}
-                    disabled={saving}
-                    onChange={handleFieldChange}
-                    onBlur={handleFieldBlur}
-                  />
 
-                  <Input
-                    label="Chuyên ngành đào tạo"
-                    name="major"
-                    placeholder="VD: Kỹ thuật Phần mềm"
-                    maxLength={PROFILE_LIMITS.MAJOR_MAX}
-                    value={form.major}
-                    error={fieldErrors.major}
-                    disabled={saving}
-                    onChange={handleFieldChange}
-                    onBlur={handleFieldBlur}
-                  />
                 </div>
               </section>
-              <section className="space-y-4 rounded-xl bg-card p-4 sm:p-6">
+              <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
                 <SectionHeading icon={BriefcaseBusiness}>Định hướng nghề nghiệp</SectionHeading>
                 <Select
                   label="Trạng thái tìm việc"
@@ -686,7 +694,7 @@ function CandidateProfileContent() {
                   />
                 </div>
               </section>
-              <section className="rounded-xl bg-card p-4 sm:p-6">
+              <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
                 <div className="flex items-baseline justify-between gap-2">
                   <SectionHeading icon={Shapes}>Kỹ năng nổi bật</SectionHeading>
                   <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground" aria-live="polite">
@@ -732,28 +740,15 @@ function CandidateProfileContent() {
                   </Alert>
                 </div>
               )}
-              <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-card p-3 sm:bottom-4">
-                {hasChanges && (
-                  <span className="mr-auto hidden text-sm text-muted-foreground xl:inline">
-                    {saving ? 'Đang lưu hồ sơ…' : 'Có thay đổi chưa lưu'}
-                  </span>
-                )}
-                <Button type="button" variant="outline" disabled={saving} onClick={cancelEditing}>
-                  Hủy
-                </Button>
-                <Button type="submit" isLoading={saving} disabled={!isDirty || Boolean(skillDraft.trim())}>
-                  {saving ? 'Đang lưu…' : 'Lưu thay đổi'}
-                </Button>
-              </div>
             </form>
           ) : (
             <ProfileSummary form={form} />
           )}
         </div>
 
-        <aside className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-2 lg:space-y-6">
-          <section className="space-y-3 rounded-xl bg-card p-4 sm:p-5">
-            <SectionHeading icon={ShieldCheck}>Email trường</SectionHeading>
+        <aside className="min-w-0 space-y-5 lg:col-start-2 lg:space-y-6">
+          <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <SectionHeading icon={ShieldCheck}>Xác thực sinh viên</SectionHeading>
             {(!profile.isCampusVerified || showChangeCampusEmail) && (
               <p className="text-sm text-muted-foreground">
                 {campusPendingEmail ? 'Chờ nhập OTP' : showChangeCampusEmail
@@ -955,7 +950,7 @@ function CandidateProfileContent() {
               </div>
             )}
           </section>
-          <section className="rounded-xl bg-card p-4 text-sm sm:p-5">
+          <section className="rounded-2xl border border-border bg-card p-4 text-sm sm:p-5">
             <SectionHeading icon={Contact}>Thông tin liên hệ</SectionHeading>
             <dl className="space-y-3">
               {accountEmail && (
@@ -992,6 +987,13 @@ function CandidateProfileContent() {
               </Button>
             </div>
           </section>
+          <Link
+            href="/candidate/cvs"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-card border border-border px-2 py-2 text-center text-sm font-medium text-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
+          >
+            <FileText size={17} className="shrink-0" aria-hidden="true" />
+            Quản lý CV
+          </Link>
         </aside>
       </div>
       <ProfilePreview

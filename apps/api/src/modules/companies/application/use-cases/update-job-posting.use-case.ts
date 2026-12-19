@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   Inject,
   Injectable,
@@ -14,6 +15,7 @@ import {
 import {
   IJobPostingRepository,
   JOB_POSTING_REPOSITORY_TOKEN,
+  UpdateJobPostingData,
 } from '../../domain/repositories/job-posting.repository.interface';
 import {
   ICompanyMemberRepository,
@@ -142,7 +144,7 @@ export class UpdateJobPostingUseCase {
       });
     }
 
-    const updated = await this.jobRepo.update(jobId, {
+    const content: UpdateJobPostingData = {
       branchId: dto.branchId,
       title: dto.title?.trim(),
       description: dto.description?.trim(),
@@ -158,7 +160,20 @@ export class UpdateJobPostingUseCase {
       schedule: dto.schedule !== undefined ? dto.schedule?.trim() ?? null : undefined,
       benefits: dto.benefits !== undefined ? dto.benefits?.trim() ?? null : undefined,
       deadline: parsedDeadline,
-    });
+    };
+
+    // P-TC-045: Các trường của biểu mẫu là nội dung công khai. Chỉ giá trị thực sự
+    // thay đổi mới buộc tin đã mở hoặc tạm dừng phải nộp duyệt lại.
+    const changed = Object.entries(content).some(([key, value]) =>
+      value !== undefined && !isDeepStrictEqual(value, job[key as keyof UpdateJobPostingData]),
+    );
+    if (!changed) return { job: job.toDto() };
+
+    const updated = await this.jobRepo.update(
+      jobId,
+      { ...content, status: JobStatus.PENDING_APPROVAL },
+      { status: job.status, contentVersion: job.updatedAt },
+    );
 
     return { job: updated.toDto() };
   }
