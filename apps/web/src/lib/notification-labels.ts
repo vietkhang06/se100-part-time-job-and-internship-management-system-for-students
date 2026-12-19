@@ -1,5 +1,7 @@
 import { NotificationEventType } from '@campusjob/contracts';
 
+export type NotificationRole = 'STUDENT' | 'EMPLOYER' | 'MODERATOR' | 'ADMIN';
+
 export interface NotificationEventMeta {
   eventType: NotificationEventType;
   title: string;
@@ -7,6 +9,7 @@ export interface NotificationEventMeta {
   category: 'APPLICATION' | 'INTERVIEW' | 'JOB' | 'TRUST' | 'SYSTEM';
   emailCapable: boolean;
   audience: string;
+  roles: NotificationRole[];
 }
 
 /**
@@ -19,6 +22,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     eventType: NotificationEventType.INTERVIEW_REMINDER, title: 'Nhắc lịch phỏng vấn',
     description: 'Nhắc lịch phỏng vấn trước 24 giờ theo thời gian hiện hành.',
     category: 'INTERVIEW', emailCapable: false, audience: 'Sinh viên và Nhà tuyển dụng',
+    roles: ['STUDENT', 'EMPLOYER'],
   },
   // Ứng tuyển
   {
@@ -28,6 +32,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'APPLICATION',
     emailCapable: true,
     audience: 'Sinh viên & Nhà tuyển dụng',
+    roles: ['STUDENT', 'EMPLOYER'],
   },
   {
     eventType: NotificationEventType.APPLICATION_SUBMITTED,
@@ -36,6 +41,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'APPLICATION',
     emailCapable: false,
     audience: 'Nhà tuyển dụng',
+    roles: ['EMPLOYER'],
   },
 
   // Phỏng vấn
@@ -46,6 +52,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'INTERVIEW',
     emailCapable: true,
     audience: 'Sinh viên',
+    roles: ['STUDENT'],
   },
   {
     eventType: NotificationEventType.INTERVIEW_RESCHEDULE_RESOLVED,
@@ -54,6 +61,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'INTERVIEW',
     emailCapable: true,
     audience: 'Sinh viên',
+    roles: ['STUDENT'],
   },
   {
     eventType: NotificationEventType.INTERVIEW_RESULT_RECORDED,
@@ -62,6 +70,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'INTERVIEW',
     emailCapable: true,
     audience: 'Sinh viên',
+    roles: ['STUDENT'],
   },
   {
     eventType: NotificationEventType.INTERVIEW_RESCHEDULE_REQUESTED,
@@ -70,6 +79,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'INTERVIEW',
     emailCapable: true,
     audience: 'Nhà tuyển dụng',
+    roles: ['EMPLOYER'],
   },
   {
     eventType: NotificationEventType.INTERVIEW_CONFIRMED,
@@ -78,6 +88,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'INTERVIEW',
     emailCapable: false,
     audience: 'Nhà tuyển dụng',
+    roles: ['EMPLOYER'],
   },
 
   // Tin tuyển dụng & Doanh nghiệp
@@ -88,6 +99,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'JOB',
     emailCapable: true,
     audience: 'Nhà tuyển dụng',
+    roles: ['EMPLOYER'],
   },
   {
     eventType: NotificationEventType.JOB_REJECTED,
@@ -96,6 +108,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'JOB',
     emailCapable: true,
     audience: 'Nhà tuyển dụng',
+    roles: ['EMPLOYER'],
   },
   {
     eventType: NotificationEventType.JOB_HIDDEN,
@@ -104,6 +117,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'JOB',
     emailCapable: true,
     audience: 'Nhà tuyển dụng',
+    roles: ['EMPLOYER'],
   },
   {
     eventType: NotificationEventType.COMPANY_VERIFICATION_RESULT,
@@ -112,6 +126,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'JOB',
     emailCapable: true,
     audience: 'Nhà tuyển dụng',
+    roles: ['EMPLOYER'],
   },
   {
     eventType: NotificationEventType.JOB_SUBMITTED_FOR_REVIEW,
@@ -120,6 +135,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'JOB',
     emailCapable: false,
     audience: 'Kiểm duyệt viên',
+    roles: ['MODERATOR'],
   },
 
   // Báo cáo & Chế tài (Trust)
@@ -130,6 +146,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'TRUST',
     emailCapable: true,
     audience: 'Người gửi báo cáo',
+    roles: ['STUDENT', 'EMPLOYER'],
   },
   {
     eventType: NotificationEventType.SANCTION_APPLIED,
@@ -138,6 +155,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'TRUST',
     emailCapable: true,
     audience: 'Đối tượng bị chế tài',
+    roles: ['STUDENT', 'EMPLOYER'],
   },
   {
     eventType: NotificationEventType.REPORT_RECEIVED,
@@ -146,6 +164,7 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     category: 'TRUST',
     emailCapable: false,
     audience: 'Người gửi báo cáo',
+    roles: ['STUDENT', 'EMPLOYER'],
   },
 ];
 
@@ -156,3 +175,7 @@ export const NOTIFICATION_CATEGORY_LABEL: Record<string, string> = {
   TRUST: 'Báo cáo & Chế tài',
   SYSTEM: 'Hệ thống',
 };
+
+export function getNotificationEventsForRole(role: NotificationRole): NotificationEventMeta[] {
+  return NOTIFICATION_EVENT_METAS.filter((meta) => meta.roles.includes(role));
+}
