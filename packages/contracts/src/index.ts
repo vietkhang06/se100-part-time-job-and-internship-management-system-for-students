@@ -834,6 +834,7 @@ export interface JobPostingDto {
   rejectionReason?: string | null;
   rejectedAt?: string | null;
   hiddenByModeration?: boolean;
+  inModerationQueue?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -20,6 +20,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label htmlFor={inputId} className="text-[13px] font-medium leading-snug text-foreground">
             {label}
+            {props.required && !label.includes('*') && (
+              <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
+            )}
           </label>
         )}
         <input

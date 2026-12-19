@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -7,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
-import { apiClient, ApiClientError } from '@/lib/api-client';
+import { apiClient } from '@/lib/api-client';
+import { getAuthErrorMessage } from '@/lib/auth-context';
 import { PASSWORD_RULES, validateEmail, validateNewPassword } from '@/lib/validation';
 import { UserRole, type RegisterRequestDto, type RegisterResponseDto } from '@campusjob/contracts';
 
@@ -69,11 +71,7 @@ export default function RegisterPage() {
       });
       setSuccessEmail(formData.email.trim());
     } catch (err) {
-      if (err instanceof ApiClientError) {
-        setError(err.message);
-      } else {
-        setError('Đã xảy ra lỗi. Vui lòng thử lại.');
-      }
+      setError(getAuthErrorMessage(err, 'Đã xảy ra lỗi. Vui lòng thử lại.'));
     } finally {
       setLoading(false);
     }
@@ -83,15 +81,53 @@ export default function RegisterPage() {
     <AuthShell badgeText="Tạo tài khoản mới">
       <Card className="w-full">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold">
-            CJ
-          </div>
+          <Image
+            src="/icon.png"
+            width={40}
+            height={40}
+            alt="CampusJob"
+            unoptimized
+            className="mx-auto mb-2 size-10 object-contain"
+          />
           <CardTitle>Đăng ký tài khoản</CardTitle>
           <CardDescription>
             Bắt đầu tìm kiếm cơ hội hoặc tuyển dụng nhân tài sinh viên
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {successEmail ? (
+            <div className="space-y-4">
+              <Alert variant="success" role="status">
+                Đăng ký thành công cho <strong>{successEmail}</strong>! Vui lòng kiểm tra hộp thư để xác thực tài khoản.
+              </Alert>
+              <Link
+                href={`/verify-email?email=${encodeURIComponent(successEmail)}`}
+                className="block"
+              >
+                <Button type="button" variant="primary" className="w-full">
+                  Đi tới trang xác minh
+                </Button>
+              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setSuccessEmail('');
+                  setError('');
+                  setFieldErrors({});
+                  setFormData({
+                    fullName: '',
+                    email: '',
+                    role: UserRole.STUDENT,
+                    password: '',
+                  });
+                }}
+              >
+                Đăng ký tài khoản khác
+              </Button>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={loading}>
             <div className="space-y-1.5">
               <span id="register-role-label" className="text-[13px] font-medium leading-snug text-foreground block">
@@ -176,21 +212,11 @@ export default function RegisterPage() {
               </Alert>
             )}
 
-            {successEmail && (
-              <Alert variant="success" role="status">
-                Đăng ký thành công! Vui lòng kiểm tra email để xác thực.{' '}
-                <Link
-                  href={`/verify-email?email=${encodeURIComponent(successEmail)}`}
-                  className="font-semibold underline"
-                >
-                  Đi tới trang xác minh
-                </Link>
-              </Alert>
-            )}
             <Button type="submit" variant="primary" className="w-full" isLoading={loading} disabled={loading}>
               {loading ? 'Đang đăng ký...' : 'Đăng ký tài khoản'}
             </Button>
           </form>
+          )}
         </CardContent>
         <CardFooter className="justify-center border-t border-border text-xs text-muted-foreground">
           Đã có tài khoản?{' '}

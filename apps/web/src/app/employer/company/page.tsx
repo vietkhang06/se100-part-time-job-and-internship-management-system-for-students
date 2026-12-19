@@ -130,12 +130,13 @@ export default function EmployerCompanyPage() {
     if (!authLoading) void load();
   }, [authLoading, load]);
 
-  function field(key: keyof CompanyForm, label: string, type = 'text') {
+  function field(key: keyof CompanyForm, label: string, type = 'text', required = false) {
     return (
       <Input
         key={key}
         label={label}
         type={type}
+        required={required}
         value={form[key] ?? ''}
         disabled={saving || uploading || (key === 'taxId' && !!company)}
         onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}
@@ -298,7 +299,7 @@ export default function EmployerCompanyPage() {
                       Không thể lấy lý do từ chối do lỗi tải lịch sử xác minh. Vui lòng thử lại bên dưới.
                     </Alert>
                   )}
-                {field('name', 'Tên công ty')}
+                {field('name', 'Tên công ty', 'text', true)}
                 {field('taxId', 'Mã số thuế')}
                 {field('legalName', 'Tên pháp lý')}
                 {field('representativeName', 'Người đại diện')}

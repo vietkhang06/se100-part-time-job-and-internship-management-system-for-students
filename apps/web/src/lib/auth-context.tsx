@@ -100,6 +100,18 @@ export function useAuth() {
 
 export function getAuthErrorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiClientError) {
+    if (
+      error.errorResponse.code === 'EMAIL_ALREADY_EXISTS' ||
+      /email is already registered/i.test(error.message)
+    ) {
+      return 'Email này đã được đăng ký.';
+    }
+    if (/verification token has already been used/i.test(error.message)) {
+      return 'Liên kết xác minh này đã được sử dụng hoặc đã có thư xác minh mới hơn. Vui lòng kiểm tra email mới nhất.';
+    }
+    if (/verification token.*expired|invalid verification token/i.test(error.message)) {
+      return 'Liên kết xác minh không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu gửi lại email xác minh.';
+    }
     if (error.status === 401) return 'Email hoặc mật khẩu không chính xác.';
     if (error.status === 403) return error.message || 'Tài khoản chưa được phép đăng nhập.';
     if (error.status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.';

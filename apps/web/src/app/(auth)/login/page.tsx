@@ -2,6 +2,7 @@
 
 import { queueLoginToast } from '@/components/ui/toast';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -61,9 +62,14 @@ export default function LoginPage() {
     <AuthShell badgeText="Đăng nhập hệ thống">
       <Card className="w-full">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold">
-            CJ
-          </div>
+          <Image
+            src="/icon.png"
+            width={40}
+            height={40}
+            alt="CampusJob"
+            unoptimized
+            className="mx-auto mb-2 size-10 object-contain"
+          />
           <CardTitle>Đăng nhập CampusJob</CardTitle>
           <CardDescription>
             Truy cập hệ thống quản lý việc làm & thực tập sinh viên

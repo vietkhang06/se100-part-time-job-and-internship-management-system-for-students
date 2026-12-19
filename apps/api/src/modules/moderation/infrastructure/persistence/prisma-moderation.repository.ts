@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma, UserRole, UserStatus } from '@prisma/client';
 import type { ModerationDecision, ModerationItem } from '@prisma/client';
-import { ModerationStatus } from '@campusjob/contracts';
+import { ModerationStatus, ModerationTargetType } from '@campusjob/contracts';
 import { lockUserRow } from '../../../../shared/database/lock-user-row';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
@@ -231,5 +231,21 @@ export class PrismaModerationRepository implements IModerationRepository {
       include: { item: true },
     });
     return rows.map((r) => ({ decision: this.toDecision(r), item: this.toItem(r.item) }));
+  }
+
+  async findPendingTargetIds(
+    targetType: ModerationTargetType,
+    targetIds: string[],
+  ): Promise<Set<string>> {
+    if (targetIds.length === 0) return new Set();
+    const rows = await this.prisma.moderationItem.findMany({
+      where: {
+        targetType,
+        targetId: { in: targetIds },
+        status: ModerationStatus.PENDING,
+      },
+      select: { targetId: true },
+    });
+    return new Set(rows.map((r) => r.targetId));
   }
 }

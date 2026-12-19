@@ -72,7 +72,7 @@ export function AuthShell({ children, badgeText = 'CampusJob SE100' }: AuthShell
             <div className="mt-8 rounded-xl border border-border bg-secondary/50 p-4 text-xs text-muted-foreground flex items-start gap-2.5">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               <span>
-                Phiên đăng nhập được bảo vệ bằng mật khẩu Argon2id và HttpOnly Refresh Token.
+                Tài khoản và phiên đăng nhập của bạn luôn được bảo vệ an toàn.
               </span>
             </div>
           </section>

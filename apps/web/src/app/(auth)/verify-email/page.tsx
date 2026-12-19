@@ -7,7 +7,8 @@ import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { apiClient, ApiClientError } from '@/lib/api-client';
+import { apiClient } from '@/lib/api-client';
+import { getAuthErrorMessage } from '@/lib/auth-context';
 
 function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; emailFromUrl: string | null }) {
   const [loading, setLoading] = useState(Boolean(token));
@@ -48,11 +49,7 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
         setError('');
       } catch (error) {
         if (!active) return;
-        if (error instanceof ApiClientError) {
-          setError(error.message);
-        } else {
-          setError('Đã xảy ra lỗi. Vui lòng thử lại.');
-        }
+        setError(getAuthErrorMessage(error, 'Đã xảy ra lỗi. Vui lòng thử lại.'));
       } finally {
         if (active) setLoading(false);
       }
@@ -82,11 +79,7 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
       setResendMessage('Email xác minh đã được gửi lại. Vui lòng kiểm tra hộp thư của bạn.');
       setCooldown(60); // Set cooldown to 60 seconds
     } catch (error) {
-      if (error instanceof ApiClientError) {
-        setError(error.message);
-      } else {
-        setError('Đã xảy ra lỗi. Vui lòng thử lại.');
-      }
+      setError(getAuthErrorMessage(error, 'Đã xảy ra lỗi. Vui lòng thử lại.'));
     } finally {
       setResendLoading(false);
     }
@@ -143,7 +136,7 @@ function VerifyEmailContent({ token, emailFromUrl }: { token: string | null; ema
             />
           )}
           <p className="text-xs text-muted-foreground text-center">
-            Trong môi trường kiểm thử cục bộ, vui lòng mở giao diện Mailpit (cổng 8026) để xem email kích hoạt.
+            Nếu chưa thấy email, vui lòng kiểm tra thư mục Thư rác (Spam) hoặc yêu cầu gửi lại.
           </p>
         </CardContent>
         <CardFooter className="flex flex-wrap justify-center gap-2 border-t border-border">

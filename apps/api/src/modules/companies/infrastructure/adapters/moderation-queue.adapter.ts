@@ -53,4 +53,11 @@ export class ModerationQueueAdapter implements IJobModerationQueuePort {
       });
     }
   }
+
+  async findPendingJobIds(jobIds: string[]): Promise<Set<string>> {
+    if (!this.moderationQueue?.findPendingTargetIds || jobIds.length === 0) {
+      return new Set();
+    }
+    return this.moderationQueue.findPendingTargetIds(ModerationTargetType.JOB, jobIds);
+  }
 }

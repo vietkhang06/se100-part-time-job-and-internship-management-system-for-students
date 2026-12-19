@@ -24,4 +24,5 @@ export interface EnqueueModerationResult {
  */
 export interface IModerationQueue {
   enqueue(input: EnqueueModerationInput): Promise<EnqueueModerationResult>;
+  findPendingTargetIds?(targetType: ModerationTargetType, targetIds: string[]): Promise<Set<string>>;
 }

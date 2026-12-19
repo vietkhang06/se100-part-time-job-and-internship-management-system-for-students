@@ -79,6 +79,10 @@ function AdminUsersContent() {
   const pageSize = 20;
 
   const [selected, setSelected] = React.useState<AdminUserItem | null>(null);
+  const [confirmModerator, setConfirmModerator] = React.useState<{
+    user: AdminUserItem;
+    enabled: boolean;
+  } | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -311,7 +315,7 @@ function AdminUsersContent() {
                               <Button
                                 size="sm"
                                 isLoading={isBusy}
-                                onClick={() => void handleModeratorToggle(item, true)}
+                                onClick={() => setConfirmModerator({ user: item, enabled: true })}
                               >
                                 Cấp Moderator
                               </Button>
@@ -321,7 +325,7 @@ function AdminUsersContent() {
                               size="sm"
                               variant="outline"
                               isLoading={isBusy}
-                              onClick={() => void handleModeratorToggle(item, false)}
+                              onClick={() => setConfirmModerator({ user: item, enabled: false })}
                             >
                               Gỡ Moderator
                             </Button>
@@ -390,6 +394,59 @@ function AdminUsersContent() {
                 </div>
               )}
           </div>
+        )}
+      </Dialog>
+
+      <Dialog
+        isOpen={confirmModerator !== null}
+        onClose={() => {
+          if (!busyId) setConfirmModerator(null);
+        }}
+        title={
+          confirmModerator?.enabled
+            ? 'Xác nhận cấp quyền Kiểm duyệt viên'
+            : 'Xác nhận thu hồi quyền Kiểm duyệt viên'
+        }
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={Boolean(busyId)}
+              onClick={() => setConfirmModerator(null)}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant={confirmModerator?.enabled ? 'primary' : 'destructive'}
+              isLoading={Boolean(confirmModerator && busyId === confirmModerator.user.id)}
+              onClick={async () => {
+                if (!confirmModerator) return;
+                const target = confirmModerator;
+                await handleModeratorToggle(target.user, target.enabled);
+                setConfirmModerator(null);
+              }}
+            >
+              Xác nhận
+            </Button>
+          </div>
+        }
+      >
+        {confirmModerator && (
+          <p className="text-sm text-foreground">
+            {confirmModerator.enabled ? (
+              <>
+                Bạn có chắc muốn cấp quyền <strong>Kiểm duyệt viên</strong> cho tài khoản{' '}
+                <strong>{confirmModerator.user.email}</strong>?
+              </>
+            ) : (
+              <>
+                Bạn có chắc muốn thu hồi quyền <strong>Kiểm duyệt viên</strong> của tài khoản{' '}
+                <strong>{confirmModerator.user.email}</strong>?
+              </>
+            )}
+          </p>
         )}
       </Dialog>
     </div>

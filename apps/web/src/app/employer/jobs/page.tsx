@@ -59,6 +59,56 @@ function jobSalary(job: JobPostingDto) {
   return job.salary?.trim() || 'Thỏa thuận';
 }
 
+function getEmployerJobStatusMeta(job: JobPostingDto): {
+  label: string;
+  variant: 'default' | 'success' | 'warning' | 'destructive' | 'secondary' | 'outline';
+  borderClass: string;
+  canSubmit: boolean;
+  isQueued: boolean;
+} {
+  if (job.status === JobStatus.PENDING_APPROVAL) {
+    if (job.rejectionReason) {
+      return {
+        label: 'Bị từ chối',
+        variant: 'destructive',
+        borderClass: 'border-l-red-500',
+        canSubmit: true,
+        isQueued: false,
+      };
+    }
+    if (job.inModerationQueue === true) {
+      return {
+        label: 'Chờ duyệt',
+        variant: 'warning',
+        borderClass: 'border-l-amber-500',
+        canSubmit: false,
+        isQueued: true,
+      };
+    }
+    return {
+      label: 'Chưa gửi duyệt',
+      variant: 'secondary',
+      borderClass: 'border-l-slate-400',
+      canSubmit: true,
+      isQueued: false,
+    };
+  }
+
+  const mapped = JOB_STATUS_MAP[job.status] || { label: job.status, variant: 'outline' as const };
+  return {
+    label: mapped.label,
+    variant: mapped.variant,
+    borderClass:
+      job.status === JobStatus.OPEN
+        ? 'border-l-emerald-500'
+        : job.status === JobStatus.CLOSED
+          ? 'border-l-red-400'
+          : 'border-l-slate-400',
+    canSubmit: false,
+    isQueued: false,
+  };
+}
+
 function jobDeadline(value: string | null | undefined) {
   if (!value) return null;
   const date = new Date(value);
@@ -286,7 +336,7 @@ export default function EmployerJobsPage() {
           preferredSkills: preferredSkillsArray,
         };
         await createEmployerJob(createPayload);
-        setSuccess(`Tạo mới tin tuyển dụng "${title}" thành công (Trạng thái: PENDING_APPROVAL).`);
+        setSuccess(`Tạo mới tin tuyển dụng "${title}" thành công. Hãy bấm "Gửi kiểm duyệt" để đưa tin vào hàng đợi xét duyệt.`);
       }
 
       setIsModalOpen(false);
@@ -314,7 +364,7 @@ export default function EmployerJobsPage() {
 
       if (action === 'submit') {
         await submitEmployerJob(jobId);
-        setSuccess('Đã gửi tin tuyển dụng vào hàng đợi xét duyệt (PENDING_APPROVAL).');
+        setSuccess('Đã gửi tin tuyển dụng vào hàng đợi xét duyệt.');
       } else if (action === 'pause') {
         await pauseEmployerJob(jobId);
         setSuccess('Đã tạm dừng tin tuyển dụng.');
@@ -393,10 +443,7 @@ export default function EmployerJobsPage() {
 
           <div className="space-y-4">
             {jobs.map((job) => {
-              const statusMeta = JOB_STATUS_MAP[job.status] || {
-                label: job.status,
-                variant: 'outline' as const,
-              };
+              const statusMeta = getEmployerJobStatusMeta(job);
 
               const salaryText = jobSalary(job);
               const deadlineFormatted = jobDeadline(job.deadline);
@@ -406,7 +453,7 @@ export default function EmployerJobsPage() {
               const branchObj = branches.find((b) => b.id === job.branchId);
 
               return (
-                <Card key={job.id} className={`border-l-4 hover:shadow-sm transition-shadow ${job.status === JobStatus.OPEN ? "border-l-emerald-500" : job.status === JobStatus.PENDING_APPROVAL ? "border-l-amber-500" : job.status === JobStatus.CLOSED ? "border-l-red-400" : "border-l-slate-400"}`}>
+                <Card key={job.id} className={`border-l-4 hover:shadow-sm transition-shadow ${statusMeta.borderClass}`}>
                   <CardContent className="p-4 space-y-3">
                     {/* Header: Title, Status & Metrics */}
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -504,8 +551,8 @@ export default function EmployerJobsPage() {
                         </Button>
                       )}
 
-                      {/* Resubmit action if rejected / pending */}
-                      {job.status === JobStatus.PENDING_APPROVAL && (
+                      {/* Resubmit action if rejected / not yet queued */}
+                      {statusMeta.canSubmit && (
                         <Button
                           variant="primary"
                           size="sm"
@@ -516,6 +563,11 @@ export default function EmployerJobsPage() {
                           <Send className="w-3.5 h-3.5" />
                           <span>{isActionLoading('submit') ? 'Đang gửi...' : job.rejectionReason ? 'Nộp duyệt lại' : 'Gửi kiểm duyệt'}</span>
                         </Button>
+                      )}
+                      {statusMeta.isQueued && (
+                        <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                          Đã gửi vào hàng đợi duyệt
+                        </span>
                       )}
 
                       {/* Pause action (Available for OPEN) */}
@@ -582,7 +634,7 @@ export default function EmployerJobsPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingJob ? 'Chỉnh sửa tin tuyển dụng' : 'Tạo mới tin tuyển dụng'}
-        description="Điền đầy đủ thông tin vị trí tuyển dụng theo biểu mẫu chuẩn FR-08."
+        description="Điền đầy đủ thông tin vị trí tuyển dụng để tạo tin và gửi kiểm duyệt."
         className="max-w-2xl max-h-[90vh] overflow-y-auto"
       >
         <form onSubmit={handleSubmitForm} className="space-y-4 py-2">
@@ -819,22 +871,35 @@ export default function EmployerJobsPage() {
             )}
 
             <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-              {previewJob.status === JobStatus.PENDING_APPROVAL && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={actionInProgress !== null}
-                  onClick={() => {
-                    const targetId = previewJob.id;
-                    setPreviewJob(null);
-                    void handleAction(targetId, 'submit');
-                  }}
-                >
-                  <Send className="w-3.5 h-3.5 mr-1.5" />
-                  {previewJob.rejectionReason ? 'Nộp duyệt lại' : 'Gửi kiểm duyệt'}
-                </Button>
-              )}
+              {(() => {
+                const previewMeta = getEmployerJobStatusMeta(previewJob);
+                if (previewMeta.canSubmit) {
+                  return (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      disabled={actionInProgress !== null}
+                      onClick={() => {
+                        const targetId = previewJob.id;
+                        setPreviewJob(null);
+                        void handleAction(targetId, 'submit');
+                      }}
+                    >
+                      <Send className="w-3.5 h-3.5 mr-1.5" />
+                      {previewJob.rejectionReason ? 'Nộp duyệt lại' : 'Gửi kiểm duyệt'}
+                    </Button>
+                  );
+                }
+                if (previewMeta.isQueued) {
+                  return (
+                    <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                      Đã gửi vào hàng đợi duyệt
+                    </span>
+                  );
+                }
+                return null;
+              })()}
               <Button type="button" variant="outline" size="sm" onClick={() => setPreviewJob(null)}>
                 Đóng
               </Button>

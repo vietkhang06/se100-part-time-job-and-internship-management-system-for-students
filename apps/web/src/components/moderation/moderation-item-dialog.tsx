@@ -248,13 +248,26 @@ export function ModerationItemDialog({
       onClose={onClose}
       title="Chi tiết kiểm duyệt"
       description={detail ? (TARGET_TYPE_LABEL[detail.targetType] ?? detail.targetType) : undefined}
+      className="max-w-2xl"
       footer={
-        <Button type="button" variant="outline" onClick={onClose}>
-          Đóng
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Đóng
+          </Button>
+          {isPending && !assignedToMe && (!assignedToOther || isAdmin) && (
+            <Button type="button" variant="primary" isLoading={isClaiming} onClick={handleClaim}>
+              {assignedToOther ? 'Nhận lại xử lý' : 'Nhận xử lý'}
+            </Button>
+          )}
+          {canDecide && (
+            <Button type="submit" form="moderation-decision-form" variant="primary" isLoading={isSubmitting}>
+              Ghi nhận quyết định
+            </Button>
+          )}
+        </div>
       }
     >
-      <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
+      <div className="space-y-4">
         {isLoading && !detail && (
           <div className="flex justify-center py-8">
             <Spinner />
@@ -336,18 +349,20 @@ export function ModerationItemDialog({
 
             {errors.form && <Alert variant="destructive">{errors.form}</Alert>}
 
-            {isPending && !assignedToMe && (!assignedToOther || isAdmin) && (
-              <Button type="button" variant="secondary" isLoading={isClaiming} onClick={handleClaim}>
-                {assignedToOther ? 'Nhận lại xử lý' : 'Nhận xử lý'}
-              </Button>
-            )}
-
             {canDecide && (
-              <form className="space-y-4 border-t border-border pt-4" onSubmit={handleSubmit} noValidate>
+              <form id="moderation-decision-form" className="space-y-4 border-t border-border pt-4" onSubmit={handleSubmit} noValidate>
                 <Select
                   label="Quyết định"
                   value={decision}
-                  onChange={(e) => setDecision(e.target.value)}
+                  onChange={(e) => {
+                    setDecision(e.target.value);
+                    setErrors((prev) => ({
+                      ...prev,
+                      decision: undefined,
+                      reason: undefined,
+                      form: undefined,
+                    }));
+                  }}
                   error={errors.decision}
                   disabled={isSubmitting}
                   options={[
@@ -372,7 +387,15 @@ export function ModerationItemDialog({
                   }
                   placeholder="Nêu rõ căn cứ để người liên quan hiểu quyết định này"
                   value={reason}
-                  onChange={(e) => setReason(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setReason(val);
+                    setErrors((prev) =>
+                      prev.reason && val.trim().length > 0 && val.length <= REASON_MAX_LENGTH
+                        ? { ...prev, reason: undefined }
+                        : prev,
+                    );
+                  }}
                   error={errors.reason}
                   disabled={isSubmitting}
                   maxLength={REASON_MAX_LENGTH}
@@ -382,15 +405,20 @@ export function ModerationItemDialog({
                     label="Đề xuất xử lý (không bắt buộc)"
                     placeholder="Ví dụ: đề xuất cảnh cáo hoặc khóa tạm thời. Quyết định cuối thuộc về Quản trị viên."
                     value={proposedAction}
-                    onChange={(e) => setProposedAction(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setProposedAction(val);
+                      setErrors((prev) =>
+                        prev.proposedAction && val.length <= PROPOSED_ACTION_MAX_LENGTH
+                          ? { ...prev, proposedAction: undefined }
+                          : prev,
+                      );
+                    }}
                     error={errors.proposedAction}
                     disabled={isSubmitting}
                     maxLength={PROPOSED_ACTION_MAX_LENGTH}
                   />
                 )}
-                <Button type="submit" isLoading={isSubmitting}>
-                  Ghi nhận quyết định
-                </Button>
               </form>
             )}
           </>

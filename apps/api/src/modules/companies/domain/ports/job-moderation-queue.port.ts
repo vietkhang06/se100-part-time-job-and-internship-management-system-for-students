@@ -17,4 +17,5 @@ export interface IJobModerationQueuePort {
     job: JobPostingEntity,
     submitterId: string,
   ): Promise<JobModerationEnqueueResult>;
+  findPendingJobIds?(jobIds: string[]): Promise<Set<string>>;
 }

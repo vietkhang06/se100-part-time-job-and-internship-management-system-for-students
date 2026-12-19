@@ -3,11 +3,13 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import {
   CompanyErrorCode,
   JobErrorCode,
   JobPostingResponseDto,
+  JobStatus,
 } from '@campusjob/contracts';
 import {
   IJobPostingRepository,
@@ -21,6 +23,10 @@ import {
   ISavedJobRepository,
   SAVED_JOB_REPOSITORY_TOKEN,
 } from '../../domain/repositories/saved-job.repository.interface';
+import {
+  IJobModerationQueuePort,
+  JOB_MODERATION_QUEUE_PORT_TOKEN,
+} from '../../domain/ports/job-moderation-queue.port';
 
 @Injectable()
 export class GetEmployerJobDetailUseCase {
@@ -31,6 +37,9 @@ export class GetEmployerJobDetailUseCase {
     private readonly memberRepo: ICompanyMemberRepository,
     @Inject(SAVED_JOB_REPOSITORY_TOKEN)
     private readonly savedJobRepo: ISavedJobRepository,
+    @Optional()
+    @Inject(JOB_MODERATION_QUEUE_PORT_TOKEN)
+    private readonly moderationQueue?: IJobModerationQueuePort,
   ) {}
 
   async execute(userId: string, jobId: string): Promise<JobPostingResponseDto> {
@@ -66,7 +75,12 @@ export class GetEmployerJobDetailUseCase {
 
     // S6-M03-01: Trả thêm số lượt lưu cho doanh nghiệp sở hữu
     const saveCount = await this.savedJobRepo.countByJobId(job.id);
+    let inModerationQueue = false;
+    if (job.status === JobStatus.PENDING_APPROVAL && this.moderationQueue?.findPendingJobIds) {
+      const pendingIds = await this.moderationQueue.findPendingJobIds([job.id]);
+      inModerationQueue = pendingIds.has(job.id);
+    }
 
-    return { job: job.toDto({ saveCount }) };
+    return { job: job.toDto({ saveCount, inModerationQueue }) };
   }
 }

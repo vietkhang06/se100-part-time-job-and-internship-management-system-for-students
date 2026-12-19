@@ -57,4 +57,5 @@ export interface IModerationRepository {
   findUnsyncedDecisions(limit: number): Promise<
     { decision: ModerationDecisionEntity; item: ModerationItemEntity }[]
   >;
+  findPendingTargetIds?(targetType: ModerationTargetType, targetIds: string[]): Promise<Set<string>>;
 }
