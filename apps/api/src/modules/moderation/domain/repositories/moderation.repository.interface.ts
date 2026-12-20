@@ -8,6 +8,7 @@ import { ModerationDecisionEntity, ModerationItemEntity } from '../entities/mode
 export const MODERATION_REPOSITORY_TOKEN = Symbol('MODERATION_REPOSITORY_TOKEN');
 
 export interface EnqueueData {
+  jobSubmission?: boolean;
   targetType: ModerationTargetType;
   targetId: string;
   submitterId: string | null;
@@ -57,4 +58,5 @@ export interface IModerationRepository {
   findUnsyncedDecisions(limit: number): Promise<
     { decision: ModerationDecisionEntity; item: ModerationItemEntity }[]
   >;
+  findPendingTargetIds?(targetType: ModerationTargetType, targetIds: string[]): Promise<Set<string>>;
 }

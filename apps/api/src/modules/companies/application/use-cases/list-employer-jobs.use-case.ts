@@ -2,10 +2,12 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   CompanyErrorCode,
   JobPostingListResponseDto,
+  JobStatus,
 } from '@campusjob/contracts';
 import {
   IJobPostingRepository,
@@ -19,6 +21,10 @@ import {
   ISavedJobRepository,
   SAVED_JOB_REPOSITORY_TOKEN,
 } from '../../domain/repositories/saved-job.repository.interface';
+import {
+  IJobModerationQueuePort,
+  JOB_MODERATION_QUEUE_PORT_TOKEN,
+} from '../../domain/ports/job-moderation-queue.port';
 import { JobPostingQueryDto } from '../dto/job-posting-query.dto';
 
 @Injectable()
@@ -30,6 +36,9 @@ export class ListEmployerJobsUseCase {
     private readonly memberRepo: ICompanyMemberRepository,
     @Inject(SAVED_JOB_REPOSITORY_TOKEN)
     private readonly savedJobRepo: ISavedJobRepository,
+    @Optional()
+    @Inject(JOB_MODERATION_QUEUE_PORT_TOKEN)
+    private readonly moderationQueue?: IJobModerationQueuePort,
   ) {}
 
   async execute(
@@ -60,10 +69,21 @@ export class ListEmployerJobsUseCase {
 
     const jobIds = jobs.map((j) => j.id);
     const saveCounts = await this.savedJobRepo.countByJobIds(jobIds);
+    const pendingIds = jobs
+      .filter((j) => j.status === JobStatus.PENDING_APPROVAL)
+      .map((j) => j.id);
+    const pendingQueueIds =
+      pendingIds.length > 0 && this.moderationQueue?.findPendingJobIds
+        ? await this.moderationQueue.findPendingJobIds(pendingIds)
+        : new Set<string>();
 
     return {
       jobs: jobs.map((j) =>
-        j.toDto({ saveCount: saveCounts[j.id] ?? 0 }),
+        j.toDto({
+          saveCount: saveCounts[j.id] ?? 0,
+          inModerationQueue:
+            j.status === JobStatus.PENDING_APPROVAL ? pendingQueueIds.has(j.id) : false,
+        }),
       ),
       total,
       page,

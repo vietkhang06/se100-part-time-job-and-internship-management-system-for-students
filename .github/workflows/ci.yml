@@ -130,5 +130,5 @@ jobs:
           for url in "$NEXT_PUBLIC_API_URL/health" "$WEB_URL/login"; do
             curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused --max-time 10 "$url" -o /dev/null
           done
-          pnpm exec playwright test gk-live.smoke gk-admin.smoke m04-candidate-ui-v2.smoke m04-interviews.smoke \
+          pnpm exec playwright test gk-live.smoke gk-admin.smoke m04-candidate-ui-v2.smoke m04-interviews.smoke job-moderation-lifecycle.smoke \
             --project 'Desktop Chrome' --workers=1 --retries=0 --reporter=list

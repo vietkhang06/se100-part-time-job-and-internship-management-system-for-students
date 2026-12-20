@@ -136,7 +136,7 @@ export class ResumeJobPostingUseCase {
       }
     }
 
-    const updated = await this.jobRepo.update(jobId, { status: JobStatus.OPEN });
+    const updated = await this.jobRepo.update(jobId, { status: JobStatus.OPEN }, { status: JobStatus.PAUSED });
     return { job: updated.toDto() };
   }
 }

@@ -3,6 +3,7 @@ import { ModerationTargetType } from '@campusjob/contracts';
 export const MODERATION_QUEUE_TOKEN = Symbol('MODERATION_QUEUE_TOKEN');
 
 export interface EnqueueModerationInput {
+  jobSubmission?: boolean;
   targetType: ModerationTargetType;
   /** Id của đối tượng trong module sở hữu (jobId, reportId, reviewId). */
   targetId: string;
@@ -24,4 +25,5 @@ export interface EnqueueModerationResult {
  */
 export interface IModerationQueue {
   enqueue(input: EnqueueModerationInput): Promise<EnqueueModerationResult>;
+  findPendingTargetIds?(targetType: ModerationTargetType, targetIds: string[]): Promise<Set<string>>;
 }
