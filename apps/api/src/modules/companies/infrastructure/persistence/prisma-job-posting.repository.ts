@@ -6,6 +6,7 @@ import { JobPostingEntity } from '../../domain/entities/job-posting.entity';
 import {
   CreateJobPostingData,
   IJobPostingRepository,
+  JobPostingUpdateGuard,
   PublicJobWithDetails,
   SearchPublicJobsOptions,
   UpdateJobPostingData,
@@ -128,7 +129,7 @@ export class PrismaJobPostingRepository
   async update(
     id: string,
     data: UpdateJobPostingData,
-    guard?: { status: JobStatus; contentVersion?: Date },
+    guard?: JobPostingUpdateGuard,
   ): Promise<JobPostingEntity> {
     const updateData: any = {};
     if (data.branchId !== undefined) updateData.branchId = data.branchId;
@@ -155,9 +156,15 @@ export class PrismaJobPostingRepository
     if (data.rejectedAt !== undefined) updateData.rejectedAt = data.rejectedAt;
     if (data.hiddenByModeration !== undefined) updateData.hiddenByModeration = data.hiddenByModeration;
 
-    const where = { id, status: guard?.status, updatedAt: guard?.contentVersion };
+    const where = {
+      id,
+      status: guard?.status,
+      updatedAt: guard?.contentVersion,
+      deadline: guard?.deadlineAtOrBefore ? { lte: guard.deadlineAtOrBefore } : undefined,
+    };
     try {
-      if (!guard?.contentVersion) {
+      // Expiry can close a job already in moderation. Check the deadline in the same write.
+      if (!guard?.contentVersion || guard.deadlineAtOrBefore) {
         const row = await this.prisma.jobPosting.update({ where, data: updateData });
         return this.toDomain(row);
       }

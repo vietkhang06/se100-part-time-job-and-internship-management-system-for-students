@@ -68,6 +68,12 @@ export interface PublicJobWithDetails {
   branchName: string;
 }
 
+export interface JobPostingUpdateGuard {
+  status: JobStatus;
+  contentVersion?: Date;
+  deadlineAtOrBefore?: Date;
+}
+
 export interface IJobPostingRepository {
   create(data: CreateJobPostingData): Promise<JobPostingEntity>;
   findById(id: string): Promise<JobPostingEntity | null>;
@@ -78,7 +84,7 @@ export interface IJobPostingRepository {
   update(
     id: string,
     data: UpdateJobPostingData,
-    guard?: { status: JobStatus; contentVersion?: Date },
+    guard?: JobPostingUpdateGuard,
   ): Promise<JobPostingEntity>;
   countByBranchId(branchId: string): Promise<number>;
   searchPublic(

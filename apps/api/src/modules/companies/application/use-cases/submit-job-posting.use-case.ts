@@ -98,8 +98,13 @@ export class SubmitJobPostingUseCase {
       });
     }
 
-    if (job.isExpired()) {
-      await this.jobRepo.update(jobId, { status: JobStatus.CLOSED });
+    const now = new Date();
+    if (job.isExpired(now)) {
+      await this.jobRepo.update(
+        jobId,
+        { status: JobStatus.CLOSED },
+        { status: job.status, contentVersion: job.updatedAt, deadlineAtOrBefore: now },
+      );
       throw new BadRequestException({
         statusCode: 400,
         message: 'Tin tuyển dụng đã quá hạn nộp hồ sơ và đã được chuyển sang trạng thái ĐÃ ĐÓNG (CLOSED).',

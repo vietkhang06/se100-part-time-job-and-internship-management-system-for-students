@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, develop]
   pull_request:
-    branches: [main, develop, feat/fin-m03-closing]
+    branches: [main, develop]
 
 jobs:
   quality-gate:

@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { JobStatus } from '@campusjob/contracts';
 import { JobPostingEntity } from '../../domain/entities/job-posting.entity';
 import {
   CreateJobPostingData,
   IJobPostingRepository,
+  JobPostingUpdateGuard,
   PublicJobWithDetails,
   SearchPublicJobsOptions,
   UpdateJobPostingData,
@@ -80,8 +81,20 @@ export class InMemoryJobPostingRepository
     };
   }
 
-  async update(id: string, data: UpdateJobPostingData): Promise<JobPostingEntity> {
+  async update(
+    id: string,
+    data: UpdateJobPostingData,
+    guard?: JobPostingUpdateGuard,
+  ): Promise<JobPostingEntity> {
     const existing = this.jobs.get(id);
+    if (guard && (
+      !existing ||
+      existing.status !== guard.status ||
+      (guard.contentVersion && existing.updatedAt.getTime() !== guard.contentVersion.getTime()) ||
+      (guard.deadlineAtOrBefore && !existing.isExpired(guard.deadlineAtOrBefore))
+    )) {
+      throw new ConflictException('Tin vừa thay đổi trạng thái hoặc nội dung. Vui lòng tải lại trang.');
+    }
     if (!existing) {
       throw new Error(`JobPosting ${id} not found`);
     }

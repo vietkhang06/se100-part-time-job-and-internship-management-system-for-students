@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
   ServiceUnavailableException,
@@ -8,6 +9,7 @@ import {
   CompanyMemberRole,
   CompanyMemberStatus,
   CompanyVerificationStatus,
+  JobErrorCode,
   JobStatus,
   JobType,
   ModerationDecisionType,
@@ -19,6 +21,7 @@ import { InMemoryCompanyMemberRepository } from '../../infrastructure/persistenc
 import { InMemoryCompanyBranchRepository } from '../../infrastructure/persistence/in-memory-company-branch.repository';
 import { InMemoryJobPostingRepository } from '../../infrastructure/persistence/in-memory-job-posting.repository';
 import { SubmitJobPostingUseCase } from './submit-job-posting.use-case';
+import { UpdateJobPostingUseCase } from './update-job-posting.use-case';
 import { JobModerationTargetHandler } from './job-moderation-target.handler';
 import { ModerationQueueAdapter } from '../../infrastructure/adapters/moderation-queue.adapter';
 import {
@@ -133,6 +136,51 @@ describe('S2-M03-05 & S5-M03-01: Job Moderation Contract & Adapter Integration',
   });
 
   describe('Submit Job to C-16 Queue (S5-M03-01)', () => {
+    describe('when submission reads an expired job', () => {
+      let job: JobPostingEntity;
+
+      beforeEach(async () => {
+        job = await jobRepo.create({
+          companyId,
+          branchId,
+          title: 'Expired Job',
+          description: 'Job with an expired application deadline',
+          industry: 'Tech',
+          type: JobType.FULL_TIME,
+          skills: ['Golang'],
+          quantity: 1,
+          deadline: new Date(Date.now() - 3600000),
+          status: JobStatus.PENDING_APPROVAL,
+        });
+      });
+
+      it('preserves a deadline extension saved after submission reads the old deadline', async () => {
+        const deadline = new Date(Date.now() + 86400000);
+        const updateJob = new UpdateJobPostingUseCase(jobRepo, memberRepo, branchRepo);
+        const findById = jobRepo.findById.bind(jobRepo);
+        jest.spyOn(jobRepo, 'findById').mockImplementationOnce(async (id) => {
+          const snapshot = await findById(id);
+          await updateJob.execute(ownerUserId, id, { deadline: deadline.toISOString() });
+          return snapshot;
+        });
+
+        await expect(submitJobUseCase.execute(ownerUserId, job.id)).rejects.toThrow(ConflictException);
+        expect(await jobRepo.findById(job.id)).toMatchObject({
+          status: JobStatus.PENDING_APPROVAL,
+          deadline,
+        });
+        expect(fakeModerationQueue.callCount).toBe(0);
+      });
+
+      it('closes a job whose deadline is still expired without enqueuing it', async () => {
+        await expect(submitJobUseCase.execute(ownerUserId, job.id)).rejects.toMatchObject({
+          response: { code: JobErrorCode.JOB_EXPIRED_CANNOT_ACTIVATE },
+        });
+        expect(await jobRepo.findById(job.id)).toMatchObject({ status: JobStatus.CLOSED });
+        expect(fakeModerationQueue.callCount).toBe(0);
+      });
+    });
+
     it('should submit job creating exactly one queue item', async () => {
       const job = await jobRepo.create({
         companyId,
