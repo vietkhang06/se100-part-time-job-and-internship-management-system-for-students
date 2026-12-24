@@ -16,7 +16,7 @@ describe('Matching Core — real AppModule, PostgreSQL pgvector and bge-m3', () 
   let app: INestApplication, db: PrismaService, worker: ApplicationMatchingProcessor;
   let studentAuth: Record<string, string>, hrAuth: Record<string, string>, alienAuth: Record<string, string>;
   let cvId: string, applicationId: string, captured: CapturedMatchingInput, finalScore: MatchingResultDto;
-  const studentId = randomUUID(), alienId = randomUUID(), jobId = randomUUID();
+  const studentId = randomUUID(), alienId = randomUUID(), jobId = randomUUID(), editJobId = randomUUID();
   const password = process.env.UAT_LOGIN_PASSWORD!;
   const cvInput = { title: 'CV matching thực tế', summary: '2 years experience Java backend API developer. Bachelor software engineering. Docker PostgreSQL.',
     skills: ['Java', 'Docker', 'PostgreSQL'], educations: [{ school: 'Test University', major: 'Software Engineering', degree: 'Bachelor', startDate: '2022-09' }],
@@ -40,17 +40,20 @@ describe('Matching Core — real AppModule, PostgreSQL pgvector and bge-m3', () 
       fullName: 'Private Candidate Name', role: 'STUDENT', status: 'ACTIVE', emailVerifiedAt: new Date(), studentProfile: { create: {} } } });
     studentAuth = await headers(`m-${studentId}@example.test`); alienAuth = await headers(`m-${alienId}@example.test`);
     hrAuth = await headers('uat-employer@example.test');
-    await db.jobPosting.create({ data: { id: jobId, companyId: id(20), branchId: id(21), title: 'Matching Java Backend',
+    // Editing public content returns a posting to moderation. Keep the scoring fixture open.
+    for (const postingId of [jobId, editJobId]) {
+      await db.jobPosting.create({ data: { id: postingId, companyId: id(20), branchId: id(21), title: 'Matching Java Backend',
       description: 'Java backend API developer. 2 years experience Java. Bachelor software engineering. Docker PostgreSQL integration testing.',
       industry: 'Software', type: 'INTERNSHIP', skills: ['Java', 'JavaScript'], preferredSkills: ['Docker'],
       quantity: 4, status: 'OPEN', deadline: new Date('2035-01-01') } });
+    }
   });
   afterAll(async () => {
     if (db) {
       const apps = await db.application.findMany({ where: { jobId }, select: { id: true } });
       await db.m04EventOutbox.deleteMany({ where: { entityId: { in: apps.map(x => x.id) } } });
       await db.application.deleteMany({ where: { jobId } });
-      await db.jobPosting.deleteMany({ where: { id: jobId } });
+      await db.jobPosting.deleteMany({ where: { id: { in: [jobId, editJobId] } } });
       await db.user.deleteMany({ where: { id: { in: [studentId, alienId] } } });
     }
     await app?.close();
@@ -63,9 +66,12 @@ describe('Matching Core — real AppModule, PostgreSQL pgvector and bge-m3', () 
     await request(app.getHttpServer()).patch(`/api/v1/students/cvs/${cvId}`).set(studentAuth).send({ languages: [{ language: '' }] }).expect(400);
     const job = await request(app.getHttpServer()).get(`/api/v1/jobs/${jobId}`).expect(200);
     expect(job.body.job.preferredSkills).toEqual(['Docker']);
-    await request(app.getHttpServer()).patch(`/api/v1/employer/jobs/${jobId}`).set(hrAuth).send({ preferredSkills: ['Git'] }).expect(200);
-    expect((await db.jobPosting.findUniqueOrThrow({ where: { id: jobId } })).preferredSkills).toEqual(['Git']);
-    await db.jobPosting.update({ where: { id: jobId }, data: { preferredSkills: ['Docker'] } });
+    await request(app.getHttpServer()).patch(`/api/v1/employer/jobs/${editJobId}`).set(hrAuth).send({ preferredSkills: ['Git'] }).expect(200);
+    expect(await db.jobPosting.findUniqueOrThrow({ where: { id: editJobId } })).toMatchObject({
+      preferredSkills: ['Git'], status: 'PENDING_APPROVAL',
+    });
+    await request(app.getHttpServer()).post(`/api/v1/jobs/${editJobId}/matching-preview`).set(studentAuth)
+      .send({ cvId }).expect(409).expect(({ body }) => expect(body.code).toBe('JOB_NOT_ACCEPTING_APPLICATIONS'));
   });
 
   it('previews six factors without writing an application or exposing PII in evidence', async () => {

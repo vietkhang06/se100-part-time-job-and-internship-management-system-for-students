@@ -56,6 +56,43 @@ async function setup(page: Page, operation: Operation, failure = false) {
   return { started, finish, lists };
 }
 
+test('HR calendar keeps job, period, Vietnam dates and status after reload', async ({ page }) => {
+  await setup(page, 'approve');
+  const job = page.getByLabel('Tin tuyển dụng', { exact: true });
+  const period = page.getByLabel('Thời điểm', { exact: true });
+  const from = page.getByLabel('Từ ngày (UTC+7)');
+  const to = page.getByLabel('Đến ngày (UTC+7)');
+  const status = page.getByRole('group', { name: 'Trạng thái phỏng vấn' });
+  await period.selectOption('upcoming');
+  await from.fill('2026-12-17');
+  await to.fill('2026-12-20');
+  for (const button of await status.getByRole('button').all()) {
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+  }
+  const waiting = status.getByRole('button', { name: 'Chờ phản hồi' });
+  await waiting.click();
+  await expect(page).toHaveURL(/status=waiting/);
+  await page.reload();
+  await expect(job).toHaveValue('A');
+  await expect(period).toHaveValue('upcoming');
+  await expect(from).toHaveValue('2026-12-17');
+  await expect(to).toHaveValue('2026-12-20');
+  await expect(waiting).toHaveAttribute('aria-pressed', 'true');
+  await job.selectOption('');
+  await period.selectOption('past');
+  await status.getByRole('button', { name: 'Đề nghị đổi lịch' }).click();
+  await expect(page).toHaveURL(/status=pending/);
+  await page.reload();
+  await expect(job).toHaveValue('');
+  await expect(period).toHaveValue('past');
+  await expect(status.getByRole('button', { name: 'Đề nghị đổi lịch' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Tuần sau' }).click();
+  await expect(page).toHaveURL(/week=2026-12-21/);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Lịch phỏng vấn theo tuần' })).toContainText('21/12');
+});
+
 async function begin(page: Page, operation: Operation) {
   if (operation === 'list') return;
   if (operation === 'result') {
