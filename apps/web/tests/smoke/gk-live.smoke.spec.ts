@@ -74,6 +74,7 @@ for (const rejectChange of [false, true]) {
         await expect(student.getByRole('button', { name: 'Yêu cầu đổi lịch' })).toHaveCount(0);
 
         // The invitation is seven days ahead, in the next Vietnam calendar week.
+        await employer.goto('/employer/interviews');
         const selectedJob = employer.getByLabel('Tin tuyển dụng', { exact: true });
         await selectedJob.selectOption(jobId);
         const week = employer.getByRole('region', { name: 'Lịch phỏng vấn theo tuần' });
@@ -87,7 +88,6 @@ for (const rejectChange of [false, true]) {
           await expect(detail).toContainText('10:00');
           return detail;
         };
-        await employer.goto('/employer/interviews');
         const detail = await openScheduledInterview();
         await detail.getByRole('button', { name: 'Từ chối đề nghị đổi lịch' }).click();
         const confirmation = employer.getByRole('dialog', { name: 'Xác nhận xử lý đổi lịch' });
