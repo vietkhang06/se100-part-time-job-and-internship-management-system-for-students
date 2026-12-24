@@ -74,10 +74,11 @@ for (const rejectChange of [false, true]) {
         await expect(student.getByRole('button', { name: 'Yêu cầu đổi lịch' })).toHaveCount(0);
 
         // The invitation is seven days ahead, in the next Vietnam calendar week.
+        const selectedJob = employer.getByLabel('Tin tuyển dụng', { exact: true });
+        await selectedJob.selectOption(jobId);
+        const week = employer.getByRole('region', { name: 'Lịch phỏng vấn theo tuần' });
+        await week.getByRole('button', { name: 'Tuần sau' }).click();
         const openScheduledInterview = async () => {
-          await employer.getByLabel('Tin tuyển dụng', { exact: true }).selectOption(jobId);
-          const week = employer.getByRole('region', { name: 'Lịch phỏng vấn theo tuần' });
-          await week.getByRole('button', { name: 'Tuần sau' }).click();
           const slot = week.getByTitle(/10:00.*Browser Student/);
           await expect(slot).toHaveAttribute('title', new RegExp(jobTitle), { timeout: 30000 });
           await slot.click();
@@ -95,7 +96,10 @@ for (const rejectChange of [false, true]) {
         await confirmation.getByRole('button', { name: 'Xác nhận', exact: true }).click();
         expect((await rejected).status()).toBe(200);
 
+        const scheduledWeek = await week.getByRole('heading', { name: /^Tuần / }).innerText();
         await employer.reload();
+        await expect(selectedJob).toHaveValue(jobId);
+        await expect(week.getByRole('heading', { name: /^Tuần / })).toHaveText(scheduledWeek);
         const persisted = await openScheduledInterview();
         await expect(persisted.getByRole('button', { name: 'Từ chối đề nghị đổi lịch' })).toHaveCount(0);
         await student.reload();
