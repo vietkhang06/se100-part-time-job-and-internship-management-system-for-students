@@ -3,6 +3,41 @@ import { browserJobs, liveEnabled, login } from './gk-fixture';
 
 test.skip(!liveEnabled || !process.env.UAT_LOGIN_PASSWORD, 'Requires isolated M04 and acceptance fixtures.');
 
+test('GK saved count follows save and unsave across reloads without duplicate views', async ({ page, browser }) => {
+  test.setTimeout(180000);
+  const job = browserJobs[3];
+  const student = await browser.newPage({ baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL });
+  async function checkMetrics(saved: number) {
+    await page.goto('/admin/jobs/metrics');
+    await page.getByRole('textbox').fill(job.id);
+    await page.getByRole('textbox').press('Enter');
+    const row = page.getByRole('region', { name: 'Tra cứu theo mã tin' }).getByRole('row').filter({ hasText: job.title });
+    await expect(row.getByRole('cell').nth(2)).toHaveText('1', { timeout: 30000 });
+    await expect(row.getByRole('cell').nth(3)).toHaveText(String(saved));
+  }
+  try {
+    await login(page, 'admin');
+    await login(student, 'student');
+    await student.goto('/jobs/' + job.id);
+    const save = student.getByRole('button', { name: 'Lưu tin', exact: true });
+    const unsave = student.getByRole('button', { name: 'Đã lưu', exact: true });
+    await expect(save).toBeVisible({ timeout: 30000 });
+    await checkMetrics(0);
+    await save.click();
+    await expect(unsave).toBeVisible();
+    await student.reload();
+    await expect(unsave).toBeVisible({ timeout: 30000 });
+    await checkMetrics(1);
+    await unsave.click();
+    await expect(save).toBeVisible();
+    await student.reload();
+    await expect(save).toBeVisible({ timeout: 30000 });
+    await checkMetrics(0);
+  } finally {
+    await student.close();
+  }
+});
+
 test('GK Admin sees one view after a student reloads a job', async ({ page, browser }) => {
   test.setTimeout(180000);
   const job = browserJobs[5];
