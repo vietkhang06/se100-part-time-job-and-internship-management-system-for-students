@@ -12,7 +12,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Building2, ImagePlus } from 'lucide-react';
+import { Building2, ImagePlus, Trash2, Upload, ZoomIn } from 'lucide-react';
 
 type CompanyForm = Pick<
   CreateCompanyRequestDto,
@@ -28,7 +28,7 @@ const labels: Record<string, string> = {
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
-async function optimizeLogo(file: File): Promise<string> {
+async function optimizeLogo(file: File, scale = 1): Promise<string> {
   const source = URL.createObjectURL(file);
   try {
     const image = new Image();
@@ -39,9 +39,9 @@ async function optimizeLogo(file: File): Promise<string> {
     canvas.height = 512;
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Không thể xử lý ảnh logo trên thiết bị này.');
-    const scale = Math.min(512 / image.naturalWidth, 512 / image.naturalHeight);
-    const width = Math.round(image.naturalWidth * scale);
-    const height = Math.round(image.naturalHeight * scale);
+    const fitScale = Math.min(512 / image.naturalWidth, 512 / image.naturalHeight);
+    const width = Math.round(image.naturalWidth * fitScale * scale);
+    const height = Math.round(image.naturalHeight * fitScale * scale);
     context.drawImage(image, Math.round((512 - width) / 2), Math.round((512 - height) / 2), width, height);
     return canvas.toDataURL('image/webp', 0.84);
   } finally {
@@ -75,6 +75,10 @@ export default function EmployerCompanyPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [processingLogo, setProcessingLogo] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoScale, setLogoScale] = useState(1);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const logoProcessSeqRef = useRef(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -206,16 +210,45 @@ export default function EmployerCompanyPage() {
       event.target.value = '';
       return;
     }
+    const seq = ++logoProcessSeqRef.current;
+    setLogoFile(file);
+    setLogoScale(1);
     setProcessingLogo(true);
     try {
-      const logoUrl = await optimizeLogo(file);
-      setForm((current) => ({ ...current, logoUrl }));
+      const logoUrl = await optimizeLogo(file, 1);
+      if (seq === logoProcessSeqRef.current) setForm((current) => ({ ...current, logoUrl }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể xử lý ảnh logo.');
     } finally {
-      setProcessingLogo(false);
+      if (seq === logoProcessSeqRef.current) setProcessingLogo(false);
       event.target.value = '';
     }
+  }
+
+  async function updateLogoScale(value: number) {
+    setLogoScale(value);
+    if (!logoFile) return;
+    const seq = ++logoProcessSeqRef.current;
+    setProcessingLogo(true);
+    try {
+      const logoUrl = await optimizeLogo(logoFile, value);
+      if (seq === logoProcessSeqRef.current) setForm((current) => ({ ...current, logoUrl }));
+    } catch (err) {
+      if (seq === logoProcessSeqRef.current) setError(err instanceof Error ? err.message : 'Không thể cập nhật khung logo.');
+    } finally {
+      if (seq === logoProcessSeqRef.current) setProcessingLogo(false);
+    }
+  }
+
+  function removeLogo() {
+    logoProcessSeqRef.current += 1;
+    setLogoFile(null);
+    setLogoScale(1);
+    setProcessingLogo(false);
+    setForm((current) => ({ ...current, logoUrl: '' }));
+    if (logoInputRef.current) logoInputRef.current.value = '';
+    setError('');
+    setNotice('');
   }
 
   async function submitVerificationDocument() {
@@ -372,14 +405,51 @@ export default function EmployerCompanyPage() {
                 {field('legalName', 'Tên pháp lý')}
                 {field('representativeName', 'Người đại diện')}
                 {field('website', 'Website', 'url')}
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-foreground">Logo doanh nghiệp
-                    <input type="file" accept="image/png,image/jpeg,image/webp" disabled={saving || uploading || processingLogo} onChange={handleLogoChange} className="mt-1.5 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:font-semibold file:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
-                  </label>
-                  <p className="text-xs text-muted-foreground">PNG, JPG hoặc WebP · tối đa 5 MB. Ảnh được thu gọn còn 512 × 512 trước khi lưu.</p>
-                  <Input label="Hoặc nhập URL logo" type="url" placeholder="https://example.com/logo.png" value={form.logoUrl?.startsWith('data:image/') ? '' : form.logoUrl ?? ''} disabled={saving || uploading || processingLogo} onChange={(event) => setForm((current) => ({ ...current, logoUrl: event.target.value }))} />
-                  {processingLogo && <p role="status" className="text-xs font-medium text-primary">{<ImagePlus aria-hidden="true" className="mr-1 inline size-3.5" />}Đang tối ưu logo…</p>}
-                </div>
+                <section aria-labelledby="company-logo-label" className="space-y-3 rounded-2xl border border-border bg-muted/30 p-4 sm:col-span-2 sm:p-5">
+                  <div>
+                    <h3 id="company-logo-label" className="text-sm font-semibold text-foreground">Logo doanh nghiệp</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">PNG, JPG hoặc WebP · tối đa 5 MB. Logo được lưu ở khung vuông 512 × 512.</p>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
+                    <div className="space-y-3">
+                      <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Chọn logo doanh nghiệp" disabled={saving || uploading || processingLogo} onChange={handleLogoChange} className="sr-only" />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button type="button" variant="outline" disabled={saving || uploading || processingLogo} onClick={() => logoInputRef.current?.click()}>
+                          <Upload aria-hidden="true" className="size-4" />{form.logoUrl ? 'Thay ảnh logo' : 'Tải ảnh logo'}
+                        </Button>
+                        {form.logoUrl && <Button type="button" variant="soft-destructive" disabled={saving || uploading} onClick={removeLogo}><Trash2 aria-hidden="true" className="size-4" />Xoá ảnh</Button>}
+                      </div>
+                      {logoFile && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm">
+                        <ImagePlus aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                        <span className="min-w-0 flex-1 truncate font-medium" title={logoFile.name}>{logoFile.name}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{(logoFile.size / (1024 * 1024)).toFixed(2)} MB</span>
+                      </div>}
+                      {logoFile && <label className="block space-y-1.5 text-sm font-medium text-foreground">
+                        <span className="flex items-center gap-2"><ZoomIn aria-hidden="true" className="size-4 text-primary" />Phóng to ảnh trong khung <span className="ml-auto tabular-nums text-muted-foreground">{Math.round(logoScale * 100)}%</span></span>
+                        <input aria-label="Điều chỉnh kích thước logo trong khung xem trước" type="range" min="0.7" max="1.5" step="0.01" value={logoScale} disabled={saving || uploading} onChange={(event) => void updateLogoScale(Number(event.target.value))} className="h-2 w-full cursor-pointer accent-primary" />
+                        <span className="flex justify-between text-xs font-normal text-muted-foreground"><span>Vừa khung</span><span>Phóng to / cắt viền</span></span>
+                      </label>}
+                      <Input label="Hoặc nhập URL logo" type="url" placeholder="https://example.com/logo.png" value={form.logoUrl?.startsWith('data:image/') ? '' : form.logoUrl ?? ''} disabled={saving || uploading || processingLogo} onChange={(event) => {
+                        logoProcessSeqRef.current += 1;
+                        setLogoFile(null);
+                        setLogoScale(1);
+                        setProcessingLogo(false);
+                        setForm((current) => ({ ...current, logoUrl: event.target.value }));
+                      }} />
+                      {processingLogo && <p role="status" className="text-xs font-medium text-primary"><ImagePlus aria-hidden="true" className="mr-1 inline size-3.5" />Đang cập nhật bản xem trước…</p>}
+                    </div>
+                    <div className="rounded-xl border border-border bg-background p-3">
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Xem trước trực tiếp</p>
+                      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-muted/50">
+                        {form.logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- URL logo có thể là data URL vừa xử lý trên trình duyệt.
+                          <img src={form.logoUrl} alt={`Xem trước logo ${form.name || 'doanh nghiệp'}`} className="size-full object-contain" />
+                        ) : <div className="flex flex-col items-center gap-2 text-muted-foreground"><Building2 aria-hidden="true" className="size-9" /><span className="text-xs">Chưa có logo</span></div>}
+                      </div>
+                      <p className="mt-2 truncate text-center text-xs text-muted-foreground" title={form.name || undefined}>{form.name || 'Tên doanh nghiệp'}</p>
+                    </div>
+                  </div>
+                </section>
                 {field('industry', 'Lĩnh vực hoạt động')}
                 {field('companySize', 'Quy mô')}
                 {field('email', 'Email liên hệ', 'email')}
