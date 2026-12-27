@@ -12,6 +12,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { Building2, ImagePlus } from 'lucide-react';
 
 type CompanyForm = Pick<
   CreateCompanyRequestDto,
@@ -25,6 +26,28 @@ const labels: Record<string, string> = {
   UNVERIFIED: 'Chưa xác thực', PENDING_REVIEW: 'Đang chờ duyệt', VERIFIED: 'Đã xác thực', REJECTED: 'Bị từ chối',
 };
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
+const MAX_LOGO_BYTES = 5 * 1024 * 1024;
+
+async function optimizeLogo(file: File): Promise<string> {
+  const source = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Không thể xử lý ảnh logo trên thiết bị này.');
+    const scale = Math.min(512 / image.naturalWidth, 512 / image.naturalHeight);
+    const width = Math.round(image.naturalWidth * scale);
+    const height = Math.round(image.naturalHeight * scale);
+    context.drawImage(image, Math.round((512 - width) / 2), Math.round((512 - height) / 2), width, height);
+    return canvas.toDataURL('image/webp', 0.84);
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+}
 
 interface VerificationRecord {
   id: string;
@@ -51,6 +74,7 @@ export default function EmployerCompanyPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [processingLogo, setProcessingLogo] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -167,6 +191,33 @@ export default function EmployerCompanyPage() {
     setSelectedFile(file);
   }
 
+  async function handleLogoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setNotice('');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setError('Logo chỉ hỗ trợ ảnh PNG, JPG hoặc WebP.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > MAX_LOGO_BYTES) {
+      setError('Ảnh logo đầu vào tối đa 5 MB.');
+      event.target.value = '';
+      return;
+    }
+    setProcessingLogo(true);
+    try {
+      const logoUrl = await optimizeLogo(file);
+      setForm((current) => ({ ...current, logoUrl }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể xử lý ảnh logo.');
+    } finally {
+      setProcessingLogo(false);
+      event.target.value = '';
+    }
+  }
+
   async function submitVerificationDocument() {
     if (!selectedFile || uploading) return;
     setUploading(true);
@@ -262,8 +313,25 @@ export default function EmployerCompanyPage() {
         </Alert>
       )}
       {loading ? (
-        <p role="status">Đang tải hồ sơ...</p>
+        <div role="status" aria-label="Đang tải hồ sơ doanh nghiệp" className="animate-pulse space-y-4 motion-reduce:animate-none"><div className="h-24 rounded-xl bg-secondary" /><div className="grid gap-4 xl:grid-cols-[2fr_1fr]"><div className="h-[520px] rounded-xl bg-secondary" /><div className="h-64 rounded-xl bg-secondary" /></div></div>
       ) : (
+        <>
+        <Card className="overflow-hidden border-primary/15 bg-gradient-to-r from-primary/10 via-card to-card">
+          <CardContent className="flex flex-wrap items-center gap-4 p-5 sm:p-6">
+            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background text-primary shadow-sm">
+              {form.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- logoUrl may be a user-uploaded data URL.
+                <img src={form.logoUrl} alt="Logo doanh nghiệp" className="size-full object-contain" />
+              ) : <Building2 aria-hidden="true" className="size-8" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Không gian doanh nghiệp</p>
+              <h2 className="mt-1 truncate text-xl font-bold tracking-tight text-foreground" title={form.name || undefined}>{form.name || 'Thiết lập hồ sơ doanh nghiệp'}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Hoàn thiện thông tin công khai và trạng thái xác minh để xây dựng niềm tin với ứng viên.</p>
+            </div>
+            {company && <Badge variant={company.verificationStatus === 'VERIFIED' ? 'success' : company.verificationStatus === 'REJECTED' ? 'destructive' : 'secondary'}>{labels[company.verificationStatus] ?? company.verificationStatus}</Badge>}
+          </CardContent>
+        </Card>
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader>
@@ -304,7 +372,14 @@ export default function EmployerCompanyPage() {
                 {field('legalName', 'Tên pháp lý')}
                 {field('representativeName', 'Người đại diện')}
                 {field('website', 'Website', 'url')}
-                {field('logoUrl', 'URL logo doanh nghiệp', 'url')}
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-foreground">Logo doanh nghiệp
+                    <input type="file" accept="image/png,image/jpeg,image/webp" disabled={saving || uploading || processingLogo} onChange={handleLogoChange} className="mt-1.5 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:font-semibold file:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
+                  </label>
+                  <p className="text-xs text-muted-foreground">PNG, JPG hoặc WebP · tối đa 5 MB. Ảnh được thu gọn còn 512 × 512 trước khi lưu.</p>
+                  <Input label="Hoặc nhập URL logo" type="url" placeholder="https://example.com/logo.png" value={form.logoUrl?.startsWith('data:image/') ? '' : form.logoUrl ?? ''} disabled={saving || uploading || processingLogo} onChange={(event) => setForm((current) => ({ ...current, logoUrl: event.target.value }))} />
+                  {processingLogo && <p role="status" className="text-xs font-medium text-primary">{<ImagePlus aria-hidden="true" className="mr-1 inline size-3.5" />}Đang tối ưu logo…</p>}
+                </div>
                 {field('industry', 'Lĩnh vực hoạt động')}
                 {field('companySize', 'Quy mô')}
                 {field('email', 'Email liên hệ', 'email')}
@@ -441,6 +516,7 @@ export default function EmployerCompanyPage() {
             </Card>
           )}
         </div>
+        </>
       )}
     </div>
   );

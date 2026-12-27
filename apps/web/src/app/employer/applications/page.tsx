@@ -33,6 +33,19 @@ function restoreApplicationFocus(id: string, kind: 'view' | 'reject' | 'invite' 
   button?.focus();
 }
 
+function interviewTimeNotice(value: string): string | null {
+  const parsed = parseVietnamDateTimeLocal(value);
+  if (!parsed.ok) return null;
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Ho_Chi_Minh', weekday: 'short', hour: '2-digit', hourCycle: 'h23',
+  }).formatToParts(parsed.date);
+  const weekday = parts.find((part) => part.type === 'weekday')?.value;
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value);
+  if (weekday === 'Sat' || weekday === 'Sun') return 'Thời điểm này rơi vào cuối tuần. Vui lòng xác nhận với ứng viên trước khi gửi lời mời.';
+  if (hour < 8 || hour >= 18) return 'Thời điểm này nằm ngoài giờ hành chính (08:00–18:00). Vui lòng xác nhận với ứng viên trước khi gửi lời mời.';
+  return null;
+}
+
 export default function EmployerApplicationsPage() {
   const {
     data: jobsResult,
@@ -193,6 +206,7 @@ export default function EmployerApplicationsPage() {
   };
 
   const selectedJob = jobs.find((job) => job.id === jobId) ?? null;
+  const scheduleNotice = interviewTimeNotice(scheduledAt);
   const filteredItems =
     statusFilter === 'ALL' ? items : items.filter((item) => item.status === statusFilter);
   const boardStatuses = (['SUBMITTED', 'REVIEWING', 'INTERVIEW_SCHEDULED', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'] as const)
@@ -378,6 +392,7 @@ export default function EmployerApplicationsPage() {
         {actionError && <Alert variant="destructive">{actionError}</Alert>}
         {action?.kind === 'reject' ? <label className="block text-sm font-medium">Lý do<Textarea required value={reason} onChange={(e) => setReason(e.target.value)} /></label> : <>
           <label className="block text-sm font-medium">Thời gian (UTC+7)<Input required type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></label>
+          {scheduleNotice && <Alert variant="warning" title="Lịch ngoài giờ hành chính">{scheduleNotice}</Alert>}
           <Select label="Hình thức" value={mode} onChange={(e) => setMode(e.target.value as 'ONLINE' | 'ONSITE')} options={[{ value: 'ONLINE', label: 'Trực tuyến' }, { value: 'ONSITE', label: 'Trực tiếp' }]} />
           <label className="block text-sm font-medium">{mode === 'ONLINE' ? 'Liên kết' : 'Địa điểm'}<Input required value={location} onChange={(e) => setLocation(e.target.value)} /></label>
           <label className="block text-sm font-medium">Lời nhắn<Textarea value={message} onChange={(e) => setMessage(e.target.value)} /></label>

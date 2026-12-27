@@ -4,7 +4,6 @@ import { queueLoginToast } from '@/components/ui/toast';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BrandMark } from '@/components/ui/brand';
 import * as React from 'react';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -63,10 +62,9 @@ export default function LoginPage() {
   const isBusy = isSubmitting || isAuthLoading;
     
   return (
-    <AuthShell badgeText="Đăng nhập hệ thống">
-      <Card className="w-full">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2"><BrandMark size={40} /></div>
+    <AuthShell badgeText="Đăng nhập hệ thống" mode="login">
+      <Card className="w-full border-0 bg-transparent p-0 shadow-none">
+        <CardHeader className="text-left">
           <CardTitle>Đăng nhập CampusJob</CardTitle>
           <CardDescription>
             Truy cập hệ thống quản lý việc làm & thực tập sinh viên
@@ -108,11 +106,15 @@ export default function LoginPage() {
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="justify-center border-t border-border text-xs text-muted-foreground">
-          Chưa có tài khoản?{' '}
-          <Link href="/register" className="ml-1 text-primary font-semibold hover:underline">
-            Đăng ký ngay
-          </Link>
+        <CardFooter className="block border-t border-border pt-5 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+            <span>Chưa có tài khoản?</span>
+            <Link href="/register" className="font-semibold text-primary no-underline hover:text-primary-hover">Đăng ký ngay</Link>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-2">
+            <span>Chưa có tài khoản doanh nghiệp?</span>
+            <Link href="/register/employer" className="font-semibold text-primary no-underline hover:text-primary-hover">Đăng ký nhà tuyển dụng</Link>
+          </div>
         </CardFooter>
       </Card>
     </AuthShell>

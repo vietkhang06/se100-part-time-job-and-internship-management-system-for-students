@@ -16,6 +16,7 @@ export interface JobRecommendationReasonDto {
 }
 
 export interface JobRecommendationItemDto {
+  semanticScore?: number;
   job: PublicJobPostingDto;
   matchKind: JobRecommendationMatchKind;
   score: number;
@@ -26,6 +27,8 @@ export interface JobRecommendationItemDto {
 }
 
 export interface JobRecommendationsResponseDto {
+  ranking?: { mode: 'RULE_BASED' | 'SEMANTIC_RERANK'; model?: string; modelDigest?: string;
+    dimension?: number; candidateCount?: number; representation?: string };
   mode: JobRecommendationMode;
   algorithmVersion: string;
   candidatePoolSize: number;

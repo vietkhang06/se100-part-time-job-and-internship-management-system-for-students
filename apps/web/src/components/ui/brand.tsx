@@ -1,7 +1,7 @@
 import Image from 'next/image';
 
 export function BrandMark({ size = 32 }: { size?: number }) {
-  return <Image src="/icon.png" width={size} height={size} alt="" unoptimized className="shrink-0 object-contain" />;
+  return <Image src="/campusjob-mark-transparent.png" width={size} height={size} alt="" unoptimized className="shrink-0 object-contain" />;
 }
 
 export function Brand({ labelClassName }: { labelClassName?: string }) {

@@ -12,10 +12,15 @@ import {
   ArrowLeft,
   Share2,
   Flag,
+  ArrowRight,
+  Banknote,
+  CalendarClock,
+  CalendarDays,
 } from 'lucide-react';
 import { UserRole } from '@campusjob/contracts';
 import type { CvListItemDto, PublicJobPostingDto } from '@campusjob/contracts';
 import { resumeApplicationHref } from '@/lib/application-cv-navigation';
+import { AuthRequiredDialog, type AuthRequiredAction } from '@/components/auth/auth-required-dialog';
 import { AppHeader } from '@/components/layout/app-header';
 import { PageContainer } from '@/components/layout/page-container';
 import { SkillGapNotice } from '@/components/students/cv-snapshot-viewer';
@@ -64,6 +69,7 @@ function JobDetailContent() {
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [shareError, setShareError] = React.useState<string | null>(null);
+  const [authAction, setAuthAction] = React.useState<AuthRequiredAction | null>(null);
   const [job, setJob] = React.useState<PublicJobPostingDto | null>(null);
   const [cvState, setCvState] = React.useState<{
     status: 'idle' | 'loading' | 'ready' | 'error';
@@ -186,7 +192,7 @@ function JobDetailContent() {
 
   const handleToggleSave = async () => {
     if (!isStudent) {
-      router.push('/login');
+      if (!user && !restoringSession) setAuthAction('save');
       return;
     }
     try {
@@ -342,12 +348,12 @@ function JobDetailContent() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-2 shrink-0 pt-2 md:pt-0">
+              <div className="grid w-full shrink-0 grid-cols-2 gap-2 pt-2 md:w-[22rem] md:pt-0">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleShare}
-                  className="gap-1.5"
+                  className="w-full gap-1.5"
                   title="Sao chép đường dẫn chia sẻ"
                 >
                   <Share2 className="w-4 h-4" />
@@ -360,44 +366,71 @@ function JobDetailContent() {
                     size="sm"
                     onClick={handleToggleSave}
                     disabled={saving}
-                    className="gap-1.5"
+                    className="w-full gap-1.5"
                   >
                     <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
                     <span>{isSaved ? 'Đã lưu' : 'Lưu tin'}</span>
                   </Button>
-                ) : (
-                  <Link
-                    href="/login"
-                    title="Đăng nhập tài khoản sinh viên để lưu tin"
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                  >
+                ) : !restoringSession && !user ? (
+                  <Button type="button" variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setAuthAction('save')}>
                     <Bookmark className="w-4 h-4" aria-hidden="true" />
                     <span>Lưu tin</span>
-                  </Link>
-                )}
+                  </Button>
+                ) : null}
+
+                <div className="col-span-2 w-full [&>div]:w-full">
+                  {isStudent ? (
+                    <ApplicationAction index={applications} jobId={job.id}>
+                      <Link
+                        href={resumeApplicationHref(job.id)}
+                        className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary-hover hover:bg-primary-hover hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
+                      >
+                        Ứng tuyển
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    </ApplicationAction>
+                  ) : !restoringSession && !user ? (
+                    <Button type="button" className="w-full" onClick={() => setAuthAction('apply')}>
+                      Ứng tuyển
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  ) : null}
+                </div>
               </div>
             </div>
 
             {/* Quick Metrics Bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-lg bg-secondary/30 border border-border text-sm">
               <div>
-                <span className="text-xs text-muted-foreground block">Mức lương</span>
+                <span className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Banknote className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  Mức lương
+                </span>
                 <span className="font-semibold text-primary">{salaryFormatted}</span>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground block">Địa điểm</span>
+                <span className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  Địa điểm
+                </span>
                 <span className="font-medium text-foreground">
                   {job.branchCity || 'Toàn quốc'}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground block">Hạn nộp</span>
+                <span className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <CalendarClock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  Hạn nộp
+                </span>
                 <span className="font-medium text-amber-700 dark:text-amber-400">
                   {deadlineFormatted || 'Không giới hạn'}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground block">Ngày đăng</span>
+                <span className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  Ngày đăng
+                </span>
                 <span className="font-medium text-foreground">
                   {publishedFormatted || 'Mới cập nhật'}
                 </span>
@@ -584,18 +617,17 @@ function JobDetailContent() {
                       <span>Báo cáo tin tuyển dụng vi phạm</span>
                     </Link>
                   </>
-                ) : (
-                  <Link
-                    href="/login"
-                    className="inline-flex h-10 w-full items-center justify-center rounded-md border border-blue-600 bg-blue-600 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-700 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                  >
-                    Đăng nhập để ứng tuyển
-                  </Link>
-                )}
+                ) : !restoringSession && !user ? (
+                  <Button type="button" className="w-full" onClick={() => setAuthAction('apply')}>
+                    Ứng tuyển ngay
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                ) : null}
               </CardContent>
             </Card>
           </div>
         </div>
+      <AuthRequiredDialog action={authAction} onClose={() => setAuthAction(null)} />
       </PageContainer>
   );
 }

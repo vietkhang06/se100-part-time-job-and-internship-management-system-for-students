@@ -137,6 +137,8 @@ export default function EmployerJobsPage() {
   const [jobs, setJobs] = React.useState<JobPostingDto[]>([]);
   const [jobPage, setJobPage] = React.useState(1);
   const [jobStatus, setJobStatus] = React.useState('');
+  const [jobSort, setJobSort] = React.useState<'title' | 'deadline-asc' | 'deadline-desc'>('title');
+  const pageSize = 5;
   React.useEffect(() => {
     const status = new URLSearchParams(window.location.search).get('status');
     if (status && Object.values(JobStatus).includes(status as JobStatus)) setJobStatus(status);
@@ -180,13 +182,18 @@ export default function EmployerJobsPage() {
       setLoading(true);
       setError(null);
       const [jobsRes, branchesRes] = await Promise.all([
-        fetchEmployerJobs(20, jobPage, jobStatus),
+        fetchEmployerJobs(100, 1, jobStatus),
         fetchEmployerBranches(),
       ]);
       if (revision !== latestLoad.current) return;
-      const lastPage = Math.max(1, Math.ceil(jobsRes.total / 20));
-      if (jobPage > lastPage) { setJobPage(lastPage); return; }
-      setJobs(jobsRes.jobs || []);
+      const totalPages = Math.ceil(jobsRes.total / 100);
+      const additionalPages = [];
+      for (let firstPage = 2; firstPage <= totalPages; firstPage += 5) {
+        const batch = Array.from({ length: Math.min(5, totalPages - firstPage + 1) }, (_, index) => firstPage + index);
+        additionalPages.push(...await Promise.all(batch.map((page) => fetchEmployerJobs(100, page, jobStatus))));
+      }
+      if (revision !== latestLoad.current) return;
+      setJobs([...(jobsRes.jobs || []), ...additionalPages.flatMap((result) => result.jobs || [])]);
       setJobTotal(jobsRes.total);
       setBranches(branchesRes.data || []);
     } catch (err) {
@@ -194,7 +201,18 @@ export default function EmployerJobsPage() {
     } finally {
       if (revision === latestLoad.current) setLoading(false);
     }
-  }, [jobPage, jobStatus]);
+  }, [jobStatus]);
+
+  const sortedJobs = React.useMemo(() => [...jobs].sort((a, b) => {
+    if (jobSort === 'title') return a.title.localeCompare(b.title, 'vi', { sensitivity: 'base' });
+    const dateA = a.deadline ? Date.parse(a.deadline) : Number.NaN;
+    const dateB = b.deadline ? Date.parse(b.deadline) : Number.NaN;
+    if (Number.isNaN(dateA) && Number.isNaN(dateB)) return a.title.localeCompare(b.title, 'vi', { sensitivity: 'base' });
+    if (Number.isNaN(dateA)) return 1;
+    if (Number.isNaN(dateB)) return -1;
+    return jobSort === 'deadline-asc' ? dateA - dateB : dateB - dateA;
+  }), [jobs, jobSort]);
+  const paginatedJobs = sortedJobs.slice((jobPage - 1) * pageSize, jobPage * pageSize);
 
   React.useEffect(() => {
     if (!authLoading && isAuthenticated) void loadData();
@@ -347,7 +365,7 @@ export default function EmployerJobsPage() {
       setIsModalOpen(false);
       await loadData();
       setConfirmedAction(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFormError(getM03ErrorMessage(err, 'Lưu tin tuyển dụng thất bại.'));
     } finally {
       setSubmitting(false);
@@ -404,15 +422,19 @@ export default function EmployerJobsPage() {
         }
       />
 
-      {isAuthenticated && <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Trạng thái tin tuyển dụng">
+      {isAuthenticated && <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Trạng thái tin tuyển dụng">
           {['', ...Object.values(JobStatus)].map(status => <Button key={status} variant={jobStatus === status ? 'primary' : 'outline'} aria-pressed={jobStatus === status} onClick={() => {
             if (status === jobStatus) return;
             latestLoad.current++; setLoading(true); setJobPage(1); setJobStatus(status);
           }}>{status ? JOB_STATUS_MAP[status as JobStatus].label : 'Tất cả'}</Button>)}
-        </div>        {jobStatus && <Button variant="outline" onClick={() => {
-          latestLoad.current++; setLoading(true); setJobPage(1); setJobStatus('');
-        }}>Xóa lọc</Button>}
+        </div>
+        <div className="flex w-full flex-wrap items-end gap-3 sm:ml-auto sm:w-auto">
+          {jobStatus && <Button variant="outline" onClick={() => {
+            latestLoad.current++; setLoading(true); setJobPage(1); setJobStatus('');
+          }}>Xóa lọc</Button>}
+          <div className="w-full sm:w-64"><Select label="Sắp xếp tin" value={jobSort} onChange={(event) => { setJobSort(event.target.value as typeof jobSort); setJobPage(1); }} options={[{ value: 'title', label: 'Tên tin A–Z' }, { value: 'deadline-asc', label: 'Hạn gần nhất trước' }, { value: 'deadline-desc', label: 'Hạn xa nhất trước' }]} /></div>
+        </div>
       </div>}
       {error && <Alert variant="destructive">{error} <Button variant="outline" onClick={() => void loadData()}>Thử lại</Button></Alert>}
       {success && <Alert variant="success">{success}</Alert>}
@@ -445,11 +467,11 @@ export default function EmployerJobsPage() {
       {!loading && !error && jobs.length > 0 && (
         <div className="space-y-4">
           <div className="text-xs text-muted-foreground">
-            Tổng cộng: <strong className="text-foreground">{jobTotal}</strong> tin tuyển dụng
+            Tổng cộng: <strong className="text-foreground">{jobTotal}</strong> tin tuyển dụng · Trang {jobPage} / {Math.max(1, Math.ceil(jobTotal / pageSize))}
           </div>
 
           <div className="space-y-4">
-            {jobs.map((job) => {
+            {paginatedJobs.map((job) => {
               const statusMeta = getEmployerJobStatusMeta(job);
 
               const salaryText = jobSalary(job);
@@ -460,13 +482,13 @@ export default function EmployerJobsPage() {
               const branchObj = branches.find((b) => b.id === job.branchId);
 
               return (
-                <Card key={job.id} role="group" aria-label={job.title} className={`border-l-4 hover:shadow-sm transition-shadow ${statusMeta.borderClass}`}>
+                <Card key={job.id} role="group" aria-label={`${job.title}${job.status === JobStatus.CLOSED ? ', đã đóng' : ''}`} className={`border-l-4 transition-all hover:shadow-sm ${statusMeta.borderClass} ${job.status === JobStatus.CLOSED ? 'bg-muted/50 opacity-65 grayscale-[0.12]' : ''}`}>
                   <CardContent className="p-4 space-y-3">
                     {/* Header: Title, Status & Metrics */}
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="space-y-1.5 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold text-xl text-foreground break-words">
+                          <h3 className="min-w-0 flex-1 line-clamp-2 font-semibold text-xl text-foreground" title={job.title}>
                             {job.title}
                           </h3>
                           <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
@@ -632,9 +654,9 @@ export default function EmployerJobsPage() {
       )}
 
       {/* Create / Edit Job Modal */}
-      {isAuthenticated && !loading && !error && jobTotal > 20 && (
-        <Pager meta={{ page: jobPage, totalItems: jobTotal, totalPages: Math.ceil(jobTotal / 20), hasNextPage: jobPage * 20 < jobTotal, hasPrevPage: jobPage > 1 }}
-          onPage={(page) => { latestLoad.current++; setLoading(true); setJobPage(page); }} />
+      {isAuthenticated && !loading && !error && jobTotal > pageSize && (
+        <Pager meta={{ page: jobPage, totalItems: jobTotal, totalPages: Math.ceil(jobTotal / pageSize), hasNextPage: jobPage * pageSize < jobTotal, hasPrevPage: jobPage > 1 }}
+          onPage={setJobPage} />
       )}
       <Dialog
         isOpen={isModalOpen}

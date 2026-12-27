@@ -3,11 +3,18 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Bookmark, UserRound, FileText, History, CalendarDays, Star, Flag, ShieldAlert, Bell, Building2, MapPin, Briefcase, Users, CalendarClock, MessageSquare, ShieldCheck, ClipboardList, ChartNoAxesColumn, Gavel, type LucideIcon } from 'lucide-react';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Menu } from 'lucide-react';
+import { LayoutDashboard, Bookmark, UserRound, FileText, History, CalendarDays, Star, Flag, ShieldAlert, Bell, Building2, MapPin, Briefcase, Users, CalendarClock, MessageSquare, ShieldCheck, ClipboardList, ChartNoAxesColumn, Gavel, Pin, type LucideIcon } from 'lucide-react';
+import { ChevronDown, ChevronUp, Menu } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import type { NavIconName, NavItem } from '@/config/navigation.config';
+import { useAuth } from '@/lib/auth-context';
+import { CompanyVerificationStatus, ViolationReportStatus } from '@campusjob/contracts';
+import { fetchEmployerBranches, fetchEmployerCompany, fetchEmployerJobs } from '@/lib/m03-api';
+import { m04Api } from '@/lib/m04-api';
+import { listEmployerReviews } from '@/lib/reviews-api';
+import { listMyReports } from '@/lib/reports-api';
+import { usePinnableSidebar } from './use-pinnable-sidebar';
 
 const DESKTOP_QUERY = '(min-width: 768px)';
 
@@ -39,6 +46,34 @@ export interface AppSidebarProps {
   roleTitle: string;
 }
 
+interface SidebarCountBadge {
+  count: number;
+  label: string;
+  tone: 'blue' | 'green' | 'amber' | 'violet' | 'orange' | 'red';
+}
+
+const BADGE_TONE_CLASSES: Record<SidebarCountBadge['tone'], string> = {
+  blue: 'bg-blue-100 text-blue-800 ring-blue-200 dark:bg-blue-950 dark:text-blue-200 dark:ring-blue-800',
+  green: 'bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800',
+  amber: 'bg-amber-100 text-amber-900 ring-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-800',
+  violet: 'bg-violet-100 text-violet-800 ring-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:ring-violet-800',
+  orange: 'bg-orange-100 text-orange-800 ring-orange-200 dark:bg-orange-950 dark:text-orange-200 dark:ring-orange-800',
+  red: 'bg-red-100 text-red-800 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-800',
+};
+
+function badgeList(...badges: Array<SidebarCountBadge | null | undefined>): SidebarCountBadge[] {
+  return badges.filter((badge): badge is SidebarCountBadge => Boolean(badge && badge.count > 0));
+}
+
+function CountBadges({ badges }: { badges: SidebarCountBadge[] }) {
+  if (badges.length === 0) return null;
+  return <span className="ml-auto inline-flex shrink-0 items-center gap-1">
+    {badges.map((badge) => <span key={badge.label} aria-label={`${badge.count} ${badge.label}`} title={`${badge.count} ${badge.label}`} className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-1 text-[10px] font-bold leading-none ring-1 ring-inset ${BADGE_TONE_CLASSES[badge.tone]}`}>
+      <span aria-hidden="true">{badge.count > 99 ? '99+' : badge.count}</span>
+    </span>)}
+  </span>;
+}
+
 function groupNavItems(items: NavItem[]): Array<{ label: string | null; items: NavItem[] }> {
   const groups: Array<{ label: string | null; items: NavItem[] }> = [];
   for (const item of items) {
@@ -54,31 +89,18 @@ function groupNavItems(items: NavItem[]): Array<{ label: string | null; items: N
 }
 
 export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
+  const { user } = useAuth();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  const [desktopCollapsed, setDesktopCollapsed] = React.useState(false);
-  const [sidebarWidth, setSidebarWidth] = React.useState(260);
-  const [widthReady, setWidthReady] = React.useState(false);
+  const [navBadges, setNavBadges] = React.useState<Record<string, SidebarCountBadge[]>>({});
+  const { isPinned, isExpanded, isCollapsed: desktopCollapsed, preferredWidth: sidebarWidth, setPreferredWidth: setSidebarWidth, togglePin, handlePointerEnter, handlePointerLeave, handleFocusCapture, handleBlurCapture } = usePinnableSidebar(user?.id, user?.role, 260);
   const sidebarRef = React.useRef<HTMLElement>(null);
   React.useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('campusjob-sidebar-size') ?? 'null');
-      if (saved && Number.isFinite(saved.width)) setSidebarWidth(Math.max(220, Math.min(320, saved.width)));
-      if (saved) setDesktopCollapsed(saved.collapsed === true);
-    } catch { /* Use the default width if storage is unavailable. */ }
-    setWidthReady(true);
-  }, []);
-  React.useEffect(() => {
-    if (!widthReady) return;
     const shell = sidebarRef.current?.closest<HTMLElement>('.dashboard-shell');
     shell?.style.setProperty('--dashboard-sidebar-width', desktopCollapsed ? '64px' : `min(${sidebarWidth}px, 32vw)`);
-    try { localStorage.setItem('campusjob-sidebar-size', JSON.stringify({ width: sidebarWidth, collapsed: desktopCollapsed })); } catch { /* Keep resizing usable without storage. */ }
     return () => { shell?.style.removeProperty('--dashboard-sidebar-width'); };
-  }, [sidebarWidth, desktopCollapsed, widthReady]);
+  }, [sidebarWidth, desktopCollapsed]);
   const resizeSidebar = (width: number) => {
-    if (width < 180) { setDesktopCollapsed(true); return; }
-    if (desktopCollapsed && width < 200) return;
-    setDesktopCollapsed(false);
     setSidebarWidth(Math.max(220, Math.min(320, window.innerWidth * 0.4, width)));
   };
   const [widthAnimation, setWidthAnimation] = React.useState<'md' | 'lg' | null>(null);
@@ -88,6 +110,65 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   const desktopToggleRef = React.useRef<HTMLButtonElement>(null);
   const desktopWasFocused = React.useRef(false);
   const mobileToggleRef = React.useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    if (user?.role !== 'EMPLOYER') { setNavBadges({}); return; }
+    let active = true;
+    let requestInFlight = false;
+    const refreshBadges = async () => {
+      if (!active || requestInFlight || document.visibilityState === 'hidden') return;
+      requestInFlight = true;
+      const now = Date.now();
+      const start = new Date(now).toISOString();
+      const end = new Date(now + 31 * 24 * 60 * 60 * 1000).toISOString();
+      const results = await Promise.allSettled([
+        fetchEmployerJobs(1, 1, 'OPEN'),
+        fetchEmployerJobs(1, 1, 'PENDING_APPROVAL'),
+        fetchEmployerBranches(),
+        m04Api.workspaceCandidates({ status: 'SUBMITTED', order: 'desc', page: 1 }),
+        m04Api.companyInterviews(start, end, '', 'all', 'all', { period: 'upcoming' }),
+        listEmployerReviews(1, 100),
+        listMyReports(1, 100),
+        fetchEmployerCompany(),
+      ] as const);
+      if (active) {
+        const [open, pending, branches, applications, interviews, reviews, reports, company] = results;
+        const upcoming = interviews.status === 'fulfilled' ? interviews.value.filter((item) => !item.interview.result && item.application.status !== 'WITHDRAWN') : [];
+        const rescheduleCount = upcoming.filter((item) => item.changeRequest?.decision === 'PENDING').length;
+        const scheduledCount = upcoming.length - rescheduleCount;
+        const activeReports = reports.status === 'fulfilled' ? reports.value.data.filter((report) => report.status === ViolationReportStatus.SUBMITTED || report.status === ViolationReportStatus.UNDER_REVIEW).length : 0;
+        const companyNeedsAttention = company.status === 'fulfilled' && (company.value.company.verificationStatus === CompanyVerificationStatus.UNVERIFIED || company.value.company.verificationStatus === CompanyVerificationStatus.REJECTED);
+        const nextBadges: Record<string, SidebarCountBadge[]> = {
+          '/employer/company': badgeList(companyNeedsAttention ? { count: 1, label: 'việc cần hoàn thiện hồ sơ', tone: company.value.company.verificationStatus === CompanyVerificationStatus.REJECTED ? 'red' : 'amber' } : null),
+          '/employer/branches': branches.status === 'fulfilled' ? badgeList({ count: branches.value.total, label: 'chi nhánh', tone: 'blue' }) : [],
+          '/employer/jobs': badgeList(
+            open.status === 'fulfilled' ? { count: open.value.total, label: 'tin đang mở', tone: 'green' } : null,
+            pending.status === 'fulfilled' ? { count: pending.value.total, label: 'tin chờ duyệt', tone: 'amber' } : null,
+          ),
+          '/employer/applications': applications.status === 'fulfilled' ? badgeList({ count: applications.value.meta.total, label: 'hồ sơ mới cần xem', tone: 'blue' }) : [],
+          '/employer/interviews': interviews.status === 'fulfilled' ? badgeList(
+            { count: rescheduleCount, label: 'đề nghị đổi lịch cần xử lý', tone: 'amber' },
+            { count: scheduledCount, label: 'lịch sắp tới', tone: 'violet' },
+          ) : [],
+          '/employer/reviews': reviews.status === 'fulfilled' ? badgeList({ count: reviews.value.data.filter((review) => !review.reply).length, label: 'đánh giá chưa phản hồi', tone: 'violet' }) : [],
+          '/employer/reports': reports.status === 'fulfilled' ? badgeList({ count: activeReports, label: 'báo cáo đang xử lý', tone: 'orange' }) : [],
+        };
+        setNavBadges(nextBadges);
+      }
+      requestInFlight = false;
+    };
+    void refreshBadges();
+    const interval = window.setInterval(() => { void refreshBadges(); }, 30_000);
+    const handleVisible = () => { if (document.visibilityState === 'visible') void refreshBadges(); };
+    window.addEventListener('focus', handleVisible);
+    document.addEventListener('visibilitychange', handleVisible);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', handleVisible);
+      document.removeEventListener('visibilitychange', handleVisible);
+    };
+  }, [user?.id, user?.role]);
 
   const trackDesktopBlur = (event: React.FocusEvent) => {
     if (event.relatedTarget) desktopWasFocused.current = false;
@@ -162,10 +243,14 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
       ref={sidebarRef}
       data-dashboard-sidebar
       data-collapsed={desktopCollapsed}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onFocusCapture={handleFocusCapture}
+      onBlurCapture={handleBlurCapture}
       data-animate-width={widthAnimation ?? undefined}
       className={twMerge(
         clsx(
-          'relative w-full shrink-0 border-b border-border bg-card/60 p-2.5 md:min-h-[calc(100vh-4rem)] md:border-b-0 md:border-r md:p-4 flex flex-col justify-between print:hidden',
+          'relative w-full shrink-0 border-b border-border bg-card/60 p-2.5 md:sticky md:top-16 md:h-[calc(100vh-4rem)] md:min-h-0 md:self-start md:overflow-y-auto md:border-b-0 md:border-r md:p-4 flex flex-col justify-between print:hidden',
           desktopCollapsed && 'md:px-2',
         ),
       )}
@@ -176,8 +261,8 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
         onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) resizeSidebar(event.clientX - (sidebarRef.current?.getBoundingClientRect().left ?? 0)); }}
         onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
         onKeyDown={event => {
-          if (event.key === 'Home') { event.preventDefault(); setDesktopCollapsed(true); }
-          if (event.key === 'End') { event.preventDefault(); setDesktopCollapsed(false); setSidebarWidth(320); }
+          if (event.key === 'Home') { event.preventDefault(); setSidebarWidth(220); }
+          if (event.key === 'End') { event.preventDefault(); setSidebarWidth(320); }
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); resizeSidebar((desktopCollapsed ? 200 : sidebarWidth) + (event.key === 'ArrowRight' ? 20 : -20)); }
         }} />
       <div className="space-y-3 md:space-y-4">
@@ -279,23 +364,15 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
               type="button"
               ref={desktopToggleRef}
               onFocus={() => { desktopWasFocused.current = true; }} onBlur={trackDesktopBlur}
-              aria-expanded={!desktopCollapsed}
+              aria-expanded={isExpanded}
+              aria-pressed={isPinned}
               aria-controls={desktopNavId}
-              aria-label={desktopCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-              title={desktopCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-              onClick={() => {
-                window.clearTimeout(widthTimer.current);
-                setWidthAnimation(window.matchMedia('(min-width: 1024px)').matches ? 'lg' : 'md');
-                widthTimer.current = window.setTimeout(() => setWidthAnimation(null), 150);
-                setDesktopCollapsed((prev) => !prev);
-              }}
+              aria-label={isPinned ? 'Bỏ ghim thanh bên' : 'Ghim thanh bên'}
+              title={isPinned ? 'Bỏ ghim thanh bên' : 'Ghim thanh bên'}
+              onClick={togglePin}
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              {desktopCollapsed ? (
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
+              <Pin className={`size-4 transition-transform duration-200 motion-reduce:transition-none ${isPinned ? 'rotate-0 fill-current' : 'rotate-[-40deg]'}`} aria-hidden="true" />
             </button>
           </div>
           <nav ref={desktopNavRef} onFocus={() => { desktopWasFocused.current = true; }} onBlur={trackDesktopBlur} id={desktopNavId} aria-label={roleTitle} className="space-y-4">
@@ -309,6 +386,9 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                 {group.items.map((item) => {
                   const isActive = activeItem === item;
                   const Icon = item.icon ? NAV_ICONS[item.icon] : null;
+                  const badges = navBadges[item.href] ?? [];
+                  const collapsedCount = badges.reduce((sum, badge) => sum + badge.count, 0);
+                  const collapsedTone = badges[0]?.tone ?? 'blue';
                   return (
                     <Link
                       key={item.href}
@@ -327,9 +407,9 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
                       )}
                     >
                       {desktopCollapsed ? (
-                        Icon && <Icon className="size-4" aria-hidden="true" />
+                        <span className="relative inline-flex">{Icon && <Icon className="size-4" aria-hidden="true" />}{collapsedCount > 0 && <span className={`absolute -right-3 -top-2 inline-flex min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-4 ring-1 ring-white ${BADGE_TONE_CLASSES[collapsedTone]}`} aria-label={`${collapsedCount} mục đang hoạt động`}>{collapsedCount > 99 ? '99+' : collapsedCount}</span>}</span>
                       ) : (
-                        <span className="truncate">{item.title}</span>
+                        <><span className="min-w-0 flex-1 truncate">{item.title}</span><CountBadges badges={badges} /></>
                       )}
                     </Link>
                   );

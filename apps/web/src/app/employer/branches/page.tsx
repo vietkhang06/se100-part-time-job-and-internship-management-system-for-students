@@ -187,7 +187,7 @@ export default function EmployerBranchesPage() {
 
       setIsModalOpen(false);
       void loadBranches();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFormError(getM03ErrorMessage(err, 'Lưu thông tin chi nhánh thất bại.'));
     } finally {
       setSubmitting(false);
@@ -204,7 +204,7 @@ export default function EmployerBranchesPage() {
       setSuccess(`Đã xóa chi nhánh "${deleteTarget.branchName}".`);
       setDeleteTarget(null);
       void loadBranches();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setDeleteError(getM03ErrorMessage(err, 'Không thể xóa chi nhánh này.'));
     } finally {
       setDeleting(false);
@@ -252,9 +252,13 @@ export default function EmployerBranchesPage() {
               <CardContent className="p-5 space-y-3 flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="flex min-w-0 items-start gap-2 font-semibold text-lg text-foreground break-words">{b.isHeadquarter ? <Building2 aria-hidden="true" className="size-5 shrink-0" /> : <MapPin aria-hidden="true" className="size-5 shrink-0" />}<span className="min-w-0 break-words">{b.branchName}</span></h3>
+                    <h3 title={b.branchName} className="flex min-w-0 items-start gap-2 font-semibold text-lg text-foreground">
+                      {b.isHeadquarter ? <Building2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" /> : <MapPin aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />}
+                      <span className="line-clamp-2 min-w-0">{b.branchName}</span>
+                    </h3>
                     {b.isHeadquarter && (
-                      <Badge variant="secondary" className="text-sm shrink-0">
+                      <Badge variant="secondary" className="shrink-0 gap-1 whitespace-nowrap border border-primary/30 bg-primary/10 text-sm text-primary">
+                        <Building2 className="size-3.5" aria-hidden="true" />
                         Trụ sở chính
                       </Badge>
                     )}
@@ -283,8 +287,17 @@ export default function EmployerBranchesPage() {
                 </div>
 
                 <Button type="button" variant="outline" onClick={() => setMapBranchId(mapBranchId === b.id ? null : b.id)}>Bản đồ chi nhánh</Button>
-                {mapBranchId === b.id && (process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY ?
-                  <iframe title={`Bản đồ ${b.branchName}`} className="h-64 w-full rounded-lg border border-border" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen src={`https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY)}&q=${encodeURIComponent(b.latitude != null && b.longitude != null && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180 ? `${b.latitude},${b.longitude}` : [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', '))}`} /> : <p className="text-sm text-muted-foreground">Bản đồ nhúng chưa được cấu hình. Bạn có thể mở địa chỉ bằng Google Maps.</p>)}                <a className="text-sm text-primary underline rounded focus-visible:ring-2 focus-visible:ring-primary" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.latitude != null && b.longitude != null && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180 ? `${b.latitude},${b.longitude}` : [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', '))}`}>Mở Google Maps</a>
+                  {mapBranchId === b.id && (() => {
+                    const query = b.latitude != null && b.longitude != null && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180
+                      ? `${b.latitude},${b.longitude}`
+                      : [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', ');
+                    const embedKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY;
+                    const mapSrc = embedKey
+                      ? `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(embedKey)}&q=${encodeURIComponent(query)}`
+                      : `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
+                    return <iframe title={`Bản đồ ${b.branchName}`} className="h-44 w-full rounded-xl border border-border bg-secondary sm:h-52" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen src={mapSrc} />;
+                  })()}
+                  <a className="inline-flex w-fit rounded-sm text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.latitude != null && b.longitude != null && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180 ? `${b.latitude},${b.longitude}` : [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', '))}`}>Mở Google Maps</a>
                 <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                   <Button
                     variant="outline"
@@ -382,6 +395,10 @@ export default function EmployerBranchesPage() {
               value={longitude}
               onChange={(e) => setLongitude(e.target.value)}
             />
+          </div>
+          <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-xs text-muted-foreground">
+            <p>Nhập tọa độ để ghim đúng địa điểm. Bạn có thể tìm địa chỉ trên Google Maps, nhấn giữ vị trí rồi sao chép cặp tọa độ.</p>
+            {addressLine.trim() && city.trim() && <a className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-md font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([addressLine, ward, district, city].filter(Boolean).join(', '))}`}>Mở địa chỉ này trên Google Maps <span aria-hidden="true">↗</span></a>}
           </div>
 
           <div className="flex items-center gap-2 pt-2">

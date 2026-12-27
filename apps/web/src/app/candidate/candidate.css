@@ -29,6 +29,9 @@
   --muted-foreground:#b8c0d0;
 }
 .dashboard-shell[data-candidate]:has(.cj-side[data-collapsed=true]) { --dashboard-sidebar-width: 70px }
+.dashboard-shell[data-candidate] .dashboard-content { transition: grid-template-columns 220ms cubic-bezier(.16,1,.3,1); }
+.cj-side {transition: width 220ms cubic-bezier(.16,1,.3,1),padding 220ms cubic-bezier(.16,1,.3,1)}
+.cj-side .cj-row > p,.cj-side nav p,.cj-side .cj-link > span,.cj-side .cj-profile > span {transition: opacity 160ms ease,max-width 180ms ease}
 [data-candidate] :is(header,.cj-home,.cj-drawer,.cj-side) {font-family:'Be Vietnam Pro',sans-serif}
 [data-candidate] > header {background:var(--nav)}
 [data-candidate] > header > div {height:var(--bar)}
@@ -149,9 +152,8 @@ button.cj-link > span:last-child,.cj-profile > span:last-child {margin-left:auto
   [data-candidate] [data-dashboard-brand] img {width:30px;height:30px}
   .cj-home {gap:16px}
 }
-@media(min-width:950px) and (max-width:1100px) {
-  .dashboard-shell[data-candidate]:has([data-collapsed=true]) .dashboard-brand-name {display:inline}
-  .dashboard-shell[data-candidate]:has([data-collapsed=true]) [data-dashboard-brand] {width:210px}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell[data-candidate] .dashboard-content,.cj-side,.cj-side * {transition-duration:0.01ms!important;animation-duration:0.01ms!important}
 }
 @media(max-width:767px){
   [data-candidate] main:has(.cj-home) {padding:18px 16px}

@@ -92,6 +92,13 @@ export function JobRecommendationsSection({
       {hasPayload && slice.data?.advisoryNotice && (
         <Alert variant="info">{slice.data.advisoryNotice}</Alert>
       )}
+      {hasPayload && slice.data?.ranking && (
+        <p className="text-xs text-muted-foreground">
+          {slice.data.ranking.mode === 'SEMANTIC_RERANK'
+            ? 'Danh sách được sắp xếp lại bằng mô hình ngữ nghĩa; nhãn khớp kỹ năng vẫn là điểm theo quy tắc.'
+            : 'Đang xếp hạng theo kỹ năng; không sử dụng mô hình AI cho kết quả này.'}
+        </p>
+      )}
 
       {saveError && <Alert variant="destructive">{saveError}</Alert>}
 
@@ -135,7 +142,8 @@ export function JobRecommendationsSection({
                       <CardTitle className="text-base">
                         <Link
                           href={`/jobs/${encodeURIComponent(item.job.id)}`}
-                          className="hover:text-primary hover:underline"
+                          title={item.job.title}
+                          className="line-clamp-2 hover:text-primary hover:underline"
                         >
                           {item.job.title}
                         </Link>
