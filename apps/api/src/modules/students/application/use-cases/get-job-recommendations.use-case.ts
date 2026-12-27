@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { SemanticRecommendationRanker } from './semantic-recommendation-ranker';
 import type { JobRecommendationsResponseDto } from '@campusjob/contracts';
 import {
   STUDENT_RECOMMENDATION_PROFILE_SOURCE,
@@ -21,6 +22,7 @@ export class GetJobRecommendationsUseCase {
     private readonly profileSource: StudentRecommendationProfileSource,
     @Inject(PUBLIC_JOB_RECOMMENDATION_SOURCE)
     private readonly publicJobSource: IPublicJobRecommendationSource,
+    @Optional() private readonly semanticRanker?: SemanticRecommendationRanker,
   ) {}
 
   async execute(userId: string, limit = UC15_DEFAULT_LIMIT): Promise<JobRecommendationsResponseDto> {
@@ -32,12 +34,13 @@ export class GetJobRecommendationsUseCase {
       poolLimit: UC15_CANDIDATE_POOL_LIMIT,
     });
 
-    return scoreAndRankJobRecommendations({
+    const result = scoreAndRankJobRecommendations({
       studentSkills: profile?.skills ?? [],
       candidateJobs: pool.jobs,
       totalEligibleInPool: pool.totalEligible,
       limit,
       poolLimit: UC15_CANDIDATE_POOL_LIMIT,
     });
+    return this.semanticRanker ? this.semanticRanker.rank(result, profile?.skills ?? []) : result;
   }
 }

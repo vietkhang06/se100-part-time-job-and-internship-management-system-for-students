@@ -65,7 +65,9 @@ describe('Matching Core — real AppModule, PostgreSQL pgvector and bge-m3', () 
     expect(job.body.job.preferredSkills).toEqual(['Docker']);
     await request(app.getHttpServer()).patch(`/api/v1/employer/jobs/${jobId}`).set(hrAuth).send({ preferredSkills: ['Git'] }).expect(200);
     expect((await db.jobPosting.findUniqueOrThrow({ where: { id: jobId } })).preferredSkills).toEqual(['Git']);
-    await db.jobPosting.update({ where: { id: jobId }, data: { preferredSkills: ['Docker'] } });
+    expect((await db.jobPosting.findUniqueOrThrow({ where: { id: jobId } })).status).toBe('PENDING_APPROVAL');
+    // The edit correctly requires re-review; restore only this synthetic fixture for matching tests.
+    await db.jobPosting.update({ where: { id: jobId }, data: { preferredSkills: ['Docker'], status: 'OPEN' } });
   });
 
   it('previews six factors without writing an application or exposing PII in evidence', async () => {

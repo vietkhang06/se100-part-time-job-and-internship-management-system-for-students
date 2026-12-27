@@ -20,6 +20,7 @@ import { DeleteCvUseCase } from './application/use-cases/delete-cv.use-case';
 import { UploadCvFileUseCase } from './application/use-cases/upload-cv-file.use-case';
 import { DownloadCvFileUseCase } from './application/use-cases/download-cv-file.use-case';
 import { GetJobRecommendationsUseCase } from './application/use-cases/get-job-recommendations.use-case';
+import { SemanticRecommendationRanker } from './application/use-cases/semantic-recommendation-ranker';
 import { PrismaStudentProfileRepository } from './infrastructure/persistence/prisma-student-profile.repository';
 import { PrismaCampusVerificationRepository } from './infrastructure/persistence/prisma-campus-verification.repository';
 import { PrismaCvRepository } from './infrastructure/persistence/prisma-cv.repository';
@@ -64,6 +65,7 @@ import { PrismaStudentRecommendationProfileSource } from './infrastructure/adapt
     UploadCvFileUseCase,
     DownloadCvFileUseCase,
     GetJobRecommendationsUseCase,
+    SemanticRecommendationRanker,
 
     // Snapshot Use Cases & Adapters (UC37–UC38 / Contract C-03)
     GetCvSnapshotUseCase,

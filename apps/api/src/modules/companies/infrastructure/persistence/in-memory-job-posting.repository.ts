@@ -153,10 +153,17 @@ export class InMemoryJobPostingRepository
       if (j.deadline.getTime() <= now.getTime()) return false;
       if (j.hiddenByModeration) return false;
       if (options.keyword) {
-        const kw = options.keyword.toLowerCase();
-        const matchTitle = j.title.toLowerCase().includes(kw);
-        const matchDesc = j.description.toLowerCase().includes(kw);
-        if (!matchTitle && !matchDesc) return false;
+        const kw = options.keyword.trim().toLocaleLowerCase();
+        const normalized = kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const matchType = (normalized.includes('part time') || normalized.includes('ban thoi gian'))
+          ? j.type === 'PART_TIME'
+          : (normalized.includes('intern') || normalized.includes('thuc tap'))
+            ? j.type === 'INTERNSHIP'
+            : (normalized.includes('full time') || normalized.includes('toan thoi gian'))
+              ? j.type === 'FULL_TIME'
+              : false;
+        const searchable = [j.title, j.description, j.industry, j.schedule ?? '', ...j.skills];
+        if (!matchType && !searchable.some((value) => value.toLocaleLowerCase().includes(kw))) return false;
       }
       if (options.industry && j.industry.toLowerCase() !== options.industry.toLowerCase()) {
         return false;

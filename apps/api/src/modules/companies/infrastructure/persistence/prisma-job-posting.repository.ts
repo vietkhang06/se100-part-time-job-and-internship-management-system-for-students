@@ -225,9 +225,22 @@ export class PrismaJobPostingRepository
     const where: Prisma.JobPostingWhereInput = buildPublicJobVisibilityWhere(now);
 
     if (options.keyword) {
+      const keyword = options.keyword.trim();
+      const normalizedKeyword = keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const keywordType = normalizedKeyword.includes('part time') || normalizedKeyword.includes('ban thoi gian')
+        ? 'PART_TIME'
+        : normalizedKeyword.includes('intern') || normalizedKeyword.includes('thuc tap')
+          ? 'INTERNSHIP'
+          : normalizedKeyword.includes('full time') || normalizedKeyword.includes('toan thoi gian')
+            ? 'FULL_TIME'
+            : undefined;
       where.OR = [
-        { title: { contains: options.keyword, mode: 'insensitive' } },
-        { description: { contains: options.keyword, mode: 'insensitive' } },
+        { title: { contains: keyword, mode: 'insensitive' } },
+        { description: { contains: keyword, mode: 'insensitive' } },
+        { industry: { contains: keyword, mode: 'insensitive' } },
+        { schedule: { contains: keyword, mode: 'insensitive' } },
+        { skills: { has: keyword } },
+        ...(keywordType ? [{ type: keywordType as any }] : []),
       ];
     }
 
