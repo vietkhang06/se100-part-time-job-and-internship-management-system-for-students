@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { InterviewView, applicationJobTitle, formatDateTime } from '@/lib/m04-api';
 
 const zone = 'Asia/Ho_Chi_Minh';
-function vietnamDay(value: Date) {
+export function vietnamDay(value: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: zone,
     year: 'numeric',
@@ -30,7 +30,9 @@ export function InterviewWeek({
   items,
   onSelect,
   onWeekChange,
+  initialWeek,
 }: {
+  initialWeek?: string;
   items: InterviewView[];
   onSelect: (item: InterviewView) => void;
   onWeekChange?: (start: string) => void;
@@ -38,7 +40,7 @@ export function InterviewWeek({
   const [overlap, setOverlap] = useState<InterviewView[]>([]);
   const simultaneous = (item: InterviewView) =>
     items.filter((other) => other.interview.scheduledAt === item.interview.scheduledAt);
-  const [week, setWeek] = useState(() => monday(new Date()));
+  const [week, setWeek] = useState(() => initialWeek ? new Date(initialWeek) : monday(new Date()));
   useEffect(() => {
     onWeekChange?.(week.toISOString());
   }, [week, onWeekChange]);
@@ -48,7 +50,9 @@ export function InterviewWeek({
     return () => window.clearInterval(timer);
   }, []);
   const [allHours, setAllHours] = useState(false);
-  const [selectedDay, setSelectedDay] = useState(() => vietnamDay(new Date()));
+  const [selectedDay, setSelectedDay] = useState(() =>
+    week.getTime() === monday(new Date()).getTime() ? vietnamDay(new Date()) : vietnamDay(week),
+  );
   const days = Array.from({ length: 7 }, (_, index) => new Date(week.getTime() + index * 86400000));
   const hours = Array.from(
     { length: allHours ? 24 : 10 },
