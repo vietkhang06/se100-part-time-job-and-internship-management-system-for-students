@@ -1,7 +1,6 @@
 import Image from 'next/image';
 import { HomeCompanies } from '@/components/companies/home-companies';
 import { HomeRoleLinks } from '@/components/layout/home-role-links';
-import { StudentHomeLink } from '@/components/layout/student-home-link';
 import { AppHeader } from '@/components/layout/app-header';
 import { PageContainer } from '@/components/layout/page-container';
 import { HeroSearchForm } from '@/components/jobs/hero-search-form';
@@ -9,11 +8,10 @@ import { RecentPublicJobs } from '@/components/jobs/recent-public-jobs';
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="home-theme-surface min-h-screen flex flex-col">
       <AppHeader />
 
       <main className="flex-1">
-        <StudentHomeLink />
         {/* Hero Section */}
         <section className="border-b border-border bg-gradient-to-b from-accent via-background to-background py-8 sm:py-14">
           <PageContainer className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-8">
@@ -29,8 +27,8 @@ export default function HomePage() {
             </div>
             <figure className="relative aspect-[2.25] min-h-[138px] overflow-hidden rounded-2xl border-4 border-card bg-muted lg:aspect-auto lg:min-h-[290px]">
               <Image
-                src="/campusjob-students.webp"
-                alt="Nhóm sinh viên trao đổi và làm việc cùng nhau tại thư viện"
+                src="/campusjob-home-students.png"
+                alt="Sinh viên cùng học tập và trao đổi tại thư viện"
                 fill
                 priority
                 sizes="(min-width: 1024px) 46vw, 100vw"

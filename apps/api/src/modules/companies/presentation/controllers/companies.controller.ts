@@ -15,6 +15,8 @@ import {
   Optional,
   UseInterceptors,
   UploadedFile,
+  StreamableFile,
+  Header,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
@@ -297,6 +299,45 @@ export class CompaniesController {
       uploadedAt: asset.uploadedAt.toISOString(),
       updatedAt: asset.updatedAt.toISOString(),
     };
+  }
+
+  @Post('upload-logo')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.EMPLOYER)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
+  @ApiOperation({ summary: 'Tải logo doanh nghiệp lên kho tệp' })
+  async uploadLogo(
+    @CurrentUser('id') userId: string,
+    @UploadedFile() file?: { buffer: Buffer; originalname: string; mimetype: string },
+  ): Promise<{ id: string }> {
+    const allowedTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+    if (!file || !allowedTypes.has(file.mimetype.toLowerCase())) {
+      throw new BadRequestException('Logo phải là ảnh PNG, JPG hoặc WebP hợp lệ.');
+    }
+    if (!this.fileAssetService) throw new BadRequestException('Dịch vụ lưu trữ tệp chưa sẵn sàng.');
+    const asset = await this.fileAssetService.storeFileAsset({
+      buffer: file.buffer,
+      originalFilename: file.originalname,
+      mimeType: file.mimetype,
+      ownerUserId: userId,
+      status: FileAssetStatus.PERMANENT,
+    });
+    return { id: asset.id };
+  }
+
+  @Get('logo/:fileAssetId')
+  @Public()
+  @Header('Cache-Control', 'public, max-age=3600')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async getPublicLogo(@Param('fileAssetId') fileAssetId: string): Promise<StreamableFile> {
+    if (!this.fileAssetService || !(await this.companyRepo.isPublicLogoAsset(`campusjob-fileasset:${fileAssetId}`))) {
+      throw new NotFoundException('Logo doanh nghiệp không tồn tại.');
+    }
+    const result = await this.fileAssetService.getFile(fileAssetId);
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(result.fileAsset.mimeType.toLowerCase())) {
+      throw new NotFoundException('Logo doanh nghiệp không tồn tại.');
+    }
+    return new StreamableFile(result.buffer, { type: result.fileAsset.mimeType, disposition: 'inline' });
   }
 
   /**

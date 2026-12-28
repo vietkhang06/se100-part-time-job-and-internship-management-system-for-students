@@ -1,4 +1,4 @@
-import { CompanyBranchDto, PublicCompanyBranchDto } from '@campusjob/contracts';
+import { BranchStatus, CompanyBranchDto, PublicCompanyBranchDto } from '@campusjob/contracts';
 
 export interface CompanyBranchProps {
   id: string;
@@ -13,7 +13,9 @@ export interface CompanyBranchProps {
   email?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  mapUrl?: string | null;
   isHeadquarter?: boolean;
+  status?: BranchStatus;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -31,7 +33,9 @@ export class CompanyBranchEntity {
   private _email: string | null;
   private _latitude: number | null;
   private _longitude: number | null;
+  private _mapUrl: string | null;
   private _isHeadquarter: boolean;
+  private _status: BranchStatus;
   private readonly _createdAt: Date;
   private _updatedAt: Date;
 
@@ -48,7 +52,9 @@ export class CompanyBranchEntity {
     this._email = props.email ?? null;
     this._latitude = props.latitude ?? null;
     this._longitude = props.longitude ?? null;
+    this._mapUrl = props.mapUrl ?? null;
     this._isHeadquarter = props.isHeadquarter ?? false;
+    this._status = props.status ?? BranchStatus.ACTIVE;
     this._createdAt = props.createdAt ?? new Date();
     this._updatedAt = props.updatedAt ?? new Date();
   }
@@ -101,8 +107,16 @@ export class CompanyBranchEntity {
     return this._longitude;
   }
 
+  get mapUrl(): string | null {
+    return this._mapUrl;
+  }
+
   get isHeadquarter(): boolean {
     return this._isHeadquarter;
+  }
+
+  get status(): BranchStatus {
+    return this._status;
   }
 
   get createdAt(): Date {
@@ -124,7 +138,9 @@ export class CompanyBranchEntity {
     email?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    mapUrl?: string | null;
     isHeadquarter?: boolean;
+    status?: BranchStatus;
   }): void {
     if (data.branchName !== undefined) this._branchName = data.branchName;
     if (data.addressLine !== undefined) this._addressLine = data.addressLine;
@@ -136,7 +152,9 @@ export class CompanyBranchEntity {
     if (data.email !== undefined) this._email = data.email;
     if (data.latitude !== undefined) this._latitude = data.latitude;
     if (data.longitude !== undefined) this._longitude = data.longitude;
+    if (data.mapUrl !== undefined) this._mapUrl = data.mapUrl;
     if (data.isHeadquarter !== undefined) this._isHeadquarter = data.isHeadquarter;
+    if (data.status !== undefined) this._status = data.status;
 
     this._updatedAt = new Date();
   }
@@ -155,7 +173,9 @@ export class CompanyBranchEntity {
       email: this._email,
       latitude: this._latitude,
       longitude: this._longitude,
+      mapUrl: this._mapUrl,
       isHeadquarter: this._isHeadquarter,
+      status: this._status,
       createdAt: this._createdAt.toISOString(),
       updatedAt: this._updatedAt.toISOString(),
     };
@@ -171,7 +191,11 @@ export class CompanyBranchEntity {
       city: this._city,
       country: this._country,
       phone: this._phone,
+      latitude: this._latitude,
+      longitude: this._longitude,
+      mapUrl: this._mapUrl,
       isHeadquarter: this._isHeadquarter,
+      status: this._status,
     };
   }
 }

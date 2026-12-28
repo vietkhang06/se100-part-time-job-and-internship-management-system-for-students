@@ -1,198 +1,41 @@
-'use client';
-import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { Building2, GraduationCap, ArrowRight } from 'lucide-react';
 import { AuthShell } from '@/components/auth/auth-shell';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { PasswordInput } from '@/components/ui/password-input';
-import { Button } from '@/components/ui/button';
-import { Alert } from '@/components/ui/alert';
-import { apiClient, ApiClientError } from '@/lib/api-client';
-import { PASSWORD_RULES, validateEmail, validateNewPassword } from '@/lib/validation';
-import { UserRole, type RegisterRequestDto, type RegisterResponseDto } from '@campusjob/contracts';
-
-const ROLE_CHOICES: Array<{ value: UserRole.STUDENT | UserRole.EMPLOYER; title: string; subtitle: string }> = [
-  { value: UserRole.STUDENT, title: 'Sinh viên (Ứng viên)', subtitle: 'Tạo CV, tìm việc và ứng tuyển' },
-  { value: UserRole.EMPLOYER, title: 'Nhà tuyển dụng', subtitle: 'Đăng tin và quản lý ứng viên' },
-];
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function RegisterPage() {
-  const [formData, setFormData] = useState<RegisterRequestDto>({
-    fullName: '',
-    email: '',
-    role: UserRole.STUDENT,
-    password: '',
-  });
-
-  const [loading, setLoading] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ fullName?: string; email?: string; password?: string }>({});
-  const [error, setError] = useState('');
-  const router = useRouter();
-  const submitting = useRef(false);
-
-  const nameRef = useRef<HTMLInputElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
-
-  const validate = () => {
-    const next: { fullName?: string; email?: string; password?: string } = {};
-    if (formData.fullName.trim().length < 2) {
-      next.fullName = 'Họ và tên phải có ít nhất 2 ký tự.';
-    }
-    const emailError = validateEmail(formData.email);
-    if (emailError) next.email = emailError;
-    const passwordError = validateNewPassword(formData.password);
-    if (passwordError) next.password = passwordError;
-    setFieldErrors(next);
-    if (next.fullName) nameRef.current?.focus();
-    else if (next.email) emailRef.current?.focus();
-    else if (next.password) passwordRef.current?.focus();
-    return Object.keys(next).length === 0;
-  };
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (submitting.current) return;
-
-    setError('');
-    if (!validate()) return;
-
-    submitting.current = true;
-    setLoading(true);
-    try {
-      await apiClient<RegisterResponseDto>('/auth/register', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...formData,
-          fullName: formData.fullName.trim(),
-          email: formData.email.trim(),
-        }),
-      });
-      router.replace('/verify-email?email=' + encodeURIComponent(formData.email.trim()));
-    } catch (err) {
-      if (err instanceof ApiClientError) {
-        setError(err.errorResponse.code === 'EMAIL_ALREADY_EXISTS' || err.status === 409
-          ? 'Email này đã được đăng ký.'
-          : 'Không thể đăng ký. Vui lòng kiểm tra thông tin và thử lại.');
-      } else {
-        setError('Đã xảy ra lỗi. Vui lòng thử lại.');
-      }
-      submitting.current = false;
-      setLoading(false);
-    }
-  };
-
   return (
-    <AuthShell badgeText="Tạo tài khoản mới">
-      <Card className="w-full">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold">
-            CJ
-          </div>
-          <CardTitle>Đăng ký tài khoản</CardTitle>
-          <CardDescription>
-            Bắt đầu tìm kiếm cơ hội hoặc tuyển dụng nhân tài sinh viên
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={loading}>
-            <div className="space-y-1.5">
-              <span id="register-role-label" className="text-[13px] font-medium leading-snug text-foreground block">
-                Vai trò tham gia
-              </span>
-              <div
-                role="radiogroup"
-                aria-labelledby="register-role-label"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-2"
-              >
-                {ROLE_CHOICES.map((choice) => {
-                  const selected = formData.role === choice.value;
-                  return (
-                    <button
-                      key={choice.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      disabled={loading}
-                      onClick={() => setFormData((prev) => ({ ...prev, role: choice.value }))}
-                      className={`rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                        selected
-                          ? 'border-primary bg-accent text-foreground shadow-sm'
-                          : 'border-border bg-background text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-                      }`}
-                    >
-                      <div className="text-xs font-semibold text-foreground">{choice.title}</div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5">{choice.subtitle}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <Input
-              ref={nameRef}
-              label="Họ và tên"
-              placeholder="Nguyễn Văn A"
-              value={formData.fullName}
-              error={fieldErrors.fullName}
-              disabled={loading}
-              onChange={(e) => {
-                setFormData({ ...formData, fullName: e.target.value });
-                if (fieldErrors.fullName) setFieldErrors((p) => ({ ...p, fullName: undefined }));
-              }}
-            />
-            <Input
-              ref={emailRef}
-              label="Email"
-              type="email"
-              placeholder="name@domain.com"
-              value={formData.email}
-              error={fieldErrors.email}
-              disabled={loading}
-              autoComplete="email"
-              onChange={(e) => {
-                setFormData({ ...formData, email: e.target.value });
-                if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
-              }}
-            />
-            <PasswordInput
-              ref={passwordRef}
-              label="Mật khẩu"
-              placeholder="Tối thiểu 8 ký tự"
-              value={formData.password}
-              error={fieldErrors.password}
-              disabled={loading}
-              autoComplete="new-password"
-              onChange={(e) => {
-                setFormData({ ...formData, password: e.target.value });
-                if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
-              }}
-            />
-            {fieldErrors.password && (
-              <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-                {PASSWORD_RULES.map((rule) => <li key={rule.id}>{rule.label}</li>)}
-              </ul>
-            )}
-            {error && (
-              <Alert variant="destructive" role="alert">
-                {error}
-              </Alert>
-            )}
-
-
-            <Button type="submit" variant="primary" className="w-full" isLoading={loading} disabled={loading}>
-              {loading ? 'Đang đăng ký...' : 'Đăng ký tài khoản'}
-            </Button>
-          </form>
-        </CardContent>
-        <CardFooter className="justify-center border-t border-border text-xs text-muted-foreground">
-          Đã có tài khoản?{' '}
-          <Link href="/login" className="ml-1 text-primary font-semibold hover:underline">
-            Đăng nhập
+    <AuthShell mode="choice">
+      <div className="space-y-7">
+        <header className="space-y-2">
+          <p className="text-sm font-semibold text-primary">Bắt đầu cùng CampusJob</p>
+          <h1 className="text-3xl font-bold tracking-tight">Bạn tham gia với vai trò nào?</h1>
+          <p className="text-sm leading-relaxed text-muted-foreground">Chọn cổng phù hợp. Bạn sẽ tạo tài khoản riêng cho ứng viên hoặc người phụ trách tuyển dụng.</p>
+        </header>
+        <div className="grid gap-4">
+          <Link href="/register/student" className="group rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            <Card className="h-full border-border p-5 transition duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none">
+              <CardHeader className="flex-row items-start gap-4 space-y-0 p-0">
+                <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-blue-50 text-primary dark:bg-blue-950/50"><GraduationCap className="size-6" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1"><CardTitle className="text-lg">Tôi muốn tìm việc</CardTitle><CardDescription className="mt-2 leading-relaxed">Tìm cơ hội thực tập và việc làm bán thời gian, xây dựng CV và ứng tuyển.</CardDescription></span>
+                <ArrowRight className="mt-1 size-5 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
+              </CardHeader>
+              <span className="mt-5 inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Đăng ký tài khoản ứng viên</span>
+            </Card>
           </Link>
-        </CardFooter>
-      </Card>
+          <Link href="/register/employer" className="group rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            <Card className="h-full border-border p-5 transition duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none">
+              <CardHeader className="flex-row items-start gap-4 space-y-0 p-0">
+                <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-blue-50 text-primary dark:bg-blue-950/50"><Building2 className="size-6" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1"><CardTitle className="text-lg">Tôi muốn tuyển dụng</CardTitle><CardDescription className="mt-2 leading-relaxed">Đăng tin tuyển dụng, tìm ứng viên và quản lý quy trình tuyển dụng.</CardDescription></span>
+                <ArrowRight className="mt-1 size-5 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
+              </CardHeader>
+              <span className="mt-5 inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Đăng ký tài khoản doanh nghiệp</span>
+            </Card>
+          </Link>
+        </div>
+        <p className="text-center text-sm text-muted-foreground">Đã có tài khoản? <Link href="/login" className="font-semibold text-primary">Đăng nhập</Link></p>
+      </div>
     </AuthShell>
   );
 }

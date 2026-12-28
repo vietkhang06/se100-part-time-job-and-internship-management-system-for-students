@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
 import { JobCard } from '@/components/jobs/job-card';
+import { AuthRequiredDialog, type AuthRequiredAction } from '@/components/auth/auth-required-dialog';
 import { JobFilterBar } from '@/components/jobs/job-filter-bar';
 import { Pager } from '@/components/m05/pager';
 import { applicationCvContext } from '@/lib/application-cv-navigation';
@@ -55,6 +56,7 @@ function JobsContent() {
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [applyError, setApplyError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [authAction, setAuthAction] = React.useState<AuthRequiredAction | null>(null);
   const [jobs, setJobs] = React.useState<PublicJobPostingDto[]>([]);
   const [meta, setMeta] = React.useState<PaginationMeta>({
     page: 1,
@@ -171,7 +173,8 @@ function JobsContent() {
       setApplyError(null);
       setNotice(null);
       if (!isStudent) {
-        setActionError('Đăng nhập bằng tài khoản sinh viên để ứng tuyển.');
+        if (!user) setAuthAction('apply');
+        else setActionError('Chỉ tài khoản ứng viên mới có thể ứng tuyển tin này.');
         return;
       }
 
@@ -198,7 +201,7 @@ function JobsContent() {
         }
       }
     },
-    [isStudent],
+    [isStudent, user],
   );
 
   React.useEffect(() => {
@@ -259,7 +262,8 @@ function JobsContent() {
 
   const handleToggleSave = async (jobId: string) => {
     if (!isStudent) {
-      router.push('/login');
+      if (!user) setAuthAction('save');
+      else setActionError('Chỉ tài khoản ứng viên mới có thể lưu tin tuyển dụng.');
       return;
     }
 
@@ -381,7 +385,7 @@ function JobsContent() {
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Tìm thấy <strong className="text-foreground">{meta.totalItems}</strong> tin tuyển dụng phù hợp</span>
               </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
                 {jobs.map((job) => (
                   <JobCard
                     key={job.id}
@@ -391,13 +395,14 @@ function JobsContent() {
                     onToggleSave={handleToggleSave}
                     isSaving={savingJobId === job.id}
                     isStudent={isStudent}
+                    onAuthRequired={!user ? () => setAuthAction('save') : undefined}
                     applicationAction={isStudent ? (
                       <ApplicationAction jobId={job.id} index={applications}>
-                        <Button type="button" onClick={() => void openApply(job)} isLoading={applyingJobId === job.id}>
+                        <Button type="button" className="w-full rounded-lg bg-primary font-semibold text-primary-foreground shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none" onClick={() => void openApply(job)} isLoading={applyingJobId === job.id}>
                           Ứng tuyển
                         </Button>
                       </ApplicationAction>
-                    ) : <Button type="button" onClick={() => void openApply(job)}>Ứng tuyển</Button>}
+                    ) : <Button type="button" className="w-full rounded-lg bg-primary font-semibold text-primary-foreground shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none" onClick={() => void openApply(job)}>Ứng tuyển</Button>}
                   />
                 ))}
               </div>
@@ -427,6 +432,7 @@ function JobsContent() {
           manage={manageCvs}
         />
       )}
+      <AuthRequiredDialog action={authAction} onClose={() => setAuthAction(null)} />
     </div>
   );
 }

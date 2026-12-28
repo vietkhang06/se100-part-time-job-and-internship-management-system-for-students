@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { CompanyBranch } from '@prisma/client';
+import { BranchStatus as PrismaBranchStatus, type CompanyBranch } from '@prisma/client';
+import { BranchStatus } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import { ICompanyBranchRepository } from '../../domain/repositories/company-branch.repository.interface';
 import { CompanyBranchEntity } from '../../domain/entities/company-branch.entity';
@@ -24,7 +25,9 @@ export class PrismaCompanyBranchRepository
       email: raw.email,
       latitude: raw.latitude,
       longitude: raw.longitude,
+      mapUrl: raw.mapUrl,
       isHeadquarter: raw.isHeadquarter,
+      status: raw.status as BranchStatus,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
     });
@@ -57,6 +60,7 @@ export class PrismaCompanyBranchRepository
     email?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    mapUrl?: string | null;
     isHeadquarter?: boolean;
   }): Promise<CompanyBranchEntity> {
     const created = await this.prisma.companyBranch.create({
@@ -72,6 +76,7 @@ export class PrismaCompanyBranchRepository
         email: data.email ?? null,
         latitude: data.latitude ?? null,
         longitude: data.longitude ?? null,
+        mapUrl: data.mapUrl ?? null,
         isHeadquarter: data.isHeadquarter ?? false,
       },
     });
@@ -92,7 +97,9 @@ export class PrismaCompanyBranchRepository
         email: branch.email,
         latitude: branch.latitude,
         longitude: branch.longitude,
+        mapUrl: branch.mapUrl,
         isHeadquarter: branch.isHeadquarter,
+        status: branch.status as unknown as PrismaBranchStatus,
       },
     });
     return this.toDomain(updated);

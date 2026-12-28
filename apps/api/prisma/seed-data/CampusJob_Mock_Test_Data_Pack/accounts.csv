@@ -1,0 +1,24 @@
+﻿account_id,role,full_name,email,password_for_local_test,account_status,linked_entity_type,linked_entity_id,note
+ADM001,ADMIN,Quản trị viên CampusJob,admin@campusjob.example.test,CampusJob@123,ACTIVE,ADMIN,ADM001,Tài khoản kiểm thử quyền quản trị; chỉ dùng môi trường local/dev.
+EMP001,EMPLOYER,Nguyễn Hoàng Minh,hr001@campusjob.example.test,CampusJob@123,ACTIVE,COMPANY,CO001,Tài khoản nhà tuyển dụng giả lập.
+EMP002,EMPLOYER,Trần Ngọc Anh,hr002@campusjob.example.test,CampusJob@123,ACTIVE,COMPANY,CO002,Tài khoản nhà tuyển dụng giả lập.
+EMP003,EMPLOYER,Lê Phương Thảo,hr003@campusjob.example.test,CampusJob@123,ACTIVE,COMPANY,CO003,Tài khoản nhà tuyển dụng giả lập.
+EMP004,EMPLOYER,Phạm Quốc Bảo,hr004@campusjob.example.test,CampusJob@123,ACTIVE,COMPANY,CO004,Tài khoản nhà tuyển dụng giả lập.
+EMP005,EMPLOYER,Võ Thanh Tùng,hr005@campusjob.example.test,CampusJob@123,ACTIVE,COMPANY,CO005,Tài khoản nhà tuyển dụng giả lập.
+EMP006,EMPLOYER,Đặng Khánh Linh,hr006@campusjob.example.test,CampusJob@123,ACTIVE,COMPANY,CO006,Tài khoản nhà tuyển dụng giả lập.
+EMP007,EMPLOYER,Bùi Đức Long,hr007@campusjob.example.test,CampusJob@123,ACTIVE,COMPANY,CO007,Tài khoản nhà tuyển dụng giả lập.
+EMP008,EMPLOYER,Ngô Mai Chi,hr008@campusjob.example.test,CampusJob@123,SUSPENDED,COMPANY,CO008,Tài khoản nhà tuyển dụng giả lập.
+EMP009,EMPLOYER,Dương Gia Huy,hr009@campusjob.example.test,CampusJob@123,ACTIVE,COMPANY,CO009,Tài khoản nhà tuyển dụng giả lập.
+EMP010,EMPLOYER,Hoàng Thu Hà,hr010@campusjob.example.test,CampusJob@123,ACTIVE,COMPANY,CO010,Tài khoản nhà tuyển dụng giả lập.
+STU001,STUDENT,Nguyễn Minh An,student001@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA001,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU002,STUDENT,Trần Gia Hân,student002@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA002,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU003,STUDENT,Lê Quốc Bảo,student003@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA003,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU004,STUDENT,Phạm Thảo Vy,student004@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA004,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU005,STUDENT,Võ Đức Thành,student005@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA005,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU006,STUDENT,Đặng Khánh Ngọc,student006@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA006,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU007,STUDENT,Bùi Ngọc Trâm,student007@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA007,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU008,STUDENT,Nguyễn Hoàng Phúc,student008@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA008,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU009,STUDENT,Trương Mỹ Linh,student009@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA009,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU010,STUDENT,Đỗ Nhật Nam,student010@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA010,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU011,STUDENT,Huỳnh Gia Bảo,student011@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA011,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+STU012,STUDENT,Lâm Thanh Tâm,student012@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA012,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.

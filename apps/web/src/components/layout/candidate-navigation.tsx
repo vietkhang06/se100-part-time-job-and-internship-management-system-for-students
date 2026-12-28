@@ -8,6 +8,8 @@ import { Brand } from '@/components/ui/brand';
 import { CandidateIcon as Icon, type CandidateSymbol } from '@/components/ui/candidate-icon';
 import { useAuth } from '@/lib/auth-context';
 import { Spinner } from '@/components/ui/spinner';
+import { Pin } from 'lucide-react';
+import { usePinnableSidebar } from './use-pinnable-sidebar';
 
 const support = CANDIDATE_NAV_ITEMS.filter(item => item.group === 'Hỗ trợ & Cài đặt');
 const main = CANDIDATE_NAV_ITEMS.filter(item => !support.includes(item));
@@ -24,8 +26,7 @@ export function CandidateNavigation() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [target, setTarget] = useState('');
-  const [width, setWidth] = useState<number>();
-  const [collapsed, setCollapsed] = useState(false);
+  const { isPinned, isExpanded, isCollapsed: collapsed, preferredWidth: width, setPreferredWidth: setWidth, togglePin, handlePointerEnter, handlePointerLeave, handleFocusCapture, handleBlurCapture } = usePinnableSidebar(user?.id, user?.role, 260);
   const [drawer, setDrawer] = useState(false);
   const [help, setHelp] = useState(false);
   const side = useRef<HTMLElement>(null);
@@ -36,25 +37,12 @@ export function CandidateNavigation() {
   const active = (href: string) => pathname === href || (href !== '/candidate' && pathname.startsWith(href + '/'));
   useEffect(() => {
     const root = side.current?.closest<HTMLElement>('[data-candidate]');
-    if (width && !collapsed) root?.style.setProperty('--dashboard-sidebar-width', 'min(' + width + 'px, 36vw)');
+    root?.style.setProperty('--dashboard-sidebar-width', collapsed ? '70px' : 'min(' + width + 'px, 36vw)');
     return () => { root?.style.removeProperty('--dashboard-sidebar-width'); };
   }, [width, collapsed]);
   const inHelp = support.some(item => active(item.href));
 
-  useEffect(() => {
-    const tablet = matchMedia('(max-width: 1100px)');
-    const update = () => {
-      let compact = tablet.matches;
-      try {
-        if (!tablet.matches) compact = localStorage.getItem('candidate-compact') === 'true';
-      } catch { /* Storage is optional. */ }
-      setCollapsed(compact);
-      setHelp(false);
-    };
-    update();
-    tablet.addEventListener('change', update);
-    return () => tablet.removeEventListener('change', update);
-  }, []);
+  useEffect(() => { setHelp(false); }, []);
   useEffect(() => {
     setDrawer(false);
     setHelp(false);
@@ -150,32 +138,27 @@ export function CandidateNavigation() {
         </Link>
       </div>
     </dialog>
-    <aside ref={side} className="cj-side hidden md:flex print:hidden" data-collapsed={collapsed}>
+    <aside ref={side} className="cj-side hidden md:flex print:hidden" data-collapsed={collapsed} onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave} onFocusCapture={handleFocusCapture} onBlurCapture={handleBlurCapture}>
       <div role="separator" aria-orientation="vertical" aria-label="Độ rộng thanh điều hướng"
         aria-valuemin={70} aria-valuemax={320} aria-valuenow={collapsed ? 70 : width ?? 260}
         tabIndex={0} className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none hover:bg-primary/20 focus-visible:bg-primary/30"
         onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
         onPointerMove={e => {
           if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          setCollapsed(e.clientX < 180);
-          setWidth(Math.max(240, Math.min(e.clientX, 320)));
+          setWidth(Math.max(240, Math.min(e.clientX - (side.current?.getBoundingClientRect().left ?? 0), 320)));
         }}
         onKeyDown={e => {
           if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
           e.preventDefault();
-          const next = e.key === 'Home' ? 70 : e.key === 'End' ? 320 :
+          const next = e.key === 'Home' ? 240 : e.key === 'End' ? 320 :
             (collapsed ? 220 : width ?? 260) + (e.key === 'ArrowRight' ? 20 : -20);
-          setCollapsed(next < 240);
           setWidth(Math.min(320, Math.max(240, next)));
         }} />
       <div className="cj-row">
         {!collapsed && <p>Không gian ứng viên</p>}
-        <button aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'} aria-expanded={!collapsed}
-          onClick={() => {
-            setCollapsed(!collapsed);
-            try { localStorage.setItem('candidate-compact', String(!collapsed)); } catch { /* optional */ }
-          }}>
-          <Icon name={collapsed ? 'ChevronRight' : 'ChevronLeft'} size={18} />
+        <button aria-label={isPinned ? 'Bỏ ghim thanh bên' : 'Ghim thanh bên'} title={isPinned ? 'Bỏ ghim thanh bên' : 'Ghim thanh bên'} aria-pressed={isPinned} aria-expanded={isExpanded}
+          onClick={togglePin}>
+          <Pin className={`size-[18px] transition-transform duration-200 motion-reduce:transition-none ${isPinned ? 'fill-current' : 'rotate-[-40deg]'}`} />
         </button>
       </div>
       <nav aria-label="Không gian ứng viên">

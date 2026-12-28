@@ -21,10 +21,7 @@ import {
   FileAssetDto,
   DocumentType,
 } from '@campusjob/contracts';
-import { apiClient, getAccessToken, ApiClientError } from '@/lib/api-client';
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+import { API_BASE_URL, apiClient, getAccessToken, ApiClientError } from '@/lib/api-client';
 
 // ==========================================
 // PUBLIC JOBS & SAVED JOBS (S7-M03-01)
@@ -190,6 +187,13 @@ export async function uploadCompanyDocument(file: File): Promise<FileAssetDto> {
   }
 
   return response.json();
+}
+
+export async function uploadCompanyLogo(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const asset = await apiClient<{ id: string }>('/companies/upload-logo', { method: 'POST', body: formData });
+  return `${API_BASE_URL}/companies/logo/${encodeURIComponent(asset.id)}`;
 }
 
 // ==========================================

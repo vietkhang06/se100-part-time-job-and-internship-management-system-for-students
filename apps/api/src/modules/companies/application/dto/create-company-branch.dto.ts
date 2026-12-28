@@ -72,6 +72,11 @@ export class CreateCompanyBranchDto implements CreateCompanyBranchRequestDto {
   @Max(180, { message: 'Kinh độ (longitude) phải nằm trong khoảng từ -180 đến 180.' })
   longitude?: number | null;
 
+  @ApiPropertyOptional({ description: 'Liên kết Google Maps tới vị trí chi nhánh' })
+  @IsOptional()
+  @IsString()
+  mapUrl?: string | null;
+
   @ApiPropertyOptional({ description: 'Có phải trụ sở chính hay không', default: false })
   @IsOptional()
   @IsBoolean()

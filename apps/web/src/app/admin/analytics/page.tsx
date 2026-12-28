@@ -110,6 +110,25 @@ function AnalyticsContent() {
                 </div>
               ))}
             </div>
+            {(() => {
+              const measures = Object.entries(data.data.summary)
+                .filter(([key, value]) => !!labels[key] && typeof value === 'number')
+                .map(([key, value]) => ({ label: labels[key], value: value as number }));
+              const max = Math.max(1, ...measures.map((measure) => measure.value));
+              return measures.length > 1 && data.status !== 'ZERO' ? (
+                <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+                  <h3 className="text-sm font-semibold text-foreground">So sánh các chỉ số trong báo cáo</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Thanh biểu đồ so sánh các tổng số trả về cho bộ lọc hiện tại.</p>
+                  <div className="mt-4 space-y-3" role="img" aria-label="Biểu đồ thanh ngang các chỉ số báo cáo">
+                    {measures.map((measure) => <div key={measure.label} className="grid grid-cols-[minmax(7rem,12rem)_minmax(0,1fr)_3rem] items-center gap-3">
+                      <span className="truncate text-xs text-muted-foreground" title={measure.label}>{measure.label}</span>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${measure.value === 0 ? 0 : Math.max(3, measure.value / max * 100)}%` }} /></div>
+                      <span className="text-right text-xs font-semibold tabular-nums text-foreground">{measure.value.toLocaleString('vi-VN')}</span>
+                    </div>)}
+                  </div>
+                </div>
+              ) : null;
+            })()}
             {data.status === 'ZERO' ? <Alert title="Không có dữ liệu phù hợp">Nguồn hoạt động bình thường. CSV xuất ra chỉ có tiêu đề cột.</Alert> : null}
             {(data.data.items.length > 0 && data.status !== 'ZERO') && <div className="overflow-x-auto rounded-lg border border-border bg-card">
               <table className="w-full text-left text-sm">

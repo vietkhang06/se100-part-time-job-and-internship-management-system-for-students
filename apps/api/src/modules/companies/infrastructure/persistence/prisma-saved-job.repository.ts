@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   CompanyVerificationStatus,
+  EmployerType,
   JobStatus,
   JobType,
 } from '@campusjob/contracts';
@@ -96,8 +97,8 @@ export class PrismaSavedJobRepository implements ISavedJobRepository {
         j.status === (JobStatus.OPEN as any) &&
         j.deadline.getTime() > now.getTime() &&
         !j.hiddenByModeration &&
-        j.company?.verificationStatus ===
-          (CompanyVerificationStatus.VERIFIED as any) &&
+        (j.company?.verificationStatus === (CompanyVerificationStatus.VERIFIED as any) ||
+          [EmployerType.INDIVIDUAL, EmployerType.HOUSEHOLD_BUSINESS, EmployerType.SMALL_BUSINESS].includes(j.company?.employerType as EmployerType)) &&
         (j.company?.suspensions?.length ?? 0) === 0;
 
       const jobEntity = new JobPostingEntity({

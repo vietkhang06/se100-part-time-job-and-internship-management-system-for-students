@@ -117,6 +117,28 @@ Chạy từ gốc repo có `.env`: `pnpm dev`. Chạy `powershell -NoProfile -Ex
 
 Volume `postgres_data_pgvector` là volume hiện hành. Volume Alpine cũ và các bản sao lưu trước hợp nhất được giữ riêng để phục hồi; không xóa volume khi chạy lại dự án.
 
+### Seed dữ liệu demo nhà tuyển dụng
+
+Sau khi PostgreSQL local đã sẵn sàng, chạy lệnh sau từ thư mục gốc repo trong PowerShell:
+
+```powershell
+$env:CAMPUSJOB_DEMO_SEED = 'YES'
+pnpm demo:seed
+Remove-Item Env:CAMPUSJOB_DEMO_SEED
+```
+
+Seed chỉ cho phép `NODE_ENV=development` và `DATABASE_URL` trỏ tới `localhost`/`127.0.0.1` với database có tên chính xác `campusjob`. Lệnh upsert các bản ghi trong gói, không reset, truncate hoặc xóa dữ liệu khác. Có thể chạy lại để đồng bộ lại những bản ghi mock theo gói.
+
+Nguồn dữ liệu đã được lưu trong repo tại `apps/api/prisma/seed-data/CampusJob_Mock_Test_Data_Pack/`, gồm JSON tổng hợp, CSV theo bảng, 20 kịch bản kiểm thử và README gốc. Lệnh tạo 23 tài khoản (1 admin, 10 nhà tuyển dụng, 12 ứng viên), 10 công ty, 13 chi nhánh, 26 tin, 12 hồ sơ ứng viên/CV, 22 đơn và 6 lịch phỏng vấn. Các tài khoản dùng email miền `.test`; mật khẩu local demo chung là `CampusJob@123`.
+
+| Nhóm | Email đăng nhập |
+|---|---|
+| Admin | `admin@campusjob.example.test` |
+| Nhà tuyển dụng | `hr001@campusjob.example.test` đến `hr010@campusjob.example.test` |
+| Ứng viên | `student001@campusjob.example.test` đến `student012@campusjob.example.test` |
+
+Gói không kèm PDF thật; CV mock được lưu dưới dạng hồ sơ có cấu trúc và không gắn URL tệp giả. Các nhãn trạng thái không có trong Prisma hiện tại được map sang enum tương ứng; nhãn gốc được giữ trong snapshot đơn hoặc ghi chú lịch phỏng vấn. Hai mươi kịch bản được giữ nguyên trong repo để chạy thủ công/đối chiếu, vì schema không có bảng kịch bản kiểm thử. Việc seed không sửa schema hay logic chạy của ứng dụng.
+
 ---
 
 ## 5. Điều kiện tiên quyết (Prerequisites)

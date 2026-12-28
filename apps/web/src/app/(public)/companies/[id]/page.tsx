@@ -6,6 +6,7 @@ import { IdentityImage } from '@/components/ui/identity-image';
 import { useParams, useRouter } from 'next/navigation';
 import {
   MapPin,
+  Building2,
   Globe,
   CheckCircle2,
   ArrowLeft,
@@ -24,6 +25,7 @@ import { ApiClientError } from '@/lib/api-client';
 import { ErrorState } from '@/components/ui/error-state';
 import { EmptyState } from '@/components/ui/empty-state';
 import { JobCard } from '@/components/jobs/job-card';
+import { AuthRequiredDialog, type AuthRequiredAction } from '@/components/auth/auth-required-dialog';
 import { useAuth } from '@/lib/auth-context';
 import {
   fetchPublicCompanyDetail,
@@ -38,6 +40,7 @@ import { ViolationReportDialog } from '@/components/reports/violation-report-dia
 import { ReviewItems, ReviewSummaryCard } from '@/components/reviews/review-list';
 import { listCompanyReviews } from '@/lib/reviews-api';
 import { useAsyncResource } from '@/lib/use-async-resource';
+import { getMapTarget } from '@/components/maps/location-picker';
 
 function CompanyReviews({
   companyId,
@@ -99,6 +102,7 @@ export default function CompanyDetailPage() {
   const [company, setCompany] = React.useState<PublicCompanyDetailDto | null>(null);
   const [savedJobIds, setSavedJobIds] = React.useState<Set<string>>(new Set());
   const [savingJobId, setSavingJobId] = React.useState<string | null>(null);
+  const [authAction, setAuthAction] = React.useState<AuthRequiredAction | null>(null);
   const [reportTarget, setReportTarget] = React.useState<{
     targetType: 'COMPANY' | 'REVIEW';
     targetId: string;
@@ -155,7 +159,7 @@ export default function CompanyDetailPage() {
 
   const handleToggleSave = async (jobId: string) => {
     if (!isStudent) {
-      router.push('/login');
+      if (!user) setAuthAction('save');
       return;
     }
     const isCurrentlySaved = savedJobIds.has(jobId);
@@ -347,21 +351,47 @@ export default function CompanyDetailPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {branches.map((b) => (
-                <Card key={b.id} className="border-border">
-                  <CardContent className="p-4 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="font-semibold text-sm text-foreground">{b.branchName}</h4>
+                <Card key={b.id} className={b.isHeadquarter ? 'border-2 border-primary/50 bg-primary/[0.03]' : 'border-border'}>
+                  <CardContent className="min-w-0 space-y-2 p-4">
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <h4
+                        className="flex min-w-0 items-start gap-2 font-semibold text-sm text-foreground"
+                        title={b.branchName}
+                      >
+                        {b.isHeadquarter ? (
+                          <Building2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                        ) : (
+                          <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        )}
+                        <span className="line-clamp-2 min-w-0">{b.branchName}</span>
+                      </h4>
                       {b.isHeadquarter && (
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary" className="shrink-0 gap-1 whitespace-nowrap border border-primary/30 bg-primary/10 text-[10px] text-primary">
+                          <Building2 className="size-3" aria-hidden="true" />
                           Trụ sở chính
                         </Badge>
                       )}
+                      {b.status === 'PAUSED' && (
+                        <Badge variant="secondary" className="shrink-0 border border-amber-500/25 bg-amber-500/10 text-[10px] text-amber-700">
+                          Tạm ngưng nhận tin mới
+                        </Badge>
+                      )}
                     </div>
-                    <p className="text-xs text-muted-foreground">{b.addressLine}</p>
-                    <p className="text-xs font-medium text-foreground">
+                    <p className="flex min-w-0 items-start gap-1.5 text-xs text-muted-foreground" title={b.addressLine}>
+                      <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="line-clamp-2 min-w-0">{b.addressLine}</span>
+                    </p>
+                    <p className="line-clamp-2 text-xs font-medium text-foreground" title={[b.district, b.city].filter(Boolean).join(', ')}>
                       {b.district ? `${b.district}, ` : ''}
                       {b.city}
                     </p>
+                    {(() => {
+                      const query = [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', ');
+                      const embedUrl = b.mapUrl ? getMapTarget(b.mapUrl)?.embedUrl : null;
+                      return <div className="mt-3 space-y-2">
+                        <iframe title={`Bản đồ ${b.branchName}`} className="h-36 w-full rounded-lg border border-border bg-secondary" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" src={embedUrl ?? `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`} />
+                      </div>;
+                    })()}
                   </CardContent>
                 </Card>
               ))}
@@ -393,6 +423,7 @@ export default function CompanyDetailPage() {
                   onToggleSave={handleToggleSave}
                   isSaving={savingJobId === job.id}
                   isStudent={isStudent}
+                  onAuthRequired={!user ? () => setAuthAction('save') : undefined}
                 />
               ))}
             </div>
@@ -412,6 +443,7 @@ export default function CompanyDetailPage() {
         />
       </PageContainer>
 
+      <AuthRequiredDialog action={authAction} onClose={() => setAuthAction(null)} />
       <ViolationReportDialog
         isOpen={reportTarget !== null}
         onClose={() => setReportTarget(null)}

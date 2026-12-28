@@ -2,7 +2,6 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   CompanyMemberRole,
   CompanyMemberStatus,
-  CompanyVerificationStatus,
   JobApplicationEligibilityDto,
   JobStatus,
 } from '@campusjob/contracts';
@@ -84,7 +83,7 @@ export class JobAccessSourceAdapter implements JobAccessSource {
     }
 
     const company = await this.companyRepo.findById(job.companyId);
-    if (!company || company.verificationStatus !== CompanyVerificationStatus.VERIFIED) {
+    if (!company || !company.canPublishJob()) {
       throw new M04WorkflowError('JOB_NOT_ACCEPTING_APPLICATIONS');
     }
 
@@ -201,7 +200,7 @@ export class JobAccessSourceAdapter implements JobAccessSource {
       await this.jobRepo.update(job.id, { status: JobStatus.CLOSED });
     }
 
-    const isCompanyActive = company?.verificationStatus === CompanyVerificationStatus.VERIFIED;
+    const isCompanyActive = company?.canPublishJob() ?? false;
     const isBranchValid = branch?.companyId === job.companyId;
     const acceptingApplications =
       job.status === JobStatus.OPEN &&

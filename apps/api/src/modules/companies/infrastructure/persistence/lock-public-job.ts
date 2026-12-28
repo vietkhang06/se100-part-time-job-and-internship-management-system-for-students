@@ -1,4 +1,4 @@
-import { CompanyVerificationStatus, JobStatus } from '@campusjob/contracts';
+import { CompanyVerificationStatus, EmployerType, JobStatus } from '@campusjob/contracts';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -35,7 +35,8 @@ export async function findLockedPublicJob(tx: Prisma.TransactionClient, jobId: s
   if (
     row.status !== JobStatus.OPEN ||
     row.hiddenByModeration ||
-    row.company.verificationStatus !== CompanyVerificationStatus.VERIFIED
+    (row.company.verificationStatus !== CompanyVerificationStatus.VERIFIED &&
+      ![EmployerType.INDIVIDUAL, EmployerType.HOUSEHOLD_BUSINESS, EmployerType.SMALL_BUSINESS].includes(row.company.employerType as EmployerType))
   ) {
     return null;
   }

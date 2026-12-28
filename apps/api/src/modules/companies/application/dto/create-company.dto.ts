@@ -13,6 +13,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   CreateCompanyRequestDto,
   DocumentType,
+  EmployerType,
   VerificationDocumentAttachmentInput,
 } from '@campusjob/contracts';
 
@@ -35,6 +36,11 @@ export class VerificationDocumentAttachmentDto
 }
 
 export class CreateCompanyDto implements CreateCompanyRequestDto {
+  @ApiPropertyOptional({ enum: EmployerType, default: EmployerType.COMPANY })
+  @IsOptional()
+  @IsEnum(EmployerType)
+  employerType?: EmployerType;
+
   @ApiProperty({ description: 'Tên thương hiệu doanh nghiệp', example: 'FPT Software' })
   @IsNotEmpty({ message: 'Tên doanh nghiệp không được để trống.' })
   @IsString({ message: 'Tên doanh nghiệp phải là chuỗi ký tự.' })
@@ -50,10 +56,10 @@ export class CreateCompanyDto implements CreateCompanyRequestDto {
   @IsString()
   representativeName?: string | null;
 
-  @ApiProperty({ description: 'Mã số thuế doanh nghiệp (Duy nhất)', example: '0101248141' })
-  @IsNotEmpty({ message: 'Mã số thuế không được để trống.' })
+  @ApiPropertyOptional({ description: 'Bắt buộc với doanh nghiệp; cá nhân/hộ kinh doanh có thể bỏ trống.', example: '0101248141' })
+  @IsOptional()
   @IsString({ message: 'Mã số thuế phải là chuỗi ký tự.' })
-  taxId: string;
+  taxId?: string | null;
 
   @ApiPropertyOptional({ description: 'Website chính thức', example: 'https://fpt-software.com' })
   @IsOptional()

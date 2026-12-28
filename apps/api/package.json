@@ -10,6 +10,7 @@
     "start:prod": "prisma migrate status --schema prisma/schema.prisma && node dist/main",
     "admin:create": "ts-node -r tsconfig-paths/register src/cli/admin-create.ts",
     "student:seed": "ts-node -r tsconfig-paths/register src/cli/seed-student.ts",
+    "demo:seed": "ts-node -r tsconfig-paths/register src/cli/seed-mock-test-pack.ts",
     "prisma": "prisma",
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit",

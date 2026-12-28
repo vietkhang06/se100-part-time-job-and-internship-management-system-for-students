@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import type { CompanyDto, CompanyProfileResponseDto, CreateCompanyRequestDto } from '@campusjob/contracts';
+import { EmployerType, type CompanyDto, type CompanyProfileResponseDto, type CreateCompanyRequestDto } from '@campusjob/contracts';
 import { apiClient, ApiClientError } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { PageHeader } from '@/components/layout/page-header';
@@ -12,19 +12,43 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { Building2, ImagePlus, Trash2, Upload, ZoomIn } from 'lucide-react';
+import { uploadCompanyLogo } from '@/lib/m03-api';
 
 type CompanyForm = Pick<
   CreateCompanyRequestDto,
-  'name' | 'taxId' | 'legalName' | 'representativeName' | 'website' | 'logoUrl' | 'industry' | 'companySize' | 'email' | 'phone' | 'address' | 'description'
+  'name' | 'employerType' | 'taxId' | 'legalName' | 'representativeName' | 'website' | 'logoUrl' | 'industry' | 'companySize' | 'email' | 'phone' | 'address' | 'description'
 >;
 const emptyForm: CompanyForm = {
-  name: '', taxId: '', legalName: '', representativeName: '', website: '', logoUrl: '', industry: '',
+  name: '', employerType: EmployerType.COMPANY, taxId: '', legalName: '', representativeName: '', website: '', logoUrl: '', industry: '',
   companySize: '', email: '', phone: '', address: '', description: '',
 };
 const labels: Record<string, string> = {
   UNVERIFIED: 'Chưa xác thực', PENDING_REVIEW: 'Đang chờ duyệt', VERIFIED: 'Đã xác thực', REJECTED: 'Bị từ chối',
 };
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
+const MAX_LOGO_BYTES = 5 * 1024 * 1024;
+
+async function optimizeLogo(file: File, scale = 1): Promise<string> {
+  const source = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Không thể xử lý ảnh logo trên thiết bị này.');
+    const fitScale = Math.min(512 / image.naturalWidth, 512 / image.naturalHeight);
+    const width = Math.round(image.naturalWidth * fitScale * scale);
+    const height = Math.round(image.naturalHeight * fitScale * scale);
+    context.drawImage(image, Math.round((512 - width) / 2), Math.round((512 - height) / 2), width, height);
+    return canvas.toDataURL('image/webp', 0.84);
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+}
 
 interface VerificationRecord {
   id: string;
@@ -51,6 +75,11 @@ export default function EmployerCompanyPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [processingLogo, setProcessingLogo] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoScale, setLogoScale] = useState(1);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const logoProcessSeqRef = useRef(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -97,6 +126,7 @@ export default function EmployerCompanyPage() {
       setSavedForm(Object.fromEntries(Object.keys(emptyForm).map(key => [key, result.company[key as keyof CompanyDto] ?? ''])) as CompanyForm);
       setForm({
         name: result.company.name,
+        employerType: result.company.employerType,
         taxId: result.company.taxId,
         legalName: result.company.legalName ?? '',
         representativeName: result.company.representativeName ?? '',
@@ -117,7 +147,8 @@ export default function EmployerCompanyPage() {
         setHistoryCompanyId(null);
         setHistoryStatus('idle');
         setHistoryError('');
-        setForm(emptyForm);
+        const pendingType = window.localStorage.getItem('campusjob.pendingEmployerType') as EmployerType | null;
+        setForm({ ...emptyForm, employerType: pendingType && Object.values(EmployerType).includes(pendingType) ? pendingType : EmployerType.COMPANY });
       } else {
         setError(err instanceof Error ? err.message : 'Không tải được hồ sơ doanh nghiệp.');
       }
@@ -167,6 +198,62 @@ export default function EmployerCompanyPage() {
     setSelectedFile(file);
   }
 
+  async function handleLogoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setNotice('');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setError('Logo chỉ hỗ trợ ảnh PNG, JPG hoặc WebP.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > MAX_LOGO_BYTES) {
+      setError('Ảnh logo đầu vào tối đa 5 MB.');
+      event.target.value = '';
+      return;
+    }
+    const seq = ++logoProcessSeqRef.current;
+    setLogoFile(file);
+    setLogoScale(1);
+    setProcessingLogo(true);
+    try {
+      const logoUrl = await optimizeLogo(file, 1);
+      if (seq === logoProcessSeqRef.current) setForm((current) => ({ ...current, logoUrl }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể xử lý ảnh logo.');
+    } finally {
+      if (seq === logoProcessSeqRef.current) setProcessingLogo(false);
+      event.target.value = '';
+    }
+  }
+
+  async function updateLogoScale(value: number) {
+    setLogoScale(value);
+    if (!logoFile) return;
+    const seq = ++logoProcessSeqRef.current;
+    setProcessingLogo(true);
+    try {
+      const logoUrl = await optimizeLogo(logoFile, value);
+      if (seq === logoProcessSeqRef.current) setForm((current) => ({ ...current, logoUrl }));
+    } catch (err) {
+      if (seq === logoProcessSeqRef.current) setError(err instanceof Error ? err.message : 'Không thể cập nhật khung logo.');
+    } finally {
+      if (seq === logoProcessSeqRef.current) setProcessingLogo(false);
+    }
+  }
+
+  function removeLogo() {
+    logoProcessSeqRef.current += 1;
+    setLogoFile(null);
+    setLogoScale(1);
+    setProcessingLogo(false);
+    setForm((current) => ({ ...current, logoUrl: '' }));
+    if (logoInputRef.current) logoInputRef.current.value = '';
+    setError('');
+    setNotice('');
+  }
+
   async function submitVerificationDocument() {
     if (!selectedFile || uploading) return;
     setUploading(true);
@@ -209,8 +296,13 @@ export default function EmployerCompanyPage() {
     if (saving || uploading || (company && !dirty)) return;
     setError('');
     setNotice('');
-    if (!form.name.trim() || (!company && !form.taxId.trim())) {
-      setError('Vui lòng nhập tên công ty và mã số thuế.');
+    const employerType = form.employerType ?? EmployerType.COMPANY;
+    if (!form.name.trim() || (!company && employerType === EmployerType.COMPANY && !form.taxId?.trim())) {
+      setError(employerType === EmployerType.COMPANY ? 'Vui lòng nhập tên doanh nghiệp và mã số thuế.' : 'Vui lòng nhập tên người tuyển dụng/hộ kinh doanh.');
+      return;
+    }
+    if (!company && employerType !== EmployerType.COMPANY && !form.phone?.trim()) {
+      setError('Hồ sơ cá nhân và hộ kinh doanh cần số điện thoại liên hệ.');
       return;
     }
     setSaving(true);
@@ -219,19 +311,27 @@ export default function EmployerCompanyPage() {
       const editable = Object.fromEntries(
         Object.entries(raw).map(([key, value]) => [key, value?.trim() || null]),
       );
+      let logoUrl = form.logoUrl;
+      if (logoUrl?.startsWith('data:image/')) {
+        const response = await fetch(logoUrl);
+        const blob = await response.blob();
+        const extension = blob.type === 'image/jpeg' ? 'jpg' : blob.type === 'image/png' ? 'png' : 'webp';
+        logoUrl = await uploadCompanyLogo(new File([blob], `company-logo.${extension}`, { type: blob.type || 'image/png' }));
+      }
       const result = await apiClient<CompanyProfileResponseDto>(
         company ? '/companies/profile' : '/companies',
         {
           method: company ? 'PATCH' : 'POST',
-          body: JSON.stringify(company ? editable : { ...editable, taxId }),
+          body: JSON.stringify(company ? { ...editable, logoUrl } : { ...editable, taxId, logoUrl }),
         },
       );
       setCompany(result.company);
       const next = Object.fromEntries(Object.keys(emptyForm).map(key => [key, result.company[key as keyof CompanyDto] ?? ''])) as CompanyForm;
       setSavedForm(next);
       setForm(next);
-      if (!company) void loadHistory(result.company.id);
-      setNotice('Đã lưu hồ sơ doanh nghiệp.');
+      if (!company && result.company.employerType === EmployerType.COMPANY) void loadHistory(result.company.id);
+      if (!company) window.localStorage.removeItem('campusjob.pendingEmployerType');
+      setNotice(result.company.employerType === EmployerType.COMPANY ? 'Đã lưu hồ sơ doanh nghiệp.' : 'Đã tạo hồ sơ tuyển dụng. Tin đăng sẽ được kiểm duyệt trước khi hiển thị.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không lưu được hồ sơ.');
     } finally {
@@ -262,8 +362,25 @@ export default function EmployerCompanyPage() {
         </Alert>
       )}
       {loading ? (
-        <p role="status">Đang tải hồ sơ...</p>
+        <div role="status" aria-label="Đang tải hồ sơ doanh nghiệp" className="animate-pulse space-y-4 motion-reduce:animate-none"><div className="h-24 rounded-xl bg-secondary" /><div className="grid gap-4 xl:grid-cols-[2fr_1fr]"><div className="h-[520px] rounded-xl bg-secondary" /><div className="h-64 rounded-xl bg-secondary" /></div></div>
       ) : (
+        <>
+        <Card className="overflow-hidden border-primary/15 bg-gradient-to-r from-primary/10 via-card to-card">
+          <CardContent className="flex flex-wrap items-center gap-4 p-5 sm:p-6">
+            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background text-primary shadow-sm">
+              {form.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- logoUrl may be a user-uploaded data URL.
+                <img src={form.logoUrl} alt="Logo doanh nghiệp" className="size-full object-contain" />
+              ) : <Building2 aria-hidden="true" className="size-8" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Không gian doanh nghiệp</p>
+              <h2 className="mt-1 truncate text-xl font-bold tracking-tight text-foreground" title={form.name || undefined}>{form.name || 'Thiết lập hồ sơ doanh nghiệp'}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Hoàn thiện thông tin công khai và trạng thái xác minh để xây dựng niềm tin với ứng viên.</p>
+            </div>
+            {company && <Badge variant={company.verificationStatus === 'VERIFIED' ? 'success' : company.verificationStatus === 'REJECTED' ? 'destructive' : 'secondary'}>{labels[company.verificationStatus] ?? company.verificationStatus}</Badge>}
+          </CardContent>
+        </Card>
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader>
@@ -299,17 +416,70 @@ export default function EmployerCompanyPage() {
                       Không thể lấy lý do từ chối do lỗi tải lịch sử xác minh. Vui lòng thử lại bên dưới.
                     </Alert>
                   )}
-                {field('name', 'Tên công ty', 'text', true)}
-                {field('taxId', 'Mã số thuế')}
-                {field('legalName', 'Tên pháp lý')}
-                {field('representativeName', 'Người đại diện')}
+                {!company && <label className="block space-y-1.5 text-sm font-medium text-foreground sm:col-span-2">
+                  <span>Loại hồ sơ tuyển dụng</span>
+                  <select value={form.employerType ?? EmployerType.COMPANY} onChange={(event) => setForm((current) => ({ ...current, employerType: event.target.value as EmployerType }))} className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <option value={EmployerType.INDIVIDUAL}>Cá nhân tuyển dụng</option>
+                    <option value={EmployerType.HOUSEHOLD_BUSINESS}>Hộ kinh doanh</option>
+                    <option value={EmployerType.SMALL_BUSINESS}>Cơ sở / doanh nghiệp nhỏ</option>
+                    <option value={EmployerType.COMPANY}>Doanh nghiệp</option>
+                  </select>
+                  <span className="block text-xs font-normal text-muted-foreground">Cá nhân, hộ kinh doanh và cơ sở nhỏ không cần mã số thuế doanh nghiệp. Tin vẫn phải qua kiểm duyệt nội dung.</span>
+                </label>}
+                {field('name', form.employerType === EmployerType.INDIVIDUAL ? 'Tên hiển thị người tuyển dụng' : form.employerType === EmployerType.HOUSEHOLD_BUSINESS ? 'Tên hộ kinh doanh' : form.employerType === EmployerType.SMALL_BUSINESS ? 'Tên cơ sở / doanh nghiệp nhỏ' : 'Tên công ty', 'text', true)}
+                {(form.employerType ?? EmployerType.COMPANY) === EmployerType.COMPANY && field('taxId', 'Mã số thuế', 'text', !company)}
+                {form.employerType === EmployerType.COMPANY && <>{field('legalName', 'Tên pháp lý')}{field('representativeName', 'Người đại diện')}</>}
                 {field('website', 'Website', 'url')}
-                {field('logoUrl', 'URL logo doanh nghiệp', 'url')}
+                <section aria-labelledby="company-logo-label" className="space-y-3 rounded-2xl border border-border bg-muted/30 p-4 sm:col-span-2 sm:p-5">
+                  <div>
+                    <h3 id="company-logo-label" className="text-sm font-semibold text-foreground">Logo doanh nghiệp</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">PNG, JPG hoặc WebP · tối đa 5 MB. Logo được lưu ở khung vuông 512 × 512.</p>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
+                    <div className="space-y-3">
+                      <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Chọn logo doanh nghiệp" disabled={saving || uploading || processingLogo} onChange={handleLogoChange} className="sr-only" />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button type="button" variant="outline" disabled={saving || uploading || processingLogo} onClick={() => logoInputRef.current?.click()}>
+                          <Upload aria-hidden="true" className="size-4" />{form.logoUrl ? 'Thay ảnh logo' : 'Tải ảnh logo'}
+                        </Button>
+                        {form.logoUrl && <Button type="button" variant="soft-destructive" disabled={saving || uploading} onClick={removeLogo}><Trash2 aria-hidden="true" className="size-4" />Xoá ảnh</Button>}
+                      </div>
+                      {logoFile && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm">
+                        <ImagePlus aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                        <span className="min-w-0 flex-1 truncate font-medium" title={logoFile.name}>{logoFile.name}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{(logoFile.size / (1024 * 1024)).toFixed(2)} MB</span>
+                      </div>}
+                      {logoFile && <label className="block space-y-1.5 text-sm font-medium text-foreground">
+                        <span className="flex items-center gap-2"><ZoomIn aria-hidden="true" className="size-4 text-primary" />Phóng to ảnh trong khung <span className="ml-auto tabular-nums text-muted-foreground">{Math.round(logoScale * 100)}%</span></span>
+                        <input aria-label="Điều chỉnh kích thước logo trong khung xem trước" type="range" min="0.7" max="1.5" step="0.01" value={logoScale} disabled={saving || uploading} onChange={(event) => void updateLogoScale(Number(event.target.value))} className="h-2 w-full cursor-pointer accent-primary" />
+                        <span className="flex justify-between text-xs font-normal text-muted-foreground"><span>Vừa khung</span><span>Phóng to / cắt viền</span></span>
+                      </label>}
+                      <Input label="Hoặc nhập URL logo" type="url" placeholder="https://example.com/logo.png" value={form.logoUrl?.startsWith('data:image/') ? '' : form.logoUrl ?? ''} disabled={saving || uploading || processingLogo} onChange={(event) => {
+                        logoProcessSeqRef.current += 1;
+                        setLogoFile(null);
+                        setLogoScale(1);
+                        setProcessingLogo(false);
+                        setForm((current) => ({ ...current, logoUrl: event.target.value }));
+                      }} />
+                      {processingLogo && <p role="status" className="text-xs font-medium text-primary"><ImagePlus aria-hidden="true" className="mr-1 inline size-3.5" />Đang cập nhật bản xem trước…</p>}
+                    </div>
+                    <div className="rounded-xl border border-border bg-background p-3">
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Xem trước trực tiếp</p>
+                      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-muted/50">
+                        {form.logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- URL logo có thể là data URL vừa xử lý trên trình duyệt.
+                          <img src={form.logoUrl} alt={`Xem trước logo ${form.name || 'doanh nghiệp'}`} className="size-full object-contain" />
+                        ) : <div className="flex flex-col items-center gap-2 text-muted-foreground"><Building2 aria-hidden="true" className="size-9" /><span className="text-xs">Chưa có logo</span></div>}
+                      </div>
+                      <p className="mt-2 truncate text-center text-xs text-muted-foreground" title={form.name || undefined}>{form.name || 'Tên doanh nghiệp'}</p>
+                    </div>
+                  </div>
+                </section>
                 {field('industry', 'Lĩnh vực hoạt động')}
-                {field('companySize', 'Quy mô')}
+                {form.employerType === EmployerType.COMPANY && field('companySize', 'Quy mô')}
                 {field('email', 'Email liên hệ', 'email')}
                 {field('phone', 'Số điện thoại')}
-                {field('address', 'Địa chỉ trụ sở')}
+                {field('address', form.employerType === EmployerType.COMPANY ? 'Địa chỉ trụ sở' : 'Địa điểm làm việc chính')}
                 <div className="sm:col-span-2">
                   <Textarea
                     label="Giới thiệu công ty"
@@ -327,7 +497,7 @@ export default function EmployerCompanyPage() {
             </CardContent>
           </Card>
 
-          {company && (
+          {company && company.employerType === EmployerType.COMPANY && (
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2">
                 <CardTitle>Xác minh doanh nghiệp & Lịch sử</CardTitle>
@@ -440,7 +610,9 @@ export default function EmployerCompanyPage() {
               </CardContent>
             </Card>
           )}
+          {company && company.employerType !== EmployerType.COMPANY && <Card className="h-fit border-primary/15 bg-primary/5"><CardHeader><CardTitle>Hồ sơ tuyển dụng linh hoạt</CardTitle></CardHeader><CardContent className="space-y-2 text-sm text-muted-foreground"><p>Hồ sơ {company.employerType === EmployerType.INDIVIDUAL ? 'cá nhân' : company.employerType === EmployerType.HOUSEHOLD_BUSINESS ? 'hộ kinh doanh' : 'cơ sở nhỏ'} không cần mã số thuế doanh nghiệp hoặc bộ giấy tờ pháp lý của công ty.</p><p>Tin tuyển dụng vẫn được kiểm duyệt trước khi hiển thị. Hãy giữ số điện thoại và địa điểm làm việc chính xác để ứng viên liên hệ an toàn.</p></CardContent></Card>}
         </div>
+        </>
       )}
     </div>
   );

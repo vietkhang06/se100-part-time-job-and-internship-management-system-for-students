@@ -43,6 +43,30 @@ export default function CandidateInterviewsPage() {
   const loadSeqRef = useRef(0);
   const dialogSessionRef = useRef(0);
 
+  const interviewSections = (() => {
+    const now = Date.now();
+    const pendingChange: InterviewView[] = [];
+    const needsConfirmation: InterviewView[] = [];
+    const upcoming: InterviewView[] = [];
+    const previous: InterviewView[] = [];
+    for (const item of items) {
+      if (item.changeRequest?.decision === 'PENDING') pendingChange.push(item);
+      else if (interviewActions(item).confirm) needsConfirmation.push(item);
+      else if (Date.parse(item.interview.scheduledAt) >= now) upcoming.push(item);
+      else previous.push(item);
+    }
+    upcoming.sort((a, b) => Date.parse(a.interview.scheduledAt) - Date.parse(b.interview.scheduledAt));
+    needsConfirmation.sort((a, b) => Date.parse(a.interview.scheduledAt) - Date.parse(b.interview.scheduledAt));
+    pendingChange.sort((a, b) => Date.parse(a.changeRequest!.proposedAt) - Date.parse(b.changeRequest!.proposedAt));
+    previous.sort((a, b) => Date.parse(b.interview.scheduledAt) - Date.parse(a.interview.scheduledAt));
+    return [
+      { key: 'confirm', title: 'Chờ bạn xác nhận', hint: 'Xác nhận tham gia hoặc từ chối lời mời phỏng vấn.', items: needsConfirmation, tone: 'border-l-blue-600', priority: 'Cần xử lý' },
+      { key: 'change', title: 'Đề nghị đổi lịch đang chờ', hint: 'Bạn đã gửi đề nghị; nhà tuyển dụng chưa phản hồi.', items: pendingChange, tone: 'border-l-amber-500', priority: 'Chờ phản hồi' },
+      { key: 'upcoming', title: 'Lịch sắp tới', hint: 'Các lịch gần nhất được xếp lên trước.', items: upcoming, tone: 'border-l-emerald-500', priority: 'Sắp tới' },
+      { key: 'previous', title: 'Lịch đã qua', hint: 'Lịch gần đây hiển thị trước để tiện xem lại.', items: previous, tone: 'border-l-slate-300', priority: 'Lưu trữ' },
+    ].filter(section => section.items.length > 0);
+  })();
+
   const load = useCallback(async (options?: { preserveItems?: boolean; successPrefix?: string }) => {
     const reqSeq = ++loadSeqRef.current;
     const preserve = options?.preserveItems ?? hasLoadedRef.current;
@@ -218,27 +242,53 @@ export default function CandidateInterviewsPage() {
       ) : !loadError && items.length === 0 ? (
         <EmptyState title="Chưa có lịch phỏng vấn" description="Lời mời từ nhà tuyển dụng sẽ xuất hiện tại đây." />
       ) : !loadError ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {items.map((item) => {
+        <div className="space-y-7">
+          <section aria-label="Tóm tắt lịch phỏng vấn" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: 'Chờ bạn xác nhận', value: interviewSections.find(section => section.key === 'confirm')?.items.length ?? 0, tone: 'border-blue-200 bg-blue-50 text-blue-950' },
+              { label: 'Chờ nhà tuyển dụng', value: interviewSections.find(section => section.key === 'change')?.items.length ?? 0, tone: 'border-amber-200 bg-amber-50 text-amber-950' },
+              { label: 'Lịch sắp tới', value: interviewSections.find(section => section.key === 'upcoming')?.items.length ?? 0, tone: 'border-emerald-200 bg-emerald-50 text-emerald-950' },
+              { label: 'Lịch đã qua', value: interviewSections.find(section => section.key === 'previous')?.items.length ?? 0, tone: 'border-border bg-card text-foreground' },
+            ].map(summary => <div key={summary.label} className={`rounded-xl border px-4 py-3 ${summary.tone}`}>
+              <p className="text-sm font-medium opacity-80">{summary.label}</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{summary.value}</p>
+            </div>)}
+          </section>
+          {interviewSections.map(section => <section key={section.key} aria-labelledby={`interview-section-${section.key}`} className="space-y-3">
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-2">
+              <div>
+                <h2 id={`interview-section-${section.key}`} className="text-lg font-semibold">{section.title}</h2>
+                <p className="text-sm text-muted-foreground">{section.hint}</p>
+              </div>
+              <Badge variant="secondary">{section.items.length} lịch</Badge>
+            </div>
+            <div className="grid items-stretch gap-4 lg:grid-cols-2">
+          {section.items.map((item) => {
             const interview = item.interview;
             const actions = interviewActions(item);
             const isConfirmBusy = busyConfirmIds.has(interview.id);
             const isReschedulingThis = rescheduleSubmitting && reschedule?.interview.id === interview.id;
             return (
-              <Card key={interview.id} className="space-y-4">
-                <CardHeader className="pb-0">
+              <Card key={interview.id} className={`flex h-full flex-col gap-0 border-l-4 ${section.tone}`}>
+                <CardHeader className="gap-3 pb-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 break-words">
-                      <CardTitle>{applicationJobTitle(item.application)}</CardTitle>
+                      <CardTitle className="text-lg leading-snug">{applicationJobTitle(item.application)}</CardTitle>
                       <p className="mt-1 text-sm">{item.application.companyName || 'Doanh nghiệp không còn khả dụng'}</p>
                     </div>
-                    <Badge variant={interview.result === 'ACCEPTED' ? 'success' : interview.result === 'REJECTED' ? 'destructive' : 'secondary'}>
-                      {item.application.status === 'WITHDRAWN' ? 'Đã từ chối lời mời' : interview.result ? applicationStatusLabels[interview.result] : (interview.confirmedAt ? 'Đã xác nhận' : 'Chờ xác nhận')}
-                    </Badge>
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                      <Badge variant={section.key === 'change' ? 'warning' : section.key === 'confirm' ? 'default' : 'secondary'}>{section.priority}</Badge>
+                      <Badge variant={interview.result === 'ACCEPTED' ? 'success' : interview.result === 'REJECTED' || item.application.status === 'WITHDRAWN' ? 'destructive' : 'secondary'}>
+                        {item.application.status === 'WITHDRAWN' ? 'Đã từ chối lời mời' : interview.result ? applicationStatusLabels[interview.result] : item.changeRequest?.decision === 'PENDING' ? 'Chờ phản hồi đổi lịch' : (interview.confirmedAt ? 'Đã xác nhận' : 'Chờ xác nhận')}
+                      </Badge>
+                    </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3 text-sm">
-                  <p><strong>{formatDateTime(interview.scheduledAt)}</strong> · {interview.mode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}</p>
+                <CardContent className="flex flex-1 flex-col gap-3 text-sm">
+                  <div className="rounded-lg bg-muted/60 px-3 py-2.5">
+                    <p className="font-semibold tabular-nums"><strong>{formatDateTime(interview.scheduledAt)}</strong></p>
+                    <p className="mt-0.5 text-muted-foreground">{interview.mode === 'ONLINE' ? 'Phỏng vấn trực tuyến' : 'Phỏng vấn trực tiếp'}</p>
+                  </div>
                   <p className="break-all text-muted-foreground">
                     {interview.mode === 'ONLINE' && /^https?:\/\//i.test(interview.locationOrLink) && item.application.status !== 'WITHDRAWN'
                       ? <a href={interview.locationOrLink} target="_blank" rel="noopener noreferrer" className="text-primary underline">{interview.locationOrLink}</a>
@@ -250,8 +300,8 @@ export default function CandidateInterviewsPage() {
                       Đổi lịch: {formatDateTime(item.changeRequest.proposedAt)} · {changeRequestLabels[item.changeRequest.decision]}
                     </Alert>
                   )}
-                  <div className="flex flex-wrap gap-2">
-                    {actions.confirm && (
+                  <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-3">
+                    {actions.confirm && item.changeRequest?.decision !== 'PENDING' && (
                       <Button
                         size="sm"
                         disabled={Boolean(refreshWarning)}
@@ -282,6 +332,8 @@ export default function CandidateInterviewsPage() {
               </Card>
             );
           })}
+            </div>
+          </section>)}
         </div>
       ) : null}
 

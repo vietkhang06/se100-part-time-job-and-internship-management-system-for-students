@@ -4,13 +4,19 @@ import {
   IsEmail,
   IsBoolean,
   IsNumber,
+  IsEnum,
   Min,
   Max,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { UpdateCompanyBranchRequestDto } from '@campusjob/contracts';
+import { BranchStatus, UpdateCompanyBranchRequestDto } from '@campusjob/contracts';
 
 export class UpdateCompanyBranchDto implements UpdateCompanyBranchRequestDto {
+  @ApiPropertyOptional({ enum: BranchStatus, description: 'Trạng thái vận hành của chi nhánh' })
+  @IsOptional()
+  @IsEnum(BranchStatus)
+  status?: BranchStatus;
+
   @ApiPropertyOptional({ description: 'Tên chi nhánh' })
   @IsOptional()
   @IsString({ message: 'Tên chi nhánh phải là chuỗi ký tự.' })
@@ -68,6 +74,11 @@ export class UpdateCompanyBranchDto implements UpdateCompanyBranchRequestDto {
   @Min(-180, { message: 'Kinh độ (longitude) phải nằm trong khoảng từ -180 đến 180.' })
   @Max(180, { message: 'Kinh độ (longitude) phải nằm trong khoảng từ -180 đến 180.' })
   longitude?: number | null;
+
+  @ApiPropertyOptional({ description: 'Liên kết Google Maps tới vị trí chi nhánh' })
+  @IsOptional()
+  @IsString()
+  mapUrl?: string | null;
 
   @ApiPropertyOptional({ description: 'Có phải trụ sở chính hay không' })
   @IsOptional()

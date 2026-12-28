@@ -4,7 +4,7 @@ import {
   SearchPublicCompaniesOptions,
 } from '../../domain/repositories/company.repository.interface';
 import { CompanyEntity } from '../../domain/entities/company.entity';
-import { CompanyVerificationStatus } from '@campusjob/contracts';
+import { CompanyVerificationStatus, EmployerType } from '@campusjob/contracts';
 
 export class InMemoryCompanyRepository implements ICompanyRepository {
   public companies: Map<string, CompanyEntity> = new Map();
@@ -14,13 +14,18 @@ export class InMemoryCompanyRepository implements ICompanyRepository {
     return found ? this.clone(found) : null;
   }
 
-  async findByTaxId(taxId: string): Promise<CompanyEntity | null> {
+  async findByTaxId(taxId: string | null | undefined): Promise<CompanyEntity | null> {
+    if (!taxId) return null;
     for (const c of this.companies.values()) {
       if (c.taxId === taxId) {
         return this.clone(c);
       }
     }
     return null;
+  }
+
+  async isPublicLogoAsset(logoUrl: string): Promise<boolean> {
+    return Array.from(this.companies.values()).some((company) => company.logoUrl === logoUrl && company.canPublishJob());
   }
 
   async save(company: CompanyEntity): Promise<CompanyEntity> {
@@ -30,7 +35,8 @@ export class InMemoryCompanyRepository implements ICompanyRepository {
 
   async create(data: {
     name: string;
-    taxId: string;
+    taxId?: string | null;
+    employerType?: EmployerType;
     legalName?: string | null;
     representativeName?: string | null;
     website?: string | null;
@@ -48,6 +54,7 @@ export class InMemoryCompanyRepository implements ICompanyRepository {
       id,
       name: data.name,
       taxId: data.taxId,
+      employerType: data.employerType,
       legalName: data.legalName ?? null,
       representativeName: data.representativeName ?? null,
       website: data.website ?? null,
@@ -68,7 +75,7 @@ export class InMemoryCompanyRepository implements ICompanyRepository {
     options: SearchPublicCompaniesOptions,
   ): Promise<{ companies: CompanyEntity[]; total: number }> {
     let matched = Array.from(this.companies.values()).filter((c) => {
-      if (c.verificationStatus !== CompanyVerificationStatus.VERIFIED) return false;
+      if (!c.canPublishJob()) return false;
       if (options.keyword) {
         const kw = options.keyword.toLowerCase();
         const inName = c.name.toLowerCase().includes(kw);
@@ -102,7 +109,7 @@ export class InMemoryCompanyRepository implements ICompanyRepository {
 
   async findPublicById(id: string): Promise<PublicCompanyWithDetails | null> {
     const found = this.companies.get(id);
-    if (!found || found.verificationStatus !== CompanyVerificationStatus.VERIFIED) {
+    if (!found || !found.canPublishJob()) {
       return null;
     }
 

@@ -2,10 +2,12 @@ import {
   Inject,
   Injectable,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   CompanyProfileResponseDto,
   CompanyVerificationStatus,
+  EmployerType,
   CompanyMemberRole,
   CompanyMemberStatus,
   CompanyErrorCode,
@@ -41,6 +43,16 @@ export class CreateCompanyUseCase {
     userId: string,
     dto: CreateCompanyDto,
   ): Promise<CompanyProfileResponseDto> {
+    const employerType = dto.employerType ?? EmployerType.COMPANY;
+    const isRegisteredCompany = employerType === EmployerType.COMPANY;
+    const taxId = dto.taxId?.trim() || null;
+    if (isRegisteredCompany && !taxId) {
+      throw new BadRequestException({ message: 'Doanh nghiệp cần mã số thuế để gửi hồ sơ xác minh.', code: CompanyErrorCode.VALIDATION_ERROR });
+    }
+    if (!isRegisteredCompany && !dto.phone?.trim()) {
+      throw new BadRequestException({ message: 'Vui lòng nhập số điện thoại liên hệ để đăng tin với hồ sơ cá nhân/hộ kinh doanh.', code: CompanyErrorCode.VALIDATION_ERROR });
+    }
+
     // 1. Verify user does not already have an active company membership
     const existingMembership = await this.memberRepo.findActiveByUserId(userId);
     if (existingMembership) {
@@ -53,7 +65,7 @@ export class CreateCompanyUseCase {
     }
 
     // 2. Enforce Tax ID unique at database and application levels (Acceptance criteria)
-    const existingTaxCompany = await this.companyRepo.findByTaxId(dto.taxId);
+    const existingTaxCompany = taxId ? await this.companyRepo.findByTaxId(taxId) : null;
     if (existingTaxCompany) {
       throw new ConflictException({
         statusCode: 409,
@@ -73,9 +85,10 @@ export class CreateCompanyUseCase {
     // 4. Create company with initial PENDING_REVIEW (Chờ xác thực) status
     const createdCompany = await this.companyRepo.create({
       name: dto.name,
+      employerType,
       legalName: dto.legalName,
       representativeName: dto.representativeName,
-      taxId: dto.taxId,
+      taxId,
       website: dto.website,
       industry: dto.industry,
       companySize: dto.companySize,
@@ -84,7 +97,9 @@ export class CreateCompanyUseCase {
       email: dto.email,
       phone: dto.phone,
       address: dto.address,
-      verificationStatus: CompanyVerificationStatus.PENDING_REVIEW,
+      verificationStatus: isRegisteredCompany
+        ? CompanyVerificationStatus.PENDING_REVIEW
+        : CompanyVerificationStatus.UNVERIFIED,
     });
 
     // 5. Create OWNER membership for the creator user
@@ -96,14 +111,16 @@ export class CreateCompanyUseCase {
     });
 
     // 6. Persist initial verification record with legal documents attached
-    await this.verificationRepo.createVerification({
-      companyId: createdCompany.id,
-      status: CompanyVerificationStatus.PENDING_REVIEW,
-      documents: dto.documents?.map((d) => ({
-        fileAssetId: d.fileAssetId,
-        documentType: d.documentType,
-      })),
-    });
+    if (isRegisteredCompany) {
+      await this.verificationRepo.createVerification({
+        companyId: createdCompany.id,
+        status: CompanyVerificationStatus.PENDING_REVIEW,
+        documents: dto.documents?.map((d) => ({
+          fileAssetId: d.fileAssetId,
+          documentType: d.documentType,
+        })),
+      });
+    }
 
     return {
       message: 'Khởi tạo hồ sơ doanh nghiệp thành công.',

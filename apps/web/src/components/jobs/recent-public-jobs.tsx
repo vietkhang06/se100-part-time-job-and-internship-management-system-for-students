@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { PublicJobPostingDto } from '@campusjob/contracts';
 import { JobCard } from '@/components/jobs/job-card';
+import { AuthRequiredDialog, type AuthRequiredAction } from '@/components/auth/auth-required-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
@@ -16,10 +17,11 @@ export function RecentPublicJobs() {
   const [jobs, setJobs] = useState<PublicJobPostingDto[] | null>(null);
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
+  const [authAction, setAuthAction] = useState<AuthRequiredAction | null>(null);
 
   useEffect(() => {
     let active = true;
-    void fetchPublicJobs({ limit: 4 }).then(({ jobs: result }) => {
+    void fetchPublicJobs({ limit: 6 }).then(({ jobs: result }) => {
       if (active) setJobs(result ?? []);
     }).catch((cause: unknown) => {
       if (active) setError(getM03ErrorMessage(cause, 'Không tải được việc làm đang tuyển.'));
@@ -42,18 +44,30 @@ export function RecentPublicJobs() {
       ) : jobs.length === 0 ? (
         <EmptyState title="Chưa có việc làm đang tuyển" description="Các vị trí đang công khai sẽ xuất hiện tại đây." />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {jobs.map((job) => <HomeJobCard key={job.id} job={job} studentId={user?.role === 'STUDENT' ? user.id : undefined} />)}
+        <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {jobs.map((job) => (
+            <HomeJobCard
+              key={job.id}
+              job={job}
+              studentId={user?.role === 'STUDENT' ? user.id : undefined}
+              onAuthRequired={!user ? () => setAuthAction('save') : undefined}
+            />
+          ))}
         </div>
       )}
+      <AuthRequiredDialog action={authAction} onClose={() => setAuthAction(null)} />
     </section>
   );
 }
 
-function HomeJobCard({ job, studentId }: { job: PublicJobPostingDto; studentId?: string }) {
+function HomeJobCard({ job, studentId, onAuthRequired }: {
+  job: PublicJobPostingDto;
+  studentId?: string;
+  onAuthRequired?: () => void;
+}) {
   return studentId
     ? <StudentJobCard key={studentId} job={job} />
-    : <JobCard job={job} />;
+    : <JobCard job={job} onAuthRequired={onAuthRequired ? () => onAuthRequired() : undefined} />;
 }
 
 function StudentJobCard({ job }: { job: PublicJobPostingDto }) {

@@ -1,0 +1,3178 @@
+{
+  "meta": {
+    "pack_name": "CampusJob Mock Test Data Pack",
+    "version": "1.0.0",
+    "created_date": "2026-12-27",
+    "language": "vi-VN",
+    "purpose": "Dữ liệu giả lập để kiểm thử giao diện, API, phân quyền và quy trình tuyển dụng trong môi trường local/development.",
+    "warning": "Không phải dữ liệu production; không phải seed Prisma bảo đảm chạy trực tiếp. Cần map status/role/field theo schema và validation hiện tại của repository trước khi import DB."
+  },
+  "accounts": [
+    {
+      "account_id": "ADM001",
+      "role": "ADMIN",
+      "full_name": "Quản trị viên CampusJob",
+      "email": "admin@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "ADMIN",
+      "linked_entity_id": "ADM001",
+      "note": "Tài khoản kiểm thử quyền quản trị; chỉ dùng môi trường local/dev."
+    },
+    {
+      "account_id": "EMP001",
+      "role": "EMPLOYER",
+      "full_name": "Nguyễn Hoàng Minh",
+      "email": "hr001@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO001",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "EMP002",
+      "role": "EMPLOYER",
+      "full_name": "Trần Ngọc Anh",
+      "email": "hr002@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO002",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "EMP003",
+      "role": "EMPLOYER",
+      "full_name": "Lê Phương Thảo",
+      "email": "hr003@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO003",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "EMP004",
+      "role": "EMPLOYER",
+      "full_name": "Phạm Quốc Bảo",
+      "email": "hr004@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO004",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "EMP005",
+      "role": "EMPLOYER",
+      "full_name": "Võ Thanh Tùng",
+      "email": "hr005@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO005",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "EMP006",
+      "role": "EMPLOYER",
+      "full_name": "Đặng Khánh Linh",
+      "email": "hr006@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO006",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "EMP007",
+      "role": "EMPLOYER",
+      "full_name": "Bùi Đức Long",
+      "email": "hr007@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO007",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "EMP008",
+      "role": "EMPLOYER",
+      "full_name": "Ngô Mai Chi",
+      "email": "hr008@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "SUSPENDED",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO008",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "EMP009",
+      "role": "EMPLOYER",
+      "full_name": "Dương Gia Huy",
+      "email": "hr009@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO009",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "EMP010",
+      "role": "EMPLOYER",
+      "full_name": "Hoàng Thu Hà",
+      "email": "hr010@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "COMPANY",
+      "linked_entity_id": "CO010",
+      "note": "Tài khoản nhà tuyển dụng giả lập."
+    },
+    {
+      "account_id": "STU001",
+      "role": "STUDENT",
+      "full_name": "Nguyễn Minh An",
+      "email": "student001@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA001",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU002",
+      "role": "STUDENT",
+      "full_name": "Trần Gia Hân",
+      "email": "student002@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA002",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU003",
+      "role": "STUDENT",
+      "full_name": "Lê Quốc Bảo",
+      "email": "student003@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA003",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU004",
+      "role": "STUDENT",
+      "full_name": "Phạm Thảo Vy",
+      "email": "student004@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA004",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU005",
+      "role": "STUDENT",
+      "full_name": "Võ Đức Thành",
+      "email": "student005@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA005",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU006",
+      "role": "STUDENT",
+      "full_name": "Đặng Khánh Ngọc",
+      "email": "student006@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA006",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU007",
+      "role": "STUDENT",
+      "full_name": "Bùi Ngọc Trâm",
+      "email": "student007@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA007",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU008",
+      "role": "STUDENT",
+      "full_name": "Nguyễn Hoàng Phúc",
+      "email": "student008@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA008",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU009",
+      "role": "STUDENT",
+      "full_name": "Trương Mỹ Linh",
+      "email": "student009@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA009",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU010",
+      "role": "STUDENT",
+      "full_name": "Đỗ Nhật Nam",
+      "email": "student010@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA010",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU011",
+      "role": "STUDENT",
+      "full_name": "Huỳnh Gia Bảo",
+      "email": "student011@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA011",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "STU012",
+      "role": "STUDENT",
+      "full_name": "Lâm Thanh Tâm",
+      "email": "student012@campusjob.example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "CANDIDATE",
+      "linked_entity_id": "CA012",
+      "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    }
+  ],
+  "companies": [
+    {
+      "company_id": "CO001",
+      "legal_name": "Công ty TNHH Công nghệ ByteBridge",
+      "display_name": "ByteBridge Software",
+      "industry": "Công nghệ thông tin / Phát triển phần mềm",
+      "company_size": "51-200 nhân viên",
+      "description": "Doanh nghiệp công nghệ giả lập chuyên phát triển nền tảng web, ứng dụng doanh nghiệp và giải pháp số. Môi trường làm việc theo nhóm sản phẩm, có người hướng dẫn cho sinh viên thực tập.",
+      "website": "https://bytebridge.example.test",
+      "contact_email": "hr.bytebridge@example.test",
+      "contact_phone": "0900001001",
+      "head_office": "Tầng 8, Tòa nhà Sông Đà, đường Nguyễn Văn Linh",
+      "city": "TP. Hồ Chí Minh",
+      "verification_status": "VERIFIED",
+      "owner_account_id": "EMP001",
+      "founded_year": 2018,
+      "employee_benefits": "Mentor 1-1; hỗ trợ gửi xe; cấp thiết bị làm việc; đánh giá thực tập cuối kỳ."
+    },
+    {
+      "company_id": "CO002",
+      "legal_name": "Công ty Cổ phần Bán lẻ GreenLeaf",
+      "display_name": "GreenLeaf Retail",
+      "industry": "Bán lẻ / Thương mại điện tử",
+      "company_size": "201-500 nhân viên",
+      "description": "Chuỗi bán lẻ giả lập kinh doanh sản phẩm tiêu dùng thân thiện môi trường, kết hợp hệ thống cửa hàng và kênh thương mại điện tử.",
+      "website": "https://greenleaf.example.test",
+      "contact_email": "talent.greenleaf@example.test",
+      "contact_phone": "0900001002",
+      "head_office": "Số 18 đường D5, phường 25, quận Bình Thạnh",
+      "city": "TP. Hồ Chí Minh",
+      "verification_status": "VERIFIED",
+      "owner_account_id": "EMP002",
+      "founded_year": 2016,
+      "employee_benefits": "Đào tạo nghiệp vụ; ưu đãi mua hàng; thưởng theo hiệu quả; cơ hội làm việc bán thời gian."
+    },
+    {
+      "company_id": "CO003",
+      "legal_name": "Công ty TNHH Sáng tạo Nova",
+      "display_name": "Nova Creative Studio",
+      "industry": "Truyền thông / Thiết kế / Quảng cáo",
+      "company_size": "11-50 nhân viên",
+      "description": "Studio sáng tạo giả lập cung cấp dịch vụ nhận diện thương hiệu, nội dung số, thiết kế giao diện và chiến dịch truyền thông.",
+      "website": "https://novacreative.example.test",
+      "contact_email": "people.nova@example.test",
+      "contact_phone": "0900001003",
+      "head_office": "Lầu 3, 42 Nguyễn Thị Minh Khai, quận 1",
+      "city": "TP. Hồ Chí Minh",
+      "verification_status": "VERIFIED",
+      "owner_account_id": "EMP003",
+      "founded_year": 2020,
+      "employee_benefits": "Portfolio review; mentor chuyên môn; lịch làm linh hoạt theo lịch học."
+    },
+    {
+      "company_id": "CO004",
+      "legal_name": "Công ty Cổ phần Giải pháp Tài chính FinNova",
+      "display_name": "FinNova Solutions",
+      "industry": "Tài chính / FinTech",
+      "company_size": "51-200 nhân viên",
+      "description": "Công ty tài chính công nghệ giả lập phát triển giải pháp thanh toán, đối soát và quản lý dữ liệu tài chính cho doanh nghiệp.",
+      "website": "https://finnova.example.test",
+      "contact_email": "recruitment.finnova@example.test",
+      "contact_phone": "0900001004",
+      "head_office": "Tầng 12, Tòa nhà Central Point, quận 3",
+      "city": "TP. Hồ Chí Minh",
+      "verification_status": "VERIFIED",
+      "owner_account_id": "EMP004",
+      "founded_year": 2017,
+      "employee_benefits": "Đào tạo quy trình; phụ cấp ăn trưa; bảo mật dữ liệu; cơ hội chuyển chính thức."
+    },
+    {
+      "company_id": "CO005",
+      "legal_name": "Công ty TNHH Công nghệ Y tế MedLink",
+      "display_name": "MedLink Digital",
+      "industry": "Công nghệ y tế / HealthTech",
+      "company_size": "11-50 nhân viên",
+      "description": "Đơn vị healthtech giả lập xây dựng phần mềm quản lý lịch khám và hồ sơ sức khỏe. Hồ sơ doanh nghiệp đang chờ xác minh trong bộ dữ liệu kiểm thử.",
+      "website": "https://medlink.example.test",
+      "contact_email": "hr.medlink@example.test",
+      "contact_phone": "0900001005",
+      "head_office": "Số 55 đường Phạm Văn Đồng, TP. Thủ Đức",
+      "city": "TP. Hồ Chí Minh",
+      "verification_status": "PENDING",
+      "owner_account_id": "EMP005",
+      "founded_year": 2022,
+      "employee_benefits": "Đào tạo sản phẩm; hỗ trợ thực tập; hướng dẫn quy trình dữ liệu."
+    },
+    {
+      "company_id": "CO006",
+      "legal_name": "Công ty Cổ phần Giáo dục EduSpark",
+      "display_name": "EduSpark Academy",
+      "industry": "Giáo dục / Đào tạo",
+      "company_size": "51-200 nhân viên",
+      "description": "Đơn vị giáo dục giả lập cung cấp khóa học kỹ năng, ngoại ngữ và chương trình hỗ trợ học tập trực tuyến.",
+      "website": "https://eduspark.example.test",
+      "contact_email": "career.eduspark@example.test",
+      "contact_phone": "0900001006",
+      "head_office": "Số 120 đường 3 Tháng 2, quận 10",
+      "city": "TP. Hồ Chí Minh",
+      "verification_status": "VERIFIED",
+      "owner_account_id": "EMP006",
+      "founded_year": 2015,
+      "employee_benefits": "Được tham gia lớp học nội bộ; lịch làm linh hoạt; phụ cấp theo ca."
+    },
+    {
+      "company_id": "CO007",
+      "legal_name": "Công ty Cổ phần Vận chuyển LogiNext",
+      "display_name": "LogiNext Express",
+      "industry": "Logistics / Vận tải",
+      "company_size": "201-500 nhân viên",
+      "description": "Doanh nghiệp logistics giả lập vận hành kho, giao nhận và hệ thống theo dõi đơn hàng tại nhiều tỉnh thành.",
+      "website": "https://loginext.example.test",
+      "contact_email": "hr.loginext@example.test",
+      "contact_phone": "0900001007",
+      "head_office": "Số 9 đường Võ Văn Kiệt, quận Bình Tân",
+      "city": "TP. Hồ Chí Minh",
+      "verification_status": "VERIFIED",
+      "owner_account_id": "EMP007",
+      "founded_year": 2014,
+      "employee_benefits": "Đào tạo vận hành; phụ cấp ca; đồng phục; cơ hội phát triển lên điều phối."
+    },
+    {
+      "company_id": "CO008",
+      "legal_name": "Công ty TNHH Dịch vụ SunPeak Hospitality",
+      "display_name": "SunPeak Hospitality",
+      "industry": "Du lịch / Khách sạn / Dịch vụ",
+      "company_size": "51-200 nhân viên",
+      "description": "Thương hiệu dịch vụ lưu trú giả lập. Tài khoản doanh nghiệp được đánh dấu tạm ngưng để kiểm thử trạng thái kiểm duyệt.",
+      "website": "https://sunpeak.example.test",
+      "contact_email": "people.sunpeak@example.test",
+      "contact_phone": "0900001008",
+      "head_office": "Số 25 đường Trần Phú, quận Hải Châu",
+      "city": "Đà Nẵng",
+      "verification_status": "SUSPENDED",
+      "owner_account_id": "EMP008",
+      "founded_year": 2019,
+      "employee_benefits": "Đào tạo dịch vụ; bữa ăn trong ca; đồng phục; phụ cấp ngoại ngữ."
+    },
+    {
+      "company_id": "CO009",
+      "legal_name": "Công ty TNHH Phân tích dữ liệu DataNest",
+      "display_name": "DataNest Analytics",
+      "industry": "Dữ liệu / Phân tích / AI",
+      "company_size": "11-50 nhân viên",
+      "description": "Nhóm tư vấn dữ liệu giả lập triển khai dashboard, phân tích kinh doanh và thử nghiệm mô hình học máy.",
+      "website": "https://datanest.example.test",
+      "contact_email": "jobs.datanest@example.test",
+      "contact_phone": "0900001009",
+      "head_office": "Tầng 5, Tòa nhà CMC, quận Cầu Giấy",
+      "city": "Hà Nội",
+      "verification_status": "VERIFIED",
+      "owner_account_id": "EMP009",
+      "founded_year": 2021,
+      "employee_benefits": "Mentor dữ liệu; tài khoản học tập; hỗ trợ thiết bị; làm việc hybrid."
+    },
+    {
+      "company_id": "CO010",
+      "legal_name": "Công ty Cổ phần Kỹ thuật BuildSphere",
+      "display_name": "BuildSphere Engineering",
+      "industry": "Xây dựng / Kỹ thuật / Môi trường",
+      "company_size": "51-200 nhân viên",
+      "description": "Doanh nghiệp kỹ thuật giả lập tham gia các dự án thiết kế, thi công và quản lý vật tư công trình.",
+      "website": "https://buildsphere.example.test",
+      "contact_email": "recruit.buildsphere@example.test",
+      "contact_phone": "0900001010",
+      "head_office": "Số 88 Đại lộ Bình Dương, TP. Thủ Dầu Một",
+      "city": "Bình Dương",
+      "verification_status": "VERIFIED",
+      "owner_account_id": "EMP010",
+      "founded_year": 2012,
+      "employee_benefits": "Đào tạo an toàn; phụ cấp công trường; hướng dẫn bởi kỹ sư phụ trách."
+    }
+  ],
+  "branches": [
+    {
+      "branch_id": "BR001",
+      "company_id": "CO001",
+      "branch_name": "Văn phòng TP.HCM",
+      "address": "Tầng 8, Tòa nhà Sông Đà, Nguyễn Văn Linh",
+      "city": "TP. Hồ Chí Minh",
+      "district": "Quận 7"
+    },
+    {
+      "branch_id": "BR002",
+      "company_id": "CO001",
+      "branch_name": "Văn phòng Hà Nội",
+      "address": "Tầng 6, Tòa nhà Discovery, Cầu Giấy",
+      "city": "Hà Nội",
+      "district": "Cầu Giấy"
+    },
+    {
+      "branch_id": "BR003",
+      "company_id": "CO002",
+      "branch_name": "Trung tâm vận hành Bình Thạnh",
+      "address": "18 D5, phường 25",
+      "city": "TP. Hồ Chí Minh",
+      "district": "Bình Thạnh"
+    },
+    {
+      "branch_id": "BR004",
+      "company_id": "CO003",
+      "branch_name": "Nova Studio Quận 1",
+      "address": "42 Nguyễn Thị Minh Khai",
+      "city": "TP. Hồ Chí Minh",
+      "district": "Quận 1"
+    },
+    {
+      "branch_id": "BR005",
+      "company_id": "CO004",
+      "branch_name": "FinNova Central",
+      "address": "Tầng 12, Central Point",
+      "city": "TP. Hồ Chí Minh",
+      "district": "Quận 3"
+    },
+    {
+      "branch_id": "BR006",
+      "company_id": "CO005",
+      "branch_name": "MedLink Lab Thủ Đức",
+      "address": "55 Phạm Văn Đồng",
+      "city": "TP. Hồ Chí Minh",
+      "district": "TP. Thủ Đức"
+    },
+    {
+      "branch_id": "BR007",
+      "company_id": "CO006",
+      "branch_name": "EduSpark Cơ sở 3/2",
+      "address": "120 đường 3 Tháng 2",
+      "city": "TP. Hồ Chí Minh",
+      "district": "Quận 10"
+    },
+    {
+      "branch_id": "BR008",
+      "company_id": "CO007",
+      "branch_name": "Kho Bình Tân",
+      "address": "9 Võ Văn Kiệt",
+      "city": "TP. Hồ Chí Minh",
+      "district": "Bình Tân"
+    },
+    {
+      "branch_id": "BR009",
+      "company_id": "CO008",
+      "branch_name": "SunPeak Đà Nẵng",
+      "address": "25 Trần Phú",
+      "city": "Đà Nẵng",
+      "district": "Hải Châu"
+    },
+    {
+      "branch_id": "BR010",
+      "company_id": "CO009",
+      "branch_name": "DataNest Hà Nội",
+      "address": "Tầng 5, Tòa nhà CMC",
+      "city": "Hà Nội",
+      "district": "Cầu Giấy"
+    },
+    {
+      "branch_id": "BR011",
+      "company_id": "CO009",
+      "branch_name": "DataNest TP.HCM",
+      "address": "Tòa nhà E.Town, Cộng Hòa",
+      "city": "TP. Hồ Chí Minh",
+      "district": "Tân Bình"
+    },
+    {
+      "branch_id": "BR012",
+      "company_id": "CO010",
+      "branch_name": "BuildSphere Bình Dương",
+      "address": "88 Đại lộ Bình Dương",
+      "city": "Bình Dương",
+      "district": "Thủ Dầu Một"
+    },
+    {
+      "branch_id": "BR013",
+      "company_id": "CO010",
+      "branch_name": "BuildSphere TP.HCM",
+      "address": "12 Nguyễn Hữu Cảnh",
+      "city": "TP. Hồ Chí Minh",
+      "district": "Bình Thạnh"
+    }
+  ],
+  "candidates": [
+    {
+      "candidate_id": "CA001",
+      "account_id": "STU001",
+      "full_name": "Nguyễn Minh An",
+      "email": "student001@campusjob.example.test",
+      "phone": "0910002001",
+      "university": "Đại học Công nghệ TP.HCM",
+      "major": "Công nghệ thông tin",
+      "graduation_year": 2027,
+      "current_year": "Năm 3",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "Sinh viên Frontend Developer, yêu thích xây dựng giao diện web",
+      "summary": "Có kiến thức nền tảng về HTML, CSS, JavaScript và React. Đã làm một số bài tập lớn theo nhóm, muốn tìm vị trí thực tập để cải thiện kỹ năng phát triển sản phẩm.",
+      "skills": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "React",
+        "Git",
+        "REST API"
+      ],
+      "preferred_roles": [
+        "Frontend Developer Intern",
+        "Web Developer Intern"
+      ],
+      "preferred_work_modes": [
+        "Hybrid",
+        "Onsite"
+      ],
+      "expected_salary_min": 3000000,
+      "expected_salary_max": 5000000,
+      "availability": "Có thể bắt đầu trong 2 tuần",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B1"
+      ]
+    },
+    {
+      "candidate_id": "CA002",
+      "account_id": "STU002",
+      "full_name": "Trần Gia Hân",
+      "email": "student002@campusjob.example.test",
+      "phone": "0910002002",
+      "university": "Đại học Khoa học Tự nhiên - ĐHQG TP.HCM",
+      "major": "Khoa học máy tính",
+      "graduation_year": 2028,
+      "current_year": "Năm 2",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "Sinh viên Backend, nền tảng Python và Java",
+      "summary": "Đã xây dựng API đơn giản, làm việc với cơ sở dữ liệu quan hệ và sử dụng Git trong bài tập nhóm. Mong muốn thực tập backend có người hướng dẫn.",
+      "skills": [
+        "Python",
+        "Java",
+        "SQL",
+        "PostgreSQL",
+        "Git",
+        "REST API"
+      ],
+      "preferred_roles": [
+        "Backend Developer Intern",
+        "Software Engineer Intern"
+      ],
+      "preferred_work_modes": [
+        "Hybrid",
+        "Remote"
+      ],
+      "expected_salary_min": 2500000,
+      "expected_salary_max": 4500000,
+      "availability": "Có thể bắt đầu ngay",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B2"
+      ]
+    },
+    {
+      "candidate_id": "CA003",
+      "account_id": "STU003",
+      "full_name": "Lê Quốc Bảo",
+      "email": "student003@campusjob.example.test",
+      "phone": "0910002003",
+      "university": "Đại học Sư phạm Kỹ thuật TP.HCM",
+      "major": "Công nghệ thông tin",
+      "graduation_year": 2027,
+      "current_year": "Năm 3",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "QA Tester Intern, chú trọng kiểm thử và tài liệu hóa lỗi",
+      "summary": "Có kinh nghiệm học thuật với test case, bug report và kiểm thử API cơ bản bằng Postman. Muốn phát triển theo hướng QA Manual và Automation.",
+      "skills": [
+        "Manual Testing",
+        "Test Case",
+        "Postman",
+        "SQL",
+        "Jira",
+        "JavaScript"
+      ],
+      "preferred_roles": [
+        "QA Intern",
+        "Software Tester Intern"
+      ],
+      "preferred_work_modes": [
+        "Onsite",
+        "Hybrid"
+      ],
+      "expected_salary_min": 3000000,
+      "expected_salary_max": 4500000,
+      "availability": "Có thể bắt đầu từ 05/01/2027",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B1"
+      ]
+    },
+    {
+      "candidate_id": "CA004",
+      "account_id": "STU004",
+      "full_name": "Phạm Thảo Vy",
+      "email": "student004@campusjob.example.test",
+      "phone": "0910002004",
+      "university": "Đại học Kinh tế TP.HCM",
+      "major": "Hệ thống thông tin quản lý",
+      "graduation_year": 2027,
+      "current_year": "Năm 4",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "Business Analyst Intern, kết nối nghiệp vụ và công nghệ",
+      "summary": "Có khả năng phỏng vấn người dùng, mô hình hóa quy trình và viết tài liệu yêu cầu ở mức cơ bản. Quan tâm sản phẩm số và phân tích nghiệp vụ.",
+      "skills": [
+        "Requirement Analysis",
+        "Use Case",
+        "UML",
+        "SQL",
+        "Excel",
+        "Figma"
+      ],
+      "preferred_roles": [
+        "Business Analyst Intern",
+        "Product Intern"
+      ],
+      "preferred_work_modes": [
+        "Hybrid",
+        "Onsite"
+      ],
+      "expected_salary_min": 3500000,
+      "expected_salary_max": 5500000,
+      "availability": "Bán thời gian trong học kỳ; toàn thời gian từ tháng 6/2027",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B2"
+      ]
+    },
+    {
+      "candidate_id": "CA005",
+      "account_id": "STU005",
+      "full_name": "Võ Đức Thành",
+      "email": "student005@campusjob.example.test",
+      "phone": "0910002005",
+      "university": "Đại học Bách khoa - ĐHQG TP.HCM",
+      "major": "Kỹ thuật phần mềm",
+      "graduation_year": 2028,
+      "current_year": "Năm 2",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "Java Developer Intern, thích xây dựng backend",
+      "summary": "Đã thực hiện ứng dụng quản lý đơn giản bằng Java và MySQL. Có kiến thức lập trình hướng đối tượng, cấu trúc dữ liệu và mong muốn học quy trình phát triển phần mềm thực tế.",
+      "skills": [
+        "Java",
+        "Spring Boot cơ bản",
+        "MySQL",
+        "OOP",
+        "Git",
+        "Postman"
+      ],
+      "preferred_roles": [
+        "Java Developer Intern",
+        "Backend Intern"
+      ],
+      "preferred_work_modes": [
+        "Onsite",
+        "Hybrid"
+      ],
+      "expected_salary_min": 2500000,
+      "expected_salary_max": 4000000,
+      "availability": "Có thể bắt đầu từ 10/01/2027",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B1"
+      ]
+    },
+    {
+      "candidate_id": "CA006",
+      "account_id": "STU006",
+      "full_name": "Đặng Khánh Ngọc",
+      "email": "student006@campusjob.example.test",
+      "phone": "0910002006",
+      "university": "Đại học Tài chính - Marketing",
+      "major": "Thương mại điện tử",
+      "graduation_year": 2027,
+      "current_year": "Năm 3",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "Sinh viên phân tích dữ liệu và thương mại điện tử",
+      "summary": "Biết làm sạch dữ liệu, tổng hợp báo cáo và trực quan hóa dữ liệu bằng Excel, SQL và Power BI. Quan tâm phân tích hành vi khách hàng.",
+      "skills": [
+        "Excel",
+        "SQL",
+        "Power BI",
+        "Python",
+        "Data Cleaning",
+        "Statistics"
+      ],
+      "preferred_roles": [
+        "Data Analyst Intern",
+        "E-commerce Analyst Intern"
+      ],
+      "preferred_work_modes": [
+        "Hybrid",
+        "Remote"
+      ],
+      "expected_salary_min": 3500000,
+      "expected_salary_max": 5500000,
+      "availability": "Có thể bắt đầu ngay",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B2"
+      ]
+    },
+    {
+      "candidate_id": "CA007",
+      "account_id": "STU007",
+      "full_name": "Bùi Ngọc Trâm",
+      "email": "student007@campusjob.example.test",
+      "phone": "0910002007",
+      "university": "Đại học Văn Lang",
+      "major": "Thiết kế đồ họa",
+      "graduation_year": 2027,
+      "current_year": "Năm 3",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "UI/UX Designer Intern, tập trung trải nghiệm người dùng",
+      "summary": "Đã thiết kế wireframe, user flow và prototype cho ứng dụng học tập. Có thể trình bày ý tưởng thiết kế và tiếp nhận phản hồi từ nhóm.",
+      "skills": [
+        "Figma",
+        "Wireframe",
+        "Prototyping",
+        "User Flow",
+        "Photoshop",
+        "Illustrator"
+      ],
+      "preferred_roles": [
+        "UI/UX Designer Intern",
+        "Graphic Designer Part-time"
+      ],
+      "preferred_work_modes": [
+        "Hybrid",
+        "Remote"
+      ],
+      "expected_salary_min": 3000000,
+      "expected_salary_max": 5000000,
+      "availability": "20 giờ mỗi tuần",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B1"
+      ]
+    },
+    {
+      "candidate_id": "CA008",
+      "account_id": "STU008",
+      "full_name": "Nguyễn Hoàng Phúc",
+      "email": "student008@campusjob.example.test",
+      "phone": "0910002008",
+      "university": "Đại học Mở TP.HCM",
+      "major": "Marketing",
+      "graduation_year": 2027,
+      "current_year": "Năm 3",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "Content Marketing, có kinh nghiệm quản trị nội dung câu lạc bộ",
+      "summary": "Từng lên lịch nội dung mạng xã hội, viết bài giới thiệu sự kiện và theo dõi chỉ số tương tác cơ bản. Quan tâm SEO và chiến lược nội dung.",
+      "skills": [
+        "Content Writing",
+        "SEO",
+        "Social Media",
+        "Canva",
+        "Google Analytics cơ bản",
+        "Research"
+      ],
+      "preferred_roles": [
+        "Content Marketing Intern",
+        "Digital Marketing Intern"
+      ],
+      "preferred_work_modes": [
+        "Hybrid",
+        "Remote"
+      ],
+      "expected_salary_min": 2500000,
+      "expected_salary_max": 4000000,
+      "availability": "Có thể làm 4 buổi mỗi tuần",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B2"
+      ]
+    },
+    {
+      "candidate_id": "CA009",
+      "account_id": "STU009",
+      "full_name": "Trương Mỹ Linh",
+      "email": "student009@campusjob.example.test",
+      "phone": "0910002009",
+      "university": "Đại học Kinh tế - Luật, ĐHQG TP.HCM",
+      "major": "Kế toán",
+      "graduation_year": 2027,
+      "current_year": "Năm 4",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "Accounting Intern, cẩn thận với số liệu và chứng từ",
+      "summary": "Có kiến thức kế toán tài chính, định khoản cơ bản và sử dụng Excel để tổng hợp bảng tính. Mong muốn được tiếp xúc quy trình chứng từ thực tế.",
+      "skills": [
+        "Accounting Basics",
+        "Excel",
+        "Accounting Entries",
+        "Data Entry",
+        "Attention to Detail"
+      ],
+      "preferred_roles": [
+        "Accounting Intern",
+        "Finance Intern"
+      ],
+      "preferred_work_modes": [
+        "Onsite",
+        "Hybrid"
+      ],
+      "expected_salary_min": 3000000,
+      "expected_salary_max": 4500000,
+      "availability": "Có thể thực tập toàn thời gian",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B1"
+      ]
+    },
+    {
+      "candidate_id": "CA010",
+      "account_id": "STU010",
+      "full_name": "Đỗ Nhật Nam",
+      "email": "student010@campusjob.example.test",
+      "phone": "0910002010",
+      "university": "Đại học Giao thông Vận tải TP.HCM",
+      "major": "Logistics và Quản lý chuỗi cung ứng",
+      "graduation_year": 2028,
+      "current_year": "Năm 2",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "Sinh viên Logistics, có thể làm việc theo ca",
+      "summary": "Nắm kiến thức nhập xuất kho, quản lý tồn kho và quy trình giao nhận. Có tinh thần trách nhiệm, sẵn sàng làm việc tại kho hoặc bộ phận điều phối.",
+      "skills": [
+        "Inventory Management",
+        "Excel",
+        "Logistics Basics",
+        "Data Entry",
+        "Communication"
+      ],
+      "preferred_roles": [
+        "Logistics Intern",
+        "Operations Assistant Part-time"
+      ],
+      "preferred_work_modes": [
+        "Onsite"
+      ],
+      "expected_salary_min": 2500000,
+      "expected_salary_max": 4000000,
+      "availability": "Ca chiều và cuối tuần",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh A2"
+      ]
+    },
+    {
+      "candidate_id": "CA011",
+      "account_id": "STU011",
+      "full_name": "Huỳnh Gia Bảo",
+      "email": "student011@campusjob.example.test",
+      "phone": "0910002011",
+      "university": "Đại học Công nghệ Thông tin - ĐHQG TP.HCM",
+      "major": "Trí tuệ nhân tạo",
+      "graduation_year": 2028,
+      "current_year": "Năm 2",
+      "city": "TP. Hồ Chí Minh",
+      "headline": "AI/ML Student, nền tảng Python và xử lý dữ liệu",
+      "summary": "Đã thử nghiệm các mô hình phân loại cơ bản trong học phần máy học. Quan tâm NLP, embedding và đánh giá chất lượng mô hình.",
+      "skills": [
+        "Python",
+        "Pandas",
+        "Scikit-learn",
+        "Machine Learning",
+        "NLP cơ bản",
+        "Statistics"
+      ],
+      "preferred_roles": [
+        "AI Research Intern",
+        "Data Science Intern"
+      ],
+      "preferred_work_modes": [
+        "Hybrid",
+        "Remote"
+      ],
+      "expected_salary_min": 3000000,
+      "expected_salary_max": 5000000,
+      "availability": "Có thể bắt đầu từ 15/01/2027",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh B2"
+      ]
+    },
+    {
+      "candidate_id": "CA012",
+      "account_id": "STU012",
+      "full_name": "Lâm Thanh Tâm",
+      "email": "student012@campusjob.example.test",
+      "phone": "0910002012",
+      "university": "Đại học Kiến trúc TP.HCM",
+      "major": "Kỹ thuật xây dựng",
+      "graduation_year": 2027,
+      "current_year": "Năm 4",
+      "city": "Bình Dương",
+      "headline": "Civil Engineering Intern, quan tâm quản lý thi công",
+      "summary": "Có kiến thức đọc bản vẽ, bóc tách khối lượng cơ bản và sử dụng AutoCAD. Mong muốn thực tập tại công trường hoặc bộ phận kỹ thuật dự án.",
+      "skills": [
+        "AutoCAD",
+        "Technical Drawing",
+        "Quantity Takeoff",
+        "Excel",
+        "Construction Safety"
+      ],
+      "preferred_roles": [
+        "Civil Engineering Intern",
+        "Procurement Assistant Intern"
+      ],
+      "preferred_work_modes": [
+        "Onsite"
+      ],
+      "expected_salary_min": 3000000,
+      "expected_salary_max": 5000000,
+      "availability": "Có thể đi công trường từ tháng 1/2027",
+      "languages": [
+        "Tiếng Việt",
+        "Tiếng Anh A2"
+      ]
+    }
+  ],
+  "cv_profiles": [
+    {
+      "cv_id": "CV001",
+      "candidate_id": "CA001",
+      "title": "Sinh viên Frontend Developer, yêu thích xây dựng giao diện web",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Có kiến thức nền tảng về HTML, CSS, JavaScript và React. Đã làm một số bài tập lớn theo nhóm, muốn tìm vị trí thực tập để cải thiện kỹ năng phát triển sản phẩm.",
+      "education": [
+        {
+          "school": "Đại học Công nghệ TP.HCM",
+          "major": "Công nghệ thông tin",
+          "period": "2023-2027/2028",
+          "graduation_year": 2027
+        }
+      ],
+      "work_experience": [
+        {
+          "organization": "Câu lạc bộ Sinh viên - dữ liệu giả lập",
+          "role": "Thành viên dự án",
+          "period": "2025-2026",
+          "description": "Phối hợp nhóm, hoàn thành nhiệm vụ được giao và báo cáo tiến độ theo tuần."
+        }
+      ],
+      "projects": [
+        {
+          "name": "Dự án học tập 01",
+          "description": "Sản phẩm học phần liên quan đến công nghệ thông tin, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "HTML",
+            "CSS",
+            "JavaScript",
+            "React"
+          ],
+          "url": "https://portfolio-01.example.test"
+        }
+      ],
+      "skills": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "React",
+        "Git",
+        "REST API"
+      ],
+      "certifications": [],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B1",
+          "level": "B1"
+        }
+      ],
+      "portfolio_url": "https://portfolio-01.example.test",
+      "github_url": "https://github.example.test/student001",
+      "cv_file_name": "CV_01_CA001.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV002",
+      "candidate_id": "CA002",
+      "title": "Sinh viên Backend, nền tảng Python và Java",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Đã xây dựng API đơn giản, làm việc với cơ sở dữ liệu quan hệ và sử dụng Git trong bài tập nhóm. Mong muốn thực tập backend có người hướng dẫn.",
+      "education": [
+        {
+          "school": "Đại học Khoa học Tự nhiên - ĐHQG TP.HCM",
+          "major": "Khoa học máy tính",
+          "period": "2023-2027/2028",
+          "graduation_year": 2028
+        }
+      ],
+      "work_experience": [],
+      "projects": [
+        {
+          "name": "Dự án học tập 02",
+          "description": "Sản phẩm học phần liên quan đến khoa học máy tính, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Python",
+            "Java",
+            "SQL",
+            "PostgreSQL"
+          ],
+          "url": "https://portfolio-02.example.test"
+        }
+      ],
+      "skills": [
+        "Python",
+        "Java",
+        "SQL",
+        "PostgreSQL",
+        "Git",
+        "REST API"
+      ],
+      "certifications": [
+        "Chứng nhận hoàn thành học phần chuyên ngành (mock)"
+      ],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B2",
+          "level": "B2"
+        }
+      ],
+      "portfolio_url": "https://portfolio-02.example.test",
+      "github_url": "https://github.example.test/student002",
+      "cv_file_name": "CV_02_CA002.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV003",
+      "candidate_id": "CA003",
+      "title": "QA Tester Intern, chú trọng kiểm thử và tài liệu hóa lỗi",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Có kinh nghiệm học thuật với test case, bug report và kiểm thử API cơ bản bằng Postman. Muốn phát triển theo hướng QA Manual và Automation.",
+      "education": [
+        {
+          "school": "Đại học Sư phạm Kỹ thuật TP.HCM",
+          "major": "Công nghệ thông tin",
+          "period": "2023-2027/2028",
+          "graduation_year": 2027
+        }
+      ],
+      "work_experience": [],
+      "projects": [
+        {
+          "name": "Dự án học tập 03",
+          "description": "Sản phẩm học phần liên quan đến công nghệ thông tin, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Manual Testing",
+            "Test Case",
+            "Postman",
+            "SQL"
+          ],
+          "url": "https://portfolio-03.example.test"
+        }
+      ],
+      "skills": [
+        "Manual Testing",
+        "Test Case",
+        "Postman",
+        "SQL",
+        "Jira",
+        "JavaScript"
+      ],
+      "certifications": [],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B1",
+          "level": "B1"
+        }
+      ],
+      "portfolio_url": "https://portfolio-03.example.test",
+      "github_url": null,
+      "cv_file_name": "CV_03_CA003.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV004",
+      "candidate_id": "CA004",
+      "title": "Business Analyst Intern, kết nối nghiệp vụ và công nghệ",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Có khả năng phỏng vấn người dùng, mô hình hóa quy trình và viết tài liệu yêu cầu ở mức cơ bản. Quan tâm sản phẩm số và phân tích nghiệp vụ.",
+      "education": [
+        {
+          "school": "Đại học Kinh tế TP.HCM",
+          "major": "Hệ thống thông tin quản lý",
+          "period": "2023-2027/2028",
+          "graduation_year": 2027
+        }
+      ],
+      "work_experience": [
+        {
+          "organization": "Câu lạc bộ Sinh viên - dữ liệu giả lập",
+          "role": "Thành viên dự án",
+          "period": "2025-2026",
+          "description": "Phối hợp nhóm, hoàn thành nhiệm vụ được giao và báo cáo tiến độ theo tuần."
+        }
+      ],
+      "projects": [
+        {
+          "name": "Dự án học tập 04",
+          "description": "Sản phẩm học phần liên quan đến hệ thống thông tin quản lý, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Requirement Analysis",
+            "Use Case",
+            "UML",
+            "SQL"
+          ],
+          "url": "https://portfolio-04.example.test"
+        }
+      ],
+      "skills": [
+        "Requirement Analysis",
+        "Use Case",
+        "UML",
+        "SQL",
+        "Excel",
+        "Figma"
+      ],
+      "certifications": [],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B2",
+          "level": "B2"
+        }
+      ],
+      "portfolio_url": "https://portfolio-04.example.test",
+      "github_url": null,
+      "cv_file_name": "CV_04_CA004.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV005",
+      "candidate_id": "CA005",
+      "title": "Java Developer Intern, thích xây dựng backend",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Đã thực hiện ứng dụng quản lý đơn giản bằng Java và MySQL. Có kiến thức lập trình hướng đối tượng, cấu trúc dữ liệu và mong muốn học quy trình phát triển phần mềm thực tế.",
+      "education": [
+        {
+          "school": "Đại học Bách khoa - ĐHQG TP.HCM",
+          "major": "Kỹ thuật phần mềm",
+          "period": "2023-2027/2028",
+          "graduation_year": 2028
+        }
+      ],
+      "work_experience": [],
+      "projects": [
+        {
+          "name": "Dự án học tập 05",
+          "description": "Sản phẩm học phần liên quan đến kỹ thuật phần mềm, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Java",
+            "Spring Boot cơ bản",
+            "MySQL",
+            "OOP"
+          ],
+          "url": "https://portfolio-05.example.test"
+        }
+      ],
+      "skills": [
+        "Java",
+        "Spring Boot cơ bản",
+        "MySQL",
+        "OOP",
+        "Git",
+        "Postman"
+      ],
+      "certifications": [],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B1",
+          "level": "B1"
+        }
+      ],
+      "portfolio_url": "https://portfolio-05.example.test",
+      "github_url": "https://github.example.test/student005",
+      "cv_file_name": "CV_05_CA005.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV006",
+      "candidate_id": "CA006",
+      "title": "Sinh viên phân tích dữ liệu và thương mại điện tử",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Biết làm sạch dữ liệu, tổng hợp báo cáo và trực quan hóa dữ liệu bằng Excel, SQL và Power BI. Quan tâm phân tích hành vi khách hàng.",
+      "education": [
+        {
+          "school": "Đại học Tài chính - Marketing",
+          "major": "Thương mại điện tử",
+          "period": "2023-2027/2028",
+          "graduation_year": 2027
+        }
+      ],
+      "work_experience": [
+        {
+          "organization": "Câu lạc bộ Sinh viên - dữ liệu giả lập",
+          "role": "Thành viên dự án",
+          "period": "2025-2026",
+          "description": "Phối hợp nhóm, hoàn thành nhiệm vụ được giao và báo cáo tiến độ theo tuần."
+        }
+      ],
+      "projects": [
+        {
+          "name": "Dự án học tập 06",
+          "description": "Sản phẩm học phần liên quan đến thương mại điện tử, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Excel",
+            "SQL",
+            "Power BI",
+            "Python"
+          ],
+          "url": "https://portfolio-06.example.test"
+        }
+      ],
+      "skills": [
+        "Excel",
+        "SQL",
+        "Power BI",
+        "Python",
+        "Data Cleaning",
+        "Statistics"
+      ],
+      "certifications": [
+        "Chứng nhận hoàn thành học phần chuyên ngành (mock)"
+      ],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B2",
+          "level": "B2"
+        }
+      ],
+      "portfolio_url": "https://portfolio-06.example.test",
+      "github_url": null,
+      "cv_file_name": "CV_06_CA006.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV007",
+      "candidate_id": "CA007",
+      "title": "UI/UX Designer Intern, tập trung trải nghiệm người dùng",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Đã thiết kế wireframe, user flow và prototype cho ứng dụng học tập. Có thể trình bày ý tưởng thiết kế và tiếp nhận phản hồi từ nhóm.",
+      "education": [
+        {
+          "school": "Đại học Văn Lang",
+          "major": "Thiết kế đồ họa",
+          "period": "2023-2027/2028",
+          "graduation_year": 2027
+        }
+      ],
+      "work_experience": [],
+      "projects": [
+        {
+          "name": "Dự án học tập 07",
+          "description": "Sản phẩm học phần liên quan đến thiết kế đồ họa, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Figma",
+            "Wireframe",
+            "Prototyping",
+            "User Flow"
+          ],
+          "url": "https://portfolio-07.example.test"
+        }
+      ],
+      "skills": [
+        "Figma",
+        "Wireframe",
+        "Prototyping",
+        "User Flow",
+        "Photoshop",
+        "Illustrator"
+      ],
+      "certifications": [],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B1",
+          "level": "B1"
+        }
+      ],
+      "portfolio_url": "https://portfolio-07.example.test",
+      "github_url": null,
+      "cv_file_name": "CV_07_CA007.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV008",
+      "candidate_id": "CA008",
+      "title": "Content Marketing, có kinh nghiệm quản trị nội dung câu lạc bộ",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Từng lên lịch nội dung mạng xã hội, viết bài giới thiệu sự kiện và theo dõi chỉ số tương tác cơ bản. Quan tâm SEO và chiến lược nội dung.",
+      "education": [
+        {
+          "school": "Đại học Mở TP.HCM",
+          "major": "Marketing",
+          "period": "2023-2027/2028",
+          "graduation_year": 2027
+        }
+      ],
+      "work_experience": [
+        {
+          "organization": "Câu lạc bộ Sinh viên - dữ liệu giả lập",
+          "role": "Thành viên dự án",
+          "period": "2025-2026",
+          "description": "Phối hợp nhóm, hoàn thành nhiệm vụ được giao và báo cáo tiến độ theo tuần."
+        }
+      ],
+      "projects": [
+        {
+          "name": "Dự án học tập 08",
+          "description": "Sản phẩm học phần liên quan đến marketing, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Content Writing",
+            "SEO",
+            "Social Media",
+            "Canva"
+          ],
+          "url": "https://portfolio-08.example.test"
+        }
+      ],
+      "skills": [
+        "Content Writing",
+        "SEO",
+        "Social Media",
+        "Canva",
+        "Google Analytics cơ bản",
+        "Research"
+      ],
+      "certifications": [],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B2",
+          "level": "B2"
+        }
+      ],
+      "portfolio_url": "https://portfolio-08.example.test",
+      "github_url": null,
+      "cv_file_name": "CV_08_CA008.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV009",
+      "candidate_id": "CA009",
+      "title": "Accounting Intern, cẩn thận với số liệu và chứng từ",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Có kiến thức kế toán tài chính, định khoản cơ bản và sử dụng Excel để tổng hợp bảng tính. Mong muốn được tiếp xúc quy trình chứng từ thực tế.",
+      "education": [
+        {
+          "school": "Đại học Kinh tế - Luật, ĐHQG TP.HCM",
+          "major": "Kế toán",
+          "period": "2023-2027/2028",
+          "graduation_year": 2027
+        }
+      ],
+      "work_experience": [],
+      "projects": [
+        {
+          "name": "Dự án học tập 09",
+          "description": "Sản phẩm học phần liên quan đến kế toán, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Accounting Basics",
+            "Excel",
+            "Accounting Entries",
+            "Data Entry"
+          ],
+          "url": "https://portfolio-09.example.test"
+        }
+      ],
+      "skills": [
+        "Accounting Basics",
+        "Excel",
+        "Accounting Entries",
+        "Data Entry",
+        "Attention to Detail"
+      ],
+      "certifications": [],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B1",
+          "level": "B1"
+        }
+      ],
+      "portfolio_url": "https://portfolio-09.example.test",
+      "github_url": null,
+      "cv_file_name": "CV_09_CA009.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV010",
+      "candidate_id": "CA010",
+      "title": "Sinh viên Logistics, có thể làm việc theo ca",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Nắm kiến thức nhập xuất kho, quản lý tồn kho và quy trình giao nhận. Có tinh thần trách nhiệm, sẵn sàng làm việc tại kho hoặc bộ phận điều phối.",
+      "education": [
+        {
+          "school": "Đại học Giao thông Vận tải TP.HCM",
+          "major": "Logistics và Quản lý chuỗi cung ứng",
+          "period": "2023-2027/2028",
+          "graduation_year": 2028
+        }
+      ],
+      "work_experience": [
+        {
+          "organization": "Câu lạc bộ Sinh viên - dữ liệu giả lập",
+          "role": "Thành viên dự án",
+          "period": "2025-2026",
+          "description": "Phối hợp nhóm, hoàn thành nhiệm vụ được giao và báo cáo tiến độ theo tuần."
+        }
+      ],
+      "projects": [
+        {
+          "name": "Dự án học tập 10",
+          "description": "Sản phẩm học phần liên quan đến logistics và quản lý chuỗi cung ứng, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Inventory Management",
+            "Excel",
+            "Logistics Basics",
+            "Data Entry"
+          ],
+          "url": "https://portfolio-10.example.test"
+        }
+      ],
+      "skills": [
+        "Inventory Management",
+        "Excel",
+        "Logistics Basics",
+        "Data Entry",
+        "Communication"
+      ],
+      "certifications": [],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh A2",
+          "level": "A2"
+        }
+      ],
+      "portfolio_url": "https://portfolio-10.example.test",
+      "github_url": null,
+      "cv_file_name": "CV_10_CA010.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV011",
+      "candidate_id": "CA011",
+      "title": "AI/ML Student, nền tảng Python và xử lý dữ liệu",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Đã thử nghiệm các mô hình phân loại cơ bản trong học phần máy học. Quan tâm NLP, embedding và đánh giá chất lượng mô hình.",
+      "education": [
+        {
+          "school": "Đại học Công nghệ Thông tin - ĐHQG TP.HCM",
+          "major": "Trí tuệ nhân tạo",
+          "period": "2023-2027/2028",
+          "graduation_year": 2028
+        }
+      ],
+      "work_experience": [],
+      "projects": [
+        {
+          "name": "Dự án học tập 11",
+          "description": "Sản phẩm học phần liên quan đến trí tuệ nhân tạo, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "Python",
+            "Pandas",
+            "Scikit-learn",
+            "Machine Learning"
+          ],
+          "url": "https://portfolio-11.example.test"
+        }
+      ],
+      "skills": [
+        "Python",
+        "Pandas",
+        "Scikit-learn",
+        "Machine Learning",
+        "NLP cơ bản",
+        "Statistics"
+      ],
+      "certifications": [
+        "Chứng nhận hoàn thành học phần chuyên ngành (mock)"
+      ],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh B2",
+          "level": "B2"
+        }
+      ],
+      "portfolio_url": "https://portfolio-11.example.test",
+      "github_url": "https://github.example.test/student011",
+      "cv_file_name": "CV_11_CA011.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    },
+    {
+      "cv_id": "CV012",
+      "candidate_id": "CA012",
+      "title": "Civil Engineering Intern, quan tâm quản lý thi công",
+      "is_primary": true,
+      "version": 1,
+      "professional_summary": "Có kiến thức đọc bản vẽ, bóc tách khối lượng cơ bản và sử dụng AutoCAD. Mong muốn thực tập tại công trường hoặc bộ phận kỹ thuật dự án.",
+      "education": [
+        {
+          "school": "Đại học Kiến trúc TP.HCM",
+          "major": "Kỹ thuật xây dựng",
+          "period": "2023-2027/2028",
+          "graduation_year": 2027
+        }
+      ],
+      "work_experience": [],
+      "projects": [
+        {
+          "name": "Dự án học tập 12",
+          "description": "Sản phẩm học phần liên quan đến kỹ thuật xây dựng, có phân công công việc và tài liệu mô tả.",
+          "technologies": [
+            "AutoCAD",
+            "Technical Drawing",
+            "Quantity Takeoff",
+            "Excel"
+          ],
+          "url": "https://portfolio-12.example.test"
+        }
+      ],
+      "skills": [
+        "AutoCAD",
+        "Technical Drawing",
+        "Quantity Takeoff",
+        "Excel",
+        "Construction Safety"
+      ],
+      "certifications": [],
+      "languages": [
+        {
+          "name": "Tiếng Việt",
+          "level": "Bản ngữ"
+        },
+        {
+          "name": "Tiếng Anh A2",
+          "level": "A2"
+        }
+      ],
+      "portfolio_url": "https://portfolio-12.example.test",
+      "github_url": null,
+      "cv_file_name": "CV_12_CA012.pdf",
+      "cv_file_note": "Tên tệp minh họa; không kèm tệp PDF thật trong gói này."
+    }
+  ],
+  "jobs": [
+    {
+      "job_id": "JO001",
+      "company_id": "CO001",
+      "branch_id": "BR001",
+      "title": "Frontend Developer Intern",
+      "slug": "jo001-frontend-developer-intern",
+      "employment_type": "Internship",
+      "work_mode": "Hybrid",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 7",
+      "salary_min_vnd": 4000000,
+      "salary_max_vnd": 6000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Công nghệ thông tin",
+      "required_skills": [
+        "React",
+        "JavaScript",
+        "HTML",
+        "CSS"
+      ],
+      "preferred_skills": [
+        "TypeScript",
+        "REST API"
+      ],
+      "deadline": "01/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Phát triển giao diện web cho sản phẩm quản trị nội bộ.",
+      "responsibilities": "Xây dựng component React; phối hợp API; sửa lỗi giao diện; tham gia code review.",
+      "requirements": "Sinh viên năm 3-4; nắm HTML/CSS/JavaScript; biết React; có Git là lợi thế.",
+      "benefits": "Mentor 1-1; hỗ trợ gửi xe; xác nhận thực tập.",
+      "company_display_name": "ByteBridge Software",
+      "is_featured": true,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO002",
+      "company_id": "CO001",
+      "branch_id": "BR001",
+      "title": "Backend Developer Intern",
+      "slug": "jo002-backend-developer-intern",
+      "employment_type": "Internship",
+      "work_mode": "Onsite",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 7",
+      "salary_min_vnd": 4000000,
+      "salary_max_vnd": 6500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Công nghệ thông tin",
+      "required_skills": [
+        "Node.js",
+        "TypeScript",
+        "SQL"
+      ],
+      "preferred_skills": [
+        "NestJS",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "deadline": "05/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Tham gia xây dựng REST API và xử lý dữ liệu cho nền tảng web.",
+      "responsibilities": "Phát triển API; viết truy vấn; kiểm tra dữ liệu đầu vào; viết unit test.",
+      "requirements": "Có nền tảng lập trình; biết cơ sở dữ liệu quan hệ; hiểu HTTP/API.",
+      "benefits": "Có người hướng dẫn; cơ hội tham gia sản phẩm thật.",
+      "company_display_name": "ByteBridge Software",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO003",
+      "company_id": "CO001",
+      "branch_id": "BR001",
+      "title": "QA Tester Intern",
+      "slug": "jo003-qa-tester-intern",
+      "employment_type": "Internship",
+      "work_mode": "Hybrid",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 7",
+      "salary_min_vnd": 3000000,
+      "salary_max_vnd": 4500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Công nghệ thông tin",
+      "required_skills": [
+        "Manual Testing",
+        "Test Case",
+        "Bug Report"
+      ],
+      "preferred_skills": [
+        "Postman",
+        "SQL",
+        "Playwright"
+      ],
+      "deadline": "08/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ kiểm thử chức năng và chất lượng sản phẩm web.",
+      "responsibilities": "Đọc yêu cầu; thiết kế test case; thực hiện kiểm thử; ghi nhận và theo dõi lỗi.",
+      "requirements": "Tư duy cẩn thận; biết viết test case; ưu tiên từng dùng Postman.",
+      "benefits": "Được đào tạo quy trình QA; lịch làm linh hoạt.",
+      "company_display_name": "ByteBridge Software",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO004",
+      "company_id": "CO001",
+      "branch_id": "BR002",
+      "title": "Business Analyst Intern",
+      "slug": "jo004-business-analyst-intern",
+      "employment_type": "Internship",
+      "work_mode": "Hybrid",
+      "status": "PUBLISHED",
+      "location": "Hà Nội - Cầu Giấy",
+      "salary_min_vnd": 3500000,
+      "salary_max_vnd": 5500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Hệ thống thông tin / Kinh tế / CNTT",
+      "required_skills": [
+        "Requirement Analysis",
+        "Use Case",
+        "UML"
+      ],
+      "preferred_skills": [
+        "SQL",
+        "Figma",
+        "BPMN"
+      ],
+      "deadline": "10/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ phân tích yêu cầu và chuyển hóa nhu cầu người dùng thành tài liệu.",
+      "responsibilities": "Ghi nhận yêu cầu; vẽ quy trình; viết user story/use case; phối hợp với developer.",
+      "requirements": "Giao tiếp tốt; tư duy logic; biết UML cơ bản; có khả năng viết tài liệu.",
+      "benefits": "Mentor BA; tham gia họp dự án; hỗ trợ thực tập.",
+      "company_display_name": "ByteBridge Software",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO005",
+      "company_id": "CO004",
+      "branch_id": "BR005",
+      "title": "Java Backend Intern",
+      "slug": "jo005-java-backend-intern",
+      "employment_type": "Internship",
+      "work_mode": "Onsite",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 3",
+      "salary_min_vnd": 4000000,
+      "salary_max_vnd": 6000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "CNTT / Kỹ thuật phần mềm",
+      "required_skills": [
+        "Java",
+        "OOP",
+        "SQL"
+      ],
+      "preferred_skills": [
+        "Spring Boot",
+        "MySQL",
+        "REST API"
+      ],
+      "deadline": "12/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Tham gia bảo trì module thanh toán và đối soát ở môi trường sandbox.",
+      "responsibilities": "Viết service; xử lý dữ liệu; viết test; đọc tài liệu API.",
+      "requirements": "Nắm Java OOP; biết SQL; có bài tập hoặc dự án cá nhân.",
+      "benefits": "Đào tạo nghiệp vụ FinTech; có cơ hội chuyển chính thức.",
+      "company_display_name": "FinNova Solutions",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO006",
+      "company_id": "CO009",
+      "branch_id": "BR010",
+      "title": "Data Analyst Intern",
+      "slug": "jo006-data-analyst-intern",
+      "employment_type": "Internship",
+      "work_mode": "Hybrid",
+      "status": "PUBLISHED",
+      "location": "Hà Nội - Cầu Giấy",
+      "salary_min_vnd": 4500000,
+      "salary_max_vnd": 6500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Phân tích dữ liệu / Toán / Kinh tế",
+      "required_skills": [
+        "SQL",
+        "Excel",
+        "Power BI"
+      ],
+      "preferred_skills": [
+        "Python",
+        "Statistics",
+        "Data Cleaning"
+      ],
+      "deadline": "15/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ phân tích dữ liệu vận hành và xây dựng dashboard.",
+      "responsibilities": "Làm sạch dữ liệu; truy vấn SQL; xây dashboard; trình bày insight.",
+      "requirements": "Excel tốt; có SQL cơ bản; biết trực quan hóa là lợi thế.",
+      "benefits": "Mentor dữ liệu; làm việc hybrid; hỗ trợ tài khoản học tập.",
+      "company_display_name": "DataNest Analytics",
+      "is_featured": true,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO007",
+      "company_id": "CO003",
+      "branch_id": "BR004",
+      "title": "UI/UX Designer Intern",
+      "slug": "jo007-ui-ux-designer-intern",
+      "employment_type": "Internship",
+      "work_mode": "Hybrid",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 1",
+      "salary_min_vnd": 3500000,
+      "salary_max_vnd": 5000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Thiết kế / Mỹ thuật / CNTT",
+      "required_skills": [
+        "Figma",
+        "Wireframe",
+        "Prototyping"
+      ],
+      "preferred_skills": [
+        "User Research",
+        "Design System"
+      ],
+      "deadline": "18/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Tham gia thiết kế trải nghiệm cho website và ứng dụng khách hàng.",
+      "responsibilities": "Nghiên cứu tham chiếu; thiết kế wireframe; prototype; cập nhật design system.",
+      "requirements": "Biết Figma; có portfolio; tiếp nhận phản hồi tốt.",
+      "benefits": "Được review portfolio; môi trường sáng tạo.",
+      "company_display_name": "Nova Creative Studio",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO008",
+      "company_id": "CO003",
+      "branch_id": "BR004",
+      "title": "Content Marketing Intern",
+      "slug": "jo008-content-marketing-intern",
+      "employment_type": "Internship",
+      "work_mode": "Remote",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 1",
+      "salary_min_vnd": 2500000,
+      "salary_max_vnd": 4000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Marketing / Truyền thông / Ngôn ngữ",
+      "required_skills": [
+        "Content Writing",
+        "Social Media"
+      ],
+      "preferred_skills": [
+        "SEO",
+        "Canva",
+        "Analytics"
+      ],
+      "deadline": "20/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Sản xuất nội dung cho website và các kênh mạng xã hội.",
+      "responsibilities": "Lên lịch bài; viết nội dung; phối hợp thiết kế; theo dõi hiệu quả bài đăng.",
+      "requirements": "Viết tiếng Việt tốt; chủ động nghiên cứu; có thể gửi bài mẫu.",
+      "benefits": "Làm việc từ xa; lịch phù hợp sinh viên.",
+      "company_display_name": "Nova Creative Studio",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO009",
+      "company_id": "CO003",
+      "branch_id": "BR004",
+      "title": "Graphic Designer Part-time",
+      "slug": "jo009-graphic-designer-part-time",
+      "employment_type": "Part-time",
+      "work_mode": "Hybrid",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 1",
+      "salary_min_vnd": 3000000,
+      "salary_max_vnd": 5000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Thiết kế đồ họa",
+      "required_skills": [
+        "Photoshop",
+        "Illustrator",
+        "Canva"
+      ],
+      "preferred_skills": [
+        "Branding",
+        "Social Media Design"
+      ],
+      "deadline": "22/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Thiết kế ấn phẩm truyền thông theo brief của khách hàng.",
+      "responsibilities": "Thiết kế banner; chỉnh sửa hình ảnh; xuất file đúng kích thước; quản lý phiên bản.",
+      "requirements": "Có portfolio; sử dụng được công cụ thiết kế; đảm bảo deadline.",
+      "benefits": "15-20 giờ/tuần; tính phí theo tháng và sản phẩm.",
+      "company_display_name": "Nova Creative Studio",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO010",
+      "company_id": "CO002",
+      "branch_id": "BR003",
+      "title": "Customer Support Part-time",
+      "slug": "jo010-customer-support-part-time",
+      "employment_type": "Part-time",
+      "work_mode": "Onsite",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Bình Thạnh",
+      "salary_min_vnd": 2800000,
+      "salary_max_vnd": 3800000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Tất cả ngành; ưu tiên Kinh doanh",
+      "required_skills": [
+        "Customer Service",
+        "Communication"
+      ],
+      "preferred_skills": [
+        "CRM",
+        "Excel"
+      ],
+      "deadline": "25/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ khách hàng qua chat và điện thoại trong khung giờ được phân công.",
+      "responsibilities": "Tiếp nhận câu hỏi; cập nhật CRM; chuyển tiếp vấn đề phức tạp; tổng hợp phản hồi.",
+      "requirements": "Giao tiếp lịch sự; kiên nhẫn; có thể làm tối thiểu 4 ca/tuần.",
+      "benefits": "Đào tạo kịch bản; phụ cấp ca; ưu đãi mua hàng.",
+      "company_display_name": "GreenLeaf Retail",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO011",
+      "company_id": "CO002",
+      "branch_id": "BR003",
+      "title": "E-commerce Operations Intern",
+      "slug": "jo011-e-commerce-operations-intern",
+      "employment_type": "Internship",
+      "work_mode": "Onsite",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Bình Thạnh",
+      "salary_min_vnd": 3500000,
+      "salary_max_vnd": 4500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Thương mại điện tử / Marketing / Kinh doanh",
+      "required_skills": [
+        "Excel",
+        "E-commerce",
+        "Data Entry"
+      ],
+      "preferred_skills": [
+        "Shopify",
+        "Inventory"
+      ],
+      "deadline": "28/02/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ vận hành gian hàng thương mại điện tử và theo dõi đơn hàng.",
+      "responsibilities": "Cập nhật sản phẩm; kiểm tra tồn kho; theo dõi đơn; lập báo cáo ngày.",
+      "requirements": "Cẩn thận; dùng Excel; quan tâm thương mại điện tử.",
+      "benefits": "Đào tạo hệ thống; cơ hội phát triển vận hành.",
+      "company_display_name": "GreenLeaf Retail",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO012",
+      "company_id": "CO004",
+      "branch_id": "BR005",
+      "title": "Finance & Accounting Intern",
+      "slug": "jo012-finance-&-accounting-intern",
+      "employment_type": "Internship",
+      "work_mode": "Onsite",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 3",
+      "salary_min_vnd": 3500000,
+      "salary_max_vnd": 5000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Tài chính / Kế toán",
+      "required_skills": [
+        "Excel",
+        "Accounting Basics"
+      ],
+      "preferred_skills": [
+        "SQL",
+        "Reconciliation"
+      ],
+      "deadline": "03/03/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ đối soát giao dịch và chuẩn bị báo cáo nội bộ.",
+      "responsibilities": "Kiểm tra dữ liệu; đối chiếu chứng từ; tổng hợp bảng tính; lưu trữ hồ sơ.",
+      "requirements": "Sinh viên năm 3-4; cẩn thận; nắm kế toán cơ bản.",
+      "benefits": "Được hướng dẫn quy trình; phụ cấp ăn trưa.",
+      "company_display_name": "FinNova Solutions",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO013",
+      "company_id": "CO006",
+      "branch_id": "BR007",
+      "title": "Digital Marketing Intern",
+      "slug": "jo013-digital-marketing-intern",
+      "employment_type": "Internship",
+      "work_mode": "Hybrid",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 10",
+      "salary_min_vnd": 3000000,
+      "salary_max_vnd": 4500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Marketing / Truyền thông",
+      "required_skills": [
+        "Social Media",
+        "Content",
+        "Canva"
+      ],
+      "preferred_skills": [
+        "SEO",
+        "Google Analytics"
+      ],
+      "deadline": "05/03/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ triển khai chiến dịch tuyển sinh và nội dung giáo dục.",
+      "responsibilities": "Viết bài; đăng nội dung; theo dõi tương tác; hỗ trợ sự kiện online.",
+      "requirements": "Có kỹ năng viết; dùng Canva; chủ động làm việc nhóm.",
+      "benefits": "Được tham gia lớp học nội bộ; hỗ trợ lịch học.",
+      "company_display_name": "EduSpark Academy",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO014",
+      "company_id": "CO006",
+      "branch_id": "BR007",
+      "title": "English Teaching Assistant Part-time",
+      "slug": "jo014-english-teaching-assistant-part-time",
+      "employment_type": "Part-time",
+      "work_mode": "Onsite",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Quận 10",
+      "salary_min_vnd": 3000000,
+      "salary_max_vnd": 4500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Ngôn ngữ Anh / Giáo dục / các ngành phù hợp",
+      "required_skills": [
+        "English Communication",
+        "Classroom Support"
+      ],
+      "preferred_skills": [
+        "Lesson Planning",
+        "Presentation"
+      ],
+      "deadline": "08/03/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ lớp tiếng Anh theo giáo trình có sẵn.",
+      "responsibilities": "Chuẩn bị tài liệu; hỗ trợ học viên; ghi nhận chuyên cần; phối hợp giáo viên.",
+      "requirements": "Tiếng Anh từ B2; phát âm rõ; có trách nhiệm.",
+      "benefits": "Đào tạo nghiệp vụ; phụ cấp theo ca.",
+      "company_display_name": "EduSpark Academy",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO015",
+      "company_id": "CO007",
+      "branch_id": "BR008",
+      "title": "Logistics Operations Intern",
+      "slug": "jo015-logistics-operations-intern",
+      "employment_type": "Internship",
+      "work_mode": "Onsite",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Bình Tân",
+      "salary_min_vnd": 3200000,
+      "salary_max_vnd": 4500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Logistics / Chuỗi cung ứng",
+      "required_skills": [
+        "Logistics",
+        "Excel",
+        "Inventory"
+      ],
+      "preferred_skills": [
+        "WMS",
+        "Reporting"
+      ],
+      "deadline": "10/03/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ hoạt động kho và theo dõi tình trạng giao nhận.",
+      "responsibilities": "Kiểm tra phiếu nhập xuất; cập nhật dữ liệu; đối chiếu tồn kho; lập báo cáo.",
+      "requirements": "Cẩn thận; làm việc theo ca; biết Excel.",
+      "benefits": "Đào tạo an toàn; phụ cấp ca; đồng phục.",
+      "company_display_name": "LogiNext Express",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO016",
+      "company_id": "CO007",
+      "branch_id": "BR008",
+      "title": "Delivery Operations Coordinator Part-time",
+      "slug": "jo016-delivery-operations-coordinator-part-time",
+      "employment_type": "Part-time",
+      "work_mode": "Onsite",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Bình Tân",
+      "salary_min_vnd": 3000000,
+      "salary_max_vnd": 4200000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Logistics / Kinh doanh",
+      "required_skills": [
+        "Communication",
+        "Excel",
+        "Operations"
+      ],
+      "preferred_skills": [
+        "Route Planning",
+        "Customer Support"
+      ],
+      "deadline": "12/03/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ điều phối đơn giao hàng trong khung giờ cao điểm.",
+      "responsibilities": "Theo dõi tiến độ; liên hệ tài xế; cập nhật trạng thái đơn; tổng hợp sự cố.",
+      "requirements": "Giao tiếp tốt; chịu được nhịp độ nhanh; xoay ca cuối tuần.",
+      "benefits": "Phụ cấp theo ca; đào tạo quy trình điều phối.",
+      "company_display_name": "LogiNext Express",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO017",
+      "company_id": "CO008",
+      "branch_id": "BR009",
+      "title": "Hotel Front Desk Intern",
+      "slug": "jo017-hotel-front-desk-intern",
+      "employment_type": "Internship",
+      "work_mode": "Onsite",
+      "status": "PAUSED",
+      "location": "Đà Nẵng - Hải Châu",
+      "salary_min_vnd": 3500000,
+      "salary_max_vnd": 5000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Du lịch / Nhà hàng khách sạn",
+      "required_skills": [
+        "Customer Service",
+        "English Communication"
+      ],
+      "preferred_skills": [
+        "Opera PMS",
+        "Reservation"
+      ],
+      "deadline": "15/03/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ tiếp đón khách và xử lý yêu cầu tại quầy lễ tân.",
+      "responsibilities": "Hỗ trợ check-in/out; cập nhật đặt phòng; phối hợp bộ phận buồng phòng.",
+      "requirements": "Giao tiếp tốt; tiếng Anh giao tiếp; ngoại hình gọn gàng theo quy định dịch vụ.",
+      "benefits": "Bữa ăn trong ca; đào tạo nghiệp vụ.",
+      "company_display_name": "SunPeak Hospitality",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO018",
+      "company_id": "CO008",
+      "branch_id": "BR009",
+      "title": "Guest Relations Part-time",
+      "slug": "jo018-guest-relations-part-time",
+      "employment_type": "Part-time",
+      "work_mode": "Onsite",
+      "status": "PAUSED",
+      "location": "Đà Nẵng - Hải Châu",
+      "salary_min_vnd": 3000000,
+      "salary_max_vnd": 4200000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Du lịch / Ngôn ngữ / các ngành phù hợp",
+      "required_skills": [
+        "Communication",
+        "Customer Service"
+      ],
+      "preferred_skills": [
+        "English",
+        "Problem Solving"
+      ],
+      "deadline": "18/03/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ khách lưu trú và tiếp nhận phản hồi dịch vụ.",
+      "responsibilities": "Giải đáp thắc mắc; chuyển yêu cầu đến bộ phận phụ trách; cập nhật phản hồi.",
+      "requirements": "Thái độ dịch vụ tốt; có thể làm cuối tuần; ưu tiên tiếng Anh.",
+      "benefits": "Lịch ca linh hoạt; bữa ăn trong ca.",
+      "company_display_name": "SunPeak Hospitality",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO019",
+      "company_id": "CO005",
+      "branch_id": "BR006",
+      "title": "Medical Data Entry Intern",
+      "slug": "jo019-medical-data-entry-intern",
+      "employment_type": "Internship",
+      "work_mode": "Onsite",
+      "status": "DRAFT",
+      "location": "TP. Hồ Chí Minh - TP. Thủ Đức",
+      "salary_min_vnd": 3000000,
+      "salary_max_vnd": 4200000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "CNTT / Y tế / Thống kê",
+      "required_skills": [
+        "Data Entry",
+        "Excel",
+        "Attention to Detail"
+      ],
+      "preferred_skills": [
+        "Healthcare Data",
+        "SQL"
+      ],
+      "deadline": "20/03/2027",
+      "published_at": null,
+      "description": "Nhập và kiểm tra dữ liệu hồ sơ mẫu trong môi trường thử nghiệm.",
+      "responsibilities": "Kiểm tra trường dữ liệu; phát hiện bản ghi thiếu; báo lỗi cho người phụ trách.",
+      "requirements": "Cẩn thận; tuân thủ bảo mật; dùng Excel cơ bản.",
+      "benefits": "Đào tạo quy trình; có người hướng dẫn.",
+      "company_display_name": "MedLink Digital",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO020",
+      "company_id": "CO005",
+      "branch_id": "BR006",
+      "title": "Healthcare Content Research Intern",
+      "slug": "jo020-healthcare-content-research-intern",
+      "employment_type": "Internship",
+      "work_mode": "Remote",
+      "status": "DRAFT",
+      "location": "TP. Hồ Chí Minh - TP. Thủ Đức",
+      "salary_min_vnd": 2800000,
+      "salary_max_vnd": 4000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Y tế / Truyền thông / Ngôn ngữ",
+      "required_skills": [
+        "Research",
+        "Writing",
+        "Healthcare Content"
+      ],
+      "preferred_skills": [
+        "SEO",
+        "Citation Checking"
+      ],
+      "deadline": "25/03/2027",
+      "published_at": null,
+      "description": "Hỗ trợ nghiên cứu và biên tập nội dung sức khỏe phổ thông.",
+      "responsibilities": "Tìm nguồn đáng tin; tổng hợp thông tin; biên tập nội dung theo hướng dẫn.",
+      "requirements": "Viết rõ ràng; kiểm tra nguồn; không tự ý đưa lời khuyên y tế.",
+      "benefits": "Làm việc từ xa; có người biên tập hướng dẫn.",
+      "company_display_name": "MedLink Digital",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO021",
+      "company_id": "CO001",
+      "branch_id": "BR001",
+      "title": "Junior QA Engineer",
+      "slug": "jo021-junior-qa-engineer",
+      "employment_type": "Full-time",
+      "work_mode": "Onsite",
+      "status": "CLOSED",
+      "location": "TP. Hồ Chí Minh - Quận 7",
+      "salary_min_vnd": 10000000,
+      "salary_max_vnd": 14000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 1,
+      "experience_level": "0-1 năm",
+      "preferred_major": "CNTT / Kỹ thuật phần mềm",
+      "required_skills": [
+        "Testing",
+        "API Testing",
+        "SQL"
+      ],
+      "preferred_skills": [
+        "Playwright",
+        "CI/CD"
+      ],
+      "deadline": "01/12/2026",
+      "published_at": "2026-12-18",
+      "description": "Vị trí toàn thời gian đã kết thúc nhận hồ sơ trong bộ test.",
+      "responsibilities": "Kiểm thử tính năng; quản lý bug; phối hợp nhóm phát triển.",
+      "requirements": "Tốt nghiệp hoặc sắp tốt nghiệp; có kinh nghiệm dự án QA.",
+      "benefits": "Bảo hiểm theo chính sách; đào tạo chuyên môn.",
+      "company_display_name": "ByteBridge Software",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO022",
+      "company_id": "CO009",
+      "branch_id": "BR010",
+      "title": "Junior Data Engineer",
+      "slug": "jo022-junior-data-engineer",
+      "employment_type": "Full-time",
+      "work_mode": "Hybrid",
+      "status": "EXPIRED",
+      "location": "Hà Nội - Cầu Giấy",
+      "salary_min_vnd": 12000000,
+      "salary_max_vnd": 18000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 1,
+      "experience_level": "0-1 năm",
+      "preferred_major": "CNTT / Khoa học dữ liệu",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "ETL"
+      ],
+      "preferred_skills": [
+        "Airflow",
+        "Data Warehouse"
+      ],
+      "deadline": "20/12/2026",
+      "published_at": "2026-12-18",
+      "description": "Tin tuyển dụng đã hết hạn để kiểm tra bộ lọc và chặn nộp hồ sơ.",
+      "responsibilities": "Xây dựng pipeline; kiểm tra chất lượng dữ liệu; tối ưu truy vấn.",
+      "requirements": "Có nền tảng Python/SQL; hiểu ETL; có dự án là lợi thế.",
+      "benefits": "Hybrid; mentor dữ liệu.",
+      "company_display_name": "DataNest Analytics",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO023",
+      "company_id": "CO010",
+      "branch_id": "BR012",
+      "title": "Civil Engineering Intern",
+      "slug": "jo023-civil-engineering-intern",
+      "employment_type": "Internship",
+      "work_mode": "Onsite",
+      "status": "PUBLISHED",
+      "location": "Bình Dương - Thủ Dầu Một",
+      "salary_min_vnd": 3500000,
+      "salary_max_vnd": 5000000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Kỹ thuật xây dựng",
+      "required_skills": [
+        "AutoCAD",
+        "Technical Drawing",
+        "Excel"
+      ],
+      "preferred_skills": [
+        "Quantity Takeoff",
+        "Construction Safety"
+      ],
+      "deadline": "30/03/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ nhóm kỹ thuật trong công tác hồ sơ và theo dõi công trình.",
+      "responsibilities": "Đọc bản vẽ; hỗ trợ bóc tách khối lượng; cập nhật nhật ký; kiểm tra hồ sơ.",
+      "requirements": "Sinh viên xây dựng; biết AutoCAD; tuân thủ an toàn công trường.",
+      "benefits": "Được hướng dẫn tại công trình; hỗ trợ phụ cấp.",
+      "company_display_name": "BuildSphere Engineering",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO024",
+      "company_id": "CO010",
+      "branch_id": "BR013",
+      "title": "Procurement Assistant Intern",
+      "slug": "jo024-procurement-assistant-intern",
+      "employment_type": "Internship",
+      "work_mode": "Hybrid",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Bình Thạnh",
+      "salary_min_vnd": 3200000,
+      "salary_max_vnd": 4500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Kinh tế / Logistics / Xây dựng",
+      "required_skills": [
+        "Excel",
+        "Procurement",
+        "Documentation"
+      ],
+      "preferred_skills": [
+        "Supplier Communication",
+        "Inventory"
+      ],
+      "deadline": "02/04/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ quy trình tìm nhà cung cấp và theo dõi đơn mua hàng.",
+      "responsibilities": "Tổng hợp báo giá; cập nhật hồ sơ nhà cung cấp; theo dõi tiến độ giao hàng.",
+      "requirements": "Cẩn thận; Excel tốt; giao tiếp rõ ràng.",
+      "benefits": "Đào tạo quy trình mua hàng; mentor phòng dự án.",
+      "company_display_name": "BuildSphere Engineering",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO025",
+      "company_id": "CO009",
+      "branch_id": "BR011",
+      "title": "AI Research Intern - NLP",
+      "slug": "jo025-ai-research-intern---nlp",
+      "employment_type": "Internship",
+      "work_mode": "Remote",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Tân Bình",
+      "salary_min_vnd": 4000000,
+      "salary_max_vnd": 6500000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "AI / CNTT / Khoa học dữ liệu",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "NLP"
+      ],
+      "preferred_skills": [
+        "Embeddings",
+        "PyTorch",
+        "Evaluation"
+      ],
+      "deadline": "05/04/2027",
+      "published_at": "2026-12-18",
+      "description": "Tham gia thử nghiệm pipeline xử lý văn bản và đánh giá mô hình NLP.",
+      "responsibilities": "Chuẩn bị dữ liệu; chạy baseline; ghi nhận metric; đọc tài liệu kỹ thuật.",
+      "requirements": "Nắm Python; hiểu ML cơ bản; có khả năng đọc tài liệu tiếng Anh.",
+      "benefits": "Làm việc remote; có mentor nghiên cứu.",
+      "company_display_name": "DataNest Analytics",
+      "is_featured": true,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    },
+    {
+      "job_id": "JO026",
+      "company_id": "CO002",
+      "branch_id": "BR003",
+      "title": "HR Recruitment Assistant Intern",
+      "slug": "jo026-hr-recruitment-assistant-intern",
+      "employment_type": "Internship",
+      "work_mode": "Hybrid",
+      "status": "PUBLISHED",
+      "location": "TP. Hồ Chí Minh - Bình Thạnh",
+      "salary_min_vnd": 3000000,
+      "salary_max_vnd": 4200000,
+      "salary_period": "MONTH",
+      "salary_negotiable": false,
+      "openings": 2,
+      "experience_level": "Fresher/Student",
+      "preferred_major": "Quản trị nhân lực / Kinh doanh / Tâm lý",
+      "required_skills": [
+        "Communication",
+        "Excel",
+        "Recruitment"
+      ],
+      "preferred_skills": [
+        "ATS",
+        "Interview Scheduling"
+      ],
+      "deadline": "08/04/2027",
+      "published_at": "2026-12-18",
+      "description": "Hỗ trợ hoạt động tuyển dụng nhân sự cho hệ thống cửa hàng.",
+      "responsibilities": "Đăng tin; sàng lọc hồ sơ theo tiêu chí; liên hệ ứng viên; sắp lịch phỏng vấn.",
+      "requirements": "Giao tiếp tốt; bảo mật thông tin; sử dụng Excel.",
+      "benefits": "Học quy trình tuyển dụng; lịch làm linh hoạt.",
+      "company_display_name": "GreenLeaf Retail",
+      "is_featured": false,
+      "mock_data_note": "Nội dung giả lập; trạng thái cần map với enum trong source trước khi seed trực tiếp."
+    }
+  ],
+  "applications": [
+    {
+      "application_id": "AP001",
+      "candidate_id": "CA001",
+      "job_id": "JO001",
+      "status": "SUBMITTED",
+      "applied_at": "2026-12-20",
+      "cv_id": "CV001",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA001. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": "Ứng tuyển vị trí phù hợp với React; đã đính kèm CV chính.",
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP002",
+      "candidate_id": "CA001",
+      "job_id": "JO004",
+      "status": "UNDER_REVIEW",
+      "applied_at": "2026-12-21",
+      "cv_id": "CV001",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA001. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Có kinh nghiệm viết Use Case trong đồ án môn học.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP003",
+      "candidate_id": "CA002",
+      "job_id": "JO002",
+      "status": "SHORTLISTED",
+      "applied_at": "2026-12-22",
+      "cv_id": "CV002",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA002. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Đã qua vòng sàng lọc hồ sơ.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP004",
+      "candidate_id": "CA002",
+      "job_id": "JO005",
+      "status": "INTERVIEW_SCHEDULED",
+      "applied_at": "2026-12-23",
+      "cv_id": "CV002",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA002. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP005",
+      "candidate_id": "CA003",
+      "job_id": "JO003",
+      "status": "REJECTED",
+      "applied_at": "2026-12-22",
+      "cv_id": "CV003",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA003. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Hồ sơ chưa đáp ứng lịch thực tập của vị trí.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP006",
+      "candidate_id": "CA004",
+      "job_id": "JO004",
+      "status": "OFFERED",
+      "applied_at": "2026-12-24",
+      "cv_id": "CV004",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA004. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Đã gửi đề nghị thực tập; chờ ứng viên phản hồi.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP007",
+      "candidate_id": "CA005",
+      "job_id": "JO005",
+      "status": "UNDER_REVIEW",
+      "applied_at": "2026-12-23",
+      "cv_id": "CV005",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA005. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Đang được nhà tuyển dụng xem xét.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP008",
+      "candidate_id": "CA006",
+      "job_id": "JO006",
+      "status": "INTERVIEW_SCHEDULED",
+      "applied_at": "2026-12-24",
+      "cv_id": "CV006",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA006. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP009",
+      "candidate_id": "CA006",
+      "job_id": "JO025",
+      "status": "SUBMITTED",
+      "applied_at": "2026-12-25",
+      "cv_id": "CV006",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA006. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": "Hồ sơ có Python và kiến thức ML cơ bản.",
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP010",
+      "candidate_id": "CA007",
+      "job_id": "JO007",
+      "status": "SHORTLISTED",
+      "applied_at": "2026-12-24",
+      "cv_id": "CV007",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA007. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Portfolio đã được mở và đánh giá sơ bộ.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP011",
+      "candidate_id": "CA007",
+      "job_id": "JO009",
+      "status": "WITHDRAWN",
+      "applied_at": "2026-12-24",
+      "cv_id": "CV007",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA007. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": "Ứng viên chủ động rút hồ sơ do trùng lịch học.",
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP012",
+      "candidate_id": "CA008",
+      "job_id": "JO008",
+      "status": "SUBMITTED",
+      "applied_at": "2026-12-24",
+      "cv_id": "CV008",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA008. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": "Có bài viết mẫu và kinh nghiệm câu lạc bộ.",
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP013",
+      "candidate_id": "CA008",
+      "job_id": "JO013",
+      "status": "UNDER_REVIEW",
+      "applied_at": "2026-12-25",
+      "cv_id": "CV008",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA008. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Đang chờ đánh giá nội dung mẫu.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP014",
+      "candidate_id": "CA009",
+      "job_id": "JO012",
+      "status": "SHORTLISTED",
+      "applied_at": "2026-12-25",
+      "cv_id": "CV009",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA009. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Được mời vào vòng trao đổi nghiệp vụ.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP015",
+      "candidate_id": "CA010",
+      "job_id": "JO015",
+      "status": "INTERVIEW_SCHEDULED",
+      "applied_at": "2026-12-25",
+      "cv_id": "CV010",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA010. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP016",
+      "candidate_id": "CA010",
+      "job_id": "JO016",
+      "status": "SUBMITTED",
+      "applied_at": "2026-12-26",
+      "cv_id": "CV010",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA010. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": "Ứng tuyển vị trí làm ca cuối tuần.",
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP017",
+      "candidate_id": "CA011",
+      "job_id": "JO025",
+      "status": "UNDER_REVIEW",
+      "applied_at": "2026-12-26",
+      "cv_id": "CV011",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA011. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Hồ sơ có dự án thử nghiệm NLP.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP018",
+      "candidate_id": "CA011",
+      "job_id": "JO006",
+      "status": "REJECTED",
+      "applied_at": "2026-12-26",
+      "cv_id": "CV011",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA011. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Vị trí ưu tiên ứng viên có thể làm onsite nhiều ngày.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP019",
+      "candidate_id": "CA012",
+      "job_id": "JO023",
+      "status": "SHORTLISTED",
+      "applied_at": "2026-12-26",
+      "cv_id": "CV012",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA012. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Có AutoCAD và mong muốn thực tập công trường.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP020",
+      "candidate_id": "CA012",
+      "job_id": "JO024",
+      "status": "SUBMITTED",
+      "applied_at": "2026-12-26",
+      "cv_id": "CV012",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA012. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": "Có kiến thức hồ sơ và Excel.",
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP021",
+      "candidate_id": "CA001",
+      "job_id": "JO021",
+      "status": "REJECTED",
+      "applied_at": "2026-12-10",
+      "cv_id": "CV001",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA001. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": "Đơn ứng tuyển tin đã đóng; dữ liệu lịch sử để kiểm thử.",
+      "candidate_note": null,
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    },
+    {
+      "application_id": "AP022",
+      "candidate_id": "CA009",
+      "job_id": "JO022",
+      "status": "WITHDRAWN",
+      "applied_at": "2026-12-12",
+      "cv_id": "CV009",
+      "cover_letter": "Kính gửi bộ phận tuyển dụng, tôi là ứng viên CA009. Tôi quan tâm vị trí này và mong muốn được trao đổi thêm về khả năng phù hợp của mình. Xin cảm ơn.",
+      "employer_note": null,
+      "candidate_note": "Đơn lịch sử; tin hiện đã hết hạn.",
+      "cv_snapshot_note": "Mô phỏng snapshot CV tại thời điểm nộp; không tự động đồng bộ khi CV gốc thay đổi."
+    }
+  ],
+  "interviews": [
+    {
+      "interview_id": "IN001",
+      "application_id": "AP004",
+      "round": 1,
+      "interview_type": "ONLINE",
+      "scheduled_at": "2027-01-05T09:00:00+07:00",
+      "duration_minutes": 45,
+      "location_or_link": "https://meet.example.test/bytebridge-001",
+      "interviewers": [
+        "Nguyễn Hoàng Minh",
+        "Kỹ sư Backend"
+      ],
+      "status": "SCHEDULED",
+      "candidate_response": "CONFIRMED",
+      "notes": "Trao đổi Java, REST API và một bài tập SQL ngắn."
+    },
+    {
+      "interview_id": "IN002",
+      "application_id": "AP008",
+      "round": 1,
+      "interview_type": "ONLINE",
+      "scheduled_at": "2027-01-06T14:00:00+07:00",
+      "duration_minutes": 40,
+      "location_or_link": "https://meet.example.test/datanest-002",
+      "interviewers": [
+        "Dương Gia Huy",
+        "Data Analyst"
+      ],
+      "status": "SCHEDULED",
+      "candidate_response": "PENDING",
+      "notes": "Trao đổi SQL, xử lý dữ liệu và dashboard."
+    },
+    {
+      "interview_id": "IN003",
+      "application_id": "AP015",
+      "round": 1,
+      "interview_type": "ONSITE",
+      "scheduled_at": "2027-01-07T10:30:00+07:00",
+      "duration_minutes": 30,
+      "location_or_link": "Kho LogiNext, 9 Võ Văn Kiệt, Bình Tân",
+      "interviewers": [
+        "Bùi Đức Long",
+        "Điều phối kho"
+      ],
+      "status": "SCHEDULED",
+      "candidate_response": "CONFIRMED",
+      "notes": "Phỏng vấn trực tiếp; mang theo giấy tờ tùy thân để đăng ký khách."
+    },
+    {
+      "interview_id": "IN004",
+      "application_id": "AP006",
+      "round": 2,
+      "interview_type": "ONLINE",
+      "scheduled_at": "2026-12-26T15:00:00+07:00",
+      "duration_minutes": 30,
+      "location_or_link": "https://meet.example.test/finnova-004",
+      "interviewers": [
+        "Phạm Quốc Bảo"
+      ],
+      "status": "COMPLETED",
+      "candidate_response": "ATTENDED",
+      "notes": "Phỏng vấn đã hoàn tất; kết quả thể hiện tại trạng thái OFFERED."
+    },
+    {
+      "interview_id": "IN005",
+      "application_id": "AP010",
+      "round": 1,
+      "interview_type": "ONSITE",
+      "scheduled_at": "2027-01-08T13:30:00+07:00",
+      "duration_minutes": 45,
+      "location_or_link": "Nova Studio, 42 Nguyễn Thị Minh Khai, Quận 1",
+      "interviewers": [
+        "Lê Phương Thảo",
+        "UI/UX Designer"
+      ],
+      "status": "SCHEDULED",
+      "candidate_response": "CONFIRMED",
+      "notes": "Ứng viên chuẩn bị portfolio và prototype đã thực hiện."
+    },
+    {
+      "interview_id": "IN006",
+      "application_id": "AP014",
+      "round": 1,
+      "interview_type": "ONLINE",
+      "scheduled_at": "2027-01-09T09:30:00+07:00",
+      "duration_minutes": 30,
+      "location_or_link": "https://meet.example.test/finnova-006",
+      "interviewers": [
+        "Phạm Quốc Bảo",
+        "Kế toán nội bộ"
+      ],
+      "status": "CANCELLED",
+      "candidate_response": "DECLINED",
+      "notes": "Lịch bị hủy để kiểm thử luồng hủy và đặt lại lịch."
+    }
+  ],
+  "test_scenarios": [
+    {
+      "test_id": "TC001",
+      "module": "Auth",
+      "scenario": "Đăng nhập ứng viên hợp lệ",
+      "account": "student001@campusjob.example.test",
+      "data_refs": "STU001 / CA001",
+      "steps": "Mở trang đăng nhập; nhập email và mật khẩu mock; gửi biểu mẫu.",
+      "expected": "Đăng nhập thành công; chuyển đến khu vực ứng viên; session/JWT được tạo theo cấu hình dev."
+    },
+    {
+      "test_id": "TC002",
+      "module": "Auth/RBAC",
+      "scenario": "Đăng nhập nhà tuyển dụng",
+      "account": "hr001@campusjob.example.test",
+      "data_refs": "EMP001 / CO001",
+      "steps": "Đăng nhập bằng tài khoản EMP001; mở trang quản lý doanh nghiệp.",
+      "expected": "Chỉ hiển thị dữ liệu và chức năng thuộc CO001; không thấy dữ liệu công ty khác."
+    },
+    {
+      "test_id": "TC003",
+      "module": "Company Verification",
+      "scenario": "Doanh nghiệp chưa xác minh",
+      "account": "hr005@campusjob.example.test",
+      "data_refs": "EMP005 / CO005 / JO019",
+      "steps": "Đăng nhập EMP005; thử tạo hoặc xuất bản tin tuyển dụng.",
+      "expected": "Hệ thống áp dụng chính sách xác minh hiện có; không cho công khai tin nếu doanh nghiệp chưa đủ điều kiện."
+    },
+    {
+      "test_id": "TC004",
+      "module": "Company Moderation",
+      "scenario": "Doanh nghiệp tạm ngưng",
+      "account": "hr008@campusjob.example.test",
+      "data_refs": "EMP008 / CO008 / JO017-JO018",
+      "steps": "Thử truy cập quản lý tin và xem trang công khai của CO008.",
+      "expected": "Doanh nghiệp/tin bị hạn chế theo chính sách trạng thái; không xuất hiện như tin đang tuyển công khai."
+    },
+    {
+      "test_id": "TC005",
+      "module": "Job Search",
+      "scenario": "Tìm tin theo kỹ năng và địa điểm",
+      "account": "student001@campusjob.example.test",
+      "data_refs": "JO001, JO002, JO025",
+      "steps": "Tìm từ khóa React; lọc TP. Hồ Chí Minh; chọn Internship.",
+      "expected": "Kết quả phù hợp từ khóa, địa điểm và loại hình; không trả tin DRAFT/CLOSED/EXPIRED."
+    },
+    {
+      "test_id": "TC006",
+      "module": "Job Filters",
+      "scenario": "Kiểm tra đa dạng loại công việc",
+      "account": "student010@campusjob.example.test",
+      "data_refs": "JO010, JO014, JO016, JO009",
+      "steps": "Lọc Part-time; đổi địa điểm; đổi Work mode.",
+      "expected": "Bộ lọc trả về tin khớp điều kiện; có thể xóa từng bộ lọc và reset toàn bộ."
+    },
+    {
+      "test_id": "TC007",
+      "module": "Job Detail",
+      "scenario": "Xem chi tiết tin tuyển dụng",
+      "account": "student004@campusjob.example.test",
+      "data_refs": "JO004",
+      "steps": "Mở trang chi tiết JO004 từ danh sách tin.",
+      "expected": "Hiển thị doanh nghiệp, mô tả, trách nhiệm, yêu cầu, quyền lợi, kỹ năng, lương và hạn nộp."
+    },
+    {
+      "test_id": "TC008",
+      "module": "Application",
+      "scenario": "Nộp hồ sơ lần đầu",
+      "account": "student001@campusjob.example.test",
+      "data_refs": "CA001 / JO008 (hoặc tin published chưa có đơn)",
+      "steps": "Mở tin đang tuyển; chọn CV; nhập thư giới thiệu; xác nhận nộp.",
+      "expected": "Tạo một đơn ứng tuyển; ghi nhận CV snapshot; trạng thái khởi tạo đúng quy tắc hệ thống."
+    },
+    {
+      "test_id": "TC009",
+      "module": "Application",
+      "scenario": "Chặn nộp trùng tin đã ứng tuyển",
+      "account": "student001@campusjob.example.test",
+      "data_refs": "AP001 / CA001 / JO001",
+      "steps": "Đăng nhập CA001; mở lại JO001 và bấm ứng tuyển lần nữa.",
+      "expected": "Không tạo đơn thứ hai cho cùng candidate-job; thông báo đã ứng tuyển."
+    },
+    {
+      "test_id": "TC010",
+      "module": "Application",
+      "scenario": "Không nộp vào tin đã đóng hoặc hết hạn",
+      "account": "student001@campusjob.example.test",
+      "data_refs": "JO021 / JO022",
+      "steps": "Mở trực tiếp URL JO021 và JO022; thử gửi đơn.",
+      "expected": "Không cho nộp hồ sơ; tin không nằm trong danh sách đang tuyển."
+    },
+    {
+      "test_id": "TC011",
+      "module": "Employer Review",
+      "scenario": "Nhà tuyển dụng xem và sàng lọc hồ sơ",
+      "account": "hr001@campusjob.example.test",
+      "data_refs": "AP001 / AP002",
+      "steps": "Mở danh sách ứng tuyển CO001; xem hồ sơ; chuyển trạng thái theo luồng được hỗ trợ.",
+      "expected": "Nhà tuyển dụng chỉ xem hồ sơ ứng tuyển vào tin thuộc CO001; lịch sử trạng thái được ghi nhận."
+    },
+    {
+      "test_id": "TC012",
+      "module": "Interview",
+      "scenario": "Mời phỏng vấn và xác nhận lịch",
+      "account": "student002@campusjob.example.test",
+      "data_refs": "AP004 / IN001",
+      "steps": "Nhà tuyển dụng tạo lịch; ứng viên mở lời mời và xác nhận.",
+      "expected": "Lịch gắn với đúng application; thời gian và phản hồi được lưu; người dùng không có quyền không thể sửa lịch."
+    },
+    {
+      "test_id": "TC013",
+      "module": "Interview Change",
+      "scenario": "Hủy hoặc đề nghị đổi lịch",
+      "account": "student006@campusjob.example.test",
+      "data_refs": "AP008 / IN002 / IN006",
+      "steps": "Tạo yêu cầu đổi lịch hoặc hủy theo quyền; nhà tuyển dụng phản hồi.",
+      "expected": "Yêu cầu có trạng thái riêng; lịch gốc và lịch sử thay đổi được lưu rõ ràng."
+    },
+    {
+      "test_id": "TC014",
+      "module": "CV Snapshot",
+      "scenario": "CV snapshot không thay đổi theo CV gốc",
+      "account": "student002@campusjob.example.test",
+      "data_refs": "CV002 / AP003",
+      "steps": "Sau khi có AP003, chỉnh sửa CV002; mở lại chi tiết đơn đã nộp.",
+      "expected": "Thông tin snapshot tại thời điểm nộp không bị ghi đè bởi CV hiện tại."
+    },
+    {
+      "test_id": "TC015",
+      "module": "Matching",
+      "scenario": "Matching có đủ dữ liệu kỹ năng",
+      "account": "student011@campusjob.example.test",
+      "data_refs": "CA011 / CV011 / JO025",
+      "steps": "Chạy matching cho CV011 với JO025; chờ worker xử lý; xem trạng thái và điểm.",
+      "expected": "Có kết quả theo pipeline hiện tại; hiển thị rõ trạng thái provisional/unavailable nếu embedding chưa sẵn sàng."
+    },
+    {
+      "test_id": "TC016",
+      "module": "Matching",
+      "scenario": "Matching khi thiếu dữ liệu đầu vào",
+      "account": "student012@campusjob.example.test",
+      "data_refs": "CA012 / JO025",
+      "steps": "Thử matching khi CV thiếu một số trường hoặc thiếu embedding.",
+      "expected": "Không tạo điểm giả; thể hiện trạng thái không khả dụng hoặc provisional theo thiết kế."
+    },
+    {
+      "test_id": "TC017",
+      "module": "RBAC",
+      "scenario": "Ứng viên không truy cập dữ liệu tuyển dụng nội bộ",
+      "account": "student003@campusjob.example.test",
+      "data_refs": "STU003 / CO001",
+      "steps": "Đăng nhập ứng viên; thử mở URL quản lý tin/ứng viên của nhà tuyển dụng.",
+      "expected": "Bị từ chối truy cập; không lộ dữ liệu riêng tư của ứng viên khác."
+    },
+    {
+      "test_id": "TC018",
+      "module": "Company Scope",
+      "scenario": "Công ty A không xem được dữ liệu công ty B",
+      "account": "hr001@campusjob.example.test",
+      "data_refs": "CO001 / CO002 / AP010",
+      "steps": "Đăng nhập EMP001; thử truy cập ID tin hoặc application của CO002.",
+      "expected": "Không truy cập được tài nguyên ngoài phạm vi doanh nghiệp."
+    },
+    {
+      "test_id": "TC019",
+      "module": "Job Lifecycle",
+      "scenario": "Lưu nháp rồi xuất bản tin",
+      "account": "hr002@campusjob.example.test",
+      "data_refs": "CO002 / JO026",
+      "steps": "Tạo bản nháp; lưu; kiểm tra trang công khai; xuất bản khi đủ dữ liệu.",
+      "expected": "Bản nháp không hiển thị công khai; sau khi publish và đủ điều kiện thì hiển thị đúng."
+    },
+    {
+      "test_id": "TC020",
+      "module": "Search Edge Cases",
+      "scenario": "Tìm kiếm không có kết quả",
+      "account": "student004@campusjob.example.test",
+      "data_refs": "keyword=xyz-no-match-987",
+      "steps": "Tìm chuỗi không khớp tin nào; thử xóa từ khóa.",
+      "expected": "Hiển thị trạng thái rỗng thân thiện; không lỗi; có thể quay lại danh sách."
+    }
+  ],
+  "credentials": {
+    "password_for_all_demo_accounts": "CampusJob@123",
+    "note": "Mật khẩu chỉ phục vụ local/dev. Không sử dụng tài khoản hoặc mật khẩu này trên môi trường thật. Khi tạo user qua DB seed, cần hash mật khẩu bằng cơ chế auth của ứng dụng (Argon2id theo cấu hình dự án), không lưu plaintext."
+  },
+  "status_notes": {
+    "company_verification_statuses": [
+      "VERIFIED",
+      "PENDING",
+      "SUSPENDED"
+    ],
+    "job_statuses": [
+      "PUBLISHED",
+      "DRAFT",
+      "PAUSED",
+      "CLOSED",
+      "EXPIRED"
+    ],
+    "application_statuses": [
+      "SUBMITTED",
+      "UNDER_REVIEW",
+      "SHORTLISTED",
+      "INTERVIEW_SCHEDULED",
+      "OFFERED",
+      "REJECTED",
+      "WITHDRAWN"
+    ],
+    "interview_statuses": [
+      "SCHEDULED",
+      "COMPLETED",
+      "CANCELLED"
+    ],
+    "note": "Đây là nhãn dữ liệu mock dễ hiểu. Hãy đối chiếu enum thực tế trong source trước khi dùng làm seed trực tiếp."
+  }
+}

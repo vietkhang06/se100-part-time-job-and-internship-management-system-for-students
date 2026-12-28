@@ -19,6 +19,7 @@ export interface ICompanyBranchRepository {
     email?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    mapUrl?: string | null;
     isHeadquarter?: boolean;
   }): Promise<CompanyBranchEntity>;
   save(branch: CompanyBranchEntity): Promise<CompanyBranchEntity>;

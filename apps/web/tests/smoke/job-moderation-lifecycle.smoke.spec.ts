@@ -44,6 +44,22 @@ test('Vòng đời kiểm duyệt tin tuyển dụng (P-TC-045)', async ({ page,
   const publicUrl = `${api}/jobs/${id}`;
   const submit = () => request.post(`${jobUrl}/submit`, { headers: employer });
   const card = (name: string) => page.getByRole('group', { name, exact: true });
+  async function revealCard(name: string) {
+    await expect(page.getByText('Tổng cộng:', { exact: false })).toBeVisible();
+    const target = card(name);
+    const pager = page.getByRole('navigation', { name: 'Phân trang' });
+    const pageLabel = pager.locator('[aria-live="polite"]');
+    const pageCount = Number((await pageLabel.innerText()).match(/\/\s*(\d+)/)?.[1] ?? 1);
+    for (let pageNumber = 0; pageNumber < pageCount; pageNumber += 1) {
+      if (await target.count()) return;
+      const currentLabel = await pageLabel.innerText();
+      const nextPage = pager.getByRole('button', { name: 'Trang sau' });
+      if (await nextPage.isDisabled()) break;
+      await nextPage.click();
+      await expect(pageLabel).not.toHaveText(currentLabel);
+    }
+    throw new Error(`Không tìm thấy tin tuyển dụng trên các trang: ${name}`);
+  }
 
   async function decide(itemId: string, decision: 'APPROVE' | 'REJECT', note?: string) {
     const response = await request.post(`${api}/moderation/items/${itemId}/decision`, {
@@ -56,6 +72,7 @@ test('Vòng đời kiểm duyệt tin tuyển dụng (P-TC-045)', async ({ page,
 
   await login(page, 'hr');
   await page.goto('/employer/jobs');
+  await revealCard(title);
   await expect(card(title).getByText('Chưa gửi duyệt', { exact: true })).toBeVisible();
   expect((await request.get(publicUrl)).status()).toBe(404);
 
@@ -67,12 +84,14 @@ test('Vòng đời kiểm duyệt tin tuyển dụng (P-TC-045)', async ({ page,
   expect(first[0].round).toBe(1);
 
   await page.reload();
+  await revealCard(title);
   await expect(card(title).getByText('Chờ duyệt', { exact: true })).toBeVisible();
   await expect(card(title).getByRole('button', { name: 'Gửi kiểm duyệt' })).toHaveCount(0);
   expect((await request.patch(jobUrl, { headers: employer, data: { title: 'Tin đang chờ' } })).status()).toBe(409);
 
   await decide(first[0].itemId, 'REJECT', reason);
   await page.reload();
+  await revealCard(title);
   await expect(card(title).getByText('Bị từ chối', { exact: true })).toBeVisible();
   await expect(card(title).getByText(reason)).toBeVisible();
   expect((await request.get(publicUrl)).status()).toBe(404);
@@ -98,6 +117,7 @@ test('Vòng đời kiểm duyệt tin tuyển dụng (P-TC-045)', async ({ page,
   await expect(confirm).toBeHidden();
   expect(posted).toBe(1);
   await page.reload();
+  await revealCard(title);
   await expect(card(title).getByText('Chờ duyệt', { exact: true })).toBeVisible();
   await expect(card(title).getByText(reason)).toHaveCount(0);
   await expect(card(title).getByRole('button', { name: /Gửi kiểm duyệt|Nộp duyệt lại/ })).toHaveCount(0);
@@ -107,6 +127,7 @@ test('Vòng đời kiểm duyệt tin tuyển dụng (P-TC-045)', async ({ page,
 
   await decide(second.moderation.itemId, 'APPROVE');
   await page.reload();
+  await revealCard(title);
   await expect(card(title).getByText('Đang mở', { exact: true })).toBeVisible();
   await expect(await request.get(publicUrl)).toBeOK();
   const unchanged = await request.patch(jobUrl, { headers: employer, data: { title } });
@@ -118,6 +139,8 @@ test('Vòng đời kiểm duyệt tin tuyển dụng (P-TC-045)', async ({ page,
   const edit = page.getByRole('dialog', { name: 'Chỉnh sửa tin tuyển dụng' });
   await edit.getByLabel('Chức danh tuyển dụng').fill(updatedTitle);
   await edit.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(edit).toBeHidden();
+  await revealCard(updatedTitle);
   await expect(card(updatedTitle).getByText('Chưa gửi duyệt', { exact: true })).toBeVisible();
   expect((await request.get(publicUrl)).status()).toBe(404);
   expect((await request.patch(`${jobUrl}/resume`, { headers: employer })).status()).toBe(400);
@@ -128,6 +151,7 @@ test('Vòng đời kiểm duyệt tin tuyển dụng (P-TC-045)', async ({ page,
   expect(moderation).toMatchObject({ outcome: 'CREATED', round: 3 });
   await decide(moderation.itemId, 'APPROVE');
   await page.reload();
+  await revealCard(updatedTitle);
   await expect(card(updatedTitle).getByText('Đang mở', { exact: true })).toBeVisible();
   const published = await request.get(publicUrl);
   await expect(published).toBeOK();

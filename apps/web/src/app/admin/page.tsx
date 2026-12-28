@@ -56,6 +56,8 @@ function AdminOverviewContent() {
         <>
           <PriorityCardsSection data={data} />
 
+          <AdminMetricsChart data={data} />
+
           <section aria-label="Số liệu tổng quan hệ thống" className="space-y-3">
             <h2 className="text-base font-semibold text-foreground">Số liệu theo phân hệ</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={isLoading}>
@@ -87,6 +89,54 @@ function AdminOverviewContent() {
         </>
       ) : null}
     </div>
+  );
+}
+
+function AdminMetricsChart({ data }: { data: AdminOverviewDto }) {
+  const available = data.groups.filter((group) => group.status === 'AVAILABLE' && group.total !== null);
+  const maxTotal = Math.max(1, ...available.map((group) => group.total ?? 0));
+  const operational = available.filter((group) => group.breakdown.length > 0);
+
+  return (
+    <section aria-label="Biểu đồ tổng quan hệ thống" className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,.8fr)]">
+      <Card className="space-y-5 p-5">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Quy mô dữ liệu theo phân hệ</h2>
+          <p className="mt-1 text-sm text-muted-foreground">So sánh tổng số bản ghi của các nguồn đang hoạt động.</p>
+        </div>
+        {available.length ? (
+          <div className="space-y-4" role="img" aria-label="Biểu đồ thanh ngang tổng dữ liệu theo phân hệ">
+            {available.map((group) => {
+              const total = group.total ?? 0;
+              const width = total === 0 ? 0 : Math.max(3, (total / maxTotal) * 100);
+              return <div key={group.key} className="grid grid-cols-[7.5rem_minmax(0,1fr)_3.5rem] items-center gap-3">
+                <span className="truncate text-sm text-muted-foreground" title={group.label}>{group.label}</span>
+                <div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${width}%` }} /></div>
+                <span className="text-right text-sm font-semibold tabular-nums text-foreground">{total.toLocaleString('vi-VN')}</span>
+              </div>;
+            })}
+          </div>
+        ) : <p className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">Chưa có nguồn dữ liệu nào sẵn sàng để vẽ biểu đồ.</p>}
+      </Card>
+
+      <Card className="space-y-4 p-5">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Trạng thái dữ liệu</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Tình trạng truy vấn của từng phân hệ trong lần tải này.</p>
+        </div>
+        <div className="space-y-3">
+          {data.groups.map((group) => {
+            const state = group.status === 'AVAILABLE' ? 'Đang hoạt động' : group.status === 'ERROR' ? 'Lỗi tải' : 'Chưa kết nối';
+            const color = group.status === 'AVAILABLE' ? 'bg-emerald-500' : group.status === 'ERROR' ? 'bg-rose-500' : 'bg-slate-400';
+            return <div key={group.key} className="flex items-center justify-between gap-3 border-b border-border pb-2 last:border-0 last:pb-0">
+              <span className="truncate text-sm text-foreground">{group.label}</span>
+              <span className="inline-flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><span className={`size-2 rounded-full ${color}`} />{state}</span>
+            </div>;
+          })}
+        </div>
+        {operational.length > 0 && <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Biểu đồ dùng tổng số và breakdown do API trả về; nguồn lỗi hoặc chưa kết nối không được thay bằng dữ liệu giả.</div>}
+      </Card>
+    </section>
   );
 }
 

@@ -66,6 +66,11 @@ describe('Matching Core — real AppModule, PostgreSQL pgvector and bge-m3', () 
     await request(app.getHttpServer()).patch(`/api/v1/students/cvs/${cvId}`).set(studentAuth).send({ languages: [{ language: '' }] }).expect(400);
     const job = await request(app.getHttpServer()).get(`/api/v1/jobs/${jobId}`).expect(200);
     expect(job.body.job.preferredSkills).toEqual(['Docker']);
+    await request(app.getHttpServer()).patch(`/api/v1/employer/jobs/${jobId}`).set(hrAuth).send({ preferredSkills: ['Git'] }).expect(200);
+    expect((await db.jobPosting.findUniqueOrThrow({ where: { id: jobId } })).preferredSkills).toEqual(['Git']);
+    expect((await db.jobPosting.findUniqueOrThrow({ where: { id: jobId } })).status).toBe('PENDING_APPROVAL');
+    // The edit correctly requires re-review; restore only this synthetic fixture for matching tests.
+    await db.jobPosting.update({ where: { id: jobId }, data: { preferredSkills: ['Docker'], status: 'OPEN' } });
     await request(app.getHttpServer()).patch(`/api/v1/employer/jobs/${editJobId}`).set(hrAuth).send({ preferredSkills: ['Git'] }).expect(200);
     expect(await db.jobPosting.findUniqueOrThrow({ where: { id: editJobId } })).toMatchObject({
       preferredSkills: ['Git'], status: 'PENDING_APPROVAL',

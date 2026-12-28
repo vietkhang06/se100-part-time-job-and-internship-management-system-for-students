@@ -62,6 +62,7 @@ export enum CompanyErrorCode {
   REJECTION_REASON_REQUIRED = 'REJECTION_REASON_REQUIRED',
   BRANCH_NOT_FOUND = 'BRANCH_NOT_FOUND',
   BRANCH_IN_USE_CANNOT_DELETE = 'BRANCH_IN_USE_CANNOT_DELETE',
+  BRANCH_PAUSED = 'BRANCH_PAUSED',
   INVALID_COORDINATES = 'INVALID_COORDINATES',
   CROSS_COMPANY_BRANCH_FORBIDDEN = 'CROSS_COMPANY_BRANCH_FORBIDDEN',
   COMPANY_SUSPENDED = 'COMPANY_SUSPENDED',
@@ -621,6 +622,18 @@ export enum CompanyVerificationStatus {
   REJECTED = 'REJECTED',
 }
 
+export enum EmployerType {
+  INDIVIDUAL = 'INDIVIDUAL',
+  HOUSEHOLD_BUSINESS = 'HOUSEHOLD_BUSINESS',
+  SMALL_BUSINESS = 'SMALL_BUSINESS',
+  COMPANY = 'COMPANY',
+}
+
+export enum BranchStatus {
+  ACTIVE = 'ACTIVE',
+  PAUSED = 'PAUSED',
+}
+
 export enum DocumentType {
   BUSINESS_LICENSE = 'BUSINESS_LICENSE',
   TAX_REGISTRATION = 'TAX_REGISTRATION',
@@ -631,9 +644,10 @@ export enum DocumentType {
 export interface CompanyDto {
   id: string;
   name: string;
+  employerType: EmployerType;
   legalName?: string | null;
   representativeName?: string | null;
-  taxId: string;
+  taxId?: string | null;
   website?: string | null;
   industry?: string | null;
   companySize?: string | null;
@@ -671,7 +685,9 @@ export interface CompanyBranchDto {
   email?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  mapUrl?: string | null;
   isHeadquarter: boolean;
+  status: BranchStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -706,9 +722,10 @@ export interface VerificationDocumentAttachmentInput {
 
 export interface CreateCompanyRequestDto {
   name: string;
+  employerType?: EmployerType;
   legalName?: string | null;
   representativeName?: string | null;
-  taxId: string;
+  taxId?: string | null;
   website?: string | null;
   industry?: string | null;
   companySize?: string | null;
@@ -761,6 +778,7 @@ export interface CreateCompanyBranchRequestDto {
   email?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  mapUrl?: string | null;
   isHeadquarter?: boolean;
 }
 
@@ -775,7 +793,9 @@ export interface UpdateCompanyBranchRequestDto {
   email?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  mapUrl?: string | null;
   isHeadquarter?: boolean;
+  status?: BranchStatus;
 }
 
 export interface CompanyBranchResponseDto {
@@ -1205,6 +1225,7 @@ export interface CompanyReviewListDto {
 export interface PublicCompanyDto {
   id: string;
   name: string;
+  employerType: EmployerType;
   legalName?: string | null;
   representativeName?: string | null;
   website?: string | null;
@@ -1227,7 +1248,11 @@ export interface PublicCompanyBranchDto {
   city: string;
   country?: string;
   phone?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  mapUrl?: string | null;
   isHeadquarter: boolean;
+  status: BranchStatus;
 }
 
 export interface PublicJobPostingDto {

@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { EmployerType } from '@campusjob/contracts';
 import { CompanyEntity } from '../entities/company.entity';
 import { CompanyBranchEntity } from '../entities/company-branch.entity';
 import { JobPostingEntity } from '../entities/job-posting.entity';
@@ -21,11 +22,13 @@ export interface PublicCompanyWithDetails {
 
 export interface ICompanyRepository {
   findById(id: string, tx?: Prisma.TransactionClient): Promise<CompanyEntity | null>;
-  findByTaxId(taxId: string): Promise<CompanyEntity | null>;
+  findByTaxId(taxId: string | null | undefined): Promise<CompanyEntity | null>;
+  isPublicLogoAsset(logoUrl: string): Promise<boolean>;
   save(company: CompanyEntity, tx?: Prisma.TransactionClient): Promise<CompanyEntity>;
   create(company: Partial<CompanyEntity> & {
     name: string;
-    taxId: string;
+    taxId?: string | null;
+    employerType?: EmployerType;
     representativeName?: string | null;
     verificationStatus: string;
   }): Promise<CompanyEntity>;

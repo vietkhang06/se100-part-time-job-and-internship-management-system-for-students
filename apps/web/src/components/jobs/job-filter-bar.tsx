@@ -30,6 +30,10 @@ export function JobFilterBar({
   layout = 'horizontal',
 }: JobFilterBarProps) {
   const [localKeyword, setLocalKeyword] = React.useState(filters.keyword || '');
+  const [draftType, setDraftType] = React.useState(filters.type || '');
+  const [draftCity, setDraftCity] = React.useState(filters.city || '');
+  const [draftIndustry, setDraftIndustry] = React.useState(filters.industry || '');
+  const [draftSchedule, setDraftSchedule] = React.useState(filters.schedule || '');
   const [localSalaryMin, setLocalSalaryMin] = React.useState(
     filters.salaryMin != null ? String(filters.salaryMin) : '',
   );
@@ -43,6 +47,13 @@ export function JobFilterBar({
   React.useEffect(() => {
     setLocalKeyword(filters.keyword || '');
   }, [filters.keyword]);
+
+  React.useEffect(() => {
+    setDraftType(filters.type || '');
+    setDraftCity(filters.city || '');
+    setDraftIndustry(filters.industry || '');
+    setDraftSchedule(filters.schedule || '');
+  }, [filters.type, filters.city, filters.industry, filters.schedule]);
 
   React.useEffect(() => {
     setLocalSalaryMin(filters.salaryMin != null ? String(filters.salaryMin) : '');
@@ -62,20 +73,21 @@ export function JobFilterBar({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const salaryCheck = validateSalaryRange(localSalaryMin, localSalaryMax);
-    if (salaryCheck.error) {
-      setSalaryError(salaryCheck.error);
-      return;
-    }
-    setSalaryError(null);
     onFilterChange({
       ...filters,
       keyword: localKeyword.trim() || undefined,
-      salaryMin: salaryCheck.salaryMin,
-      salaryMax: salaryCheck.salaryMax,
       page: 1,
     });
   };
+
+  React.useEffect(() => {
+    const keyword = localKeyword.trim() || undefined;
+    if (keyword === filters.keyword) return;
+    const timer = window.setTimeout(() => {
+      onFilterChange({ ...filters, keyword, page: 1 });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [localKeyword, filters, onFilterChange]);
 
   const handleApplySalary = () => {
     const salaryCheck = validateSalaryRange(localSalaryMin, localSalaryMax);
@@ -86,18 +98,19 @@ export function JobFilterBar({
     setSalaryError(null);
     onFilterChange({
       ...filters,
+      type: draftType || undefined,
+      city: draftCity || undefined,
+      industry: draftIndustry || undefined,
+      schedule: draftSchedule || undefined,
       salaryMin: salaryCheck.salaryMin,
       salaryMax: salaryCheck.salaryMax,
       page: 1,
     });
   };
 
-  const handleSelectChange = (key: keyof PublicJobFilterParams, val: string) => {
-    onFilterChange({
-      ...filters,
-      [key]: val ? val : undefined,
-      page: 1,
-    });
+  const handleDraftSelect = (key: 'type' | 'city' | 'industry' | 'schedule', val: string) => {
+    const setter = { type: setDraftType, city: setDraftCity, industry: setDraftIndustry, schedule: setDraftSchedule }[key];
+    setter(val);
   };
 
   const activeChips: Array<{ key: keyof PublicJobFilterParams; label: string }> = [];
@@ -122,7 +135,17 @@ export function JobFilterBar({
     if (activeChips.length <= 1) {
       keywordInputRef.current?.focus();
     }
-    handleSelectChange(key, '');
+    if (key === 'keyword') setLocalKeyword('');
+    else if (key === 'type') setDraftType('');
+    else if (key === 'city') setDraftCity('');
+    else if (key === 'industry') setDraftIndustry('');
+    else if (key === 'schedule') setDraftSchedule('');
+    else if (key === 'salaryMin') setLocalSalaryMin('');
+    else if (key === 'salaryMax') setLocalSalaryMax('');
+    if (key !== 'keyword') {
+      const next = { ...filters, [key]: undefined, page: 1 };
+      onFilterChange(next);
+    }
   };
 
   const filterSelectFields = (
@@ -135,8 +158,8 @@ export function JobFilterBar({
     >
       <Select
         label="Hình thức làm việc"
-        value={filters.type || ''}
-        onChange={(e) => handleSelectChange('type', e.target.value)}
+        value={draftType}
+        onChange={(e) => handleDraftSelect('type', e.target.value)}
         aria-label="Hình thức làm việc"
       >
         <option value="">Tất cả hình thức</option>
@@ -147,8 +170,8 @@ export function JobFilterBar({
 
       <Select
         label="Địa điểm / Thành phố"
-        value={filters.city || ''}
-        onChange={(e) => handleSelectChange('city', e.target.value)}
+        value={draftCity}
+        onChange={(e) => handleDraftSelect('city', e.target.value)}
         aria-label="Thành phố"
       >
         <option value="">Tất cả địa điểm</option>
@@ -164,8 +187,8 @@ export function JobFilterBar({
 
       <Select
         label="Ngành nghề"
-        value={filters.industry || ''}
-        onChange={(e) => handleSelectChange('industry', e.target.value)}
+        value={draftIndustry}
+        onChange={(e) => handleDraftSelect('industry', e.target.value)}
         aria-label="Ngành nghề"
       >
         <option value="">Tất cả ngành nghề</option>
@@ -181,8 +204,8 @@ export function JobFilterBar({
 
       <Select
         label="Lịch làm việc"
-        value={filters.schedule || ''}
-        onChange={(e) => handleSelectChange('schedule', e.target.value)}
+        value={draftSchedule}
+        onChange={(e) => handleDraftSelect('schedule', e.target.value)}
         aria-label="Lịch làm việc"
       >
         <option value="">Mọi khung giờ</option>
@@ -227,16 +250,7 @@ export function JobFilterBar({
             {salaryError}
           </p>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={isLoading}
-          onClick={handleApplySalary}
-          className="w-full"
-        >
-          Áp dụng mức lương
-        </Button>
+          {layout !== 'sidebar' && <span className="sr-only">Mức lương sẽ được áp dụng cùng các bộ lọc bên dưới.</span>}
       </div>
     </div>
   );
@@ -278,7 +292,7 @@ export function JobFilterBar({
             type="submit"
             variant="primary"
             disabled={isLoading}
-            className={layout === 'sidebar' ? 'gap-2 flex-1' : 'gap-2 shrink-0'}
+            className={layout === 'sidebar' ? 'hidden' : 'gap-2 shrink-0'}
           >
             <Search className="w-4 h-4" />
             <span>Tìm kiếm</span>
@@ -298,13 +312,12 @@ export function JobFilterBar({
         </div>
       </form>
 
-      {layout === 'sidebar' ? (
-        <div className={showAdvanced ? 'block pt-3 border-t border-border' : 'hidden lg:block lg:pt-3 lg:border-t lg:border-border'}>
-          {filterSelectFields}
-        </div>
-      ) : (
-        showAdvanced && filterSelectFields
-      )}
+      <div className={layout === 'sidebar' ? (showAdvanced ? 'block pt-3 border-t border-border' : 'hidden lg:block lg:pt-3 lg:border-t lg:border-border') : (showAdvanced ? 'block' : 'hidden')}>
+        {filterSelectFields}
+        <Button type="button" variant="primary" disabled={isLoading} onClick={handleApplySalary} className="mt-3 w-full gap-2">
+          <Filter className="size-4" aria-hidden="true" /> Áp dụng bộ lọc
+        </Button>
+      </div>
 
       {activeChips.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border" aria-label="Bộ lọc đang áp dụng">

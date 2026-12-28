@@ -152,7 +152,7 @@ test.describe('M03 Discovery & UI-M03-01 (W-M03-07)', () => {
     }
     // Apply salary filter and verify chip + result filtering
     await salaryMinInput.fill('7000000');
-    await page.getByRole('button', { name: 'Áp dụng mức lương' }).click();
+    await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
     await expect(page).toHaveURL(/salaryMin=7000000/, { timeout: 15000 });
     await expect(page.getByRole('button', { name: /Bỏ lọc Lương từ: 7 tr VND/ })).toBeVisible({ timeout: 15000 });
 

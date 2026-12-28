@@ -55,7 +55,7 @@ export class JobModerationTargetHandler implements IModerationTargetHandler {
 
   private async requireActiveCompany(companyId: string): Promise<void> {
     const company = await this.companyRepo.findById(companyId);
-    if (!company || company.verificationStatus !== 'VERIFIED') {
+    if (!company || !company.canPublishJob()) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Doanh nghiệp chưa được xác thực, không thể duyệt tin tuyển dụng.',

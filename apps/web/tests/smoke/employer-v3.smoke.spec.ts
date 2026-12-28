@@ -30,7 +30,7 @@ test('company only saves changes, cancel sends no request and saved data survive
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const dark of [false, true]) {
-      const toggle = page.getByRole('switch', { name: 'Giao diện tối' });
+      const toggle = page.getByRole('switch', { name: /Chuyển sang giao diện (tối|sáng)/ });
       if ((await toggle.getAttribute('aria-checked')) !== String(dark)) await toggle.click();
       await expect(name).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
