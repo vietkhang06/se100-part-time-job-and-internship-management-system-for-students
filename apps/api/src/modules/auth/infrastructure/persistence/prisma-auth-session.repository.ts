@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { AuthSession, Prisma, UserStatus } from '@prisma/client';
 import { AuthErrorCode } from '@campusjob/contracts';
 import { lockUserRow } from '../../../../shared/database/lock-user-row';
@@ -55,10 +55,22 @@ export class PrismaAuthSessionRepository implements IAuthSessionRepository {
   }
 
   async create(data: CreateAuthSessionData): Promise<AuthSessionEntity> {
-    return this.prisma.$transaction(async (tx) => {
-      await this.requireCurrentAccount(tx, data);
-      return this.toDomain(await this.createSession(tx, data));
-    });
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await this.requireCurrentAccount(tx, data);
+        return this.toDomain(await this.createSession(tx, data));
+      });
+    } catch (error) {
+      // P2028 also covers failures after a transaction starts. Only handle acquisition timeouts.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2028' &&
+        error.message.includes('Unable to start a transaction in the given time')
+      ) {
+        throw new ServiceUnavailableException('Hệ thống đang bận. Vui lòng đăng nhập lại sau ít phút.');
+      }
+      throw error;
+    }
   }
 
   async findByTokenHash(tokenHash: string): Promise<AuthSessionEntity | null> {
