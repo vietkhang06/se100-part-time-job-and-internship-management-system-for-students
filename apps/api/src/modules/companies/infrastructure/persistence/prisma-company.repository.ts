@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Company, Prisma } from '@prisma/client';
-import { CompanyVerificationStatus, JobStatus } from '@campusjob/contracts';
+import { CompanyVerificationStatus, EmployerType, JobStatus } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   ICompanyRepository,
@@ -19,6 +19,7 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     return new CompanyEntity({
       id: raw.id,
       name: raw.name,
+      employerType: raw.employerType as EmployerType,
       legalName: raw.legalName,
       representativeName: raw.representativeName,
       taxId: raw.taxId,
@@ -47,7 +48,8 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     return row ? this.toDomain(row) : null;
   }
 
-  async findByTaxId(taxId: string): Promise<CompanyEntity | null> {
+  async findByTaxId(taxId: string | null | undefined): Promise<CompanyEntity | null> {
+    if (!taxId) return null;
     const row = await this.prisma.company.findUnique({
       where: { taxId },
     });
@@ -58,7 +60,8 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     name: string;
     legalName?: string | null;
     representativeName?: string | null;
-    taxId: string;
+    taxId?: string | null;
+    employerType?: EmployerType;
     website?: string | null;
     industry?: string | null;
     companySize?: string | null;
@@ -72,9 +75,10 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     const created = await this.prisma.company.create({
       data: {
         name: data.name,
+        employerType: data.employerType ?? EmployerType.COMPANY,
         legalName: data.legalName ?? null,
         representativeName: data.representativeName ?? null,
-        taxId: data.taxId,
+        taxId: data.taxId || null,
         website: data.website ?? null,
         industry: data.industry ?? null,
         companySize: data.companySize ?? null,
@@ -125,19 +129,21 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     const limit = Math.min(Math.max(1, options.limit ?? 10), 50);
     const skip = (page - 1) * limit;
 
-    const where: Prisma.CompanyWhereInput = {
-      verificationStatus: CompanyVerificationStatus.VERIFIED as any,
-      suspensions: {
-        none: { liftedAt: null },
-      },
-    };
+    const andConditions: Prisma.CompanyWhereInput[] = [
+        { OR: [
+          { verificationStatus: CompanyVerificationStatus.VERIFIED as any },
+          { employerType: { in: [EmployerType.INDIVIDUAL, EmployerType.HOUSEHOLD_BUSINESS, EmployerType.SMALL_BUSINESS] as any } },
+        ] },
+        { suspensions: { none: { liftedAt: null } } },
+      ];
+    const where: Prisma.CompanyWhereInput = { AND: andConditions };
 
     if (options.keyword) {
-      where.OR = [
+      andConditions.push({ OR: [
         { name: { contains: options.keyword, mode: 'insensitive' } },
         { industry: { contains: options.keyword, mode: 'insensitive' } },
         { description: { contains: options.keyword, mode: 'insensitive' } },
-      ];
+      ] });
     }
 
     if (options.industry) {
@@ -194,7 +200,7 @@ export class PrismaCompanyRepository implements ICompanyRepository {
 
     if (
       !row ||
-      row.verificationStatus !== CompanyVerificationStatus.VERIFIED ||
+      !this.toDomain(row).canPublishJob() ||
       row.suspensions.length > 0
     ) {
       return null;

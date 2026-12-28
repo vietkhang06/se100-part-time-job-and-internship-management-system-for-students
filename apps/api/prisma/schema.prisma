@@ -444,6 +444,13 @@ enum CompanyVerificationStatus {
   REJECTED
 }
 
+enum EmployerType {
+  INDIVIDUAL
+  HOUSEHOLD_BUSINESS
+  SMALL_BUSINESS
+  COMPANY
+}
+
 enum BranchStatus {
   ACTIVE
   PAUSED
@@ -460,7 +467,8 @@ model Company {
   id                 String                    @id @default(uuid())
   name               String
   legalName          String?
-  taxId              String                    @unique
+  taxId              String?                   @unique
+  employerType       EmployerType              @default(COMPANY)
   website             String?
   industry            String?
   companySize         String?
@@ -517,6 +525,7 @@ model CompanyBranch {
   email          String?
   latitude      Float?
   longitude     Float?
+  mapUrl        String?
   isHeadquarter Boolean  @default(false)
   status        BranchStatus @default(ACTIVE)
   createdAt     DateTime @default(now())

@@ -40,6 +40,7 @@ import { ViolationReportDialog } from '@/components/reports/violation-report-dia
 import { ReviewItems, ReviewSummaryCard } from '@/components/reviews/review-list';
 import { listCompanyReviews } from '@/lib/reviews-api';
 import { useAsyncResource } from '@/lib/use-async-resource';
+import { getMapTarget } from '@/components/maps/location-picker';
 
 function CompanyReviews({
   companyId,
@@ -386,8 +387,9 @@ export default function CompanyDetailPage() {
                     </p>
                     {(() => {
                       const query = [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', ');
+                      const embedUrl = b.mapUrl ? getMapTarget(b.mapUrl)?.embedUrl : null;
                       return <div className="mt-3 space-y-2">
-                        <iframe title={`Bản đồ ${b.branchName}`} className="h-36 w-full rounded-lg border border-border bg-secondary" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" src={`https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`} />
+                        <iframe title={`Bản đồ ${b.branchName}`} className="h-36 w-full rounded-lg border border-border bg-secondary" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" src={embedUrl ?? `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`} />
                       </div>;
                     })()}
                   </CardContent>

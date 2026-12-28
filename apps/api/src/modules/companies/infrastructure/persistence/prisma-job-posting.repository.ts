@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { CompanyVerificationStatus, JobStatus, JobType, ModerationStatus, ModerationTargetType } from '@campusjob/contracts';
+import { CompanyVerificationStatus, EmployerType, JobStatus, JobType, ModerationStatus, ModerationTargetType } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import { JobPostingEntity } from '../../domain/entities/job-posting.entity';
 import {
@@ -20,7 +20,10 @@ export function buildPublicJobVisibilityWhere(now: Date): Prisma.JobPostingWhere
     deadline: { gt: now },
     hiddenByModeration: false,
     company: {
-      verificationStatus: CompanyVerificationStatus.VERIFIED as any,
+      OR: [
+        { verificationStatus: CompanyVerificationStatus.VERIFIED as any },
+        { employerType: { in: [EmployerType.INDIVIDUAL, EmployerType.HOUSEHOLD_BUSINESS, EmployerType.SMALL_BUSINESS] as any } },
+      ],
       suspensions: { none: { liftedAt: null } },
     },
   };

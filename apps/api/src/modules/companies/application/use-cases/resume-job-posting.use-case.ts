@@ -113,7 +113,7 @@ export class ResumeJobPostingUseCase {
 
     // Cổng kiểm tra doanh nghiệp phải đang ở trạng thái Hoạt động / Xác thực
     const company = await this.companyRepo.findById(membership.companyId);
-    if (!company || company.verificationStatus !== 'VERIFIED') {
+    if (!company || !company.canPublishJob()) {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Doanh nghiệp chưa được xác thực, không thể mở lại tin tuyển dụng.',

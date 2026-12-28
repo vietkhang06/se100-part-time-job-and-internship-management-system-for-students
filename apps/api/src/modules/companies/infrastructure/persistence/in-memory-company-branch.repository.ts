@@ -36,6 +36,7 @@ export class InMemoryCompanyBranchRepository
     email?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    mapUrl?: string | null;
     isHeadquarter?: boolean;
   }): Promise<CompanyBranchEntity> {
     const id = `branch-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
@@ -52,6 +53,7 @@ export class InMemoryCompanyBranchRepository
       email: data.email ?? null,
       latitude: data.latitude ?? null,
       longitude: data.longitude ?? null,
+      mapUrl: data.mapUrl ?? null,
       isHeadquarter: data.isHeadquarter ?? false,
     });
     this.branches.set(id, entity);
@@ -93,6 +95,7 @@ export class InMemoryCompanyBranchRepository
       email: entity.email,
       latitude: entity.latitude,
       longitude: entity.longitude,
+      mapUrl: entity.mapUrl,
       isHeadquarter: entity.isHeadquarter,
       status: entity.status,
       createdAt: entity.createdAt,

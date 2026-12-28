@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import type { CompanyDto, CompanyProfileResponseDto, CreateCompanyRequestDto } from '@campusjob/contracts';
+import { EmployerType, type CompanyDto, type CompanyProfileResponseDto, type CreateCompanyRequestDto } from '@campusjob/contracts';
 import { apiClient, ApiClientError } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { PageHeader } from '@/components/layout/page-header';
@@ -16,10 +16,10 @@ import { Building2, ImagePlus, Trash2, Upload, ZoomIn } from 'lucide-react';
 
 type CompanyForm = Pick<
   CreateCompanyRequestDto,
-  'name' | 'taxId' | 'legalName' | 'representativeName' | 'website' | 'logoUrl' | 'industry' | 'companySize' | 'email' | 'phone' | 'address' | 'description'
+  'name' | 'employerType' | 'taxId' | 'legalName' | 'representativeName' | 'website' | 'logoUrl' | 'industry' | 'companySize' | 'email' | 'phone' | 'address' | 'description'
 >;
 const emptyForm: CompanyForm = {
-  name: '', taxId: '', legalName: '', representativeName: '', website: '', logoUrl: '', industry: '',
+  name: '', employerType: EmployerType.COMPANY, taxId: '', legalName: '', representativeName: '', website: '', logoUrl: '', industry: '',
   companySize: '', email: '', phone: '', address: '', description: '',
 };
 const labels: Record<string, string> = {
@@ -125,6 +125,7 @@ export default function EmployerCompanyPage() {
       setSavedForm(Object.fromEntries(Object.keys(emptyForm).map(key => [key, result.company[key as keyof CompanyDto] ?? ''])) as CompanyForm);
       setForm({
         name: result.company.name,
+        employerType: result.company.employerType,
         taxId: result.company.taxId,
         legalName: result.company.legalName ?? '',
         representativeName: result.company.representativeName ?? '',
@@ -145,7 +146,8 @@ export default function EmployerCompanyPage() {
         setHistoryCompanyId(null);
         setHistoryStatus('idle');
         setHistoryError('');
-        setForm(emptyForm);
+        const pendingType = window.localStorage.getItem('campusjob.pendingEmployerType') as EmployerType | null;
+        setForm({ ...emptyForm, employerType: pendingType && Object.values(EmployerType).includes(pendingType) ? pendingType : EmployerType.COMPANY });
       } else {
         setError(err instanceof Error ? err.message : 'Không tải được hồ sơ doanh nghiệp.');
       }
@@ -293,8 +295,13 @@ export default function EmployerCompanyPage() {
     if (saving || uploading || (company && !dirty)) return;
     setError('');
     setNotice('');
-    if (!form.name.trim() || (!company && !form.taxId.trim())) {
-      setError('Vui lòng nhập tên công ty và mã số thuế.');
+    const employerType = form.employerType ?? EmployerType.COMPANY;
+    if (!form.name.trim() || (!company && employerType === EmployerType.COMPANY && !form.taxId?.trim())) {
+      setError(employerType === EmployerType.COMPANY ? 'Vui lòng nhập tên doanh nghiệp và mã số thuế.' : 'Vui lòng nhập tên người tuyển dụng/hộ kinh doanh.');
+      return;
+    }
+    if (!company && employerType !== EmployerType.COMPANY && !form.phone?.trim()) {
+      setError('Hồ sơ cá nhân và hộ kinh doanh cần số điện thoại liên hệ.');
       return;
     }
     setSaving(true);
@@ -314,8 +321,9 @@ export default function EmployerCompanyPage() {
       const next = Object.fromEntries(Object.keys(emptyForm).map(key => [key, result.company[key as keyof CompanyDto] ?? ''])) as CompanyForm;
       setSavedForm(next);
       setForm(next);
-      if (!company) void loadHistory(result.company.id);
-      setNotice('Đã lưu hồ sơ doanh nghiệp.');
+      if (!company && result.company.employerType === EmployerType.COMPANY) void loadHistory(result.company.id);
+      if (!company) window.localStorage.removeItem('campusjob.pendingEmployerType');
+      setNotice(result.company.employerType === EmployerType.COMPANY ? 'Đã lưu hồ sơ doanh nghiệp.' : 'Đã tạo hồ sơ tuyển dụng. Tin đăng sẽ được kiểm duyệt trước khi hiển thị.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không lưu được hồ sơ.');
     } finally {
@@ -400,10 +408,19 @@ export default function EmployerCompanyPage() {
                       Không thể lấy lý do từ chối do lỗi tải lịch sử xác minh. Vui lòng thử lại bên dưới.
                     </Alert>
                   )}
-                {field('name', 'Tên công ty', 'text', true)}
-                {field('taxId', 'Mã số thuế')}
-                {field('legalName', 'Tên pháp lý')}
-                {field('representativeName', 'Người đại diện')}
+                {!company && <label className="block space-y-1.5 text-sm font-medium text-foreground sm:col-span-2">
+                  <span>Loại hồ sơ tuyển dụng</span>
+                  <select value={form.employerType ?? EmployerType.COMPANY} onChange={(event) => setForm((current) => ({ ...current, employerType: event.target.value as EmployerType }))} className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <option value={EmployerType.INDIVIDUAL}>Cá nhân tuyển dụng</option>
+                    <option value={EmployerType.HOUSEHOLD_BUSINESS}>Hộ kinh doanh</option>
+                    <option value={EmployerType.SMALL_BUSINESS}>Cơ sở / doanh nghiệp nhỏ</option>
+                    <option value={EmployerType.COMPANY}>Doanh nghiệp</option>
+                  </select>
+                  <span className="block text-xs font-normal text-muted-foreground">Cá nhân, hộ kinh doanh và cơ sở nhỏ không cần mã số thuế doanh nghiệp. Tin vẫn phải qua kiểm duyệt nội dung.</span>
+                </label>}
+                {field('name', form.employerType === EmployerType.INDIVIDUAL ? 'Tên hiển thị người tuyển dụng' : form.employerType === EmployerType.HOUSEHOLD_BUSINESS ? 'Tên hộ kinh doanh' : form.employerType === EmployerType.SMALL_BUSINESS ? 'Tên cơ sở / doanh nghiệp nhỏ' : 'Tên công ty', 'text', true)}
+                {(form.employerType ?? EmployerType.COMPANY) === EmployerType.COMPANY && field('taxId', 'Mã số thuế', 'text', !company)}
+                {form.employerType === EmployerType.COMPANY && <>{field('legalName', 'Tên pháp lý')}{field('representativeName', 'Người đại diện')}</>}
                 {field('website', 'Website', 'url')}
                 <section aria-labelledby="company-logo-label" className="space-y-3 rounded-2xl border border-border bg-muted/30 p-4 sm:col-span-2 sm:p-5">
                   <div>
@@ -451,10 +468,10 @@ export default function EmployerCompanyPage() {
                   </div>
                 </section>
                 {field('industry', 'Lĩnh vực hoạt động')}
-                {field('companySize', 'Quy mô')}
+                {form.employerType === EmployerType.COMPANY && field('companySize', 'Quy mô')}
                 {field('email', 'Email liên hệ', 'email')}
                 {field('phone', 'Số điện thoại')}
-                {field('address', 'Địa chỉ trụ sở')}
+                {field('address', form.employerType === EmployerType.COMPANY ? 'Địa chỉ trụ sở' : 'Địa điểm làm việc chính')}
                 <div className="sm:col-span-2">
                   <Textarea
                     label="Giới thiệu công ty"
@@ -472,7 +489,7 @@ export default function EmployerCompanyPage() {
             </CardContent>
           </Card>
 
-          {company && (
+          {company && company.employerType === EmployerType.COMPANY && (
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2">
                 <CardTitle>Xác minh doanh nghiệp & Lịch sử</CardTitle>
@@ -585,6 +602,7 @@ export default function EmployerCompanyPage() {
               </CardContent>
             </Card>
           )}
+          {company && company.employerType !== EmployerType.COMPANY && <Card className="h-fit border-primary/15 bg-primary/5"><CardHeader><CardTitle>Hồ sơ tuyển dụng linh hoạt</CardTitle></CardHeader><CardContent className="space-y-2 text-sm text-muted-foreground"><p>Hồ sơ {company.employerType === EmployerType.INDIVIDUAL ? 'cá nhân' : company.employerType === EmployerType.HOUSEHOLD_BUSINESS ? 'hộ kinh doanh' : 'cơ sở nhỏ'} không cần mã số thuế doanh nghiệp hoặc bộ giấy tờ pháp lý của công ty.</p><p>Tin tuyển dụng vẫn được kiểm duyệt trước khi hiển thị. Hãy giữ số điện thoại và địa điểm làm việc chính xác để ứng viên liên hệ an toàn.</p></CardContent></Card>}
         </div>
         </>
       )}

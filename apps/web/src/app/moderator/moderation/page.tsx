@@ -61,6 +61,7 @@ export default function ModerationPage() {
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [statusTotals, setStatusTotals] = React.useState<Record<string, number> | null>(null);
   const latestRequest = React.useRef(0);
 
   const fetchQueue = React.useCallback(async () => {
@@ -95,6 +96,21 @@ export default function ModerationPage() {
       void fetchQueue();
     }
   }, [canModerate, fetchQueue]);
+
+  React.useEffect(() => {
+    if (!canModerate) return;
+    let active = true;
+    const statuses = ['PENDING', 'APPROVED', 'REJECTED', 'HIDDEN'];
+    void Promise.all(statuses.map(async (value) => {
+      const result = await listModerationQueue({ status: value, page: 1, limit: 1 });
+      return [value, result.meta.totalItems] as const;
+    })).then((entries) => {
+      if (active) setStatusTotals(Object.fromEntries(entries));
+    }).catch(() => {
+      if (active) setStatusTotals(null);
+    });
+    return () => { active = false; };
+  }, [canModerate]);
 
   const handleStatusChange = (value: string) => {
     setStatus(value);
@@ -165,6 +181,21 @@ export default function ModerationPage() {
   return (
     <div className="space-y-6">
       {header}
+
+      <section aria-label="Tổng quan kiểm duyệt" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { value: 'PENDING', label: 'Chờ xử lý', tint: 'border-amber-500/30 bg-amber-500/5 text-amber-800' },
+          { value: 'APPROVED', label: 'Đã duyệt', tint: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-800' },
+          { value: 'REJECTED', label: 'Đã từ chối', tint: 'border-rose-500/30 bg-rose-500/5 text-rose-800' },
+          { value: 'HIDDEN', label: 'Đã ẩn', tint: 'border-violet-500/30 bg-violet-500/5 text-violet-800' },
+        ].map((metric) => (
+          <button key={metric.value} type="button" onClick={() => handleStatusChange(metric.value)} className={`rounded-xl border p-4 text-left transition-shadow hover:shadow-sm ${metric.tint}`}>
+            <span className="block text-sm font-medium">{metric.label}</span>
+            <span className="mt-1 block text-2xl font-bold tabular-nums">{statusTotals ? (statusTotals[metric.value] ?? 0).toLocaleString('vi-VN') : '—'}</span>
+            <span className="mt-1 block text-xs opacity-80">{status === metric.value ? 'Đang xem danh sách này' : 'Mở danh sách'}</span>
+          </button>
+        ))}
+      </section>
 
       <Card className="p-4">
         <div className="grid gap-4 sm:grid-cols-3 sm:items-end">

@@ -622,6 +622,13 @@ export enum CompanyVerificationStatus {
   REJECTED = 'REJECTED',
 }
 
+export enum EmployerType {
+  INDIVIDUAL = 'INDIVIDUAL',
+  HOUSEHOLD_BUSINESS = 'HOUSEHOLD_BUSINESS',
+  SMALL_BUSINESS = 'SMALL_BUSINESS',
+  COMPANY = 'COMPANY',
+}
+
 export enum BranchStatus {
   ACTIVE = 'ACTIVE',
   PAUSED = 'PAUSED',
@@ -637,9 +644,10 @@ export enum DocumentType {
 export interface CompanyDto {
   id: string;
   name: string;
+  employerType: EmployerType;
   legalName?: string | null;
   representativeName?: string | null;
-  taxId: string;
+  taxId?: string | null;
   website?: string | null;
   industry?: string | null;
   companySize?: string | null;
@@ -677,6 +685,7 @@ export interface CompanyBranchDto {
   email?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  mapUrl?: string | null;
   isHeadquarter: boolean;
   status: BranchStatus;
   createdAt: string;
@@ -713,9 +722,10 @@ export interface VerificationDocumentAttachmentInput {
 
 export interface CreateCompanyRequestDto {
   name: string;
+  employerType?: EmployerType;
   legalName?: string | null;
   representativeName?: string | null;
-  taxId: string;
+  taxId?: string | null;
   website?: string | null;
   industry?: string | null;
   companySize?: string | null;
@@ -768,6 +778,7 @@ export interface CreateCompanyBranchRequestDto {
   email?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  mapUrl?: string | null;
   isHeadquarter?: boolean;
 }
 
@@ -782,6 +793,7 @@ export interface UpdateCompanyBranchRequestDto {
   email?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  mapUrl?: string | null;
   isHeadquarter?: boolean;
   status?: BranchStatus;
 }
@@ -1213,6 +1225,7 @@ export interface CompanyReviewListDto {
 export interface PublicCompanyDto {
   id: string;
   name: string;
+  employerType: EmployerType;
   legalName?: string | null;
   representativeName?: string | null;
   website?: string | null;
@@ -1235,6 +1248,9 @@ export interface PublicCompanyBranchDto {
   city: string;
   country?: string;
   phone?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  mapUrl?: string | null;
   isHeadquarter: boolean;
   status: BranchStatus;
 }

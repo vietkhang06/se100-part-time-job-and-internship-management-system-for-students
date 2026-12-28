@@ -1,11 +1,12 @@
-import { CompanyDto, CompanyVerificationStatus, PublicCompanyDto } from '@campusjob/contracts';
+import { CompanyDto, CompanyVerificationStatus, EmployerType, PublicCompanyDto } from '@campusjob/contracts';
 
 export interface CompanyProps {
   id: string;
   name: string;
   legalName?: string | null;
   representativeName?: string | null;
-  taxId: string;
+  taxId?: string | null;
+  employerType?: EmployerType;
   website?: string | null;
   industry?: string | null;
   companySize?: string | null;
@@ -24,7 +25,8 @@ export class CompanyEntity {
   private _name: string;
   private _legalName: string | null;
   private _representativeName: string | null;
-  private readonly _taxId: string;
+  private readonly _taxId: string | null;
+  private readonly _employerType: EmployerType;
   private _website: string | null;
   private _industry: string | null;
   private _companySize: string | null;
@@ -42,7 +44,8 @@ export class CompanyEntity {
     this._name = props.name;
     this._legalName = props.legalName ?? null;
     this._representativeName = props.representativeName ?? null;
-    this._taxId = props.taxId;
+    this._taxId = props.taxId ?? null;
+    this._employerType = props.employerType ?? EmployerType.COMPANY;
     this._website = props.website ?? null;
     this._industry = props.industry ?? null;
     this._companySize = props.companySize ?? null;
@@ -72,8 +75,12 @@ export class CompanyEntity {
     return this._representativeName;
   }
 
-  get taxId(): string {
+  get taxId(): string | null {
     return this._taxId;
+  }
+
+  get employerType(): EmployerType {
+    return this._employerType;
   }
 
   get website(): string | null {
@@ -124,7 +131,7 @@ export class CompanyEntity {
    * Acceptance Criterion: "hồ sơ chưa duyệt không được đăng tin công khai"
    */
   canPublishJob(): boolean {
-    return this._verificationStatus === CompanyVerificationStatus.VERIFIED;
+    return this._employerType !== EmployerType.COMPANY || this._verificationStatus === CompanyVerificationStatus.VERIFIED;
   }
 
   updateProfile(data: {
@@ -193,6 +200,7 @@ export class CompanyEntity {
     return {
       id: this._id,
       name: this._name,
+      employerType: this._employerType,
       legalName: this._legalName,
       representativeName: this._representativeName,
       taxId: this._taxId,
@@ -213,6 +221,7 @@ export class CompanyEntity {
     return {
       id: this._id,
       name: this._name,
+      employerType: this._employerType,
       legalName: this._legalName,
       representativeName: this._representativeName,
       website: this._website,

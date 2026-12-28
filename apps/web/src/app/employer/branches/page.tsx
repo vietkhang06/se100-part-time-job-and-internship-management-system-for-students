@@ -15,7 +15,7 @@ import { Alert } from '@/components/ui/alert';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
-import { LocationPicker } from '@/components/maps/location-picker';
+import { getMapTarget, LocationPicker } from '@/components/maps/location-picker';
 import {
   fetchEmployerBranches,
   createEmployerBranch,
@@ -50,6 +50,7 @@ export default function EmployerBranchesPage() {
   const [email, setEmail] = React.useState('');
   const [latitude, setLatitude] = React.useState<string>('');
   const [longitude, setLongitude] = React.useState<string>('');
+  const [mapUrl, setMapUrl] = React.useState<string | null>(null);
   const [isHeadquarter, setIsHeadquarter] = React.useState(false);
 
   // Delete modal
@@ -86,6 +87,7 @@ export default function EmployerBranchesPage() {
     setEmail('');
     setLatitude('');
     setLongitude('');
+    setMapUrl(null);
     setIsHeadquarter(false);
     setFormError(null);
     setIsModalOpen(true);
@@ -102,32 +104,10 @@ export default function EmployerBranchesPage() {
     setEmail(b.email || '');
     setLatitude(b.latitude != null ? String(b.latitude) : '');
     setLongitude(b.longitude != null ? String(b.longitude) : '');
+    setMapUrl(b.mapUrl ?? null);
     setIsHeadquarter(b.isHeadquarter);
     setFormError(null);
     setIsModalOpen(true);
-  };
-
-  const validateCoordinates = (latStr: string, lngStr: string): { lat?: number; lng?: number; error?: string } => {
-    let lat: number | undefined = undefined;
-    let lng: number | undefined = undefined;
-
-    if (latStr.trim()) {
-      const parsedLat = Number(latStr);
-      if (isNaN(parsedLat) || parsedLat < -90 || parsedLat > 90) {
-        return { error: 'Vĩ độ (latitude) phải là số từ -90 đến 90.' };
-      }
-      lat = parsedLat;
-    }
-
-    if (lngStr.trim()) {
-      const parsedLng = Number(lngStr);
-      if (isNaN(parsedLng) || parsedLng < -180 || parsedLng > 180) {
-        return { error: 'Kinh độ (longitude) phải là số từ -180 đến 180.' };
-      }
-      lng = parsedLng;
-    }
-
-    return { lat, lng };
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -145,11 +125,8 @@ export default function EmployerBranchesPage() {
       return;
     }
 
-    const { lat, lng, error: coordError } = validateCoordinates(latitude, longitude);
-    if (coordError) {
-      setFormError(coordError);
-      return;
-    }
+    const lat = latitude.trim() ? Number(latitude) : null;
+    const lng = longitude.trim() ? Number(longitude) : null;
 
     try {
       setSubmitting(true);
@@ -166,6 +143,7 @@ export default function EmployerBranchesPage() {
           email: email.trim() || null,
           latitude: lat ?? null,
           longitude: lng ?? null,
+          mapUrl,
           isHeadquarter,
         });
         setSuccess(`Cập nhật chi nhánh "${branchName}" thành công.`);
@@ -180,6 +158,7 @@ export default function EmployerBranchesPage() {
           email: email.trim() || null,
           latitude: lat ?? null,
           longitude: lng ?? null,
+          mapUrl,
           isHeadquarter,
         });
         setSuccess(`Thêm chi nhánh "${branchName}" thành công.`);
@@ -331,7 +310,8 @@ export default function EmployerBranchesPage() {
                   const query = b.latitude != null && b.longitude != null && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180
                     ? `${b.latitude},${b.longitude}`
                     : [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', ');
-                  return <iframe title={`Bản đồ ${b.branchName}`} className="h-48 w-full rounded-xl border border-border bg-secondary" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen src={`https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`} />;
+                  const embedUrl = b.mapUrl ? getMapTarget(b.mapUrl)?.embedUrl : null;
+                  return <iframe title={`Bản đồ ${b.branchName}`} className="h-48 w-full rounded-xl border border-border bg-secondary" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen src={embedUrl ?? `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`} />;
                 })()}
                 <div className="mt-auto grid grid-cols-1 gap-2 border-t border-border pt-3 sm:grid-cols-3">
                   <Button
@@ -424,19 +404,11 @@ export default function EmployerBranchesPage() {
             <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
 
-          <LocationPicker
-            latitude={latitude.trim() ? Number(latitude) : null}
-            longitude={longitude.trim() ? Number(longitude) : null}
-            onSelect={({ lat, lng }) => {
-              setLatitude(lat.toFixed(6));
-              setLongitude(lng.toFixed(6));
-            }}
-          />
-          <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-muted/30 p-3 sm:grid-cols-2">
-            <p className="text-xs text-muted-foreground">Vĩ độ <span className="mt-1 block break-all font-medium text-foreground">{latitude || 'Chưa ghim vị trí'}</span></p>
-            <p className="text-xs text-muted-foreground">Kinh độ <span className="mt-1 block break-all font-medium text-foreground">{longitude || 'Chưa ghim vị trí'}</span></p>
-          </div>
-
+          <LocationPicker value={mapUrl} onConfirm={({ mapUrl: confirmedUrl, latitude: lat, longitude: lng }) => {
+            setMapUrl(confirmedUrl || null);
+            setLatitude(lat === null ? '' : lat.toFixed(6));
+            setLongitude(lng === null ? '' : lng.toFixed(6));
+          }} />
           <div className="flex items-center gap-2 pt-2">
             <input
               type="checkbox"

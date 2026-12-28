@@ -88,6 +88,7 @@ export class UpdateBranchUseCase {
       email: dto.email,
       latitude: dto.latitude,
       longitude: dto.longitude,
+      mapUrl: dto.mapUrl,
       isHeadquarter: dto.isHeadquarter,
       status: dto.status,
     });

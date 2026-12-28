@@ -25,6 +25,7 @@ export class PrismaCompanyBranchRepository
       email: raw.email,
       latitude: raw.latitude,
       longitude: raw.longitude,
+      mapUrl: raw.mapUrl,
       isHeadquarter: raw.isHeadquarter,
       status: raw.status as BranchStatus,
       createdAt: raw.createdAt,
@@ -59,6 +60,7 @@ export class PrismaCompanyBranchRepository
     email?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    mapUrl?: string | null;
     isHeadquarter?: boolean;
   }): Promise<CompanyBranchEntity> {
     const created = await this.prisma.companyBranch.create({
@@ -74,6 +76,7 @@ export class PrismaCompanyBranchRepository
         email: data.email ?? null,
         latitude: data.latitude ?? null,
         longitude: data.longitude ?? null,
+        mapUrl: data.mapUrl ?? null,
         isHeadquarter: data.isHeadquarter ?? false,
       },
     });
@@ -94,6 +97,7 @@ export class PrismaCompanyBranchRepository
         email: branch.email,
         latitude: branch.latitude,
         longitude: branch.longitude,
+        mapUrl: branch.mapUrl,
         isHeadquarter: branch.isHeadquarter,
         status: branch.status as unknown as PrismaBranchStatus,
       },
