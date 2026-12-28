@@ -370,6 +370,11 @@ export default function CompanyDetailPage() {
                           Trụ sở chính
                         </Badge>
                       )}
+                      {b.status === 'PAUSED' && (
+                        <Badge variant="secondary" className="shrink-0 border border-amber-500/25 bg-amber-500/10 text-[10px] text-amber-700">
+                          Tạm ngưng nhận tin mới
+                        </Badge>
+                      )}
                     </div>
                     <p className="flex min-w-0 items-start gap-1.5 text-xs text-muted-foreground" title={b.addressLine}>
                       <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { CompanyBranch } from '@prisma/client';
+import { BranchStatus as PrismaBranchStatus, type CompanyBranch } from '@prisma/client';
+import { BranchStatus } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import { ICompanyBranchRepository } from '../../domain/repositories/company-branch.repository.interface';
 import { CompanyBranchEntity } from '../../domain/entities/company-branch.entity';
@@ -25,6 +26,7 @@ export class PrismaCompanyBranchRepository
       latitude: raw.latitude,
       longitude: raw.longitude,
       isHeadquarter: raw.isHeadquarter,
+      status: raw.status as BranchStatus,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
     });
@@ -93,6 +95,7 @@ export class PrismaCompanyBranchRepository
         latitude: branch.latitude,
         longitude: branch.longitude,
         isHeadquarter: branch.isHeadquarter,
+        status: branch.status as unknown as PrismaBranchStatus,
       },
     });
     return this.toDomain(updated);

@@ -4,13 +4,19 @@ import {
   IsEmail,
   IsBoolean,
   IsNumber,
+  IsEnum,
   Min,
   Max,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { UpdateCompanyBranchRequestDto } from '@campusjob/contracts';
+import { BranchStatus, UpdateCompanyBranchRequestDto } from '@campusjob/contracts';
 
 export class UpdateCompanyBranchDto implements UpdateCompanyBranchRequestDto {
+  @ApiPropertyOptional({ enum: BranchStatus, description: 'Trạng thái vận hành của chi nhánh' })
+  @IsOptional()
+  @IsEnum(BranchStatus)
+  status?: BranchStatus;
+
   @ApiPropertyOptional({ description: 'Tên chi nhánh' })
   @IsOptional()
   @IsString({ message: 'Tên chi nhánh phải là chuỗi ký tự.' })

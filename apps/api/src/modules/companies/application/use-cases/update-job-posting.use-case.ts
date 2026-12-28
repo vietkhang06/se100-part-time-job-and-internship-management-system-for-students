@@ -7,6 +7,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import {
+  BranchStatus,
   CompanyErrorCode,
   JobErrorCode,
   JobPostingResponseDto,
@@ -102,6 +103,14 @@ export class UpdateJobPostingUseCase {
             'Chi nhánh được chọn không tồn tại hoặc không thuộc doanh nghiệp của bạn.',
           error: 'Forbidden',
           code: JobErrorCode.JOB_BRANCH_NOT_OWNED,
+        });
+      }
+      if (branch.status !== BranchStatus.ACTIVE) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Chi nhánh đang tạm ngưng và chưa thể được chọn cho tin tuyển dụng.',
+          error: 'Bad Request',
+          code: CompanyErrorCode.BRANCH_PAUSED,
         });
       }
     }

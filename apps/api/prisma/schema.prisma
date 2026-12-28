@@ -444,6 +444,11 @@ enum CompanyVerificationStatus {
   REJECTED
 }
 
+enum BranchStatus {
+  ACTIVE
+  PAUSED
+}
+
 enum DocumentType {
   BUSINESS_LICENSE
   TAX_REGISTRATION
@@ -513,6 +518,7 @@ model CompanyBranch {
   latitude      Float?
   longitude     Float?
   isHeadquarter Boolean  @default(false)
+  status        BranchStatus @default(ACTIVE)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

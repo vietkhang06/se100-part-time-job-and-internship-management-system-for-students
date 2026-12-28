@@ -218,6 +218,7 @@ export class PrismaCompanyRepository implements ICompanyRepository {
             latitude: b.latitude,
             longitude: b.longitude,
             isHeadquarter: b.isHeadquarter,
+            status: b.status as unknown as import('@campusjob/contracts').BranchStatus,
             createdAt: b.createdAt,
             updatedAt: b.updatedAt,
           }),

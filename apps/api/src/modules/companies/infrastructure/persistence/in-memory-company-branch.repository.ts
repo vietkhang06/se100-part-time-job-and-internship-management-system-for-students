@@ -94,6 +94,7 @@ export class InMemoryCompanyBranchRepository
       latitude: entity.latitude,
       longitude: entity.longitude,
       isHeadquarter: entity.isHeadquarter,
+      status: entity.status,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     });

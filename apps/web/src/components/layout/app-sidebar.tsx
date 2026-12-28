@@ -140,7 +140,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
         const companyNeedsAttention = company.status === 'fulfilled' && (company.value.company.verificationStatus === CompanyVerificationStatus.UNVERIFIED || company.value.company.verificationStatus === CompanyVerificationStatus.REJECTED);
         const nextBadges: Record<string, SidebarCountBadge[]> = {
           '/employer/company': badgeList(companyNeedsAttention ? { count: 1, label: 'việc cần hoàn thiện hồ sơ', tone: company.value.company.verificationStatus === CompanyVerificationStatus.REJECTED ? 'red' : 'amber' } : null),
-          '/employer/branches': branches.status === 'fulfilled' ? badgeList({ count: branches.value.total, label: 'chi nhánh', tone: 'blue' }) : [],
+          '/employer/branches': branches.status === 'fulfilled' ? badgeList({ count: branches.value.data.filter((branch) => branch.status === 'ACTIVE').length, label: 'chi nhánh đang hoạt động', tone: 'blue' }) : [],
           '/employer/jobs': badgeList(
             open.status === 'fulfilled' ? { count: open.value.total, label: 'tin đang mở', tone: 'green' } : null,
             pending.status === 'fulfilled' ? { count: pending.value.total, label: 'tin chờ duyệt', tone: 'amber' } : null,

@@ -14,7 +14,7 @@ import {
   AlertTriangle,
   ShieldAlert,
 } from 'lucide-react';
-import { JobStatus, JobType } from '@campusjob/contracts';
+import { BranchStatus, JobStatus, JobType } from '@campusjob/contracts';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import type {
@@ -213,6 +213,7 @@ export default function EmployerJobsPage() {
     return jobSort === 'deadline-asc' ? dateA - dateB : dateB - dateA;
   }), [jobs, jobSort]);
   const paginatedJobs = sortedJobs.slice((jobPage - 1) * pageSize, jobPage * pageSize);
+  const selectableBranches = branches.filter((branch) => branch.status === BranchStatus.ACTIVE || branch.id === editingJob?.branchId);
 
   React.useEffect(() => {
     if (!authLoading && isAuthenticated) void loadData();
@@ -222,7 +223,7 @@ export default function EmployerJobsPage() {
   const openCreateModal = () => {
     setEditingJob(null);
     setTitle('');
-    setBranchId(branches[0]?.id || '');
+    setBranchId(branches.find((branch) => branch.status === BranchStatus.ACTIVE)?.id || '');
     setIndustry('');
     setType(JobType.PART_TIME);
     setSchedule('Linh hoạt theo lịch học');
@@ -415,7 +416,7 @@ export default function EmployerJobsPage() {
       <PageHeader
         title="Tin tuyển dụng của tôi"
         action={
-          <Button variant="primary" onClick={openCreateModal} disabled={authLoading || !isAuthenticated || loading || branches.length === 0} className="gap-2">
+          <Button variant="primary" onClick={openCreateModal} disabled={authLoading || !isAuthenticated || loading || !branches.some((branch) => branch.status === BranchStatus.ACTIVE)} className="gap-2">
             <Plus className="w-4 h-4" />
             <span>Tạo tin tuyển dụng</span>
           </Button>
@@ -448,6 +449,10 @@ export default function EmployerJobsPage() {
         </Alert>
       )}
 
+      {!loading && isAuthenticated && branches.length > 0 && !branches.some((branch) => branch.status === BranchStatus.ACTIVE) && !error && (
+        <Alert variant="warning">Tất cả chi nhánh đang tạm ngưng. Hãy kích hoạt một chi nhánh trước khi tạo tin mới. Tin hiện tại vẫn được quản lý bình thường.</Alert>
+      )}
+
       {loading && isAuthenticated && (
         <div className="py-16 flex flex-col items-center justify-center gap-3">
           <Spinner className="w-8 h-8 text-primary" />
@@ -460,7 +465,7 @@ export default function EmployerJobsPage() {
           title={jobStatus ? 'Không có tin phù hợp' : 'Chưa có tin tuyển dụng nào'}
           description={jobStatus ? 'Chọn trạng thái khác hoặc xóa bộ lọc để xem tất cả tin.' : 'Tạo tin tuyển dụng đầu tiên để tìm ứng viên.'}
           actionLabel="Tạo tin tuyển dụng ngay"
-          onAction={branches.length > 0 ? openCreateModal : undefined}
+          onAction={branches.some((branch) => branch.status === BranchStatus.ACTIVE) ? openCreateModal : undefined}
         />
       )}
 
@@ -685,12 +690,12 @@ export default function EmployerJobsPage() {
               onChange={(e) => setBranchId(e.target.value)}
               required
             >
-              {branches.length === 0 ? (
-                <option value="">(Chưa có chi nhánh - Vui lòng tạo chi nhánh trước)</option>
+          {selectableBranches.length === 0 ? (
+                <option value="">(Không có chi nhánh hoạt động - vui lòng kích hoạt chi nhánh)</option>
               ) : (
-                branches.map((b) => (
+                selectableBranches.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.branchName} ({b.city})
+                    {b.branchName} ({b.city}){b.status === BranchStatus.PAUSED ? ' · Đang tạm ngưng' : ''}
                   </option>
                 ))
               )}

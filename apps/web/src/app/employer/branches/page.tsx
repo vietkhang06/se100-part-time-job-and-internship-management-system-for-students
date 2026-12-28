@@ -2,12 +2,10 @@
 
 import * as React from 'react';
 import {
-  MapPin, Building2,
-  Plus,
-  Edit,
-  Trash2,
+  MapPin, Building2, Plus, Edit, Trash2, Pause, Play,
+  CheckCircle2, CirclePause,
 } from 'lucide-react';
-import type { CompanyBranchDto } from '@campusjob/contracts';
+import { BranchStatus, type CompanyBranchDto } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,6 +31,8 @@ export default function EmployerBranchesPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
   const [branches, setBranches] = React.useState<CompanyBranchDto[]>([]);
+  const [statusFilter, setStatusFilter] = React.useState<'ALL' | BranchStatus>('ALL');
+  const [statusUpdatingId, setStatusUpdatingId] = React.useState<string | null>(null);
 
   // Create / Edit modal
   const [isModalOpen, setIsModalOpen] = React.useState(false);
@@ -211,6 +211,30 @@ export default function EmployerBranchesPage() {
     }
   };
 
+  const handleStatusChange = async (branch: CompanyBranchDto) => {
+    if (statusUpdatingId) return;
+    const nextStatus = branch.status === BranchStatus.ACTIVE ? BranchStatus.PAUSED : BranchStatus.ACTIVE;
+    setStatusUpdatingId(branch.id);
+    setError(null);
+    try {
+      await updateEmployerBranch(branch.id, { status: nextStatus });
+      setBranches((current) => current.map((item) => item.id === branch.id ? { ...item, status: nextStatus } : item));
+      setSuccess(nextStatus === BranchStatus.PAUSED
+        ? `Đã tạm ngưng ${branch.branchName}. Tin hiện tại vẫn giữ nguyên.`
+        : `Đã kích hoạt lại ${branch.branchName}.`);
+    } catch (err: unknown) {
+      setError(getM03ErrorMessage(err, 'Không thể cập nhật trạng thái chi nhánh.'));
+    } finally {
+      setStatusUpdatingId(null);
+    }
+  };
+
+  const activeCount = branches.filter((branch) => branch.status === BranchStatus.ACTIVE).length;
+  const pausedCount = branches.length - activeCount;
+  const visibleBranches = [...branches]
+    .filter((branch) => statusFilter === 'ALL' || branch.status === statusFilter)
+    .sort((a, b) => Number(b.isHeadquarter) - Number(a.isHeadquarter) || Number(a.status === BranchStatus.PAUSED) - Number(b.status === BranchStatus.PAUSED));
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -225,6 +249,25 @@ export default function EmployerBranchesPage() {
 
       {error && <Alert variant="destructive">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}
+      {!loading && branches.length > 0 && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <button type="button" onClick={() => setStatusFilter('ALL')} className={`rounded-xl border bg-card p-4 text-left transition-colors ${statusFilter === 'ALL' ? 'border-primary ring-1 ring-primary/30' : 'border-border hover:border-primary/40'}`}>
+              <span className="block text-sm text-muted-foreground">Tất cả chi nhánh</span>
+              <span className="mt-1 block text-2xl font-bold text-foreground">{branches.length}</span>
+            </button>
+            <button type="button" onClick={() => setStatusFilter(BranchStatus.ACTIVE)} className={`rounded-xl border bg-card p-4 text-left transition-colors ${statusFilter === BranchStatus.ACTIVE ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-border hover:border-emerald-500/40'}`}>
+              <span className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 text-emerald-600" />Đang hoạt động</span>
+              <span className="mt-1 block text-2xl font-bold text-emerald-700">{activeCount}</span>
+            </button>
+            <button type="button" onClick={() => setStatusFilter(BranchStatus.PAUSED)} className={`rounded-xl border bg-card p-4 text-left transition-colors ${statusFilter === BranchStatus.PAUSED ? 'border-amber-500 ring-1 ring-amber-500/30' : 'border-border hover:border-amber-500/40'}`}>
+              <span className="flex items-center gap-2 text-sm text-muted-foreground"><CirclePause className="size-4 text-amber-600" />Đang tạm ngưng</span>
+              <span className="mt-1 block text-2xl font-bold text-amber-700">{pausedCount}</span>
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground">Chi nhánh tạm ngưng sẽ không dùng được cho tin tuyển dụng mới. Tin đã tạo và hồ sơ ứng tuyển hiện tại không bị thay đổi.</p>
+        </div>
+      )}
       {!authLoading && !isAuthenticated && (
         <Alert variant="destructive">Vui lòng đăng nhập bằng tài khoản nhà tuyển dụng.</Alert>
       )}
@@ -246,9 +289,9 @@ export default function EmployerBranchesPage() {
       )}
 
       {!authLoading && isAuthenticated && !loading && branches.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[...branches].sort((a, b) => Number(b.isHeadquarter) - Number(a.isHeadquarter)).map((b) => (
-            <Card key={b.id} className={`hover:shadow-sm transition-shadow flex flex-col justify-between ${b.isHeadquarter ? "border-primary border-2" : "border-border"}`}>
+        visibleBranches.length > 0 ? <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {visibleBranches.map((b) => (
+            <Card key={b.id} className={`flex flex-col justify-between transition-all hover:shadow-sm ${b.isHeadquarter ? 'border-primary border-2' : 'border-border'} ${b.status === BranchStatus.PAUSED ? 'opacity-70 grayscale-[0.2]' : ''}`}>
               <CardContent className="p-5 space-y-3 flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -256,12 +299,18 @@ export default function EmployerBranchesPage() {
                       {b.isHeadquarter ? <Building2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" /> : <MapPin aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />}
                       <span className="line-clamp-2 min-w-0">{b.branchName}</span>
                     </h3>
-                    {b.isHeadquarter && (
-                      <Badge variant="secondary" className="shrink-0 gap-1 whitespace-nowrap border border-primary/30 bg-primary/10 text-sm text-primary">
-                        <Building2 className="size-3.5" aria-hidden="true" />
-                        Trụ sở chính
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                      {b.isHeadquarter && (
+                        <Badge variant="secondary" className="gap-1 whitespace-nowrap border border-primary/30 bg-primary/10 text-sm text-primary">
+                          <Building2 className="size-3.5" aria-hidden="true" />
+                          Trụ sở chính
+                        </Badge>
+                      )}
+                      <Badge variant="secondary" className={b.status === BranchStatus.ACTIVE ? 'gap-1 border border-emerald-500/25 bg-emerald-500/10 text-emerald-700' : 'gap-1 border border-amber-500/25 bg-amber-500/10 text-amber-700'}>
+                        {b.status === BranchStatus.ACTIVE ? <CheckCircle2 className="size-3.5" aria-hidden="true" /> : <CirclePause className="size-3.5" aria-hidden="true" />}
+                        {b.status === BranchStatus.ACTIVE ? 'Đang hoạt động' : 'Tạm ngưng'}
                       </Badge>
-                    )}
+                    </div>
                   </div>
 
                   <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
@@ -301,6 +350,17 @@ export default function EmployerBranchesPage() {
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={() => void handleStatusChange(b)}
+                    disabled={statusUpdatingId !== null}
+                    className={b.status === BranchStatus.ACTIVE ? 'gap-1.5 text-amber-700 hover:bg-amber-50' : 'gap-1.5 text-emerald-700 hover:bg-emerald-50'}
+                    aria-label={`${b.status === BranchStatus.ACTIVE ? 'Tạm ngưng' : 'Kích hoạt lại'} ${b.branchName}`}
+                  >
+                    {b.status === BranchStatus.ACTIVE ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+                    <span>{statusUpdatingId === b.id ? 'Đang lưu...' : b.status === BranchStatus.ACTIVE ? 'Tạm ngưng' : 'Kích hoạt'}</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => openEditModal(b)}
                     className="gap-1.5"
                     aria-label={`Sửa ${b.branchName}`}
@@ -325,7 +385,7 @@ export default function EmployerBranchesPage() {
               </CardContent>
             </Card>
           ))}
-        </div>
+        </div> : <EmptyState title="Không có chi nhánh ở trạng thái này" description="Hãy đổi bộ lọc hoặc cập nhật trạng thái của một chi nhánh." />
       )}
 
       {/* Create / Edit Modal */}

@@ -62,6 +62,7 @@ export enum CompanyErrorCode {
   REJECTION_REASON_REQUIRED = 'REJECTION_REASON_REQUIRED',
   BRANCH_NOT_FOUND = 'BRANCH_NOT_FOUND',
   BRANCH_IN_USE_CANNOT_DELETE = 'BRANCH_IN_USE_CANNOT_DELETE',
+  BRANCH_PAUSED = 'BRANCH_PAUSED',
   INVALID_COORDINATES = 'INVALID_COORDINATES',
   CROSS_COMPANY_BRANCH_FORBIDDEN = 'CROSS_COMPANY_BRANCH_FORBIDDEN',
   COMPANY_SUSPENDED = 'COMPANY_SUSPENDED',
@@ -621,6 +622,11 @@ export enum CompanyVerificationStatus {
   REJECTED = 'REJECTED',
 }
 
+export enum BranchStatus {
+  ACTIVE = 'ACTIVE',
+  PAUSED = 'PAUSED',
+}
+
 export enum DocumentType {
   BUSINESS_LICENSE = 'BUSINESS_LICENSE',
   TAX_REGISTRATION = 'TAX_REGISTRATION',
@@ -672,6 +678,7 @@ export interface CompanyBranchDto {
   latitude?: number | null;
   longitude?: number | null;
   isHeadquarter: boolean;
+  status: BranchStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -776,6 +783,7 @@ export interface UpdateCompanyBranchRequestDto {
   latitude?: number | null;
   longitude?: number | null;
   isHeadquarter?: boolean;
+  status?: BranchStatus;
 }
 
 export interface CompanyBranchResponseDto {
@@ -1228,6 +1236,7 @@ export interface PublicCompanyBranchDto {
   country?: string;
   phone?: string | null;
   isHeadquarter: boolean;
+  status: BranchStatus;
 }
 
 export interface PublicJobPostingDto {

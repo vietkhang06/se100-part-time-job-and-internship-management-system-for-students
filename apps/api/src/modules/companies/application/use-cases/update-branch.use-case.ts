@@ -89,6 +89,7 @@ export class UpdateBranchUseCase {
       latitude: dto.latitude,
       longitude: dto.longitude,
       isHeadquarter: dto.isHeadquarter,
+      status: dto.status,
     });
 
     const updated = await this.branchRepo.save(branch);
