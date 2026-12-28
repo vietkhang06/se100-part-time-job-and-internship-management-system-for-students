@@ -286,7 +286,7 @@ export default function CandidateInterviewsPage() {
                 </CardHeader>
                 <CardContent className="flex flex-1 flex-col gap-3 text-sm">
                   <div className="rounded-lg bg-muted/60 px-3 py-2.5">
-                    <p className="font-semibold tabular-nums">{formatDateTime(interview.scheduledAt)}</p>
+                    <p className="font-semibold tabular-nums"><strong>{formatDateTime(interview.scheduledAt)}</strong></p>
                     <p className="mt-0.5 text-muted-foreground">{interview.mode === 'ONLINE' ? 'Phỏng vấn trực tuyến' : 'Phỏng vấn trực tiếp'}</p>
                   </div>
                   <p className="break-all text-muted-foreground">
