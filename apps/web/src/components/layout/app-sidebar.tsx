@@ -125,7 +125,7 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
         fetchEmployerJobs(1, 1, 'OPEN'),
         fetchEmployerJobs(1, 1, 'PENDING_APPROVAL'),
         fetchEmployerBranches(),
-        m04Api.workspaceCandidates({ status: 'SUBMITTED', order: 'desc', page: 1 }),
+        m04Api.workspaceCandidates({ status: 'SUBMITTED', order: 'newest', page: 1 }),
         m04Api.companyInterviews(start, end, '', 'all', 'all', { period: 'upcoming' }),
         listEmployerReviews(1, 50),
         listMyReports(1, 50),

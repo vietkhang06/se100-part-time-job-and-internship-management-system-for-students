@@ -16,6 +16,12 @@ test('Employer overview retries a failed source and shows the API total', async 
   );
   await page.route('**/api/v1/notifications/**', (route) => route.fulfill({ json: { unreadCount: 0 } }));
 
+  const orders = new Map<string, string | null>();
+  await page.route('**/api/v1/employer/applications?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    orders.set(params.get('status') ?? 'all', params.get('order'));
+    return route.fulfill({ json: { data: [], meta: { total: 0, page: 1, totalPages: 1 } } });
+  });
   let shouldFail = true;
   let limit: string | null = null;
   await page.route('**/api/v1/employer/jobs?*', (route) => {
@@ -31,6 +37,8 @@ test('Employer overview retries a failed source and shows the API total', async 
   shouldFail = false;
   await main.getByRole('button', { name: 'Thử lại' }).click();
   await expect(main.getByText('128', { exact: true })).toBeVisible();
+  await expect.poll(() => orders.get('all')).toBe('newest');
+  await expect.poll(() => orders.get('SUBMITTED')).toBe('newest');
   expect(limit).toBe('1');
   await expect(main.getByRole('link', { name: 'Quản lý tin tuyển dụng' })).toHaveAttribute('href', '/employer/jobs');
   await expect(main.getByRole('link', { name: /Hồ sơ ứng tuyển/ })).toHaveAttribute('href', '/employer/applications');
