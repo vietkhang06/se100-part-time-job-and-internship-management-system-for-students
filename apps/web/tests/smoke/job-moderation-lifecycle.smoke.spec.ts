@@ -47,11 +47,16 @@ test('Vòng đời kiểm duyệt tin tuyển dụng (P-TC-045)', async ({ page,
   async function revealCard(name: string) {
     await expect(page.getByText('Tổng cộng:', { exact: false })).toBeVisible();
     const target = card(name);
-    for (let pageNumber = 0; pageNumber < 20; pageNumber += 1) {
+    const pager = page.getByRole('navigation', { name: 'Phân trang' });
+    const pageLabel = pager.locator('[aria-live="polite"]');
+    const pageCount = Number((await pageLabel.innerText()).match(/\/\s*(\d+)/)?.[1] ?? 1);
+    for (let pageNumber = 0; pageNumber < pageCount; pageNumber += 1) {
       if (await target.count()) return;
-      const nextPage = page.getByRole('navigation', { name: 'Phân trang' }).getByRole('button', { name: 'Trang sau' });
+      const currentLabel = await pageLabel.innerText();
+      const nextPage = pager.getByRole('button', { name: 'Trang sau' });
       if (await nextPage.isDisabled()) break;
       await nextPage.click();
+      await expect(pageLabel).not.toHaveText(currentLabel);
     }
     throw new Error(`Không tìm thấy tin tuyển dụng trên các trang: ${name}`);
   }
@@ -134,6 +139,7 @@ test('Vòng đời kiểm duyệt tin tuyển dụng (P-TC-045)', async ({ page,
   const edit = page.getByRole('dialog', { name: 'Chỉnh sửa tin tuyển dụng' });
   await edit.getByLabel('Chức danh tuyển dụng').fill(updatedTitle);
   await edit.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(edit).toBeHidden();
   await revealCard(updatedTitle);
   await expect(card(updatedTitle).getByText('Chưa gửi duyệt', { exact: true })).toBeVisible();
   expect((await request.get(publicUrl)).status()).toBe(404);
