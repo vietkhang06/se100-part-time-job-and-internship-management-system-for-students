@@ -139,6 +139,12 @@ export const CANONICAL_INDUSTRIES = [
   'Giáo dục / Đào tạo',
   'Tài chính / Kế toán',
   'Thiết kế / Sáng tạo',
+  'Dữ liệu / Phân tích / AI',
+  'Logistics / Vận tải',
+  'Xây dựng / Kỹ thuật / Môi trường',
+  'Công nghệ y tế / HealthTech',
+  'Du lịch / Khách sạn / Dịch vụ',
+  'Nhân sự / Tuyển dụng',
 ] as const;
 
 export const JOB_SCHEDULES = [

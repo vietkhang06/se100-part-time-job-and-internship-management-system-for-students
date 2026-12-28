@@ -29,6 +29,36 @@ type Dataset = {
   jobs: Row[];
 };
 
+// A posting can be in a different field from its employer (e.g. Java at FinTech).
+const JOB_INDUSTRIES: Record<string, string> = {
+  JO001: 'Công nghệ thông tin',
+  JO002: 'Công nghệ thông tin',
+  JO003: 'Công nghệ thông tin',
+  JO004: 'Công nghệ thông tin',
+  JO005: 'Công nghệ thông tin',
+  JO006: 'Dữ liệu / Phân tích / AI',
+  JO007: 'Thiết kế / Sáng tạo',
+  JO008: 'Marketing / Truyền thông',
+  JO009: 'Thiết kế / Sáng tạo',
+  JO010: 'Bán hàng / Dịch vụ',
+  JO011: 'Bán hàng / Dịch vụ',
+  JO012: 'Tài chính / Kế toán',
+  JO013: 'Marketing / Truyền thông',
+  JO014: 'Giáo dục / Đào tạo',
+  JO015: 'Logistics / Vận tải',
+  JO016: 'Logistics / Vận tải',
+  JO017: 'Du lịch / Khách sạn / Dịch vụ',
+  JO018: 'Du lịch / Khách sạn / Dịch vụ',
+  JO019: 'Công nghệ y tế / HealthTech',
+  JO020: 'Marketing / Truyền thông',
+  JO021: 'Công nghệ thông tin',
+  JO022: 'Dữ liệu / Phân tích / AI',
+  JO023: 'Xây dựng / Kỹ thuật / Môi trường',
+  JO024: 'Xây dựng / Kỹ thuật / Môi trường',
+  JO025: 'Dữ liệu / Phân tích / AI',
+  JO026: 'Nhân sự / Tuyển dụng',
+};
+
 const prisma = new PrismaClient();
 const DEMO_PASSWORD = 'CampusJob@123';
 const SEED_TIME = new Date('2026-12-18T00:00:00.000Z');
@@ -368,7 +398,7 @@ async function main(): Promise<void> {
       branchId,
       title: text(source, 'title'),
       description: baseDescription,
-      industry: text(companyRows.find((row) => text(row, 'company_id') === text(source, 'company_id')) ?? {}, 'industry'),
+      industry: JOB_INDUSTRIES[externalId] ?? text(companyRows.find((row) => text(row, 'company_id') === text(source, 'company_id')) ?? {}, 'industry'),
       type: jobType(text(source, 'employment_type')),
       skills: requiredSkills,
       preferredSkills,
