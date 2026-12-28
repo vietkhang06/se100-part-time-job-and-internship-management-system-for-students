@@ -100,6 +100,12 @@ function jobStatus(value: string): JobStatus {
   throw new Error(`Unsupported job status in mock data: ${value}`);
 }
 
+const WORK_MODE_LABELS: Record<string, string> = {
+  Onsite: 'Làm việc tại văn phòng',
+  Hybrid: 'Làm việc kết hợp',
+  Remote: 'Làm việc từ xa',
+};
+
 function applicationStatus(value: string): ApplicationStatus {
   if (value === 'SUBMITTED') return ApplicationStatus.SUBMITTED;
   if (value === 'UNDER_REVIEW' || value === 'SHORTLISTED') return ApplicationStatus.REVIEWING;
@@ -377,7 +383,7 @@ async function main(): Promise<void> {
       salaryMin: number(source, 'salary_min_vnd') ? new Prisma.Decimal(number(source, 'salary_min_vnd')) : null,
       salaryMax: number(source, 'salary_max_vnd') ? new Prisma.Decimal(number(source, 'salary_max_vnd')) : null,
       isSalaryNegotiable: flag(source, 'salary_negotiable'),
-      schedule: `${text(source, 'work_mode')} · ${text(source, 'salary_period')}`,
+      schedule: WORK_MODE_LABELS[text(source, 'work_mode')] ?? text(source, 'work_mode'),
       benefits: text(source, 'benefits'),
       deadline: parseDate(text(source, 'deadline')),
       status: jobStatus(text(source, 'status')),
