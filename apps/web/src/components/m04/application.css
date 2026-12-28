@@ -52,6 +52,7 @@
 .nh-match small{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:500}
 .nh-match small svg,.nh-more svg,.nh-options svg:first-child{color:var(--nh-blue)}
 .nh-match p,.nh-options p,.nh-copy {color:var(--dim)}
+.nh-match > .flex > div:last-child {min-width:0;overflow-wrap:anywhere}
 .nh-ring{width:102px;height:102px;border-radius:50%;padding:6px;flex-shrink:0}
 .nh-ring>div{background:var(--surface);border-radius:50%;height:100%;display:grid;place-content:center;text-align:center;color:var(--dim);font-size:12px}
 .nh-ring b{font-size:26px;line-height:1.25;color:var(--ink)}
