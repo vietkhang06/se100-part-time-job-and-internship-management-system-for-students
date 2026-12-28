@@ -117,6 +117,27 @@ Chạy từ gốc repo có `.env`: `pnpm dev`. Chạy `powershell -NoProfile -Ex
 
 Volume `postgres_data_pgvector` là volume hiện hành. Volume Alpine cũ và các bản sao lưu trước hợp nhất được giữ riêng để phục hồi; không xóa volume khi chạy lại dự án.
 
+### Seed dữ liệu demo nhà tuyển dụng
+
+Sau khi PostgreSQL local đã sẵn sàng, chạy lệnh sau từ thư mục gốc repo trong PowerShell:
+
+```powershell
+$env:CAMPUSJOB_DEMO_SEED = 'YES'
+pnpm demo:seed
+Remove-Item Env:CAMPUSJOB_DEMO_SEED
+```
+
+Seed chỉ cho phép `NODE_ENV=development` và `DATABASE_URL` trỏ tới `localhost`/`127.0.0.1` với database có tên chính xác `campusjob`. Lệnh upsert dữ liệu demo đã biết, không xóa hoặc truncate dữ liệu khác. Có thể chạy lại để đưa các bản ghi demo về trạng thái chuẩn.
+
+Lệnh tạo 2 tài khoản nhà tuyển dụng, 2 hồ sơ công ty đã xác minh, 4 chi nhánh có tọa độ bản đồ, 10 tin tuyển dụng với trạng thái đang mở/tạm dừng/chờ duyệt/đã đóng, cùng số lượt xem và lưu mẫu ổn định cho biểu đồ. Các số lượt xem/lưu là dữ liệu tổng hợp chỉ dùng để kiểm thử giao diện.
+
+| Email | Công ty |
+|---|---|
+| `hr001@campusjob.example.test` | ByteBridge Software |
+| `talent@novapay.example.test` | NovaPay |
+
+Mật khẩu chung local demo: `CampusJobDemo!2026`. Không dùng tài khoản hoặc mật khẩu này ngoài môi trường local.
+
 ---
 
 ## 5. Điều kiện tiên quyết (Prerequisites)
