@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ModerationItemDto, PaginatedResponse } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -53,6 +53,8 @@ export default function ModerationPage() {
 }
 
 function ModerationPageContent() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const role: string | null = user ? user.role : null;
@@ -69,14 +71,26 @@ function ModerationPageContent() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [statusTotals, setStatusTotals] = React.useState<Record<string, number> | null>(null);
   const latestRequest = React.useRef(0);
+  const latestTotalsRequest = React.useRef(0);
 
   React.useEffect(() => {
     if (searchParams.has('targetType')) setTargetType(searchParams.get('targetType') ?? '');
     else setTargetType('');
     setStatus(searchParams.get('status') ?? 'PENDING');
     setAssignedToMe(searchParams.get('assignedToMe') === 'true');
-    setPage(1);
+    const requestedPage = Number(searchParams.get('page') ?? 1);
+    setPage(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
   }, [searchParams]);
+
+  const updateUrl = React.useCallback((updates: Record<string, string | null>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(updates)) {
+      if (value === null || value === '') params.delete(key);
+      else params.set(key, value);
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
 
   const fetchQueue = React.useCallback(async () => {
     const requestId = ++latestRequest.current;
@@ -111,32 +125,44 @@ function ModerationPageContent() {
     }
   }, [canModerate, fetchQueue]);
 
-  React.useEffect(() => {
+  const fetchStatusTotals = React.useCallback(async () => {
     if (!canModerate) return;
-    let active = true;
+    const requestId = ++latestTotalsRequest.current;
     const statuses = ['PENDING', 'APPROVED', 'REJECTED', 'HIDDEN'];
-    void Promise.all(statuses.map(async (value) => {
-      const result = await listModerationQueue({ status: value, page: 1, limit: 1 });
-      return [value, result.meta.totalItems] as const;
-    })).then((entries) => {
-      if (active) setStatusTotals(Object.fromEntries(entries));
-    }).catch(() => {
-      if (active) setStatusTotals(null);
-    });
-    return () => { active = false; };
+    try {
+      const entries = await Promise.all(statuses.map(async (value) => {
+        const result = await listModerationQueue({ status: value, page: 1, limit: 1 });
+        return [value, result.meta.totalItems] as const;
+      }));
+      if (requestId === latestTotalsRequest.current) setStatusTotals(Object.fromEntries(entries));
+    } catch {
+      if (requestId === latestTotalsRequest.current) setStatusTotals(null);
+    }
   }, [canModerate]);
+
+  React.useEffect(() => {
+    if (canModerate) void fetchStatusTotals();
+  }, [canModerate, fetchStatusTotals]);
+
+  const refreshAll = () => {
+    void fetchQueue();
+    void fetchStatusTotals();
+  };
 
   const handleStatusChange = (value: string) => {
     setStatus(value);
     setPage(1);
+    updateUrl({ status: value === 'PENDING' ? null : value, page: null });
   };
   const handleTargetTypeChange = (value: string) => {
     setTargetType(value);
     setPage(1);
+    updateUrl({ targetType: value || null, page: null });
   };
   const handleAssignedToMeChange = (checked: boolean) => {
     setAssignedToMe(checked);
     setPage(1);
+    updateUrl({ assignedToMe: checked ? 'true' : null, page: null });
   };
 
   const header = (
@@ -145,7 +171,7 @@ function ModerationPageContent() {
       description="Kiểm duyệt tin tuyển dụng, đánh giá và báo cáo vi phạm trong hàng chờ."
       action={
         canModerate ? (
-          <Button type="button" variant="outline" onClick={() => void fetchQueue()} disabled={isLoading}>
+          <Button type="button" variant="outline" onClick={refreshAll} disabled={isLoading}>
             Làm mới
           </Button>
         ) : undefined
@@ -292,7 +318,11 @@ function ModerationPageContent() {
               size="sm"
               variant="outline"
               disabled={!meta.hasPrevPage || isLoading}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                const nextPage = Math.max(1, page - 1);
+                setPage(nextPage);
+                updateUrl({ page: nextPage > 1 ? String(nextPage) : null });
+              }}
             >
               Trước
             </Button>
@@ -301,7 +331,11 @@ function ModerationPageContent() {
               size="sm"
               variant="outline"
               disabled={!meta.hasNextPage || isLoading}
-              onClick={() => setPage((p) => p + 1)}
+              onClick={() => {
+                const nextPage = page + 1;
+                setPage(nextPage);
+                updateUrl({ page: String(nextPage) });
+              }}
             >
               Sau
             </Button>
@@ -315,7 +349,7 @@ function ModerationPageContent() {
         currentUserId={user?.id ?? ''}
         isAdmin={role === 'ADMIN'}
         onClose={() => setSelectedId(null)}
-        onChanged={() => void fetchQueue()}
+        onChanged={refreshAll}
       />
     </div>
   );

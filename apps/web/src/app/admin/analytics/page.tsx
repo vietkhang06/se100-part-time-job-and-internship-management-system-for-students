@@ -41,6 +41,7 @@ function defaultDates(): AnalyticsFilters {
 
 function YearTrendChart() {
   const currentYear = new Date().getFullYear();
+  const years = [currentYear, currentYear - 1, currentYear - 2, currentYear - 3, currentYear - 4];
   const [year, setYear] = React.useState(currentYear);
   const [compareYear, setCompareYear] = React.useState(currentYear - 1);
   const load = React.useCallback(async () => {
@@ -78,8 +79,12 @@ function YearTrendChart() {
           <div><h2 className="font-semibold text-foreground">Tin đăng theo tháng</h2><p className="mt-1 text-sm text-muted-foreground">So sánh số tin được tạo theo tháng giữa hai năm, lấy trực tiếp từ dữ liệu hiện có.</p></div>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Select label="Năm" value={String(year)} onChange={event => setYear(Number(event.target.value))} options={[currentYear, currentYear - 1, currentYear - 2, currentYear - 3, currentYear - 4].map(value => ({ value: String(value), label: String(value) }))} />
-          <Select label="So sánh với" value={String(compareYear)} onChange={event => setCompareYear(Number(event.target.value))} options={[currentYear, currentYear - 1, currentYear - 2, currentYear - 3, currentYear - 4].filter(value => value !== year).map(value => ({ value: String(value), label: String(value) }))} />
+          <Select label="Năm" value={String(year)} onChange={event => {
+            const nextYear = Number(event.target.value);
+            setYear(nextYear);
+            if (compareYear === nextYear) setCompareYear(years.find(value => value !== nextYear) ?? nextYear - 1);
+          }} options={years.map(value => ({ value: String(value), label: String(value) }))} />
+          <Select label="So sánh với" value={String(compareYear)} onChange={event => setCompareYear(Number(event.target.value))} options={years.filter(value => value !== year).map(value => ({ value: String(value), label: String(value) }))} />
           <Button type="button" variant="outline" className="self-end" onClick={() => void reload()} disabled={isLoading} aria-label="Làm mới biểu đồ"><RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} /></Button>
         </div>
       </div>
