@@ -19,8 +19,13 @@ Tổng gói: 24 tài khoản (1 admin, 1 moderator, 10 employer, 12 student), 10
 
 1. Cài Docker và pnpm theo README ở thư mục gốc.
 2. Khởi chạy PostgreSQL local: `docker compose -f infra/docker-compose.yml up -d postgres`.
-3. Tạo/cập nhật schema: `pnpm --filter @campusjob/api prisma:migrate:deploy`.
-4. Nạp bộ dữ liệu: `pnpm --filter @campusjob/api demo:seed`.
+3. Tạo/cập nhật schema: `pnpm db:deploy`.
+4. Nạp bộ dữ liệu trong PowerShell (lệnh root `demo:seed` không tự nạp `.env`):
+   ```powershell
+   $env:CAMPUSJOB_DEMO_SEED = 'YES'
+   dotenv -e .env -- pnpm demo:seed
+   Remove-Item Env:CAMPUSJOB_DEMO_SEED
+   ```
 5. Khởi chạy API và web: `pnpm dev:api` và `pnpm dev:web`.
 
 Seed dùng ID ổn định và upsert các bản ghi demo. Lệnh này không xóa dữ liệu database. Script từ chối chạy nếu `DATABASE_URL` không trỏ tới database `campusjob` trên localhost/loopback. Mật khẩu chỉ được lưu plaintext trong fixture dành cho local test; database nhận Argon2id hash.

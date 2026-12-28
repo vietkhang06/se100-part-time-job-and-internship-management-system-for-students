@@ -9,14 +9,14 @@ import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import type { NavIconName, NavItem } from '@/config/navigation.config';
 import { useAuth } from '@/lib/auth-context';
-import { CompanyVerificationStatus, UserStatus, ViolationReportStatus } from '@campusjob/contracts';
+import { CompanyVerificationStatus, ViolationReportStatus } from '@campusjob/contracts';
 import { fetchEmployerBranches, fetchEmployerCompany, fetchEmployerJobs, fetchSavedJobs } from '@/lib/m03-api';
 import { m04Api } from '@/lib/m04-api';
 import { listEmployerReviews } from '@/lib/reviews-api';
 import { listMyReports } from '@/lib/reports-api';
 import { listModerationQueue } from '@/lib/moderation-api';
-import { adminUsersApi } from '@/lib/admin-users-api';
 import { listAdminCompanies } from '@/lib/admin-companies-api';
+import { useModeratorQueueSummary } from './moderator-queue-summary';
 import { usePinnableSidebar } from './use-pinnable-sidebar';
 
 const DESKTOP_QUERY = '(min-width: 768px)';
@@ -99,6 +99,7 @@ function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
   const { user } = useAuth();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const moderatorSummary = useModeratorQueueSummary();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [navBadges, setNavBadges] = React.useState<Record<string, SidebarCountBadge[]>>({});
   const { isPinned, isExpanded, isCollapsed: desktopCollapsed, preferredWidth: sidebarWidth, setPreferredWidth: setSidebarWidth, togglePin, handlePointerEnter, handlePointerLeave, handleFocusCapture, handleBlurCapture } = usePinnableSidebar(user?.id, user?.role, 260);
@@ -179,8 +180,18 @@ function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
   }, [user?.id, user?.role]);
 
   React.useEffect(() => {
+    if (user?.role !== 'MODERATOR' || !moderatorSummary) return;
+    setNavBadges({
+      '/moderator/moderation': badgeList({ count: moderatorSummary.counts.ALL ?? 0, label: 'mục chờ kiểm duyệt', tone: 'amber' }),
+      '/moderator/moderation?targetType=JOB': badgeList({ count: moderatorSummary.counts.JOB ?? 0, label: 'tin chờ kiểm duyệt', tone: 'blue' }),
+      '/moderator/moderation?targetType=REPORT': badgeList({ count: moderatorSummary.counts.REPORT ?? 0, label: 'báo cáo chờ xử lý', tone: 'orange' }),
+      '/moderator/moderation?targetType=REVIEW': badgeList({ count: moderatorSummary.counts.REVIEW ?? 0, label: 'đánh giá cần xem', tone: 'violet' }),
+    });
+  }, [moderatorSummary, user?.role]);
+
+  React.useEffect(() => {
     const role = user?.role;
-    if (role !== 'STUDENT' && role !== 'MODERATOR' && role !== 'ADMIN') return;
+    if (role !== 'STUDENT' && role !== 'ADMIN') return;
     let active = true;
     let requestInFlight = false;
     const refresh = async () => {
@@ -195,28 +206,16 @@ function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
           badges['/candidate/saved-jobs'] = badgeList({ count: saved.total, label: 'tin đã lưu', tone: 'blue' });
           badges['/candidate/applications'] = badgeList({ count: pending, label: 'hồ sơ đang xử lý', tone: 'amber' });
           badges['/candidate/interviews'] = badgeList({ count: needsReply, label: 'lời mời cần xác nhận', tone: 'violet' });
-        } else if (role === 'MODERATOR') {
-          const queues = await Promise.all([
-            listModerationQueue({ status: 'PENDING', page: 1, limit: 1 }),
-            listModerationQueue({ status: 'PENDING', targetType: 'JOB', page: 1, limit: 1 }),
-            listModerationQueue({ status: 'PENDING', targetType: 'REPORT', page: 1, limit: 1 }),
-            listModerationQueue({ status: 'PENDING', targetType: 'REVIEW', page: 1, limit: 1 }),
-          ]);
-          badges['/moderator/moderation'] = badgeList({ count: queues[0].meta.totalItems, label: 'mục chờ kiểm duyệt', tone: 'amber' });
-          badges['/moderator/moderation?targetType=JOB'] = badgeList({ count: queues[1].meta.totalItems, label: 'tin chờ kiểm duyệt', tone: 'blue' });
-          badges['/moderator/moderation?targetType=REPORT'] = badgeList({ count: queues[2].meta.totalItems, label: 'báo cáo chờ xử lý', tone: 'orange' });
-          badges['/moderator/moderation?targetType=REVIEW'] = badgeList({ count: queues[3].meta.totalItems, label: 'đánh giá cần xem', tone: 'violet' });
         } else {
-          const [jobs, reports, users, companies] = await Promise.all([
+          const results = await Promise.allSettled([
             listModerationQueue({ status: 'PENDING', targetType: 'JOB', page: 1, limit: 1 }),
             listModerationQueue({ status: 'PENDING', targetType: 'REPORT', page: 1, limit: 1 }),
-            adminUsersApi.list({ status: UserStatus.ACTIVE, page: 1, pageSize: 1 }),
             listAdminCompanies({ status: CompanyVerificationStatus.PENDING_REVIEW, page: 1, limit: 1 }),
           ]);
-          badges['/admin/jobs/moderation'] = badgeList({ count: jobs.meta.totalItems, label: 'tin chờ kiểm duyệt', tone: 'amber' });
-          badges['/admin/reports'] = badgeList({ count: reports.meta.totalItems, label: 'báo cáo chờ xử lý', tone: 'orange' });
-          badges['/admin/users'] = badgeList({ count: users.total, label: 'tài khoản đang hoạt động', tone: 'blue' });
-          badges['/admin/companies'] = badgeList({ count: companies.total, label: 'doanh nghiệp chờ xác thực', tone: 'amber' });
+          const [jobs, reports, companies] = results;
+          if (jobs.status === 'fulfilled') badges['/admin/jobs/moderation'] = badgeList({ count: jobs.value.meta.totalItems, label: 'tin chờ kiểm duyệt', tone: 'amber' });
+          if (reports.status === 'fulfilled') badges['/admin/reports'] = badgeList({ count: reports.value.meta.totalItems, label: 'báo cáo chờ xử lý', tone: 'orange' });
+          if (companies.status === 'fulfilled') badges['/admin/companies'] = badgeList({ count: companies.value.total, label: 'doanh nghiệp chờ xác thực', tone: 'amber' });
         }
         if (active) setNavBadges(badges);
       } catch { if (active) setNavBadges({}); }

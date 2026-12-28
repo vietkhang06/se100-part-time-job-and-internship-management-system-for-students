@@ -10,6 +10,8 @@ import { useAuth } from '@/lib/auth-context';
 import { Spinner } from '@/components/ui/spinner';
 import { Pin } from 'lucide-react';
 import { usePinnableSidebar } from './use-pinnable-sidebar';
+import { fetchSavedJobs } from '@/lib/m03-api';
+import { m04Api } from '@/lib/m04-api';
 
 const support = CANDIDATE_NAV_ITEMS.filter(item => item.group === 'Hỗ trợ & Cài đặt');
 const main = CANDIDATE_NAV_ITEMS.filter(item => !support.includes(item));
@@ -29,6 +31,7 @@ export function CandidateNavigation() {
   const { isPinned, isExpanded, isCollapsed: collapsed, preferredWidth: width, setPreferredWidth: setWidth, togglePin, handlePointerEnter, handlePointerLeave, handleFocusCapture, handleBlurCapture } = usePinnableSidebar(user?.id, user?.role, 260);
   const [drawer, setDrawer] = useState(false);
   const [help, setHelp] = useState(false);
+  const [badges, setBadges] = useState<Record<string, number>>({});
   const side = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const helpButton = useRef<HTMLButtonElement>(null);
@@ -41,6 +44,44 @@ export function CandidateNavigation() {
     return () => { root?.style.removeProperty('--dashboard-sidebar-width'); };
   }, [width, collapsed]);
   const inHelp = support.some(item => active(item.href));
+
+  useEffect(() => {
+    if (user?.role !== 'STUDENT') return;
+    let active = true;
+    let requestInFlight = false;
+    const refresh = async () => {
+      if (requestInFlight || document.visibilityState === 'hidden') return;
+      requestInFlight = true;
+      const [saved, applications, interviews] = await Promise.allSettled([
+        fetchSavedJobs(1, 1),
+        m04Api.mine(),
+        m04Api.studentInterviews(),
+      ]);
+      if (active) {
+        const next: Record<string, number> = {};
+        if (saved.status === 'fulfilled') next['/candidate/saved-jobs'] = saved.value.total;
+        if (applications.status === 'fulfilled') {
+          next['/candidate/applications'] = applications.value.filter(item => item.status === 'SUBMITTED' || item.status === 'REVIEWING').length;
+        }
+        if (interviews.status === 'fulfilled') {
+          next['/candidate/interviews'] = interviews.value.filter(item => !item.interview.confirmedAt && !item.interview.result && item.application.status === 'INTERVIEW_SCHEDULED').length;
+        }
+        setBadges(next);
+      }
+      requestInFlight = false;
+    };
+    void refresh();
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 30_000);
+    const refreshWhenVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [user?.role]);
 
   useEffect(() => { setHelp(false); }, []);
   useEffect(() => {
@@ -93,9 +134,10 @@ export function CandidateNavigation() {
 
   function link(item: NavItem, compact = false) {
     const busy = pending && target === item.href;
+    const count = badges[item.href] ?? 0;
     return <Link key={item.href} href={item.href} className="cj-link"
       aria-current={active(item.href) ? 'page' : undefined}
-      aria-label={item.title} title={compact ? item.title : undefined} aria-busy={busy}
+      aria-label={`${item.title}${count > 0 ? `, ${count} mục` : ''}`} title={compact ? item.title : undefined} aria-busy={busy}
       onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         event.preventDefault();
@@ -105,7 +147,8 @@ export function CandidateNavigation() {
         startTransition(() => router.push(item.href));
       }}>
       {busy ? <Spinner className="size-5 shrink-0" /> : <Icon name={symbols[item.icon || ''] || (item.href === '/jobs' ? 'BriefcaseBusiness' : 'Layers')} />}
-      {compact ? <span className="cj-tip">{item.title}</span> : item.title}
+      {compact ? <span className="cj-tip">{item.title}{count > 0 ? ` · ${count}` : ''}</span> : item.title}
+      {count > 0 && <span className="cj-count" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
     </Link>;
   }
 

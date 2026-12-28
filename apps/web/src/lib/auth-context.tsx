@@ -146,7 +146,7 @@ export function getDashboardPath(role: UserRole) {
     case 'EMPLOYER':
       return '/employer';
     case 'MODERATOR':
-      return '/moderator/moderation';
+      return '/moderator';
     case 'ADMIN':
       return '/admin';
     default:

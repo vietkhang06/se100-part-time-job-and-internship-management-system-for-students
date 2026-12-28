@@ -12,6 +12,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { RoleGate } from '@/components/m05/role-gate';
 import { OverviewGroupCard } from '@/components/admin/overview-group-card';
 import { getAdminOverview } from '@/lib/admin-overview-api';
+import { listModerationQueue } from '@/lib/moderation-api';
 import { formatDateTime } from '@/lib/m05-labels';
 import { useAsyncResource } from '@/lib/use-async-resource';
 import { Building2, Flag, BriefcaseBusiness, UsersRound, ArrowUpRight } from 'lucide-react';
@@ -32,7 +33,13 @@ export default function AdminDashboardPage() {
 }
 
 function AdminOverviewContent() {
-  const load = React.useCallback(() => getAdminOverview(), []);
+  const load = React.useCallback(async () => {
+    const [overview, pendingJobs] = await Promise.all([
+      getAdminOverview(),
+      listModerationQueue({ status: 'PENDING', targetType: 'JOB', page: 1, limit: 1 }).catch(() => null),
+    ]);
+    return { overview, pendingJobQueueCount: pendingJobs?.meta.totalItems ?? null };
+  }, []);
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải số liệu tổng quan.');
 
   return (
@@ -55,14 +62,14 @@ function AdminOverviewContent() {
         </div>
       ) : data ? (
         <>
-          <PriorityCardsSection data={data} />
+          <PriorityCardsSection data={data.overview} pendingJobQueueCount={data.pendingJobQueueCount} />
 
-          <AdminMetricsChart data={data} />
+          <AdminMetricsChart data={data.overview} />
 
           <section aria-label="Số liệu tổng quan hệ thống" className="space-y-3">
             <h2 className="text-base font-semibold text-foreground">Số liệu theo phân hệ</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={isLoading}>
-              {data.groups.map((group) => (
+              {data.overview.groups.map((group) => (
                 <OverviewGroupCard key={group.key} group={group} />
               ))}
             </div>
@@ -86,7 +93,7 @@ function AdminOverviewContent() {
             </Card>
           </section>
 
-          <p className="text-xs text-muted-foreground">Cập nhật lúc {formatDateTime(data.generatedAt)}</p>
+          <p className="text-xs text-muted-foreground">Cập nhật lúc {formatDateTime(data.overview.generatedAt)}</p>
         </>
       ) : null}
     </div>
@@ -180,28 +187,30 @@ const PRIORITY_ITEMS: Array<{
     tone: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:ring-sky-900',
   },
   {
-    title: 'Tin tuyển dụng chờ duyệt',
-    href: '/admin/jobs/metrics',
+    title: 'Tin tuyển dụng chờ kiểm duyệt',
+    href: '/admin/jobs/moderation',
     groupKey: 'JOBS' as OverviewGroupKey,
-    breakdownKey: 'PENDING_APPROVAL',
-    description: 'Theo dõi số liệu tuyển dụng theo kỳ',
+    description: 'Tin đang nằm trong hàng chờ kiểm duyệt',
     icon: BriefcaseBusiness,
     tone: 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:ring-violet-900',
   },
 ];
 
-function PriorityCardsSection({ data }: { data: AdminOverviewDto }) {
+function PriorityCardsSection({ data, pendingJobQueueCount }: { data: AdminOverviewDto; pendingJobQueueCount: number | null }) {
   return (
     <section aria-label="Thẻ ưu tiên" className="space-y-3">
       <h2 className="text-base font-semibold text-foreground">Thẻ ưu tiên</h2>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {PRIORITY_ITEMS.map((item) => {
           const group = data.groups.find((g) => g.key === item.groupKey);
-          const isAvailable = group?.status === 'AVAILABLE' && group.total !== null;
+          const isJobQueue = item.href === '/admin/jobs/moderation';
+          const isAvailable = isJobQueue ? pendingJobQueueCount !== null : group?.status === 'AVAILABLE' && group.total !== null;
           const count = isAvailable
-            ? item.breakdownKey
-              ? (group.breakdown.find((b) => b.key === item.breakdownKey)?.count ?? null)
-              : group.total
+            ? isJobQueue
+              ? pendingJobQueueCount
+              : item.breakdownKey
+              ? (group?.breakdown.find((b) => b.key === item.breakdownKey)?.count ?? null)
+              : (group?.total ?? null)
             : null;
           const Icon = item.icon;
 

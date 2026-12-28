@@ -264,13 +264,13 @@
     {
       "account_id": "MOD001",
       "role": "MODERATOR",
-      "full_name": "?i?u ph?i vi?n ki?m duy?t CampusJob",
+      "full_name": "Điều phối viên kiểm duyệt CampusJob",
       "email": "moderator.demo@example.test",
       "password_for_local_test": "CampusJob@123",
       "account_status": "ACTIVE",
       "linked_entity_type": "MODERATOR",
       "linked_entity_id": "MOD001",
-      "note": "T?i kho?n ki?m th? h?ng ch? ki?m duy?t; ch? d?ng local/dev."
+      "note": "Tài khoản kiểm thử hàng chờ kiểm duyệt; chỉ dùng local/dev."
     }
   ],
   "companies": [
