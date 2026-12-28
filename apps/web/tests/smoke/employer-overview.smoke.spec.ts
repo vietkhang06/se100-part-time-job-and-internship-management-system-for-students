@@ -16,21 +16,30 @@ test('Employer overview retries a failed source and shows the API total', async 
   );
   await page.route('**/api/v1/notifications/**', (route) => route.fulfill({ json: { unreadCount: 0 } }));
 
+  const orders = new Map<string, string | null>();
+  await page.route('**/api/v1/employer/applications?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    orders.set(params.get('status') ?? 'all', params.get('order'));
+    return route.fulfill({ json: { data: [], meta: { total: 0, page: 1, totalPages: 1 } } });
+  });
   let shouldFail = true;
   let limit: string | null = null;
   await page.route('**/api/v1/employer/jobs?*', (route) => {
-    limit = new URL(route.request().url()).searchParams.get('limit');
+    const params = new URL(route.request().url()).searchParams;
+    if (!params.has('page') && !params.has('status')) limit = params.get('limit');
     if (shouldFail) return route.fulfill({ status: 503, json: { message: 'Tạm thời không thể tải tin' } });
     return route.fulfill({ json: { jobs: [], total: 128, page: 1, limit: 1 } });
   });
 
   await page.goto('/employer');
   const main = page.getByRole('main');
-  await expect(main.getByRole('alert')).toBeVisible();
+  await expect(main.getByRole('alert').filter({ hasText: 'Đã xảy ra lỗi' })).toBeVisible();
   await expect(main.getByText('128', { exact: true })).toHaveCount(0);
   shouldFail = false;
   await main.getByRole('button', { name: 'Thử lại' }).click();
-  await expect(main.getByText('128', { exact: true })).toBeVisible();
+  await expect(main.getByRole('link', { name: /Tổng số tin/ }).getByText('128', { exact: true })).toBeVisible();
+  await expect.poll(() => orders.get('all')).toBe('newest');
+  await expect.poll(() => orders.get('SUBMITTED')).toBe('newest');
   expect(limit).toBe('1');
   await expect(main.getByRole('link', { name: 'Quản lý tin tuyển dụng' })).toHaveAttribute('href', '/employer/jobs');
   await expect(main.getByRole('link', { name: /Hồ sơ ứng tuyển/ })).toHaveAttribute('href', '/employer/applications');

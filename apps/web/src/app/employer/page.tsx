@@ -29,7 +29,7 @@ async function loadJobTotal() {
       fetchEmployerJobs(1, 1, 'PENDING_APPROVAL'),
       fetchEmployerJobs(100, 1),
     ]);
-    const applications = await m04Api.workspaceCandidates({ order: 'desc', page: 1 }).catch(() => null);
+    const applications = await m04Api.workspaceCandidates({ order: 'newest', page: 1 }).catch(() => null);
     return { hasCompany: true, all: all.total, open: open.total, pending: pending.total, jobs: rows.jobs, applicationCount: applications?.meta.total ?? null };
   } catch (err) {
     if (
