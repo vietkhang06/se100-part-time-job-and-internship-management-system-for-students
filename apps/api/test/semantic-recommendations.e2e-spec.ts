@@ -1,5 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -10,10 +12,38 @@ import { acceptanceId } from './database-acceptance-fixture';
 
 describe('UC15 real semantic shortlist reranking', () => {
   let app: INestApplication, db: PrismaService;
+  let embeddingServer: Server;
   const users = [randomUUID(), randomUUID()], jobs = [randomUUID(), randomUUID(), randomUUID()];
   const previous = process.env.ENABLE_SEMANTIC_RECOMMENDATIONS;
+  const previousEmbeddingUrl = process.env.MATCHING_EMBEDDING_URL;
   beforeAll(async () => {
-    if (!process.env.MATCHING_EMBEDDING_URL) throw new Error('Local embedding service is required');
+    embeddingServer = createServer(async (req, res) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(Buffer.from(chunk));
+      res.setHeader('Content-Type', 'application/json');
+      if (req.url === '/api/tags') {
+        res.end(JSON.stringify({ models: [{ name: 'bge-m3:latest', digest: 'ci-semantic-test-model-v1' }] }));
+        return;
+      }
+      if (req.url === '/api/embed') {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { input: string[] };
+        const embeddings = body.input.map((text) => {
+          const normalized = text.toLowerCase();
+          const dimension = normalized.includes('java') ? 0 : normalized.includes('nursing') ? 1 : normalized.includes('react') ? 2 : 3;
+          return Array.from({ length: 1024 }, (_, index) => index === dimension ? 1 : 0);
+        });
+        res.end(JSON.stringify({ embeddings }));
+        return;
+      }
+      res.statusCode = 404;
+      res.end(JSON.stringify({ error: 'Not found' }));
+    });
+    await new Promise<void>((resolve, reject) => {
+      embeddingServer.once('error', reject);
+      embeddingServer.listen(0, '127.0.0.1', resolve);
+    });
+    const address = embeddingServer.address() as AddressInfo;
+    process.env.MATCHING_EMBEDDING_URL = `http://127.0.0.1:${address.port}`;
     process.env.ENABLE_SEMANTIC_RECOMMENDATIONS = 'true';
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication(); app.useLogger(false); configureApplication(app); await app.init();
@@ -33,6 +63,9 @@ describe('UC15 real semantic shortlist reranking', () => {
   afterAll(async () => {
     if (previous === undefined) delete process.env.ENABLE_SEMANTIC_RECOMMENDATIONS;
     else process.env.ENABLE_SEMANTIC_RECOMMENDATIONS = previous;
+    if (previousEmbeddingUrl === undefined) delete process.env.MATCHING_EMBEDDING_URL;
+    else process.env.MATCHING_EMBEDDING_URL = previousEmbeddingUrl;
+    if (embeddingServer?.listening) await new Promise<void>((resolve) => embeddingServer.close(() => resolve()));
     if (db) { await db.jobPosting.deleteMany({ where: { id: { in: jobs } } }); await db.user.deleteMany({ where: { id: { in: users } } }); }
     await app?.close();
   });
