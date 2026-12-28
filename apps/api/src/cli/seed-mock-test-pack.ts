@@ -8,6 +8,7 @@ import {
   CompanyMemberStatus,
   CompanyVerificationStatus,
   InterviewMode,
+  InterviewResult,
   JobStatus,
   JobType,
   Prisma,
@@ -403,6 +404,10 @@ async function main(): Promise<void> {
     }
   }
 
+  const outcomes = new Map<string, InterviewResult>();
+  const declinedApplications = new Set(interviewRows
+    .filter(row => text(row, 'candidate_response') === 'DECLINED')
+    .map(row => text(row, 'application_id')));
   for (const source of applicationRows) {
     const externalId = text(source, 'application_id');
     const candidate = candidateRows.find((row) => text(row, 'candidate_id') === text(source, 'candidate_id'));
@@ -428,7 +433,9 @@ async function main(): Promise<void> {
         mockData: { sourceId: text(source, 'application_id'), sourceStatus: text(source, 'status'), candidateNote: text(source, 'candidate_note'), employerNote: text(source, 'employer_note'), snapshotNote: text(source, 'cv_snapshot_note') },
       }),
       coverLetter: text(source, 'cover_letter') || null,
-      status: applicationStatus(text(source, 'status')),
+      status: declinedApplications.has(externalId)
+        ? ApplicationStatus.WITHDRAWN
+        : applicationStatus(text(source, 'status')),
       rejectionReason: text(source, 'employer_note') || null,
       updatedAt: SEED_TIME,
     };
@@ -436,24 +443,32 @@ async function main(): Promise<void> {
       ? await prisma.application.update({ where: { id: existing.id }, data })
       : await prisma.application.upsert({ where: { id: stableId('application', externalId) }, update: data, create: { id: stableId('application', externalId), ...data, createdAt: parseDate(text(source, 'applied_at')) } });
     applicationIds.set(externalId, application.id);
+    if (application.status === ApplicationStatus.ACCEPTED || application.status === ApplicationStatus.REJECTED) {
+      outcomes.set(application.id, application.status);
+    }
   }
 
   for (const source of interviewRows) {
     const externalId = text(source, 'interview_id');
     const applicationId = applicationIds.get(text(source, 'application_id'));
     if (!applicationId) throw new Error(`Interview ${externalId} references an unknown application.`);
-    const sourceStatus = text(source, 'status');
+    const result = text(source, 'status') === 'COMPLETED' ? outcomes.get(applicationId) ?? null : null;
+    const scheduledAt = new Date(text(source, 'scheduled_at'));
     const response = text(source, 'candidate_response');
     const interviewers = Array.isArray(source.interviewers) ? source.interviewers.join(', ') : '';
-    const notes = [text(source, 'notes'), `Trạng thái mock: ${sourceStatus}. Phản hồi ứng viên: ${response}.`, `Người phỏng vấn: ${interviewers}.`, `Thời lượng: ${number(source, 'duration_minutes')} phút.`].filter(Boolean).join('\n');
-    const existing = await prisma.interview.findFirst({ where: { applicationId, scheduledAt: new Date(text(source, 'scheduled_at')) } });
+    const description = response === 'DECLINED' ? 'Ứng viên đã từ chối lời mời phỏng vấn.'
+      : result ? 'Phỏng vấn đã hoàn tất.' : text(source, 'notes');
+    const notes = [description, `Người phỏng vấn: ${interviewers}.`, `Thời lượng: ${number(source, 'duration_minutes')} phút.`].filter(Boolean).join('\n');
+    const existing = await prisma.interview.findFirst({ where: { applicationId, scheduledAt } });
     const data = {
       applicationId,
-      scheduledAt: new Date(text(source, 'scheduled_at')),
+      scheduledAt,
       mode: text(source, 'interview_type') === 'ONLINE' ? InterviewMode.ONLINE : InterviewMode.ONSITE,
       locationOrLink: text(source, 'location_or_link'),
       message: notes,
-      confirmedAt: response === 'CONFIRMED' ? SEED_TIME : null,
+      confirmedAt: response === 'CONFIRMED' || response === 'ATTENDED' ? SEED_TIME : null,
+      result,
+      resultAt: result ? new Date(scheduledAt.getTime() + number(source, 'duration_minutes') * 60_000) : null,
       updatedAt: SEED_TIME,
     };
     if (existing) await prisma.interview.update({ where: { id: existing.id }, data });
@@ -463,7 +478,7 @@ async function main(): Promise<void> {
   console.log(`Mock test pack v1.0.0 seeded from ${DATA_PATH}`);
   console.log(`Accounts: ${accounts.length} (1 admin, 10 employers, 12 students); companies: ${companyRows.length}; branches: ${branchRows.length}; jobs: ${jobRows.length}; CVs: ${cvRows.length}; applications: ${applicationRows.length}; interviews: ${interviewRows.length}.`);
   console.log(`Shared local demo password: ${DEMO_PASSWORD}`);
-  console.log('External statuses unsupported by the current schema are mapped to the closest supported enum and retained in the application snapshot/interview message. No schema or runtime feature is modified by this seed.');
+  console.log('External statuses unsupported by the current schema are mapped to the closest supported enum and retained in the source fixtures. No schema or runtime feature is modified by this seed.');
 }
 
 main()
