@@ -197,6 +197,12 @@ export function vietnamInputToIso(value: string): string {
   return parsed.iso;
 }
 
+export function isUpcomingInterview(item: InterviewView, now: number) {
+  return item.application.status === 'INTERVIEW_SCHEDULED'
+    && !item.interview.result
+    && Date.parse(item.interview.scheduledAt) > now;
+}
+
 export function interviewActions(item: InterviewView, now = new Date()) {
   const active = item.application.status === 'INTERVIEW_SCHEDULED' && !item.interview.result;
   const future = new Date(item.interview.scheduledAt) > now;

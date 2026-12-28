@@ -19,6 +19,7 @@ import {
   formatDateTime,
   getM04ErrorMessage,
   interviewActions,
+  isUpcomingInterview,
   InterviewView,
   m04Api,
   vietnamInputToIso,
@@ -50,10 +51,10 @@ export default function CandidateInterviewsPage() {
     const upcoming: InterviewView[] = [];
     const previous: InterviewView[] = [];
     for (const item of items) {
-      if (item.changeRequest?.decision === 'PENDING') pendingChange.push(item);
-      else if (interviewActions(item).confirm) needsConfirmation.push(item);
-      else if (Date.parse(item.interview.scheduledAt) >= now) upcoming.push(item);
-      else previous.push(item);
+      if (!isUpcomingInterview(item, now)) previous.push(item);
+      else if (item.changeRequest?.decision === 'PENDING') pendingChange.push(item);
+      else if (!item.interview.confirmedAt) needsConfirmation.push(item);
+      else upcoming.push(item);
     }
     upcoming.sort((a, b) => Date.parse(a.interview.scheduledAt) - Date.parse(b.interview.scheduledAt));
     needsConfirmation.sort((a, b) => Date.parse(a.interview.scheduledAt) - Date.parse(b.interview.scheduledAt));

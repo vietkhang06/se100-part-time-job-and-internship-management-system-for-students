@@ -1,5 +1,5 @@
 import type { CvListItemDto, StudentProfileDto } from '@campusjob/contracts';
-import type { InterviewView } from '@/lib/m04-api';
+import { isUpcomingInterview, type InterviewView } from '@/lib/m04-api';
 
 export type DashboardSourceStatus = 'LOADING' | 'AVAILABLE' | 'UNAVAILABLE';
 
@@ -36,15 +36,7 @@ export function countUpcomingInterviews(
   nowMs: number = Date.now(),
 ): number | null {
   if (!interviews) return null;
-  return interviews.filter((item) => {
-    const scheduledAtMs = Date.parse(item.interview.scheduledAt);
-    return (
-      item.application.status === 'INTERVIEW_SCHEDULED' &&
-      !item.interview.result &&
-      Number.isFinite(scheduledAtMs) &&
-      scheduledAtMs > nowMs
-    );
-  }).length;
+  return interviews.filter(item => isUpcomingInterview(item, nowMs)).length;
 }
 
 /** Phân biệt rõ tiêu chí đã hoàn thiện, chưa hoàn thiện và chưa xác định khi nguồn API lỗi. */
