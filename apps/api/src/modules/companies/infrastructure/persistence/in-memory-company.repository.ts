@@ -24,6 +24,10 @@ export class InMemoryCompanyRepository implements ICompanyRepository {
     return null;
   }
 
+  async isPublicLogoAsset(logoUrl: string): Promise<boolean> {
+    return Array.from(this.companies.values()).some((company) => company.logoUrl === logoUrl && company.canPublishJob());
+  }
+
   async save(company: CompanyEntity): Promise<CompanyEntity> {
     this.companies.set(company.id, this.clone(company));
     return this.clone(company);

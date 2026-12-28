@@ -56,6 +56,23 @@ export class PrismaCompanyRepository implements ICompanyRepository {
     return row ? this.toDomain(row) : null;
   }
 
+  async isPublicLogoAsset(logoUrl: string): Promise<boolean> {
+    const company = await this.prisma.company.findFirst({
+      where: {
+        logoUrl,
+        AND: [
+          { OR: [
+            { verificationStatus: CompanyVerificationStatus.VERIFIED as any },
+            { employerType: { in: [EmployerType.INDIVIDUAL, EmployerType.HOUSEHOLD_BUSINESS, EmployerType.SMALL_BUSINESS] as any } },
+          ] },
+          { suspensions: { none: { liftedAt: null } } },
+        ],
+      },
+      select: { id: true },
+    });
+    return company !== null;
+  }
+
   async create(data: {
     name: string;
     legalName?: string | null;

@@ -31,7 +31,7 @@ test('NH-03: candidate dashboard, navigation, theme and CV actions', async ({ pa
   await expect(page.getByRole('heading', { name: 'Chào Ngọc Huyền!' })).toBeVisible();
   const create = page.getByRole('link', { name: 'Tạo CV', exact: true });
   await expect(create).toBeVisible();
-  const theme = page.getByRole('switch', { name: 'Giao diện tối' });
+  const theme = page.getByRole('switch', { name: /Chuyển sang giao diện (tối|sáng)/ });
   for (const [width, height] of [[1440, 900], [1586, 992], [1024, 768], [768, 1024], [390, 844]]) {
     await page.setViewportSize({ width, height });
     const mobile = width < 768;

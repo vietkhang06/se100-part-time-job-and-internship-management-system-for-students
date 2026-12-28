@@ -127,8 +127,8 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
         fetchEmployerBranches(),
         m04Api.workspaceCandidates({ status: 'SUBMITTED', order: 'desc', page: 1 }),
         m04Api.companyInterviews(start, end, '', 'all', 'all', { period: 'upcoming' }),
-        listEmployerReviews(1, 100),
-        listMyReports(1, 100),
+        listEmployerReviews(1, 50),
+        listMyReports(1, 50),
         fetchEmployerCompany(),
       ] as const);
       if (active) {

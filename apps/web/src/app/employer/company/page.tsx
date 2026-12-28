@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Building2, ImagePlus, Trash2, Upload, ZoomIn } from 'lucide-react';
+import { uploadCompanyLogo } from '@/lib/m03-api';
 
 type CompanyForm = Pick<
   CreateCompanyRequestDto,
@@ -310,11 +311,18 @@ export default function EmployerCompanyPage() {
       const editable = Object.fromEntries(
         Object.entries(raw).map(([key, value]) => [key, value?.trim() || null]),
       );
+      let logoUrl = form.logoUrl;
+      if (logoUrl?.startsWith('data:image/')) {
+        const response = await fetch(logoUrl);
+        const blob = await response.blob();
+        const extension = blob.type === 'image/jpeg' ? 'jpg' : blob.type === 'image/png' ? 'png' : 'webp';
+        logoUrl = await uploadCompanyLogo(new File([blob], `company-logo.${extension}`, { type: blob.type || 'image/png' }));
+      }
       const result = await apiClient<CompanyProfileResponseDto>(
         company ? '/companies/profile' : '/companies',
         {
           method: company ? 'PATCH' : 'POST',
-          body: JSON.stringify(company ? editable : { ...editable, taxId }),
+          body: JSON.stringify(company ? { ...editable, logoUrl } : { ...editable, taxId, logoUrl }),
         },
       );
       setCompany(result.company);

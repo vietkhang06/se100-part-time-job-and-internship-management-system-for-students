@@ -23,6 +23,7 @@ export interface PublicCompanyWithDetails {
 export interface ICompanyRepository {
   findById(id: string, tx?: Prisma.TransactionClient): Promise<CompanyEntity | null>;
   findByTaxId(taxId: string | null | undefined): Promise<CompanyEntity | null>;
+  isPublicLogoAsset(logoUrl: string): Promise<boolean>;
   save(company: CompanyEntity, tx?: Prisma.TransactionClient): Promise<CompanyEntity>;
   create(company: Partial<CompanyEntity> & {
     name: string;

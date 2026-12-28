@@ -119,7 +119,7 @@ test('FIN-M04 browser: five active applications, withdrawal and duplicate policy
       await page.getByRole('button', { name: /M04 Browser Test Job/ }).click();
       await expect(panel).toContainText('CV Backend');
     }
-    const toggle = page.getByRole('switch', { name: 'Giao diện tối' });
+    const toggle = page.getByRole('switch', { name: /Chuyển sang giao diện (tối|sáng)/ });
     for (const mode of ['light', 'dark']) {
       if (await toggle.getAttribute('aria-checked') !== String(mode === 'dark')) await toggle.click();
       await expect(toggle).toHaveAttribute('aria-checked', String(mode === 'dark'));

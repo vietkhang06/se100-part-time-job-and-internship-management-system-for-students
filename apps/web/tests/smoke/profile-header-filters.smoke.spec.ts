@@ -33,7 +33,7 @@ test('header bell recovers, clears after read all and fits long names in both th
 
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const toggle = header.getByRole('switch', { name: 'Giao diện tối' });
+    const toggle = header.getByRole('switch', { name: 'Chuyển sang giao diện tối' });
     for (const dark of [false, true]) {
       if ((await toggle.getAttribute('aria-checked')) !== String(dark)) await toggle.press('Space');
       await expect(bell).toBeVisible();
@@ -112,7 +112,7 @@ test('salary fields fit the sidebar and preserve single-ended and invalid ranges
   await showSalaryFields();
   await min.fill('900000000');
   await max.fill('800000000');
-  const apply = page.getByRole('button', { name: 'Áp dụng mức lương' });
+  const apply = page.getByRole('button', { name: 'Áp dụng bộ lọc' });
   await apply.click();
   await expect(page).not.toHaveURL(/salaryMin=/);
   await expect(page.getByRole('alert').filter({ hasText: /lương/i })).toBeVisible();

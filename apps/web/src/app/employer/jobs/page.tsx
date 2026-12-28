@@ -216,6 +216,11 @@ export default function EmployerJobsPage() {
   const selectableBranches = branches.filter((branch) => branch.status === BranchStatus.ACTIVE || branch.id === editingJob?.branchId);
 
   React.useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(jobTotal / pageSize));
+    if (jobPage > lastPage) setJobPage(lastPage);
+  }, [jobPage, jobTotal, pageSize]);
+
+  React.useEffect(() => {
     if (!authLoading && isAuthenticated) void loadData();
     else if (!authLoading) setLoading(false);
   }, [authLoading, isAuthenticated, loadData]);

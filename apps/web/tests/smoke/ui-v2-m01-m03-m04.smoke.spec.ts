@@ -70,7 +70,7 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
     await expect(page.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeVisible();
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(241, 245, 249)');
 
-    const toggle = page.getByRole('switch', { name: 'Giao diện tối' });
+    const toggle = page.getByRole('switch', { name: 'Chuyển sang giao diện tối' });
     await expect(toggle).toBeVisible();
     await toggle.click();
 
@@ -109,7 +109,7 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
     }
   });
 
-  test('UI-M01-02: Auth screens 2-col desktop layout, keyboard password toggle, role picker & collapsible sidebar', async ({
+  test('UI-M01-02: Auth screens 2-col desktop layout, keyboard password toggle, role picker & pinned sidebar', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -135,10 +135,10 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
       await route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Not found' }) });
     });
     await page.goto('/employer/company');
-    const collapseBtn = page.getByRole('button', { name: 'Thu gọn thanh điều hướng' });
-    await expect(collapseBtn).toBeVisible();
-    await collapseBtn.click();
-    await expect(page.getByRole('button', { name: 'Mở rộng thanh điều hướng' })).toBeVisible();
+    const pinBtn = page.getByRole('button', { name: 'Ghim thanh bên' });
+    await expect(pinBtn).toBeVisible();
+    await pinBtn.click();
+    await expect(page.getByRole('button', { name: 'Bỏ ghim thanh bên' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   for (const salaryCase of [
@@ -435,7 +435,9 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
     const brand = page.locator('[data-dashboard-brand]');
     const sidebar = page.locator('[data-dashboard-sidebar]');
     for (const width of [768, 1440, 1280]) {
-      await page.getByRole('button', { name: 'Thu gọn thanh điều hướng' }).click();
+      const pinButton = page.getByRole('button', { name: 'Ghim thanh bên' });
+      await pinButton.click();
+      await expect(page.getByRole('button', { name: 'Bỏ ghim thanh bên' })).toHaveAttribute('aria-pressed', 'true');
       await page.setViewportSize({ width: 360, height: 900 });
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(async () => Math.abs((await brand.boundingBox())!.width - (await sidebar.boundingBox())!.width)).toBeLessThan(1);
@@ -445,7 +447,6 @@ test.describe('CampusJob UI V2 (UI-M01-01..03, UI-M03-02, UI-M04-02)', () => {
       if (width === 1280 && testInfo.project.name === 'Desktop Chrome') {
         await page.screenshot({ path: testInfo.outputPath('collapsed-admin-sidebar.png') });
       }
-      await page.getByRole('button', { name: 'Mở rộng thanh điều hướng' }).click();
       await expect.poll(async () => Math.abs((await brand.boundingBox())!.width - (await sidebar.boundingBox())!.width)).toBeLessThan(1);
     }
   });

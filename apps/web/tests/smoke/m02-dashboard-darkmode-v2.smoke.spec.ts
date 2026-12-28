@@ -250,17 +250,16 @@ test.describe('M02 Dashboard & CV Studio Dark Mode V2 (UI-M02-01, UI-M02-02)', (
     const brand = page.locator('[data-dashboard-brand]');
     const sidebar = page.locator('[data-dashboard-sidebar]');
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.getByRole('button', { name: 'Thu gọn thanh điều hướng' }).click();
+    await page.getByRole('button', { name: 'Ghim thanh bên' }).click();
     await page.setViewportSize({ width: 360, height: 900 });
     await assertNoHorizontalOverflow(page);
     await page.setViewportSize({ width: 768, height: 900 });
-    await expect.poll(async () => (await brand.boundingBox())!.width).toBe(64);
-    await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(64);
+    await expect.poll(async () => Math.abs((await brand.boundingBox())!.width - (await sidebar.boundingBox())!.width)).toBeLessThan(1);
     const cvLink = sidebar.getByRole('link', { name: 'Quản lý CV', exact: true });
     await expect(cvLink).toHaveAttribute('aria-current', 'page');
     await cvLink.focus();
     await expect(cvLink).toBeFocused();
-    await page.getByRole('button', { name: 'Mở rộng thanh điều hướng' }).click();
+    await expect(page.getByRole('button', { name: 'Bỏ ghim thanh bên' })).toHaveAttribute('aria-pressed', 'true');
 
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });

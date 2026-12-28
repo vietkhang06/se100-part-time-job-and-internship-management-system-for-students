@@ -959,7 +959,7 @@ test.describe('R-M02-01: Student Profile & Multi-CV UI Smoke, Responsive & A11y'
         expect(await preview.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
         await captureEvidence(page, 'preview-' + width + '-' + mode, false);
         await preview.getByRole('button', { name: 'Đóng', exact: true }).click();
-        await page.getByRole('switch', { name: 'Giao diện tối' }).click();
+        await page.getByRole('switch', { name: /Chuyển sang giao diện (tối|sáng)/ }).click();
         await expect(page.locator('html')).toHaveAttribute('data-theme', mode === 'light' ? 'dark' : 'light');
       }
     }

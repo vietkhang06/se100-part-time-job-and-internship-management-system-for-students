@@ -13,6 +13,7 @@ import {
 } from '../../domain/repositories/job-posting.repository.interface';
 import { IJobBranchUsageChecker } from '../../domain/ports/job-branch-usage-checker.port';
 import { findLockedPublicJob } from './lock-public-job';
+import { inferJobTypeFromKeyword } from '../../domain/job-keyword-search';
 
 export function buildPublicJobVisibilityWhere(now: Date): Prisma.JobPostingWhereInput {
   return {
@@ -229,20 +230,20 @@ export class PrismaJobPostingRepository
 
     if (options.keyword) {
       const keyword = options.keyword.trim();
-      const normalizedKeyword = keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const keywordType = normalizedKeyword.includes('part time') || normalizedKeyword.includes('ban thoi gian')
-        ? 'PART_TIME'
-        : normalizedKeyword.includes('intern') || normalizedKeyword.includes('thuc tap')
-          ? 'INTERNSHIP'
-          : normalizedKeyword.includes('full time') || normalizedKeyword.includes('toan thoi gian')
-            ? 'FULL_TIME'
-            : undefined;
+      const keywordType = inferJobTypeFromKeyword(keyword);
+      const skillMatches = await this.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "JobPosting"
+        WHERE EXISTS (
+          SELECT 1 FROM unnest("skills") AS skill
+          WHERE position(lower(${keyword}) IN lower(skill)) > 0
+        )
+      `;
       where.OR = [
         { title: { contains: keyword, mode: 'insensitive' } },
         { description: { contains: keyword, mode: 'insensitive' } },
         { industry: { contains: keyword, mode: 'insensitive' } },
         { schedule: { contains: keyword, mode: 'insensitive' } },
-        { skills: { has: keyword } },
+        { id: { in: skillMatches.map((match) => match.id) } },
         ...(keywordType ? [{ type: keywordType as any }] : []),
       ];
     }

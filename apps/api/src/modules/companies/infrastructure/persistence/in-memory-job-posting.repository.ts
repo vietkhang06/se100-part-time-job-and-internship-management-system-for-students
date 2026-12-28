@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { JobStatus } from '@campusjob/contracts';
 import { JobPostingEntity } from '../../domain/entities/job-posting.entity';
+import { inferJobTypeFromKeyword, normalizeJobSearchText } from '../../domain/job-keyword-search';
 import {
   CreateJobPostingData,
   IJobPostingRepository,
@@ -153,17 +154,11 @@ export class InMemoryJobPostingRepository
       if (j.deadline.getTime() <= now.getTime()) return false;
       if (j.hiddenByModeration) return false;
       if (options.keyword) {
-        const kw = options.keyword.trim().toLocaleLowerCase();
-        const normalized = kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        const matchType = (normalized.includes('part time') || normalized.includes('ban thoi gian'))
-          ? j.type === 'PART_TIME'
-          : (normalized.includes('intern') || normalized.includes('thuc tap'))
-            ? j.type === 'INTERNSHIP'
-            : (normalized.includes('full time') || normalized.includes('toan thoi gian'))
-              ? j.type === 'FULL_TIME'
-              : false;
+        const kw = normalizeJobSearchText(options.keyword);
+        const inferredType = inferJobTypeFromKeyword(options.keyword);
+        const matchType = inferredType !== undefined && j.type === inferredType;
         const searchable = [j.title, j.description, j.industry, j.schedule ?? '', ...j.skills];
-        if (!matchType && !searchable.some((value) => value.toLocaleLowerCase().includes(kw))) return false;
+        if (!matchType && !searchable.some((value) => normalizeJobSearchText(value).includes(kw))) return false;
       }
       if (options.industry && j.industry.toLowerCase() !== options.industry.toLowerCase()) {
         return false;

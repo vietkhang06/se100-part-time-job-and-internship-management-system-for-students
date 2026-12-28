@@ -51,7 +51,7 @@ test('Login validation, keyboard, failed request and retry', async ({ page }, in
   await expect(page.locator('a[href="/forgot-password"]')).toBeVisible();
   await expect(page.locator('a[href="/register"]')).toBeVisible();
   await capture(page, info, 'login-light');
-  await page.getByRole('switch', { name: 'Giao diện tối' }).click();
+  await page.getByRole('switch', { name: /Chuyển sang giao diện (tối|sáng)/ }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await capture(page, info, 'login-dark');
   await submit.click();
@@ -148,7 +148,7 @@ test('Candidate menu, theme, keyboard and history', async ({ page }, info) => {
   if (!mobile) await expect(page.locator('header a[href="/companies"]:visible')).toHaveCount(1);
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark') {
-      await page.getByRole('switch', { name: 'Giao diện tối' }).click();
+      await page.getByRole('switch', { name: /Chuyển sang giao diện (tối|sáng)/ }).click();
       await expect(page.locator('html')).toHaveClass(/dark/);
     }
     await capture(page, info, 'dashboard-' + theme);
@@ -269,7 +269,7 @@ test('Student homepage CTA, account disclosure and keyboard theme persistence', 
     expect(await page.locator('main section').evaluateAll((sections) => sections.slice(0, 5).map((section) => section.getAttribute('aria-label') ?? section.querySelector('h1, h2')?.textContent))).toEqual(['Không gian sinh viên', 'Việc làm thêm và thực tập hợp lịch học', 'Việc làm đang tuyển', 'Doanh nghiệp', 'Khám phá CampusJob']);
     const account = page.getByRole('button', { name: `Tài khoản ${user.fullName}, Sinh viên` });
     await expect(account.getByText('NM')).toBeVisible();
-    const toggle = page.getByRole('switch', { name: 'Giao diện tối' });
+    const toggle = page.getByRole('switch', { name: /Chuyển sang giao diện (tối|sáng)/ });
     if (await toggle.getAttribute('aria-checked') === 'true') await toggle.click();
     await capture(page, info, `home-${width}-light`);
     await toggle.focus();

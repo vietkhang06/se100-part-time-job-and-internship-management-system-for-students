@@ -39,6 +39,7 @@ describe('CompanyReportTargetResolver (M03 / C-17 / C-04)', () => {
       create: jest.fn(),
       searchPublic: jest.fn(),
       findPublicById: jest.fn(),
+      isPublicLogoAsset: jest.fn(),
     };
     memberRepo = {
       findByCompanyAndUser: jest.fn(),
