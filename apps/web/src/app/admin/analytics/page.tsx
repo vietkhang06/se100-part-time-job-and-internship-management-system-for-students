@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ANALYTICS_REPORTS, AnalyticsFilters, AnalyticsReportId } from '@campusjob/contracts';
+import { ANALYTICS_REPORTS, AnalyticsFilters, AnalyticsReport, AnalyticsReportId } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
 import { RoleGate } from '@/components/m05/role-gate';
 import { Pager } from '@/components/m05/pager';
@@ -13,6 +13,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
 import { getAnalyticsReport, exportAnalyticsReport } from '@/lib/analytics-api';
 import { useAsyncResource } from '@/lib/use-async-resource';
+import { BarChart3, RefreshCw } from 'lucide-react';
 
 const header = <PageHeader title="Thống kê & Phân tích hệ thống" description="Báo cáo tuyển dụng và quản trị theo ngày Việt Nam (UTC+7)." />;
 const labels: Record<string, string> = {
@@ -36,6 +37,68 @@ const formatDateTime = (value: string) => new Date(value).toLocaleString('vi-VN'
 function defaultDates(): AnalyticsFilters {
   const today = new Date(Date.now() + 7 * 3600000);
   return { fromDate: new Date(today.getTime() - 29 * 86400000).toISOString().slice(0, 10), toDate: today.toISOString().slice(0, 10) };
+}
+
+function YearTrendChart() {
+  const currentYear = new Date().getFullYear();
+  const [year, setYear] = React.useState(currentYear);
+  const [compareYear, setCompareYear] = React.useState(currentYear - 1);
+  const load = React.useCallback(async () => {
+    const readYear = async (value: number) => getAnalyticsReport('RPT-01', {
+      fromDate: `${value}-01-01`, toDate: `${value}-12-31`,
+    });
+    const [primary, comparison] = await Promise.all([readYear(year), readYear(compareYear)]);
+    return { primary, comparison };
+  }, [year, compareYear]);
+  const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải xu hướng tin tuyển dụng.');
+  React.useEffect(() => {
+    const timer = window.setInterval(() => void reload(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [reload]);
+
+  const valuesFor = (report: AnalyticsReport) => {
+    const counts = Array<number>(12).fill(0);
+    if (report.status === 'AVAILABLE') for (const row of report.data?.items ?? []) {
+      const month = String(row.month ?? '');
+      const index = Number(month.slice(5, 7)) - 1;
+      if (index >= 0 && index < 12) counts[index] += Number(row.jobCount ?? 0);
+    }
+    return counts;
+  };
+  const primary = data ? valuesFor(data.primary) : [];
+  const comparison = data ? valuesFor(data.comparison) : [];
+  const max = Math.max(1, ...primary, ...comparison);
+  const available = data?.primary.status !== 'ERROR' && data?.primary.status !== 'UNAVAILABLE' && data?.comparison.status !== 'ERROR' && data?.comparison.status !== 'UNAVAILABLE';
+
+  return (
+    <section aria-label="So sánh tin tuyển dụng theo tháng và năm" className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"><BarChart3 className="size-5" aria-hidden="true" /></span>
+          <div><h2 className="font-semibold text-foreground">Tin đăng theo tháng</h2><p className="mt-1 text-sm text-muted-foreground">So sánh số tin được tạo theo tháng giữa hai năm, lấy trực tiếp từ dữ liệu hiện có.</p></div>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Select label="Năm" value={String(year)} onChange={event => setYear(Number(event.target.value))} options={[currentYear, currentYear - 1, currentYear - 2, currentYear - 3, currentYear - 4].map(value => ({ value: String(value), label: String(value) }))} />
+          <Select label="So sánh với" value={String(compareYear)} onChange={event => setCompareYear(Number(event.target.value))} options={[currentYear, currentYear - 1, currentYear - 2, currentYear - 3, currentYear - 4].filter(value => value !== year).map(value => ({ value: String(value), label: String(value) }))} />
+          <Button type="button" variant="outline" className="self-end" onClick={() => void reload()} disabled={isLoading} aria-label="Làm mới biểu đồ"><RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} /></Button>
+        </div>
+      </div>
+      {isLoading && !data ? <div role="status" className="flex justify-center py-10"><Spinner /></div> : error ? <ErrorState message={error} onRetry={() => void reload()} /> : !available ? <Alert variant="warning" title="Nguồn số liệu chưa sẵn sàng">API không trả được báo cáo tin tuyển dụng cho một trong hai năm. Thử tải lại sau khi kiểm tra kết nối.</Alert> : data && primary.every(value => value === 0) && comparison.every(value => value === 0) ? <div className="mt-5 rounded-xl border border-dashed border-border bg-muted/20 p-8 text-center text-sm text-muted-foreground">Chưa có tin tuyển dụng được tạo trong hai năm đã chọn.</div> : (
+        <>
+          <div className="mt-6 flex flex-wrap gap-4 text-xs text-muted-foreground"><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />{year}</span><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-emerald-500" />{compareYear}</span><span className="ml-auto">Tự cập nhật mỗi 30 giây · API report RPT-01</span></div>
+          <div className="mt-4 grid h-56 grid-cols-12 items-end gap-2 border-b border-border px-1" role="img" aria-label={`Số tin tuyển dụng theo tháng: ${year} và ${compareYear}`}>
+            {Array.from({ length: 12 }, (_, index) => <div key={index} className="flex h-full min-w-0 flex-col items-center justify-end gap-2">
+              <div className="flex h-[82%] w-full items-end justify-center gap-1 sm:gap-2">
+                <div title={`${year} Tháng ${index + 1}: ${primary[index]}`} className="w-1/3 max-w-5 rounded-t bg-primary transition-[height] duration-300 motion-reduce:transition-none" style={{ height: `${Math.max(primary[index] ? 3 : 0, primary[index] / max * 100)}%` }} />
+                <div title={`${compareYear} Tháng ${index + 1}: ${comparison[index]}`} className="w-1/3 max-w-5 rounded-t bg-emerald-500 transition-[height] duration-300 motion-reduce:transition-none" style={{ height: `${Math.max(comparison[index] ? 3 : 0, comparison[index] / max * 100)}%` }} />
+              </div><span className="pb-2 text-[10px] text-muted-foreground sm:text-xs">T{index + 1}</span>
+            </div>)}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">Mỗi cột là số tin đã tạo trong tháng theo giờ Việt Nam. Dữ liệu không được suy diễn từ trạng thái hiện tại.</p>
+        </>
+      )}
+    </section>
+  );
 }
 
 export default function AdminAnalyticsPage() {
@@ -67,6 +130,7 @@ function AnalyticsContent() {
   return (
     <div className="space-y-6">
       {header}
+      <YearTrendChart />
       <form className="space-y-4 rounded-lg border border-border bg-card p-4" onSubmit={event => {
         event.preventDefault();
         if (!draft.fromDate || !draft.toDate || draft.fromDate > draft.toDate) {

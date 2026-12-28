@@ -32,6 +32,8 @@ export class ReportsOverviewSource implements IOverviewSource {
     }));
     return {
       total: breakdown.reduce((sum, item) => sum + item.count, 0),
+      activeTotal: (counts.get(ViolationReportStatus.SUBMITTED) ?? 0) + (counts.get(ViolationReportStatus.UNDER_REVIEW) ?? 0) + (counts.get(ViolationReportStatus.SUBSTANTIATED) ?? 0),
+      activeDefinition: 'Báo cáo chưa kết thúc: đã gửi, đang thẩm tra hoặc chờ phán quyết',
       breakdownLabel: 'Theo trạng thái',
       breakdown,
     };

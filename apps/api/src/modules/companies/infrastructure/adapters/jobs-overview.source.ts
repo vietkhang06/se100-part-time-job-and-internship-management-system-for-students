@@ -36,6 +36,8 @@ export class JobsOverviewSource implements IOverviewSource {
 
     return {
       total: breakdown.reduce((sum, item) => sum + item.count, 0),
+      activeTotal: counts.get(JobStatus.OPEN) ?? 0,
+      activeDefinition: 'Tin đang tuyển (OPEN)',
       breakdownLabel: 'Theo trạng thái',
       breakdown,
     };

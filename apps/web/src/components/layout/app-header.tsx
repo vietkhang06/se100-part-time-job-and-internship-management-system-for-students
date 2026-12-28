@@ -74,6 +74,9 @@ export function AppHeader({
       {!isDashboard && user?.role === 'EMPLOYER' && (
         <Link href="/employer" aria-current={pathname.startsWith('/employer') ? 'page' : undefined} className="group relative rounded-sm py-1 font-semibold text-primary no-underline transition-colors duration-200 hover:text-primary hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-card after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100 aria-[current]:after:scale-x-100 motion-reduce:after:transition-none">Không gian làm việc</Link>
       )}
+      {!isDashboard && user?.role === 'MODERATOR' && (
+        <Link href="/moderator" aria-current={pathname.startsWith('/moderator') ? 'page' : undefined} className="group relative rounded-sm py-1 font-semibold text-primary no-underline transition-colors duration-200 hover:text-primary hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-card after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100 aria-[current]:after:scale-x-100 motion-reduce:after:transition-none">Không gian làm việc</Link>
+      )}
       {PUBLIC_NAV_ITEMS.map((item) => (
         <Link
           key={item.href}
@@ -163,6 +166,9 @@ export function AppHeader({
         )}
         {!isDashboard && user?.role === 'STUDENT' && (
           <Link href="/candidate" aria-current={pathname.startsWith('/candidate') ? 'page' : undefined} className="group relative shrink-0 whitespace-nowrap rounded py-1 font-semibold text-primary no-underline transition-colors duration-200 hover:text-primary hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 aria-[current]:after:scale-x-100 motion-reduce:after:transition-none">Không gian ứng viên</Link>
+        )}
+        {!isDashboard && user?.role === 'MODERATOR' && (
+          <Link href="/moderator" aria-current={pathname.startsWith('/moderator') ? 'page' : undefined} className="group relative shrink-0 whitespace-nowrap rounded py-1 font-semibold text-primary no-underline transition-colors duration-200 hover:text-primary hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 aria-[current]:after:scale-x-100 motion-reduce:after:transition-none">Không gian làm việc</Link>
         )}
         {PUBLIC_NAV_ITEMS.map((item) => (
           <Link

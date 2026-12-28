@@ -82,23 +82,22 @@ function JobDetailLoader({ jobId }: { jobId: string }) {
   const { data, error, isLoading, reload } = useAsyncResource(load, true, 'Không thể tải nội dung tin tuyển dụng.');
 
   return (
-    <section className="space-y-3 rounded-lg border border-border p-3" aria-label="Nội dung tin tuyển dụng">
-      <h3 className="text-sm font-semibold">Nội dung tin tuyển dụng</h3>
+    <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4 sm:p-5" aria-label="Nội dung tin tuyển dụng">
+      <div><h3 className="text-base font-semibold text-foreground">Nội dung tin tuyển dụng</h3><p className="mt-1 text-xs text-muted-foreground">Thông tin gốc để kiểm tra trước khi ra quyết định.</p></div>
       {error ? (
         <ErrorState message={error} onRetry={() => void reload()} />
       ) : isLoading || !data ? (
         <Spinner aria-label="Đang tải nội dung tin tuyển dụng" />
       ) : (
-        <dl className="space-y-2">
-          <InfoRow label="Chức danh">{data.title}</InfoRow>
-          {data.company && <InfoRow label="Doanh nghiệp">{data.company.name}</InfoRow>}
-          {data.branch && <InfoRow label="Chi nhánh">{[data.branch.branchName, data.branch.city].filter(Boolean).join(' · ')}</InfoRow>}
-          <InfoRow label="Hạn nộp">{formatDateTime(data.deadline)}</InfoRow>
-          {data.salary && <InfoRow label="Mức lương">{data.salary}</InfoRow>}
-          {data.schedule && <InfoRow label="Lịch làm việc">{data.schedule}</InfoRow>}
-          <InfoRow label="Mô tả"><p className="whitespace-pre-wrap">{data.description}</p></InfoRow>
-          {data.benefits && <InfoRow label="Quyền lợi"><p className="whitespace-pre-wrap">{data.benefits}</p></InfoRow>}
-        </dl>
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[['Doanh nghiệp', data.company?.name], ['Chi nhánh', [data.branch?.branchName, data.branch?.city].filter(Boolean).join(' · ')], ['Hạn nộp', formatDateTime(data.deadline)], ['Mức lương', data.salary]].filter(([, value]) => value).map(([label, value]) => <div key={label} className="rounded-lg border border-border bg-card p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 break-words text-sm font-medium text-foreground">{value}</p></div>)}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="rounded-lg border border-border bg-card p-4"><h4 className="text-sm font-semibold">Mô tả công việc</h4><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{data.description}</p></section>
+            <div className="space-y-4">{data.schedule && <section className="rounded-lg border border-border bg-card p-4"><h4 className="text-sm font-semibold">Lịch làm việc</h4><p className="mt-2 text-sm text-muted-foreground">{data.schedule}</p></section>}{data.benefits && <section className="rounded-lg border border-border bg-card p-4"><h4 className="text-sm font-semibold">Quyền lợi</h4><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{data.benefits}</p></section>}</div>
+          </div>
+        </>
       )}
     </section>
   );
@@ -258,7 +257,7 @@ export function ModerationItemDialog({
       onClose={handleDialogClose}
       title="Chi tiết kiểm duyệt"
       description={detail ? (TARGET_TYPE_LABEL[detail.targetType] ?? detail.targetType) : undefined}
-      className="max-w-2xl"
+      className="max-w-6xl"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button type="button" variant="outline" disabled={isClaiming || isSubmitting} onClick={handleDialogClose}>
@@ -304,21 +303,15 @@ export function ModerationItemDialog({
 
         {detail && (
           <>
-            <dl className="space-y-2">
-              <InfoRow label="Trạng thái">
-                <Badge variant={STATUS_VARIANT[detail.status] ?? 'outline'}>
-                  {STATUS_LABEL[detail.status] ?? detail.status}
-                </Badge>
-              </InfoRow>
-              <InfoRow label="Nội dung">{detail.summary ?? '—'}</InfoRow>
-              <InfoRow label="Mã đối tượng">
-                <span className="font-mono text-xs">{detail.targetId}</span>
-              </InfoRow>
-              <InfoRow label="Vòng kiểm duyệt">{detail.round}</InfoRow>
-              <InfoRow label="Vào hàng chờ">{formatDateTime(detail.enqueuedAt)}</InfoRow>
-              <InfoRow label="Người phụ trách">{assigneeText}</InfoRow>
-              {detail.decidedAt && <InfoRow label="Xử lý lúc">{formatDateTime(detail.decidedAt)}</InfoRow>}
-            </dl>
+            <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{TARGET_TYPE_LABEL[detail.targetType] ?? detail.targetType} · vòng {detail.round}</p><h3 className="mt-1 break-words text-lg font-semibold text-foreground">{detail.summary ?? 'Không có tóm tắt nội dung'}</h3></div><Badge variant={STATUS_VARIANT[detail.status] ?? 'outline'}>{STATUS_LABEL[detail.status] ?? detail.status}</Badge></div>
+              <dl className="mt-4 grid gap-x-5 gap-y-3 border-t border-border pt-4 sm:grid-cols-2 xl:grid-cols-4">
+                <InfoRow label="Mã đối tượng"><span className="font-mono text-xs">{detail.targetId}</span></InfoRow>
+                <InfoRow label="Vào hàng chờ">{formatDateTime(detail.enqueuedAt)}</InfoRow>
+                <InfoRow label="Người phụ trách">{assigneeText}</InfoRow>
+                {detail.decidedAt && <InfoRow label="Xử lý lúc">{formatDateTime(detail.decidedAt)}</InfoRow>}
+              </dl>
+            </section>
 
             {detail.targetType === 'REPORT' && (
               // key theo số quyết định để tải lại báo cáo (trạng thái mới) sau khi vừa ra quyết định.

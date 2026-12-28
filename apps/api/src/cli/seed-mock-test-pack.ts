@@ -75,6 +75,7 @@ function userRole(value: string): UserRole {
   if (value === 'ADMIN') return UserRole.ADMIN;
   if (value === 'EMPLOYER') return UserRole.EMPLOYER;
   if (value === 'STUDENT') return UserRole.STUDENT;
+  if (value === 'MODERATOR') return UserRole.MODERATOR;
   throw new Error(`Unsupported account role in mock data: ${value}`);
 }
 
@@ -461,7 +462,7 @@ async function main(): Promise<void> {
   }
 
   console.log(`Mock test pack v1.0.0 seeded from ${DATA_PATH}`);
-  console.log(`Accounts: ${accounts.length} (1 admin, 10 employers, 12 students); companies: ${companyRows.length}; branches: ${branchRows.length}; jobs: ${jobRows.length}; CVs: ${cvRows.length}; applications: ${applicationRows.length}; interviews: ${interviewRows.length}.`);
+  console.log(`Accounts: ${accounts.length} (1 admin, 1 moderator, 10 employers, 12 students); companies: ${companyRows.length}; branches: ${branchRows.length}; jobs: ${jobRows.length}; CVs: ${cvRows.length}; applications: ${applicationRows.length}; interviews: ${interviewRows.length}.`);
   console.log(`Shared local demo password: ${DEMO_PASSWORD}`);
   console.log('External statuses unsupported by the current schema are mapped to the closest supported enum and retained in the application snapshot/interview message. No schema or runtime feature is modified by this seed.');
 }

@@ -30,7 +30,11 @@ export function OverviewGroupCard({ group }: { group: OverviewGroupDto }) {
 
       {isAvailable ? (
         <>
-          <p className="text-3xl font-bold text-foreground">{(group.total as number).toLocaleString('vi-VN')}</p>
+          <div className="flex items-end gap-2">
+            <p className="text-3xl font-bold tabular-nums text-foreground">{(group.activeTotal ?? 0).toLocaleString('vi-VN')}</p>
+            <p className="pb-1 text-sm text-muted-foreground">hoạt động / {(group.total as number).toLocaleString('vi-VN')} tất cả</p>
+          </div>
+          <p className="text-xs text-muted-foreground">{group.activeDefinition}</p>
           {group.breakdown.length > 0 && (
             <div className="space-y-1.5 border-t border-border pt-3">
               {group.breakdownLabel && (

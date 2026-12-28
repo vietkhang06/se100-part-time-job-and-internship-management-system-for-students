@@ -9,6 +9,8 @@ export interface OverviewBreakdownItem {
 
 export interface OverviewSourceResult {
   total: number;
+  activeTotal: number;
+  activeDefinition: string;
   /** Chiều phân tách của breakdown (ví dụ "Theo vai trò", "Theo trạng thái"). */
   breakdownLabel: string;
   breakdown: OverviewBreakdownItem[];
