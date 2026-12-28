@@ -383,7 +383,6 @@ export default function CompanyDetailPage() {
                       const query = [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', ');
                       return <div className="mt-3 space-y-2">
                         <iframe title={`Bản đồ ${b.branchName}`} className="h-36 w-full rounded-lg border border-border bg-secondary" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" src={`https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`} />
-                        <a className="inline-flex rounded-sm text-xs font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer">Mở vị trí trên Google Maps</a>
                       </div>;
                     })()}
                   </CardContent>

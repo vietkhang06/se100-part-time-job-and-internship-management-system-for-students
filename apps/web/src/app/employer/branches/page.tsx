@@ -297,7 +297,6 @@ export default function EmployerBranchesPage() {
                       : `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
                     return <iframe title={`Bản đồ ${b.branchName}`} className="h-44 w-full rounded-xl border border-border bg-secondary sm:h-52" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen src={mapSrc} />;
                   })()}
-                  <a className="inline-flex w-fit rounded-sm text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.latitude != null && b.longitude != null && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180 ? `${b.latitude},${b.longitude}` : [b.addressLine, b.ward, b.district, b.city].filter(Boolean).join(', '))}`}>Mở Google Maps</a>
                 <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                   <Button
                     variant="outline"
