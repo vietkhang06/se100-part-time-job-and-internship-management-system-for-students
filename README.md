@@ -127,16 +127,17 @@ pnpm demo:seed
 Remove-Item Env:CAMPUSJOB_DEMO_SEED
 ```
 
-Seed chỉ cho phép `NODE_ENV=development` và `DATABASE_URL` trỏ tới `localhost`/`127.0.0.1` với database có tên chính xác `campusjob`. Lệnh upsert dữ liệu demo đã biết, không xóa hoặc truncate dữ liệu khác. Có thể chạy lại để đưa các bản ghi demo về trạng thái chuẩn.
+Seed chỉ cho phép `NODE_ENV=development` và `DATABASE_URL` trỏ tới `localhost`/`127.0.0.1` với database có tên chính xác `campusjob`. Lệnh upsert các bản ghi trong gói, không reset, truncate hoặc xóa dữ liệu khác. Có thể chạy lại để đồng bộ lại những bản ghi mock theo gói.
 
-Lệnh tạo 2 tài khoản nhà tuyển dụng, 2 hồ sơ công ty đã xác minh, 4 chi nhánh có tọa độ bản đồ, 10 tin tuyển dụng với trạng thái đang mở/tạm dừng/chờ duyệt/đã đóng, cùng số lượt xem và lưu mẫu ổn định cho biểu đồ. Các số lượt xem/lưu là dữ liệu tổng hợp chỉ dùng để kiểm thử giao diện.
+Nguồn dữ liệu đã được lưu trong repo tại `apps/api/prisma/seed-data/CampusJob_Mock_Test_Data_Pack/`, gồm JSON tổng hợp, CSV theo bảng, 20 kịch bản kiểm thử và README gốc. Lệnh tạo 23 tài khoản (1 admin, 10 nhà tuyển dụng, 12 ứng viên), 10 công ty, 13 chi nhánh, 26 tin, 12 hồ sơ ứng viên/CV, 22 đơn và 6 lịch phỏng vấn. Các tài khoản dùng email miền `.test`; mật khẩu local demo chung là `CampusJob@123`.
 
-| Email | Công ty |
+| Nhóm | Email đăng nhập |
 |---|---|
-| `hr001@campusjob.example.test` | ByteBridge Software |
-| `talent@novapay.example.test` | NovaPay |
+| Admin | `admin@campusjob.example.test` |
+| Nhà tuyển dụng | `hr001@campusjob.example.test` đến `hr010@campusjob.example.test` |
+| Ứng viên | `student001@campusjob.example.test` đến `student012@campusjob.example.test` |
 
-Mật khẩu chung local demo: `CampusJobDemo!2026`. Không dùng tài khoản hoặc mật khẩu này ngoài môi trường local.
+Gói không kèm PDF thật; CV mock được lưu dưới dạng hồ sơ có cấu trúc và không gắn URL tệp giả. Các nhãn trạng thái không có trong Prisma hiện tại được map sang enum tương ứng; nhãn gốc được giữ trong snapshot đơn hoặc ghi chú lịch phỏng vấn. Hai mươi kịch bản được giữ nguyên trong repo để chạy thủ công/đối chiếu, vì schema không có bảng kịch bản kiểm thử. Việc seed không sửa schema hay logic chạy của ứng dụng.
 
 ---
 

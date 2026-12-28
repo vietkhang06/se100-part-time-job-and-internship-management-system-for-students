@@ -1,0 +1,14 @@
+﻿branch_id,company_id,branch_name,address,city,district
+BR001,CO001,Văn phòng TP.HCM,"Tầng 8, Tòa nhà Sông Đà, Nguyễn Văn Linh",TP. Hồ Chí Minh,Quận 7
+BR002,CO001,Văn phòng Hà Nội,"Tầng 6, Tòa nhà Discovery, Cầu Giấy",Hà Nội,Cầu Giấy
+BR003,CO002,Trung tâm vận hành Bình Thạnh,"18 D5, phường 25",TP. Hồ Chí Minh,Bình Thạnh
+BR004,CO003,Nova Studio Quận 1,42 Nguyễn Thị Minh Khai,TP. Hồ Chí Minh,Quận 1
+BR005,CO004,FinNova Central,"Tầng 12, Central Point",TP. Hồ Chí Minh,Quận 3
+BR006,CO005,MedLink Lab Thủ Đức,55 Phạm Văn Đồng,TP. Hồ Chí Minh,TP. Thủ Đức
+BR007,CO006,EduSpark Cơ sở 3/2,120 đường 3 Tháng 2,TP. Hồ Chí Minh,Quận 10
+BR008,CO007,Kho Bình Tân,9 Võ Văn Kiệt,TP. Hồ Chí Minh,Bình Tân
+BR009,CO008,SunPeak Đà Nẵng,25 Trần Phú,Đà Nẵng,Hải Châu
+BR010,CO009,DataNest Hà Nội,"Tầng 5, Tòa nhà CMC",Hà Nội,Cầu Giấy
+BR011,CO009,DataNest TP.HCM,"Tòa nhà E.Town, Cộng Hòa",TP. Hồ Chí Minh,Tân Bình
+BR012,CO010,BuildSphere Bình Dương,88 Đại lộ Bình Dương,Bình Dương,Thủ Dầu Một
+BR013,CO010,BuildSphere TP.HCM,12 Nguyễn Hữu Cảnh,TP. Hồ Chí Minh,Bình Thạnh

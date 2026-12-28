@@ -1,0 +1,7 @@
+﻿interview_id,application_id,round,interview_type,scheduled_at,duration_minutes,location_or_link,interviewers,status,candidate_response,notes
+IN001,AP004,1,ONLINE,2027-01-05T09:00:00+07:00,45,https://meet.example.test/bytebridge-001,"[""Nguyễn Hoàng Minh"", ""Kỹ sư Backend""]",SCHEDULED,CONFIRMED,"Trao đổi Java, REST API và một bài tập SQL ngắn."
+IN002,AP008,1,ONLINE,2027-01-06T14:00:00+07:00,40,https://meet.example.test/datanest-002,"[""Dương Gia Huy"", ""Data Analyst""]",SCHEDULED,PENDING,"Trao đổi SQL, xử lý dữ liệu và dashboard."
+IN003,AP015,1,ONSITE,2027-01-07T10:30:00+07:00,30,"Kho LogiNext, 9 Võ Văn Kiệt, Bình Tân","[""Bùi Đức Long"", ""Điều phối kho""]",SCHEDULED,CONFIRMED,Phỏng vấn trực tiếp; mang theo giấy tờ tùy thân để đăng ký khách.
+IN004,AP006,2,ONLINE,2026-12-26T15:00:00+07:00,30,https://meet.example.test/finnova-004,"[""Phạm Quốc Bảo""]",COMPLETED,ATTENDED,Phỏng vấn đã hoàn tất; kết quả thể hiện tại trạng thái OFFERED.
+IN005,AP010,1,ONSITE,2027-01-08T13:30:00+07:00,45,"Nova Studio, 42 Nguyễn Thị Minh Khai, Quận 1","[""Lê Phương Thảo"", ""UI/UX Designer""]",SCHEDULED,CONFIRMED,Ứng viên chuẩn bị portfolio và prototype đã thực hiện.
+IN006,AP014,1,ONLINE,2027-01-09T09:30:00+07:00,30,https://meet.example.test/finnova-006,"[""Phạm Quốc Bảo"", ""Kế toán nội bộ""]",CANCELLED,DECLINED,Lịch bị hủy để kiểm thử luồng hủy và đặt lại lịch.
