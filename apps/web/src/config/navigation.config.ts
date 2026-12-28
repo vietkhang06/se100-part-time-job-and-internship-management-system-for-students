@@ -52,7 +52,12 @@ export const EMPLOYER_NAV_ITEMS: NavItem[] = [
 ];
 
 export const MODERATOR_NAV_ITEMS: NavItem[] = [
-  { title: 'Trung tâm kiểm duyệt', href: '/moderator/moderation', icon: 'ShieldCheck', group: 'Kiểm duyệt' },
+  { title: 'Tổng quan', href: '/moderator', icon: 'LayoutDashboard', group: 'Không gian kiểm duyệt' },
+  { title: 'Hàng chờ chung', href: '/moderator/moderation', icon: 'ShieldCheck', group: 'Hàng chờ' },
+  { title: 'Tin tuyển dụng', href: '/moderator/moderation?targetType=JOB', icon: 'Briefcase', group: 'Hàng chờ' },
+  { title: 'Báo cáo vi phạm', href: '/moderator/moderation?targetType=REPORT', icon: 'Flag', group: 'Hàng chờ' },
+  { title: 'Đánh giá', href: '/moderator/moderation?targetType=REVIEW', icon: 'Star', group: 'Hàng chờ' },
+  { title: 'Đã duyệt', href: '/moderator/moderation?status=APPROVED', icon: 'ClipboardList', group: 'Theo dõi' },
 ];
 
 export const ADMIN_NAV_ITEMS: NavItem[] = [

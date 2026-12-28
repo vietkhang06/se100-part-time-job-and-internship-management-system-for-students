@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import type { ModerationItemDto, PaginatedResponse } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -48,6 +49,11 @@ function itemTitle(item: ModerationItemDto): string {
 
 
 export default function ModerationPage() {
+  return <React.Suspense fallback={<div className="flex justify-center py-12"><Spinner /></div>}><ModerationPageContent /></React.Suspense>;
+}
+
+function ModerationPageContent() {
+  const searchParams = useSearchParams();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const role: string | null = user ? user.role : null;
   const canModerate = role === 'MODERATOR' || role === 'ADMIN';
@@ -63,6 +69,14 @@ export default function ModerationPage() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [statusTotals, setStatusTotals] = React.useState<Record<string, number> | null>(null);
   const latestRequest = React.useRef(0);
+
+  React.useEffect(() => {
+    if (searchParams.has('targetType')) setTargetType(searchParams.get('targetType') ?? '');
+    else setTargetType('');
+    setStatus(searchParams.get('status') ?? 'PENDING');
+    setAssignedToMe(searchParams.get('assignedToMe') === 'true');
+    setPage(1);
+  }, [searchParams]);
 
   const fetchQueue = React.useCallback(async () => {
     const requestId = ++latestRequest.current;

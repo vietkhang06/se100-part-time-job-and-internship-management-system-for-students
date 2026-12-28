@@ -2,18 +2,21 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { LayoutDashboard, Bookmark, UserRound, FileText, History, CalendarDays, Star, Flag, ShieldAlert, Bell, Building2, MapPin, Briefcase, Users, CalendarClock, MessageSquare, ShieldCheck, ClipboardList, ChartNoAxesColumn, Gavel, Pin, type LucideIcon } from 'lucide-react';
 import { ChevronDown, ChevronUp, Menu } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import type { NavIconName, NavItem } from '@/config/navigation.config';
 import { useAuth } from '@/lib/auth-context';
-import { CompanyVerificationStatus, ViolationReportStatus } from '@campusjob/contracts';
-import { fetchEmployerBranches, fetchEmployerCompany, fetchEmployerJobs } from '@/lib/m03-api';
+import { CompanyVerificationStatus, UserStatus, ViolationReportStatus } from '@campusjob/contracts';
+import { fetchEmployerBranches, fetchEmployerCompany, fetchEmployerJobs, fetchSavedJobs } from '@/lib/m03-api';
 import { m04Api } from '@/lib/m04-api';
 import { listEmployerReviews } from '@/lib/reviews-api';
 import { listMyReports } from '@/lib/reports-api';
+import { listModerationQueue } from '@/lib/moderation-api';
+import { adminUsersApi } from '@/lib/admin-users-api';
+import { listAdminCompanies } from '@/lib/admin-companies-api';
 import { usePinnableSidebar } from './use-pinnable-sidebar';
 
 const DESKTOP_QUERY = '(min-width: 768px)';
@@ -88,9 +91,14 @@ function groupNavItems(items: NavItem[]): Array<{ label: string | null; items: N
   return groups;
 }
 
-export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
+export function AppSidebar(props: AppSidebarProps) {
+  return <React.Suspense fallback={<aside aria-hidden="true" className="hidden md:block" />}><AppSidebarContent {...props} /></React.Suspense>;
+}
+
+function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
   const { user } = useAuth();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [navBadges, setNavBadges] = React.useState<Record<string, SidebarCountBadge[]>>({});
   const { isPinned, isExpanded, isCollapsed: desktopCollapsed, preferredWidth: sidebarWidth, setPreferredWidth: setSidebarWidth, togglePin, handlePointerEnter, handlePointerLeave, handleFocusCapture, handleBlurCapture } = usePinnableSidebar(user?.id, user?.role, 260);
@@ -170,6 +178,63 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
     };
   }, [user?.id, user?.role]);
 
+  React.useEffect(() => {
+    const role = user?.role;
+    if (role !== 'STUDENT' && role !== 'MODERATOR' && role !== 'ADMIN') return;
+    let active = true;
+    let requestInFlight = false;
+    const refresh = async () => {
+      if (!active || requestInFlight || document.visibilityState === 'hidden') return;
+      requestInFlight = true;
+      const badges: Record<string, SidebarCountBadge[]> = {};
+      try {
+        if (role === 'STUDENT') {
+          const [saved, applications, interviews] = await Promise.all([fetchSavedJobs(1, 1), m04Api.mine(), m04Api.studentInterviews()]);
+          const pending = applications.filter(item => item.status === 'SUBMITTED' || item.status === 'REVIEWING').length;
+          const needsReply = interviews.filter(item => !item.interview.confirmedAt && !item.interview.result && item.application.status === 'INTERVIEW_SCHEDULED').length;
+          badges['/candidate/saved-jobs'] = badgeList({ count: saved.total, label: 'tin đã lưu', tone: 'blue' });
+          badges['/candidate/applications'] = badgeList({ count: pending, label: 'hồ sơ đang xử lý', tone: 'amber' });
+          badges['/candidate/interviews'] = badgeList({ count: needsReply, label: 'lời mời cần xác nhận', tone: 'violet' });
+        } else if (role === 'MODERATOR') {
+          const queues = await Promise.all([
+            listModerationQueue({ status: 'PENDING', page: 1, limit: 1 }),
+            listModerationQueue({ status: 'PENDING', targetType: 'JOB', page: 1, limit: 1 }),
+            listModerationQueue({ status: 'PENDING', targetType: 'REPORT', page: 1, limit: 1 }),
+            listModerationQueue({ status: 'PENDING', targetType: 'REVIEW', page: 1, limit: 1 }),
+          ]);
+          badges['/moderator/moderation'] = badgeList({ count: queues[0].meta.totalItems, label: 'mục chờ kiểm duyệt', tone: 'amber' });
+          badges['/moderator/moderation?targetType=JOB'] = badgeList({ count: queues[1].meta.totalItems, label: 'tin chờ kiểm duyệt', tone: 'blue' });
+          badges['/moderator/moderation?targetType=REPORT'] = badgeList({ count: queues[2].meta.totalItems, label: 'báo cáo chờ xử lý', tone: 'orange' });
+          badges['/moderator/moderation?targetType=REVIEW'] = badgeList({ count: queues[3].meta.totalItems, label: 'đánh giá cần xem', tone: 'violet' });
+        } else {
+          const [jobs, reports, users, companies] = await Promise.all([
+            listModerationQueue({ status: 'PENDING', targetType: 'JOB', page: 1, limit: 1 }),
+            listModerationQueue({ status: 'PENDING', targetType: 'REPORT', page: 1, limit: 1 }),
+            adminUsersApi.list({ status: UserStatus.ACTIVE, page: 1, pageSize: 1 }),
+            listAdminCompanies({ status: CompanyVerificationStatus.PENDING_REVIEW, page: 1, limit: 1 }),
+          ]);
+          badges['/admin/jobs/moderation'] = badgeList({ count: jobs.meta.totalItems, label: 'tin chờ kiểm duyệt', tone: 'amber' });
+          badges['/admin/reports'] = badgeList({ count: reports.meta.totalItems, label: 'báo cáo chờ xử lý', tone: 'orange' });
+          badges['/admin/users'] = badgeList({ count: users.total, label: 'tài khoản đang hoạt động', tone: 'blue' });
+          badges['/admin/companies'] = badgeList({ count: companies.total, label: 'doanh nghiệp chờ xác thực', tone: 'amber' });
+        }
+        if (active) setNavBadges(badges);
+      } catch { if (active) setNavBadges({}); }
+      finally { requestInFlight = false; }
+    };
+    void refresh();
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 30_000);
+    const refreshOnFocus = () => { if (document.visibilityState === 'visible') void refresh(); };
+    window.addEventListener('focus', refreshOnFocus);
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshOnFocus);
+      document.removeEventListener('visibilitychange', refreshOnFocus);
+    };
+  }, [user?.id, user?.role]);
+
   const trackDesktopBlur = (event: React.FocusEvent) => {
     if (event.relatedTarget) desktopWasFocused.current = false;
   };
@@ -231,11 +296,14 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   }, [mobileOpen]);
 
   // Dashboard roots are exact-only. Nested pages inherit the closest section.
-  const activeItem = items.reduce<NavItem | undefined>((best, item) => {
-    const nested = item.href.lastIndexOf('/') > 0 && pathname.startsWith(item.href + '/');
-    if (pathname !== item.href && !nested) return best;
-    return !best || item.href.length > best.href.length ? item : best;
-  }, undefined);
+    const query = searchParams.toString();
+    const activeItem = items.reduce<NavItem | undefined>((best, item) => {
+      const [itemPath, itemQuery = ''] = item.href.split('?');
+      const nested = !itemQuery && itemPath.lastIndexOf('/') > 0 && pathname.startsWith(itemPath + '/');
+      const exact = pathname === itemPath && (itemQuery ? itemQuery === query : !query || !items.some(candidate => candidate.href.startsWith(pathname + '?') && candidate.href.split('?')[1] === query));
+      if (!exact && !nested) return best;
+      return !best || itemPath.length > best.href.split('?')[0].length ? item : best;
+    }, undefined);
   const groupedItems = React.useMemo(() => groupNavItems(items), [items]);
 
   return (

@@ -47,7 +47,9 @@ export function DashboardShell({ children, items, roleTitle, navigationRoles }: 
                 <Link href={parent.href} className="rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-primary">{parent.title}</Link>}
             </nav>
           )}
-          {children}
+          <div key={pathname} className="role-workspace-enter min-w-0">
+            {children}
+          </div>
         </main>
       </div>
     </div>
