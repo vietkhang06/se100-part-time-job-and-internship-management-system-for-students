@@ -6,6 +6,7 @@ import {
   getM04ErrorMessage,
   InterviewView,
   interviewActions,
+  isUpcomingInterview,
   vietnamInputToIso,
 } from './m04-api';
 import { ApiClientError } from './api-client';
@@ -30,6 +31,15 @@ describe('M04 Vietnam interview times and allowed actions', () => {
   const now = new Date('2026-12-03T00:00:00Z');
   const item = { interview: { scheduledAt: '2026-12-04T00:00:00Z', result: null, confirmedAt: null },
     application: { status: 'INTERVIEW_SCHEDULED' }, changeRequest: null } as InterviewView;
+
+  it('excludes withdrawn, completed and elapsed appointments even with a pending change', () => {
+    const pending = { ...item, changeRequest: { id: 'change', interviewId: 'interview',
+      decision: 'PENDING' as const, proposedAt: '2026-12-05T00:00:00Z', message: null } };
+    expect(isUpcomingInterview(pending, now.getTime())).toBe(true);
+    expect(isUpcomingInterview({ ...pending, application: { ...item.application, status: 'WITHDRAWN' } }, now.getTime())).toBe(false);
+    expect(isUpcomingInterview({ ...item, interview: { ...item.interview, result: 'ACCEPTED' } }, now.getTime())).toBe(false);
+    expect(isUpcomingInterview(item, Date.parse(item.interview.scheduledAt))).toBe(false);
+  });
 
   it('hides actions for completed applications even if a historical interview has no result', () => {
     const completed = { ...item, application: { ...item.application, status: 'ACCEPTED' as const } };
