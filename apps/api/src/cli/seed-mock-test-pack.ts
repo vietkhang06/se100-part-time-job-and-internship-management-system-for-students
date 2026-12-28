@@ -64,7 +64,8 @@ function stableId(kind: string, externalId: string): string {
 
 function parseDate(value: string): Date {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-  if (match) return new Date(`${match[3]}-${match[1]}-${match[2]}T16:59:59.000Z`);
+  // The pack stores deadlines as DD/MM/YYYY (e.g. 30/03/2027).
+  if (match) return new Date(`${match[3]}-${match[2]}-${match[1]}T16:59:59.000Z`);
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) throw new Error(`Unsupported mock date: ${value}`);
   return parsed;
@@ -372,7 +373,7 @@ async function main(): Promise<void> {
       skills: requiredSkills,
       preferredSkills,
       quantity: number(source, 'openings', 1),
-      salary: `${text(source, 'salary_min_vnd')} - ${text(source, 'salary_max_vnd')} VND/${text(source, 'salary_period') === 'MONTH' ? 'tháng' : 'giờ'}${flag(source, 'salary_negotiable') ? ' (có thể thương lượng)' : ''}`,
+      salary: `${number(source, 'salary_min_vnd').toLocaleString('vi-VN')} - ${number(source, 'salary_max_vnd').toLocaleString('vi-VN')} VND/${text(source, 'salary_period') === 'MONTH' ? 'tháng' : 'giờ'}${flag(source, 'salary_negotiable') ? ' (có thể thương lượng)' : ''}`,
       salaryMin: number(source, 'salary_min_vnd') ? new Prisma.Decimal(number(source, 'salary_min_vnd')) : null,
       salaryMax: number(source, 'salary_max_vnd') ? new Prisma.Decimal(number(source, 'salary_max_vnd')) : null,
       isSalaryNegotiable: flag(source, 'salary_negotiable'),
