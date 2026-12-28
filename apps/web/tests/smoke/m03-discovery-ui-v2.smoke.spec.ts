@@ -173,9 +173,16 @@ test.describe('M03 Discovery & UI-M03-01 (W-M03-07)', () => {
     await page.getByRole('button', { name: /Bỏ lọc Lương từ: 7 tr VND/ }).click();
     await expect(page).not.toHaveURL(/salaryMin=/, { timeout: 15000 });
 
-    for (const width of [360, 768, 1440]) {
+    const verified = page.getByRole('img', { name: 'Doanh nghiệp đã được xác minh' }).first();
+    for (const width of [360, 390, 768, 1024, 1366, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await assertNoHorizontalOverflow(page);
+      await verified.focus();
+      const bounds = await verified.locator('[role="tooltip"]').boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
+      await verified.blur();
     }
   });
 
