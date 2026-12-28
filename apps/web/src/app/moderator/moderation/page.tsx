@@ -107,7 +107,9 @@ function ModerationPageContent() {
       if (requestId !== latestRequest.current) return;
       if (result.data.length === 0 && page > 1) {
         // Trang hiện tại không còn mục nào (vừa xử lý xong): lùi về trang cuối còn dữ liệu.
-        setPage(Math.max(1, result.meta.totalPages));
+        const lastPage = Math.max(1, result.meta.totalPages);
+        setPage(lastPage);
+        updateUrl({ page: lastPage > 1 ? String(lastPage) : null });
         return;
       }
       setData(result);
@@ -117,7 +119,7 @@ function ModerationPageContent() {
     } finally {
       if (requestId === latestRequest.current) setIsLoading(false);
     }
-  }, [status, targetType, assignedToMe, page]);
+  }, [status, targetType, assignedToMe, page, updateUrl]);
 
   React.useEffect(() => {
     if (canModerate) {

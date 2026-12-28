@@ -296,13 +296,23 @@ function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
   }, [mobileOpen]);
 
   // Dashboard roots are exact-only. Nested pages inherit the closest section.
-    const query = searchParams.toString();
+    const currentParams = new URLSearchParams(searchParams.toString());
+    currentParams.delete('page');
     const activeItem = items.reduce<NavItem | undefined>((best, item) => {
       const [itemPath, itemQuery = ''] = item.href.split('?');
       const nested = !itemQuery && itemPath.lastIndexOf('/') > 0 && pathname.startsWith(itemPath + '/');
-      const exact = pathname === itemPath && (itemQuery ? itemQuery === query : !query || !items.some(candidate => candidate.href.startsWith(pathname + '?') && candidate.href.split('?')[1] === query));
+      const itemParams = new URLSearchParams(itemQuery);
+      const matchesQuery = [...itemParams.entries()].every(([key, value]) => key === 'page' || currentParams.get(key) === value);
+      const exact = pathname === itemPath && matchesQuery;
       if (!exact && !nested) return best;
-      return !best || itemPath.length > best.href.split('?')[0].length ? item : best;
+      if (!best) return item;
+      const [bestPath, bestQuery = ''] = best.href.split('?');
+      const bestParams = new URLSearchParams(bestQuery);
+      const itemTargetPriority = itemPath === pathname && itemParams.has('targetType') ? 1 : 0;
+      const bestTargetPriority = bestPath === pathname && bestParams.has('targetType') ? 1 : 0;
+      if (itemTargetPriority !== bestTargetPriority) return itemTargetPriority > bestTargetPriority ? item : best;
+      if (itemPath.length !== bestPath.length) return itemPath.length > bestPath.length ? item : best;
+      return itemParams.size > bestParams.size ? item : best;
     }, undefined);
   const groupedItems = React.useMemo(() => groupNavItems(items), [items]);
 
