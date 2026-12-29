@@ -204,6 +204,8 @@ describe('S3-M05-02: Admin Overview (UC54) — đối soát với dữ liệu ng
       key: OverviewGroupKey.APPLICATIONS,
       collect: async () => ({
         total: 3,
+        activeTotal: 2,
+        activeDefinition: 'Hồ sơ đang xử lý',
         breakdownLabel: 'Theo trạng thái',
         breakdown: [
           { key: 'SUBMITTED', label: 'Đã nộp', count: 2 },

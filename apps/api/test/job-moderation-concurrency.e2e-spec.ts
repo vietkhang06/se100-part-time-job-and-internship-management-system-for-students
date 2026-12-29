@@ -4,7 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApplication } from '../src/configure-app';
 import { PrismaService } from '../src/shared/database/prisma.service';
-import { acceptanceId } from './database-acceptance-fixture';
+import { acceptanceId, seedAcceptance } from './database-acceptance-fixture';
 
 describe('PR120 real moderation concurrency and re-review regression', () => {
   let app: INestApplication, db: PrismaService, jobId: string;
@@ -12,6 +12,7 @@ describe('PR120 real moderation concurrency and re-review regression', () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication(); app.useLogger(false); configureApplication(app); await app.init(); db = app.get(PrismaService);
+    await seedAcceptance(db, process.env.UAT_LOGIN_PASSWORD ?? '');
     for (const role of ['employer', 'moderator', 'admin']) {
       const login = await request(app.getHttpServer()).post('/api/v1/auth/login')
         .send({ email: `uat-${role}@example.test`, password: process.env.UAT_LOGIN_PASSWORD }).expect(200);

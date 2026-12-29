@@ -21,6 +21,7 @@
     "test:e2e": "pnpm --filter @campusjob/api test:e2e",
     "test:e2e:m02": "pnpm --filter @campusjob/api exec jest --config test/jest-m02-e2e.json --runInBand --forceExit",
     "test:m04:postgres": "pnpm --filter @campusjob/api exec jest --config test/jest-m04-postgres.json --runInBand",
+    "test:demo-seed": "pnpm --filter @campusjob/api exec jest --config test/jest-demo-seed.json --runInBand --forceExit",
     "test:fixture:m04": "pnpm --filter @campusjob/api exec ts-node --transpile-only test/m04-browser-fixture.ts",
     "test:smoke:m05": "playwright test --config playwright.config.ts",
     "db:validate": "dotenv -e .env -- pnpm --filter @campusjob/api exec prisma validate --schema prisma/schema.prisma",
