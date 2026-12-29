@@ -1,5 +1,5 @@
 import { JobType } from '@campusjob/contracts';
-import { inferJobTypeFromKeyword } from './job-keyword-search';
+import { inferJobTypeFromKeyword, parseJobKeyword } from './job-keyword-search';
 
 describe('inferJobTypeFromKeyword', () => {
   it.each(['intern', 'internship', 'thực tập'])('recognizes internship keyword %s', (keyword) => {
@@ -16,5 +16,18 @@ describe('inferJobTypeFromKeyword', () => {
 
   it.each(['internal auditor', 'internet support', 'international sales'])('does not infer a job type from %s', (keyword) => {
     expect(inferJobTypeFromKeyword(keyword)).toBeUndefined();
+  });
+});
+
+describe('parseJobKeyword', () => {
+  it.each([
+    ['Content Marketing Intern', JobType.INTERNSHIP, ['Content', 'Marketing']],
+    ['thực tập sinh kế toán', JobType.INTERNSHIP, ['kế', 'toán']],
+    ['part-time bán hàng', JobType.PART_TIME, ['bán', 'hàng']],
+    ['tìm việc làm bán thời gian', JobType.PART_TIME, []],
+    ['internship', JobType.INTERNSHIP, []],
+    ['React', undefined, []],
+  ])('splits %s into a type and the remaining words', (keyword, type, words) => {
+    expect(parseJobKeyword(keyword)).toEqual({ type, words });
   });
 });
