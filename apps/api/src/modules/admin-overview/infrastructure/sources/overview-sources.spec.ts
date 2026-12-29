@@ -16,12 +16,15 @@ describe('UsersOverviewSource (fixture reconciliation, no database)', () => {
     const groupBy = jest.fn().mockImplementation(async () =>
       groupedCounts(users).map(({ status, _count }) => ({ role: status, _count })),
     );
-    const prisma = { user: { groupBy } } as unknown as PrismaService;
+    const count = jest.fn().mockResolvedValue(3);
+    const prisma = { user: { groupBy, count } } as unknown as PrismaService;
     const source = new UsersOverviewSource(prisma);
 
     const result = await source.collect();
 
     expect(result.total).toBe(users.length);
+    expect(result.activeTotal).toBe(3);
+    expect(result.activeDefinition).toContain('ACTIVE');
     expect(result.breakdown.map((item) => item.key)).toEqual(Object.values(UserRole));
     for (const role of Object.values(UserRole)) {
       expect(result.breakdown.find((item) => item.key === role)!.count)
@@ -36,7 +39,7 @@ describe('UsersOverviewSource (fixture reconciliation, no database)', () => {
   });
 
   it('returns real zero counts for an empty table', async () => {
-    const prisma = { user: { groupBy: jest.fn().mockResolvedValue([]) } } as unknown as PrismaService;
+    const prisma = { user: { groupBy: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) } } as unknown as PrismaService;
     const result = await new UsersOverviewSource(prisma).collect();
 
     expect(result.total).toBe(0);

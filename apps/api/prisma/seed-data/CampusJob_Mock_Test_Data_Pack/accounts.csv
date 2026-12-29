@@ -22,3 +22,4 @@ STU009,STUDENT,Trương Mỹ Linh,student009@campusjob.example.test,CampusJob@12
 STU010,STUDENT,Đỗ Nhật Nam,student010@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA010,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
 STU011,STUDENT,Huỳnh Gia Bảo,student011@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA011,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
 STU012,STUDENT,Lâm Thanh Tâm,student012@campusjob.example.test,CampusJob@123,ACTIVE,CANDIDATE,CA012,Tài khoản ứng viên giả lập; email thuộc miền reserved .test.
+MOD001,MODERATOR,Điều phối viên kiểm duyệt CampusJob,moderator.demo@example.test,CampusJob@123,ACTIVE,MODERATOR,MOD001,Tài khoản kiểm thử hàng chờ kiểm duyệt; chỉ dùng local/dev.

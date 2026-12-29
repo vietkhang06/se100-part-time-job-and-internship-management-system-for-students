@@ -1358,6 +1358,9 @@ export interface OverviewGroupDto {
   status: OverviewGroupStatus;
   /** null khi UNAVAILABLE hoặc ERROR. */
   total: number | null;
+  /** Count of records meeting the module's documented active definition. */
+  activeTotal: number | null;
+  activeDefinition: string | null;
   breakdownLabel: string | null;
   breakdown: OverviewBreakdownItemDto[];
   unavailableReason: string | null;

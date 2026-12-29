@@ -20,6 +20,7 @@ export class ApplicationsOverviewSource implements IOverviewSource, OnModuleInit
     const breakdown = Object.values(ApplicationStatus).map(status => ({
       key: status, label: APPLICATION_STATUS_LABELS[status], count: counts.get(status) ?? 0,
     }));
-    return { total: breakdown.reduce((sum, row) => sum + row.count, 0), breakdownLabel: 'Theo trạng thái', breakdown };
+    const activeStatuses = [ApplicationStatus.SUBMITTED, ApplicationStatus.REVIEWING, ApplicationStatus.INTERVIEW_SCHEDULED];
+    return { total: breakdown.reduce((sum, row) => sum + row.count, 0), activeTotal: breakdown.filter(row => activeStatuses.includes(row.key as ApplicationStatus)).reduce((sum, row) => sum + row.count, 0), activeDefinition: 'Hồ sơ đang xử lý: đã nộp, đã xem hoặc hẹn phỏng vấn', breakdownLabel: 'Theo trạng thái', breakdown };
   }
 }

@@ -36,6 +36,8 @@ export class CompaniesOverviewSource implements IOverviewSource {
 
     return {
       total: breakdown.reduce((sum, item) => sum + item.count, 0),
+      activeTotal: counts.get(CompanyVerificationStatus.VERIFIED) ?? 0,
+      activeDefinition: 'Doanh nghiệp đã xác minh',
       breakdownLabel: 'Theo trạng thái xác minh',
       breakdown,
     };

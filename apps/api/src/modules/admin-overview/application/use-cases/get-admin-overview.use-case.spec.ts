@@ -7,6 +7,8 @@ const source = (key: K, total: number): IOverviewSource => ({
   key,
   collect: jest.fn().mockResolvedValue({
     total,
+    activeTotal: total,
+    activeDefinition: 'Đang hoạt động',
     breakdownLabel: 'Theo trạng thái',
     breakdown: [
       { key: 'A', label: 'A', count: total },
@@ -88,13 +90,15 @@ describe('GetAdminOverviewUseCase', () => {
     expect(result.groups.find((g) => g.key === K.USERS)!).toMatchObject({ status: S.AVAILABLE, total: 10 });
     expect(JSON.stringify(result)).not.toContain('secret');
     expect(Object.keys(jobs).sort()).toEqual([
-      'key', 'label', 'status', 'total', 'breakdownLabel', 'breakdown', 'unavailableReason',
+      'key', 'label', 'status', 'total', 'activeTotal', 'activeDefinition', 'breakdownLabel', 'breakdown', 'unavailableReason',
     ].sort());
   });
 
   it('isolates non-Error rejections and retries the registered source on the next request', async () => {
     const collect = jest.fn().mockRejectedValueOnce('query failed').mockResolvedValueOnce({
       total: 2,
+      activeTotal: 2,
+      activeDefinition: 'Đang tuyển',
       breakdownLabel: 'Theo trạng thái',
       breakdown: [{ key: 'OPEN', label: 'Đang tuyển', count: 2 }],
     });

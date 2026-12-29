@@ -13,6 +13,7 @@
 Mật khẩu chung cho toàn bộ tài khoản demo: `CampusJob@123`
 
 - Admin: `admin@campusjob.example.test`
+- Moderator: `moderator.demo@example.test`
 - Nhà tuyển dụng: `hr001@campusjob.example.test` đến `hr010@campusjob.example.test`
 - Ứng viên: `student001@campusjob.example.test` đến `student012@campusjob.example.test`
 

@@ -247,6 +247,17 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .role-workspace-enter {
+    animation: role-workspace-enter 240ms cubic-bezier(.16, 1, .3, 1) both;
+  }
+
+  @keyframes role-workspace-enter {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :is(a, button, summary, [data-interactive-card], aside, header) {
     transition-duration: 0s !important;

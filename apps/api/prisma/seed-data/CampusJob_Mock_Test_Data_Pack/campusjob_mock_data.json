@@ -260,6 +260,17 @@
       "linked_entity_type": "CANDIDATE",
       "linked_entity_id": "CA012",
       "note": "Tài khoản ứng viên giả lập; email thuộc miền reserved .test."
+    },
+    {
+      "account_id": "MOD001",
+      "role": "MODERATOR",
+      "full_name": "Điều phối viên kiểm duyệt CampusJob",
+      "email": "moderator.demo@example.test",
+      "password_for_local_test": "CampusJob@123",
+      "account_status": "ACTIVE",
+      "linked_entity_type": "MODERATOR",
+      "linked_entity_id": "MOD001",
+      "note": "Tài khoản kiểm thử hàng chờ kiểm duyệt; chỉ dùng local/dev."
     }
   ],
   "companies": [

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ModerationItemDto, PaginatedResponse } from '@campusjob/contracts';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -48,6 +49,13 @@ function itemTitle(item: ModerationItemDto): string {
 
 
 export default function ModerationPage() {
+  return <React.Suspense fallback={<div className="flex justify-center py-12"><Spinner /></div>}><ModerationPageContent /></React.Suspense>;
+}
+
+function ModerationPageContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const role: string | null = user ? user.role : null;
   const canModerate = role === 'MODERATOR' || role === 'ADMIN';
@@ -63,6 +71,26 @@ export default function ModerationPage() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [statusTotals, setStatusTotals] = React.useState<Record<string, number> | null>(null);
   const latestRequest = React.useRef(0);
+  const latestTotalsRequest = React.useRef(0);
+
+  React.useEffect(() => {
+    if (searchParams.has('targetType')) setTargetType(searchParams.get('targetType') ?? '');
+    else setTargetType('');
+    setStatus(searchParams.get('status') ?? 'PENDING');
+    setAssignedToMe(searchParams.get('assignedToMe') === 'true');
+    const requestedPage = Number(searchParams.get('page') ?? 1);
+    setPage(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
+  }, [searchParams]);
+
+  const updateUrl = React.useCallback((updates: Record<string, string | null>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(updates)) {
+      if (value === null || value === '') params.delete(key);
+      else params.set(key, value);
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
 
   const fetchQueue = React.useCallback(async () => {
     const requestId = ++latestRequest.current;
@@ -79,7 +107,9 @@ export default function ModerationPage() {
       if (requestId !== latestRequest.current) return;
       if (result.data.length === 0 && page > 1) {
         // Trang hiện tại không còn mục nào (vừa xử lý xong): lùi về trang cuối còn dữ liệu.
-        setPage(Math.max(1, result.meta.totalPages));
+        const lastPage = Math.max(1, result.meta.totalPages);
+        setPage(lastPage);
+        updateUrl({ page: lastPage > 1 ? String(lastPage) : null });
         return;
       }
       setData(result);
@@ -89,7 +119,7 @@ export default function ModerationPage() {
     } finally {
       if (requestId === latestRequest.current) setIsLoading(false);
     }
-  }, [status, targetType, assignedToMe, page]);
+  }, [status, targetType, assignedToMe, page, updateUrl]);
 
   React.useEffect(() => {
     if (canModerate) {
@@ -97,32 +127,44 @@ export default function ModerationPage() {
     }
   }, [canModerate, fetchQueue]);
 
-  React.useEffect(() => {
+  const fetchStatusTotals = React.useCallback(async () => {
     if (!canModerate) return;
-    let active = true;
+    const requestId = ++latestTotalsRequest.current;
     const statuses = ['PENDING', 'APPROVED', 'REJECTED', 'HIDDEN'];
-    void Promise.all(statuses.map(async (value) => {
-      const result = await listModerationQueue({ status: value, page: 1, limit: 1 });
-      return [value, result.meta.totalItems] as const;
-    })).then((entries) => {
-      if (active) setStatusTotals(Object.fromEntries(entries));
-    }).catch(() => {
-      if (active) setStatusTotals(null);
-    });
-    return () => { active = false; };
+    try {
+      const entries = await Promise.all(statuses.map(async (value) => {
+        const result = await listModerationQueue({ status: value, page: 1, limit: 1 });
+        return [value, result.meta.totalItems] as const;
+      }));
+      if (requestId === latestTotalsRequest.current) setStatusTotals(Object.fromEntries(entries));
+    } catch {
+      if (requestId === latestTotalsRequest.current) setStatusTotals(null);
+    }
   }, [canModerate]);
+
+  React.useEffect(() => {
+    if (canModerate) void fetchStatusTotals();
+  }, [canModerate, fetchStatusTotals]);
+
+  const refreshAll = () => {
+    void fetchQueue();
+    void fetchStatusTotals();
+  };
 
   const handleStatusChange = (value: string) => {
     setStatus(value);
     setPage(1);
+    updateUrl({ status: value === 'PENDING' ? null : value, page: null });
   };
   const handleTargetTypeChange = (value: string) => {
     setTargetType(value);
     setPage(1);
+    updateUrl({ targetType: value || null, page: null });
   };
   const handleAssignedToMeChange = (checked: boolean) => {
     setAssignedToMe(checked);
     setPage(1);
+    updateUrl({ assignedToMe: checked ? 'true' : null, page: null });
   };
 
   const header = (
@@ -131,7 +173,7 @@ export default function ModerationPage() {
       description="Kiểm duyệt tin tuyển dụng, đánh giá và báo cáo vi phạm trong hàng chờ."
       action={
         canModerate ? (
-          <Button type="button" variant="outline" onClick={() => void fetchQueue()} disabled={isLoading}>
+          <Button type="button" variant="outline" onClick={refreshAll} disabled={isLoading}>
             Làm mới
           </Button>
         ) : undefined
@@ -278,7 +320,11 @@ export default function ModerationPage() {
               size="sm"
               variant="outline"
               disabled={!meta.hasPrevPage || isLoading}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                const nextPage = Math.max(1, page - 1);
+                setPage(nextPage);
+                updateUrl({ page: nextPage > 1 ? String(nextPage) : null });
+              }}
             >
               Trước
             </Button>
@@ -287,7 +333,11 @@ export default function ModerationPage() {
               size="sm"
               variant="outline"
               disabled={!meta.hasNextPage || isLoading}
-              onClick={() => setPage((p) => p + 1)}
+              onClick={() => {
+                const nextPage = page + 1;
+                setPage(nextPage);
+                updateUrl({ page: String(nextPage) });
+              }}
             >
               Sau
             </Button>
@@ -301,7 +351,7 @@ export default function ModerationPage() {
         currentUserId={user?.id ?? ''}
         isAdmin={role === 'ADMIN'}
         onClose={() => setSelectedId(null)}
-        onChanged={() => void fetchQueue()}
+        onChanged={refreshAll}
       />
     </div>
   );

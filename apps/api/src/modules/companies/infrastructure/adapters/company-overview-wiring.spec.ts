@@ -42,7 +42,10 @@ describe('CompaniesModule UC54 overview wiring (mocked Prisma, no database)', ()
       { status: 'CLOSED', _count: { _all: 1 } },
     ]);
     const prisma = {
-      user: { groupBy: jest.fn().mockResolvedValue([{ role: 'ADMIN', _count: { _all: 1 } }]) },
+      user: {
+        groupBy: jest.fn().mockResolvedValue([{ role: 'ADMIN', _count: { _all: 1 } }]),
+        count: jest.fn().mockResolvedValue(1),
+      },
       violationReport: { groupBy: jest.fn().mockResolvedValue([]) },
       company: { groupBy: companyGroupBy },
       jobPosting: { groupBy: jobGroupBy },

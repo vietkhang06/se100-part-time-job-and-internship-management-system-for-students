@@ -3,13 +3,14 @@
 import { useEffect, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import type { UserRole } from '@campusjob/contracts';
+import { UserRole } from '@campusjob/contracts';
 import { AppHeader } from '@/components/layout/app-header';
 import { CandidateNavigation } from './candidate-navigation';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import type { NavItem } from '@/config/navigation.config';
 import { getDashboardPath, useAuth } from '@/lib/auth-context';
 import { consumeLoginToast, useToast } from '@/components/ui/toast';
+import { ModeratorQueueSummaryProvider } from './moderator-queue-summary';
 
 interface DashboardShellProps {
   children: ReactNode;
@@ -33,7 +34,7 @@ export function DashboardShell({ children, items, roleTitle, navigationRoles }: 
     if (showSidebar && pathname === home && consumeLoginToast(home)) showToast('Đăng nhập thành công');
   }, [home, pathname, showSidebar, showToast]);
 
-  return (
+  const shell = (
     <div data-candidate={candidate || undefined} className="dashboard-shell flex min-h-screen flex-col bg-background">
       <AppHeader variant="dashboard" />
       <div className="dashboard-content flex flex-1 flex-col">
@@ -47,9 +48,12 @@ export function DashboardShell({ children, items, roleTitle, navigationRoles }: 
                 <Link href={parent.href} className="rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-primary">{parent.title}</Link>}
             </nav>
           )}
-          {children}
+          <div key={pathname} className="role-workspace-enter min-w-0">
+            {children}
+          </div>
         </main>
       </div>
     </div>
   );
+  return navigationRoles.includes(UserRole.MODERATOR) ? <ModeratorQueueSummaryProvider>{shell}</ModeratorQueueSummaryProvider> : shell;
 }

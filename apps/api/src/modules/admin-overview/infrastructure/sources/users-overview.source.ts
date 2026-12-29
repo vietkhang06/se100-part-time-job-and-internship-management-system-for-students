@@ -24,7 +24,10 @@ export class UsersOverviewSource implements IOverviewSource {
   constructor(private readonly prisma: PrismaService) {}
 
   async collect(): Promise<OverviewSourceResult> {
-    const rows = await this.prisma.user.groupBy({ by: ['role'], _count: { _all: true } });
+    const [rows, activeTotal] = await Promise.all([
+      this.prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
+      this.prisma.user.count({ where: { status: 'ACTIVE' } }),
+    ]);
     const counts = new Map<string, number>(rows.map((r) => [String(r.role), r._count._all]));
 
     const breakdown = Object.values(UserRole).map((role) => ({
@@ -34,6 +37,8 @@ export class UsersOverviewSource implements IOverviewSource {
     }));
     return {
       total: breakdown.reduce((sum, item) => sum + item.count, 0),
+      activeTotal,
+      activeDefinition: 'Tài khoản có trạng thái ACTIVE',
       breakdownLabel: 'Theo vai trò',
       breakdown,
     };

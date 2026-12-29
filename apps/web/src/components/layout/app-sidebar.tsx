@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { LayoutDashboard, Bookmark, UserRound, FileText, History, CalendarDays, Star, Flag, ShieldAlert, Bell, Building2, MapPin, Briefcase, Users, CalendarClock, MessageSquare, ShieldCheck, ClipboardList, ChartNoAxesColumn, Gavel, Pin, type LucideIcon } from 'lucide-react';
 import { ChevronDown, ChevronUp, Menu } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -10,10 +10,13 @@ import { twMerge } from 'tailwind-merge';
 import type { NavIconName, NavItem } from '@/config/navigation.config';
 import { useAuth } from '@/lib/auth-context';
 import { CompanyVerificationStatus, ViolationReportStatus } from '@campusjob/contracts';
-import { fetchEmployerBranches, fetchEmployerCompany, fetchEmployerJobs } from '@/lib/m03-api';
+import { fetchEmployerBranches, fetchEmployerCompany, fetchEmployerJobs, fetchSavedJobs } from '@/lib/m03-api';
 import { m04Api } from '@/lib/m04-api';
 import { listEmployerReviews } from '@/lib/reviews-api';
 import { listMyReports } from '@/lib/reports-api';
+import { listModerationQueue } from '@/lib/moderation-api';
+import { listAdminCompanies } from '@/lib/admin-companies-api';
+import { useModeratorQueueSummary } from './moderator-queue-summary';
 import { usePinnableSidebar } from './use-pinnable-sidebar';
 
 const DESKTOP_QUERY = '(min-width: 768px)';
@@ -88,9 +91,15 @@ function groupNavItems(items: NavItem[]): Array<{ label: string | null; items: N
   return groups;
 }
 
-export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
+export function AppSidebar(props: AppSidebarProps) {
+  return <React.Suspense fallback={<aside aria-hidden="true" className="hidden md:block" />}><AppSidebarContent {...props} /></React.Suspense>;
+}
+
+function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
   const { user } = useAuth();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const moderatorSummary = useModeratorQueueSummary();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [navBadges, setNavBadges] = React.useState<Record<string, SidebarCountBadge[]>>({});
   const { isPinned, isExpanded, isCollapsed: desktopCollapsed, preferredWidth: sidebarWidth, setPreferredWidth: setSidebarWidth, togglePin, handlePointerEnter, handlePointerLeave, handleFocusCapture, handleBlurCapture } = usePinnableSidebar(user?.id, user?.role, 260);
@@ -170,6 +179,61 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
     };
   }, [user?.id, user?.role]);
 
+  React.useEffect(() => {
+    if (user?.role !== 'MODERATOR' || !moderatorSummary) return;
+    setNavBadges({
+      '/moderator/moderation': badgeList({ count: moderatorSummary.counts.ALL ?? 0, label: 'mục chờ kiểm duyệt', tone: 'amber' }),
+      '/moderator/moderation?targetType=JOB': badgeList({ count: moderatorSummary.counts.JOB ?? 0, label: 'tin chờ kiểm duyệt', tone: 'blue' }),
+      '/moderator/moderation?targetType=REPORT': badgeList({ count: moderatorSummary.counts.REPORT ?? 0, label: 'báo cáo chờ xử lý', tone: 'orange' }),
+      '/moderator/moderation?targetType=REVIEW': badgeList({ count: moderatorSummary.counts.REVIEW ?? 0, label: 'đánh giá cần xem', tone: 'violet' }),
+    });
+  }, [moderatorSummary, user?.role]);
+
+  React.useEffect(() => {
+    const role = user?.role;
+    if (role !== 'STUDENT' && role !== 'ADMIN') return;
+    let active = true;
+    let requestInFlight = false;
+    const refresh = async () => {
+      if (!active || requestInFlight || document.visibilityState === 'hidden') return;
+      requestInFlight = true;
+      const badges: Record<string, SidebarCountBadge[]> = {};
+      try {
+        if (role === 'STUDENT') {
+          const [saved, applications, interviews] = await Promise.all([fetchSavedJobs(1, 1), m04Api.mine(), m04Api.studentInterviews()]);
+          const pending = applications.filter(item => item.status === 'SUBMITTED' || item.status === 'REVIEWING').length;
+          const needsReply = interviews.filter(item => !item.interview.confirmedAt && !item.interview.result && item.application.status === 'INTERVIEW_SCHEDULED').length;
+          badges['/candidate/saved-jobs'] = badgeList({ count: saved.total, label: 'tin đã lưu', tone: 'blue' });
+          badges['/candidate/applications'] = badgeList({ count: pending, label: 'hồ sơ đang xử lý', tone: 'amber' });
+          badges['/candidate/interviews'] = badgeList({ count: needsReply, label: 'lời mời cần xác nhận', tone: 'violet' });
+        } else {
+          const results = await Promise.allSettled([
+            listModerationQueue({ status: 'PENDING', targetType: 'JOB', page: 1, limit: 1 }),
+            listModerationQueue({ status: 'PENDING', targetType: 'REPORT', page: 1, limit: 1 }),
+            listAdminCompanies({ status: CompanyVerificationStatus.PENDING_REVIEW, page: 1, limit: 1 }),
+          ]);
+          const [jobs, reports, companies] = results;
+          if (jobs.status === 'fulfilled') badges['/admin/jobs/moderation'] = badgeList({ count: jobs.value.meta.totalItems, label: 'tin chờ kiểm duyệt', tone: 'amber' });
+          if (reports.status === 'fulfilled') badges['/admin/reports'] = badgeList({ count: reports.value.meta.totalItems, label: 'báo cáo chờ xử lý', tone: 'orange' });
+          if (companies.status === 'fulfilled') badges['/admin/companies'] = badgeList({ count: companies.value.total, label: 'doanh nghiệp chờ xác thực', tone: 'amber' });
+        }
+        if (active) setNavBadges(badges);
+      } catch { if (active) setNavBadges({}); }
+      finally { requestInFlight = false; }
+    };
+    void refresh();
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 30_000);
+    const refreshOnFocus = () => { if (document.visibilityState === 'visible') void refresh(); };
+    window.addEventListener('focus', refreshOnFocus);
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshOnFocus);
+      document.removeEventListener('visibilitychange', refreshOnFocus);
+    };
+  }, [user?.id, user?.role]);
+
   const trackDesktopBlur = (event: React.FocusEvent) => {
     if (event.relatedTarget) desktopWasFocused.current = false;
   };
@@ -231,11 +295,24 @@ export function AppSidebar({ items, roleTitle }: AppSidebarProps) {
   }, [mobileOpen]);
 
   // Dashboard roots are exact-only. Nested pages inherit the closest section.
-  const activeItem = items.reduce<NavItem | undefined>((best, item) => {
-    const nested = item.href.lastIndexOf('/') > 0 && pathname.startsWith(item.href + '/');
-    if (pathname !== item.href && !nested) return best;
-    return !best || item.href.length > best.href.length ? item : best;
-  }, undefined);
+    const currentParams = new URLSearchParams(searchParams.toString());
+    currentParams.delete('page');
+    const activeItem = items.reduce<NavItem | undefined>((best, item) => {
+      const [itemPath, itemQuery = ''] = item.href.split('?');
+      const nested = !itemQuery && itemPath.lastIndexOf('/') > 0 && pathname.startsWith(itemPath + '/');
+      const itemParams = new URLSearchParams(itemQuery);
+      const matchesQuery = [...itemParams.entries()].every(([key, value]) => key === 'page' || currentParams.get(key) === value);
+      const exact = pathname === itemPath && matchesQuery;
+      if (!exact && !nested) return best;
+      if (!best) return item;
+      const [bestPath, bestQuery = ''] = best.href.split('?');
+      const bestParams = new URLSearchParams(bestQuery);
+      const itemTargetPriority = itemPath === pathname && itemParams.has('targetType') ? 1 : 0;
+      const bestTargetPriority = bestPath === pathname && bestParams.has('targetType') ? 1 : 0;
+      if (itemTargetPriority !== bestTargetPriority) return itemTargetPriority > bestTargetPriority ? item : best;
+      if (itemPath.length !== bestPath.length) return itemPath.length > bestPath.length ? item : best;
+      return itemParams.size > bestParams.size ? item : best;
+    }, undefined);
   const groupedItems = React.useMemo(() => groupNavItems(items), [items]);
 
   return (
