@@ -16,7 +16,9 @@ import {
   UserRole,
   UserStatus,
 } from '@prisma/client';
+import type { CvSnapshotDto } from '@campusjob/contracts';
 import * as argon2 from 'argon2';
+import { calculateMatching, captureMatchingInput } from '../modules/applications/domain/cv-jd-matching';
 
 type Row = Record<string, unknown>;
 type Dataset = {
@@ -60,9 +62,9 @@ const JOB_INDUSTRIES: Record<string, string> = {
   JO026: 'Nhân sự / Tuyển dụng',
 };
 
-const prisma = new PrismaClient();
 const DEMO_PASSWORD = 'CampusJob@123';
 const SEED_TIME = new Date('2026-12-18T00:00:00.000Z');
+const HOUR = 60 * 60 * 1000;
 const DATA_PATH = resolve(__dirname, '../../prisma/seed-data/CampusJob_Mock_Test_Data_Pack/campusjob_mock_data.json');
 
 function text(row: Row, key: string, fallback = ''): string {
@@ -178,8 +180,79 @@ function readDataset(): Dataset {
   return parsed as Dataset;
 }
 
-async function main(): Promise<void> {
-  assertSafeTarget();
+type CvSections = Required<Pick<CvSnapshotDto, 'skills' | 'educations' | 'experiences' | 'projects' | 'certifications' | 'languages'>>;
+
+function records(value: unknown): Row[] {
+  return Array.isArray(value) ? value.filter((item): item is Row => typeof item === 'object' && item !== null) : [];
+}
+
+/** Maps the pack's own CV field names to the CV contract. The pack only has years, so academic-year months are assumed. */
+function cvSections(source: Row): CvSections {
+  const years = (item: Row) => text(item, 'period').match(/\d{4}/g) ?? [];
+  const strings = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
+  return {
+    skills: strings(source.skills),
+    educations: records(source.education).map((item) => ({
+      school: text(item, 'school'), major: text(item, 'major'),
+      startDate: `${years(item)[0]}-09`, endDate: `${number(item, 'graduation_year')}-06`,
+    })),
+    experiences: records(source.work_experience).map((item) => ({
+      company: text(item, 'organization'), position: text(item, 'role'),
+      startDate: `${years(item)[0]}-09`, endDate: `${years(item)[1]}-06`, description: text(item, 'description'),
+    })),
+    projects: records(source.projects).map((item) => ({
+      name: text(item, 'name'), url: text(item, 'url') || null,
+      description: [text(item, 'description'), strings(item.technologies).length ? `Công nghệ: ${strings(item.technologies).join(', ')}.` : '']
+        .filter(Boolean).join('\n'),
+    })),
+    certifications: strings(source.certifications).map((name) => ({ name, issuer: 'Đơn vị cấp giả lập' })),
+    languages: records(source.languages).map((item) => ({ language: text(item, 'name'), proficiency: text(item, 'level') || null })),
+  };
+}
+
+type SeedStep = { to: ApplicationStatus; at: Date; actorId: string; reason: string | null };
+
+/** Rebuilds the transitions the M04 workflow would have recorded to reach `status`. */
+function buildSteps(input: {
+  status: ApplicationStatus; appliedAt: Date; studentId: string; employerId: string;
+  hasInterview: boolean; resultAt: Date | null; reason: string | null;
+}): SeedStep[] {
+  const { status, studentId, employerId } = input;
+  const at = (hours: number) => new Date(input.appliedAt.getTime() + hours * HOUR);
+  const steps: SeedStep[] = [{ to: ApplicationStatus.SUBMITTED, at: at(0), actorId: studentId, reason: null }];
+  if (status === ApplicationStatus.SUBMITTED) return steps;
+  if (status !== ApplicationStatus.WITHDRAWN || input.hasInterview) {
+    steps.push({ to: ApplicationStatus.REVIEWING, at: at(2), actorId: employerId, reason: null });
+  }
+  if (input.hasInterview) {
+    steps.push({ to: ApplicationStatus.INTERVIEW_SCHEDULED, at: at(4), actorId: employerId, reason: null });
+  }
+  if (steps[steps.length - 1].to !== status) {
+    steps.push({
+      to: status,
+      at: input.resultAt ?? at(6),
+      actorId: status === ApplicationStatus.WITHDRAWN ? studentId : employerId,
+      reason: input.reason,
+    });
+  }
+  return steps;
+}
+
+/** Work done through the app on a demo application must survive a re-seed. */
+async function hasUserActivity(prisma: PrismaClient, applicationId: string, seededHistoryIds: string[]): Promise<boolean> {
+  const [history, revision, events] = await Promise.all([
+    prisma.applicationStatusHistory.count({ where: { applicationId, id: { notIn: seededHistoryIds } } }),
+    prisma.applicationCvRevision.count({ where: { applicationId } }),
+    // Confirmations and reschedule requests leave no status history, only outbox events.
+    prisma.m04EventOutbox.count({
+      where: { payload: { path: ['applicationId'], equals: applicationId }, NOT: { actorId: { startsWith: 'system:' } } },
+    }),
+  ]);
+  return history + revision + events > 0;
+}
+
+/** Loads the pack. Callers must verify the target database first. */
+export async function seedDemoPack(prisma: PrismaClient): Promise<void> {
   const dataset = readDataset();
   const passwordHash = await argon2.hash(DEMO_PASSWORD, { type: argon2.argon2id });
   const accountIds = new Map<string, string>();
@@ -188,7 +261,6 @@ async function main(): Promise<void> {
   const profileIds = new Map<string, string>();
   const cvIds = new Map<string, string>();
   const jobIds = new Map<string, string>();
-  const applicationIds = new Map<string, string>();
   const accounts = rows(dataset, 'accounts');
   const companyRows = rows(dataset, 'companies');
   const branchRows = rows(dataset, 'branches');
@@ -370,6 +442,7 @@ async function main(): Promise<void> {
     const externalId = text(source, 'cv_id');
     const profileId = profileIds.get(text(source, 'candidate_id'));
     if (!profileId) throw new Error(`CV ${externalId} references an unknown candidate.`);
+    const sections = cvSections(source);
     const existingDefault = await prisma.cv.findFirst({ where: { studentProfileId: profileId, isDefault: true } });
     const data = {
       studentProfileId: profileId,
@@ -377,12 +450,12 @@ async function main(): Promise<void> {
       summary: text(source, 'professional_summary'),
       isDefault: flag(source, 'is_primary') && (!existingDefault || existingDefault.id === stableId('cv', externalId)),
       fileUrl: null,
-      skills: Array.isArray(source.skills) ? source.skills.filter((value): value is string => typeof value === 'string') : [],
-      educations: json(source.education ?? []),
-      experiences: json(source.work_experience ?? []),
-      projects: json(source.projects ?? []),
-      certifications: json(source.certifications ?? []),
-      languages: json(source.languages ?? []),
+      skills: sections.skills,
+      educations: json(sections.educations),
+      experiences: json(sections.experiences),
+      projects: json(sections.projects),
+      certifications: json(sections.certifications),
+      languages: json(sections.languages),
     };
     const cv = await prisma.cv.upsert({
       where: { id: stableId('cv', externalId) },
@@ -441,75 +514,130 @@ async function main(): Promise<void> {
     }
   }
 
-  const outcomes = new Map<string, InterviewResult>();
-  const declinedApplications = new Set(interviewRows
-    .filter(row => text(row, 'candidate_response') === 'DECLINED')
-    .map(row => text(row, 'application_id')));
+  const preserved: string[] = [];
   for (const source of applicationRows) {
     const externalId = text(source, 'application_id');
-    const candidate = candidateRows.find((row) => text(row, 'candidate_id') === text(source, 'candidate_id'));
-    const studentId = accountIds.get(text(candidate ?? {}, 'account_id'));
+    const candidate = candidateRows.find((row) => text(row, 'candidate_id') === text(source, 'candidate_id')) ?? {};
+    const studentId = accountIds.get(text(candidate, 'account_id'));
+    const jobSource = jobRows.find((row) => text(row, 'job_id') === text(source, 'job_id')) ?? {};
+    const companySource = companyRows.find((row) => text(row, 'company_id') === text(jobSource, 'company_id')) ?? {};
+    const employerId = accountIds.get(text(companySource, 'owner_account_id'));
     const jobId = jobIds.get(text(source, 'job_id'));
     const cvId = cvIds.get(text(source, 'cv_id'));
-    if (!studentId || !jobId || !cvId) throw new Error(`Application ${externalId} references an unknown candidate, job, or CV.`);
+    if (!studentId || !employerId || !jobId || !cvId) throw new Error(`Application ${externalId} references an unknown candidate, employer, job, or CV.`);
     const existing = await prisma.application.findUnique({ where: { studentId_jobId: { studentId, jobId } } });
+    const id = existing?.id ?? stableId('application', externalId);
+    const historyIds = Object.values(ApplicationStatus).map((status) => stableId('application-history', `${externalId}:${status}`));
+    if (existing && await hasUserActivity(prisma, id, historyIds)) {
+      preserved.push(externalId);
+      continue;
+    }
+
+    const interviewSource = interviewRows.find((row) => text(row, 'application_id') === externalId);
+    const response = text(interviewSource ?? {}, 'candidate_response');
+    // An open invitation always means INTERVIEW_SCHEDULED; declining one withdraws the application.
+    const status = response === 'DECLINED' ? ApplicationStatus.WITHDRAWN
+      : text(interviewSource ?? {}, 'status') === 'SCHEDULED' ? ApplicationStatus.INTERVIEW_SCHEDULED
+        : applicationStatus(text(source, 'status'));
+    const appliedAt = parseDate(text(source, 'applied_at'));
+    const rejectionReason = status === ApplicationStatus.REJECTED ? text(source, 'employer_note') || null : null;
+    const scheduledAt = interviewSource ? new Date(text(interviewSource, 'scheduled_at')) : null;
+    const result = text(interviewSource ?? {}, 'status') === 'COMPLETED' &&
+      (status === ApplicationStatus.ACCEPTED || status === ApplicationStatus.REJECTED) ? InterviewResult[status] : null;
+    const resultAt = result && scheduledAt
+      ? new Date(scheduledAt.getTime() + number(interviewSource ?? {}, 'duration_minutes') * 60_000) : null;
+    const steps = buildSteps({
+      status, appliedAt, studentId, employerId, hasInterview: Boolean(interviewSource), resultAt,
+      reason: response === 'DECLINED' ? 'Ứng viên từ chối lời mời phỏng vấn' : rejectionReason,
+    });
+    const lastChangeAt = steps[steps.length - 1].at;
+
     const cvSource = cvRows.find((row) => text(row, 'cv_id') === text(source, 'cv_id')) ?? {};
+    const snapshot: CvSnapshotDto = {
+      snapshotId: stableId('cv-snapshot', externalId),
+      originalCvId: cvId,
+      studentId,
+      fullName: text(candidate, 'full_name'),
+      email: text(candidate, 'email'),
+      phone: text(candidate, 'phone') || null,
+      title: text(cvSource, 'title'),
+      summary: text(cvSource, 'professional_summary') || null,
+      ...cvSections(cvSource),
+      fileUrl: null,
+      fileAssetId: null,
+      capturedAt: appliedAt.toISOString(),
+    };
     const data = {
       studentId,
       jobId,
       cvId,
       cvSnapshot: json({
-        title: text(cvSource, 'title'),
-        summary: text(cvSource, 'professional_summary'),
-        skills: cvSource.skills ?? [],
-        educations: cvSource.education ?? [],
-        experiences: cvSource.work_experience ?? [],
-        projects: cvSource.projects ?? [],
-        certifications: cvSource.certifications ?? [],
-        languages: cvSource.languages ?? [],
-        mockData: { sourceId: text(source, 'application_id'), sourceStatus: text(source, 'status'), candidateNote: text(source, 'candidate_note'), employerNote: text(source, 'employer_note'), snapshotNote: text(source, 'cv_snapshot_note') },
+        ...snapshot,
+        mockData: { sourceId: externalId, sourceStatus: text(source, 'status'), candidateNote: text(source, 'candidate_note'), employerNote: text(source, 'employer_note'), snapshotNote: text(source, 'cv_snapshot_note') },
       }),
       coverLetter: text(source, 'cover_letter') || null,
-      status: declinedApplications.has(externalId)
-        ? ApplicationStatus.WITHDRAWN
-        : applicationStatus(text(source, 'status')),
-      rejectionReason: text(source, 'employer_note') || null,
-      updatedAt: SEED_TIME,
+      status,
+      rejectionReason,
+      createdAt: appliedAt,
+      updatedAt: lastChangeAt,
     };
-    const application = existing
-      ? await prisma.application.update({ where: { id: existing.id }, data })
-      : await prisma.application.upsert({ where: { id: stableId('application', externalId) }, update: data, create: { id: stableId('application', externalId), ...data, createdAt: parseDate(text(source, 'applied_at')) } });
-    applicationIds.set(externalId, application.id);
-    if (application.status === ApplicationStatus.ACCEPTED || application.status === ApplicationStatus.REJECTED) {
-      outcomes.set(application.id, application.status);
-    }
-  }
+    const job = await prisma.jobPosting.findUniqueOrThrow({ where: { id: jobId }, include: { company: true } });
+    const matchingInput = captureMatchingInput(snapshot, {
+      id: job.id, title: job.title, companyId: job.companyId, companyName: job.company.name,
+      requiredSkills: job.skills, preferredSkills: job.preferredSkills, description: job.description,
+      industry: job.industry, targetCount: job.quantity, managerUserIds: [employerId],
+    });
+    if (!matchingInput) throw new Error(`Application ${externalId} has no job description to match against.`);
+    const matchingResult = calculateMatching(matchingInput);
+    const matching = { input: json(matchingInput), result: json(matchingResult), state: matchingResult.calculationStatus };
+    // One application and its history/interview are written together or not at all.
+    await prisma.$transaction(async (tx) => {
+      await tx.application.upsert({ where: { id }, update: data, create: { id, ...data } });
+      const captured = (await tx.applicationMatch.findUnique({ where: { applicationId: id } }))?.input as
+        { cvVersion?: string; jdVersion?: string } | undefined;
+      // Keep a score the matching worker may already have refined for the same CV and job content.
+      if (captured?.cvVersion !== matchingInput.cvVersion || captured?.jdVersion !== matchingInput.jdVersion) {
+        await tx.applicationMatch.deleteMany({ where: { applicationId: id } });
+        await tx.applicationMatch.create({ data: { applicationId: id, ...matching } });
+      }
+      await tx.applicationStatusHistory.deleteMany({ where: { applicationId: id, id: { in: historyIds } } });
+      await tx.applicationStatusHistory.createMany({
+        data: steps.map((step, index) => ({
+          id: stableId('application-history', `${externalId}:${step.to}`),
+          applicationId: id,
+          actorId: step.actorId,
+          fromStatus: steps[index - 1]?.to ?? null,
+          toStatus: step.to,
+          reason: step.reason,
+          createdAt: step.at,
+        })),
+      });
+      if (!interviewSource || !scheduledAt) return;
 
-  for (const source of interviewRows) {
-    const externalId = text(source, 'interview_id');
-    const applicationId = applicationIds.get(text(source, 'application_id'));
-    if (!applicationId) throw new Error(`Interview ${externalId} references an unknown application.`);
-    const result = text(source, 'status') === 'COMPLETED' ? outcomes.get(applicationId) ?? null : null;
-    const scheduledAt = new Date(text(source, 'scheduled_at'));
-    const response = text(source, 'candidate_response');
-    const interviewers = Array.isArray(source.interviewers) ? source.interviewers.join(', ') : '';
-    const description = response === 'DECLINED' ? 'Ứng viên đã từ chối lời mời phỏng vấn.'
-      : result ? 'Phỏng vấn đã hoàn tất.' : text(source, 'notes');
-    const notes = [description, `Người phỏng vấn: ${interviewers}.`, `Thời lượng: ${number(source, 'duration_minutes')} phút.`].filter(Boolean).join('\n');
-    const existing = await prisma.interview.findFirst({ where: { applicationId, scheduledAt } });
-    const data = {
-      applicationId,
-      scheduledAt,
-      mode: text(source, 'interview_type') === 'ONLINE' ? InterviewMode.ONLINE : InterviewMode.ONSITE,
-      locationOrLink: text(source, 'location_or_link'),
-      message: notes,
-      confirmedAt: response === 'CONFIRMED' || response === 'ATTENDED' ? SEED_TIME : null,
-      result,
-      resultAt: result ? new Date(scheduledAt.getTime() + number(source, 'duration_minutes') * 60_000) : null,
-      updatedAt: SEED_TIME,
-    };
-    if (existing) await prisma.interview.update({ where: { id: existing.id }, data });
-    else await prisma.interview.upsert({ where: { id: stableId('interview', externalId) }, update: data, create: { id: stableId('interview', externalId), ...data, createdAt: SEED_TIME } });
+      const invitedAt = steps.find((step) => step.to === ApplicationStatus.INTERVIEW_SCHEDULED)!.at;
+      const confirmedAt = response === 'CONFIRMED' || response === 'ATTENDED' ? new Date(invitedAt.getTime() + HOUR) : null;
+      const interviewers = Array.isArray(interviewSource.interviewers) ? interviewSource.interviewers.join(', ') : '';
+      const description = response === 'DECLINED' ? 'Ứng viên đã từ chối lời mời phỏng vấn.'
+        : result ? 'Phỏng vấn đã hoàn tất.' : text(interviewSource, 'notes');
+      const interview = {
+        applicationId: id,
+        scheduledAt,
+        mode: text(interviewSource, 'interview_type') === 'ONLINE' ? InterviewMode.ONLINE : InterviewMode.ONSITE,
+        locationOrLink: text(interviewSource, 'location_or_link'),
+        message: [description, `Người phỏng vấn: ${interviewers}.`, `Thời lượng: ${number(interviewSource, 'duration_minutes')} phút.`].filter(Boolean).join('\n'),
+        confirmedAt,
+        result,
+        resultAt,
+        createdAt: invitedAt,
+        updatedAt: resultAt ?? confirmedAt ?? invitedAt,
+      };
+      const current = await tx.interview.findFirst({ where: { applicationId: id, scheduledAt } });
+      const interviewId = current?.id ?? stableId('interview', text(interviewSource, 'interview_id'));
+      await tx.interview.upsert({ where: { id: interviewId }, update: interview, create: { id: interviewId, ...interview } });
+    });
+  }
+  if (preserved.length) {
+    console.log(`Kept applications already changed through the app: ${preserved.join(', ')}.`);
   }
 
   console.log(`Mock test pack v1.0.0 seeded from ${DATA_PATH}`);
@@ -518,9 +646,16 @@ async function main(): Promise<void> {
   console.log('External statuses unsupported by the current schema are mapped to the closest supported enum and retained in the source fixtures. No schema or runtime feature is modified by this seed.');
 }
 
-main()
-  .catch((error: unknown) => {
-    console.error(error);
-    process.exitCode = 1;
-  })
-  .finally(async () => prisma.$disconnect());
+if (require.main === module) {
+  const prisma = new PrismaClient();
+  Promise.resolve()
+    .then(() => {
+      assertSafeTarget();
+      return seedDemoPack(prisma);
+    })
+    .catch((error: unknown) => {
+      console.error(error);
+      process.exitCode = 1;
+    })
+    .finally(async () => prisma.$disconnect());
+}

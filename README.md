@@ -129,11 +129,12 @@ Remove-Item Env:CAMPUSJOB_DEMO_SEED
 
 Seed chỉ cho phép `NODE_ENV=development` và `DATABASE_URL` trỏ tới `localhost`/`127.0.0.1` với database có tên chính xác `campusjob`. Lệnh upsert các bản ghi trong gói, không reset, truncate hoặc xóa dữ liệu khác. Có thể chạy lại để đồng bộ lại những bản ghi mock theo gói.
 
-Nguồn dữ liệu đã được lưu trong repo tại `apps/api/prisma/seed-data/CampusJob_Mock_Test_Data_Pack/`, gồm JSON tổng hợp, CSV theo bảng, 20 kịch bản kiểm thử và README gốc. Lệnh tạo 23 tài khoản (1 admin, 10 nhà tuyển dụng, 12 ứng viên), 10 công ty, 13 chi nhánh, 26 tin, 12 hồ sơ ứng viên/CV, 22 đơn và 6 lịch phỏng vấn. Các tài khoản dùng email miền `.test`; mật khẩu local demo chung là `CampusJob@123`.
+Nguồn dữ liệu đã được lưu trong repo tại `apps/api/prisma/seed-data/CampusJob_Mock_Test_Data_Pack/`, gồm JSON tổng hợp, CSV theo bảng, 20 kịch bản kiểm thử và README gốc. Lệnh tạo 24 tài khoản (1 admin, 1 kiểm duyệt viên, 10 nhà tuyển dụng, 12 ứng viên), 10 công ty, 13 chi nhánh, 26 tin, 12 hồ sơ ứng viên/CV, 22 đơn và 6 lịch phỏng vấn. Các tài khoản dùng email miền `.test`; mật khẩu local demo chung là `CampusJob@123`.
 
 | Nhóm | Email đăng nhập |
 |---|---|
 | Admin | `admin@campusjob.example.test` |
+| Kiểm duyệt viên | `moderator.demo@example.test` |
 | Nhà tuyển dụng | `hr001@campusjob.example.test` đến `hr010@campusjob.example.test` |
 | Ứng viên | `student001@campusjob.example.test` đến `student012@campusjob.example.test` |
 

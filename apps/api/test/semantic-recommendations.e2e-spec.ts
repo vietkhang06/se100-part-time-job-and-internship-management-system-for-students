@@ -8,7 +8,7 @@ import { AppModule } from '../src/app.module';
 import { configureApplication } from '../src/configure-app';
 import { PrismaService } from '../src/shared/database/prisma.service';
 import { PasswordHasher } from '../src/modules/auth/infrastructure/security/password-hasher';
-import { acceptanceId } from './database-acceptance-fixture';
+import { acceptanceId, seedAcceptance } from './database-acceptance-fixture';
 
 describe('UC15 real semantic shortlist reranking', () => {
   let app: INestApplication, db: PrismaService;
@@ -48,6 +48,7 @@ describe('UC15 real semantic shortlist reranking', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication(); app.useLogger(false); configureApplication(app); await app.init();
     db = app.get(PrismaService);
+    await seedAcceptance(db, process.env.UAT_LOGIN_PASSWORD ?? '');
     const hash = await PasswordHasher.hash(process.env.UAT_LOGIN_PASSWORD!);
     for (const [i, id] of users.entries()) await db.user.create({ data: { id, email: `${id}@example.test`,
       fullName: 'Synthetic recommendation student', role: 'STUDENT', status: 'ACTIVE', passwordHash: hash,

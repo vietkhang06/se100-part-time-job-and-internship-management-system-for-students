@@ -3,7 +3,7 @@
 ## Tổng quan
 - 10 doanh nghiệp giả lập
 - 13 chi nhánh
-- 23 tài khoản: 1 admin, 10 nhà tuyển dụng, 12 ứng viên
+- 24 tài khoản: 1 admin, 1 kiểm duyệt viên, 10 nhà tuyển dụng, 12 ứng viên
 - 26 tin tuyển dụng với các trạng thái và loại hình khác nhau
 - 12 hồ sơ ứng viên và 12 CV mẫu
 - 22 đơn ứng tuyển, 6 lịch phỏng vấn
