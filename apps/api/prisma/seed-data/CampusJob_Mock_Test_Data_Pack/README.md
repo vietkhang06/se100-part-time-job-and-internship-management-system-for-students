@@ -33,6 +33,20 @@ Mật khẩu chung cho toàn bộ tài khoản demo: `CampusJob@123`
 5. applications
 6. interviews
 
+## Seed kiểm thử Báo cáo vi phạm & Xử lý vi phạm (M05)
+
+Sau khi đã seed bộ dữ liệu chính, có thể chạy `pnpm demo:seed:m05` để thêm dữ liệu M05 riêng vào DB local. Seed này chạy lặp an toàn theo ID ổn định và không xóa dữ liệu của phân hệ khác. Nó tạo:
+
+- Một báo cáo doanh nghiệp đã thẩm tra, đang chờ Quản trị viên phán quyết, kèm hai bằng chứng URL mẫu.
+- Một chế tài khóa ứng tuyển 30 ngày đang hiệu lực và ba báo cáo có căn cứ trong cửa sổ 180 ngày để khớp quy tắc bậc chế tài.
+- Một cảnh cáo đã thu hồi, có đầy đủ sự kiện áp dụng và thu hồi để kiểm tra lịch sử.
+
+Seed chỉ chạy khi `NODE_ENV=development`, `CAMPUSJOB_DEMO_SEED=YES` và `DATABASE_URL` trỏ đến database `campusjob` trên localhost. Tất cả báo cáo, tên đối tượng và đường dẫn bằng chứng trong phần này là dữ liệu giả lập dùng cho demo.
+
+## Seed biểu đồ tin đăng theo tháng
+
+Sau khi seed bộ dữ liệu chính, chạy `pnpm demo:seed:analytics` để thêm tin tuyển dụng lịch sử vào các tháng của năm 2024, 2025 và 2026. Các tin mẫu được gắn với doanh nghiệp đã xác minh có chi nhánh hoạt động, mang trạng thái `CLOSED` để không xuất hiện như tin nhận hồ sơ mới. Seed dùng ID ổn định nên chạy lại không tạo bản ghi trùng và chỉ được phép chạy trên database `campusjob` local với `NODE_ENV=development` và `CAMPUSJOB_ANALYTICS_DEMO_SEED=YES`.
+
 Nếu foreign key yêu cầu `User` trước profile, hãy tạo user trước rồi mới tạo profile. Nên chạy trên database local/test riêng và reset được.
 
 ## Những nhóm kiểm thử có trong gói

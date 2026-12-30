@@ -280,6 +280,7 @@ export enum NotificationEventType {
   REPORT_RECEIVED = 'REPORT_RECEIVED',
   REPORT_RESOLVED = 'REPORT_RESOLVED',
   SANCTION_APPLIED = 'SANCTION_APPLIED',
+  SANCTION_LIFTED = 'SANCTION_LIFTED',
 }
 
 export enum NotificationEmailStatus {
@@ -1153,6 +1154,8 @@ export interface SanctionDto {
   reportId: string;
   targetType: SanctionTargetType;
   targetId: string;
+  /** Snapshot hiển thị đã được lưu cùng báo cáo làm căn cứ chế tài. */
+  targetLabel?: string | null;
   type: SanctionType;
   status: SanctionStatus;
   reason: string;

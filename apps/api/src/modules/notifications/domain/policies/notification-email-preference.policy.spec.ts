@@ -2,9 +2,9 @@ import { NotificationEventType } from '@campusjob/contracts';
 import { NotificationEmailPreferencePolicy } from './notification-email-preference.policy';
 
 describe('NotificationEmailPreferencePolicy', () => {
-  it('covers all 16 NotificationEventType enum members in email-capability classification', () => {
+  it('covers all 17 NotificationEventType enum members in email-capability classification', () => {
     const allEvents = Object.values(NotificationEventType);
-    expect(allEvents.length).toBe(16);
+    expect(allEvents.length).toBe(17);
 
     const emailCapableEvents = allEvents.filter((e) =>
       NotificationEmailPreferencePolicy.isEmailCapable(e),
@@ -13,10 +13,10 @@ describe('NotificationEmailPreferencePolicy', () => {
       (e) => !NotificationEmailPreferencePolicy.isEmailCapable(e),
     );
 
-    expect(emailCapableEvents.length).toBe(11);
+    expect(emailCapableEvents.length).toBe(12);
     expect(inAppOnlyEvents.length).toBe(5);
 
-    // Exact 11 email-capable events
+    // Exact 12 email-capable events
     expect(emailCapableEvents.sort()).toEqual(
       [
         NotificationEventType.JOB_APPROVED,
@@ -30,6 +30,7 @@ describe('NotificationEmailPreferencePolicy', () => {
         NotificationEventType.INTERVIEW_RESULT_RECORDED,
         NotificationEventType.REPORT_RESOLVED,
         NotificationEventType.SANCTION_APPLIED,
+        NotificationEventType.SANCTION_LIFTED,
       ].sort(),
     );
 

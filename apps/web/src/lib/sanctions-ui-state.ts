@@ -140,7 +140,7 @@ export function applySanctionLiftSuccess(
     detail: updated,
     isLifting: false,
     mutationError: null,
-    successMessage: 'Đã gỡ chế tài thành công.',
+    successMessage: 'Đã thu hồi chế tài thành công.',
     liftedForId: targetSanctionId,
   };
 }

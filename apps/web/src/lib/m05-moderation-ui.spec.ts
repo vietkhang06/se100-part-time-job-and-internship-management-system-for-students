@@ -96,7 +96,7 @@ describe('S8-M05-02 — Moderator/Admin UI Labels, Policies, and Error States', 
     it('maps report statuses to appropriate labels and badge variants', () => {
       expect(REPORT_STATUS_LABEL.SUBMITTED).toBe('Đã gửi');
       expect(REPORT_STATUS_LABEL.SUBSTANTIATED).toBe('Có căn cứ, chờ phán quyết');
-      expect(REPORT_STATUS_VARIANT.SUBSTANTIATED).toBe('destructive');
+      expect(REPORT_STATUS_VARIANT.SUBSTANTIATED).toBe('warning');
       expect(REPORT_STATUS_LABEL.RESOLVED).toBe('Đã xử lý');
       expect(REPORT_STATUS_VARIANT.RESOLVED).toBe('success');
     });
@@ -121,8 +121,8 @@ describe('S8-M05-02 — Moderator/Admin UI Labels, Policies, and Error States', 
       expect(SANCTION_TYPE_LABEL.COMPANY_SUSPENSION).toBe('Đình chỉ doanh nghiệp');
 
       expect(SANCTION_STATUS_LABEL.ACTIVE).toBe('Đang hiệu lực');
-      expect(SANCTION_STATUS_VARIANT.ACTIVE).toBe('destructive');
-      expect(SANCTION_STATUS_LABEL.LIFTED).toBe('Đã gỡ');
+      expect(SANCTION_STATUS_VARIANT.ACTIVE).toBe('warning');
+      expect(SANCTION_STATUS_LABEL.LIFTED).toBe('Đã thu hồi');
     });
   });
 
@@ -187,7 +187,7 @@ describe('S8-M05-02 — Moderator/Admin UI Labels, Policies, and Error States', 
         409,
       );
       expect(getM05ErrorMessage(notActiveError, 'Lỗi')).toBe(
-        'Chế tài này không còn hiệu lực để gỡ.',
+        'Chế tài này không còn hiệu lực để thu hồi.',
       );
     });
 

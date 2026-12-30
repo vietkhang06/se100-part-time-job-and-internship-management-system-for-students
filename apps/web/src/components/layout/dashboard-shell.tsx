@@ -35,7 +35,7 @@ export function DashboardShell({ children, items, roleTitle, navigationRoles }: 
   }, [home, pathname, showSidebar, showToast]);
 
   const shell = (
-    <div data-candidate={candidate || undefined} className="dashboard-shell flex min-h-screen flex-col bg-background">
+    <div data-candidate={candidate || undefined} data-role={user?.role} className="dashboard-shell flex min-h-screen flex-col bg-background">
       <AppHeader variant="dashboard" />
       <div className="dashboard-content flex flex-1 flex-col">
         {candidate ? <CandidateNavigation /> : showSidebar && <AppSidebar items={items} roleTitle={roleTitle} />}

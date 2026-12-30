@@ -11,7 +11,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { SanctionDetailDto, SanctionStatus, SanctionType } from '@campusjob/contracts';
+import { NotificationEventType, SanctionDetailDto, SanctionStatus, SanctionTargetType, SanctionType } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
   ISanctionRepository,
@@ -19,6 +19,8 @@ import {
 } from '../../domain/repositories/sanction.repository.interface';
 import { CompanySanctionHandlerRegistry } from '../ports/company-sanction-handler.port';
 import { toSanctionDetailDto } from '../dto/sanction.mapper';
+import { IReportAdmin, REPORT_ADMIN_TOKEN } from '../../../reports/application/ports/report-admin.port';
+import { INotificationPublisher, NOTIFICATION_PUBLISHER_TOKEN } from '../../../notifications/application/ports/notification-publisher.port';
 
 @Injectable()
 export class LiftSanctionUseCase {
@@ -28,13 +30,15 @@ export class LiftSanctionUseCase {
     @Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository,
     private readonly companyHandlers: CompanySanctionHandlerRegistry,
     @Optional() private readonly prisma?: PrismaService,
+    @Optional() @Inject(REPORT_ADMIN_TOKEN) private readonly reports?: IReportAdmin,
+    @Optional() @Inject(NOTIFICATION_PUBLISHER_TOKEN) private readonly notifications?: INotificationPublisher,
   ) {}
 
   /** UC57 — Quản trị viên gỡ chế tài đang hiệu lực (kèm lý do, được lưu vào lịch sử). */
   async execute(admin: { id: string }, id: string, reason: string, now: Date = new Date()): Promise<SanctionDetailDto> {
     const text = reason?.trim();
     if (!text) {
-      throw new BadRequestException({ message: 'Cần nhập lý do gỡ.', code: 'SANCTION_REASON_REQUIRED' });
+      throw new BadRequestException({ message: 'Cần nhập lý do thu hồi.', code: 'SANCTION_REASON_REQUIRED' });
     }
 
     const found = await this.repository.findById(id);
@@ -70,7 +74,7 @@ export class LiftSanctionUseCase {
           }
           this.logger.error(`Unsuspend company ${sanction.targetId} failed: ${err instanceof Error ? err.message : String(err)}`);
           throw new BadGatewayException({
-            message: 'Không thể gỡ đình chỉ doanh nghiệp lúc này. Vui lòng thử lại.',
+            message: 'Không thể thu hồi đình chỉ doanh nghiệp lúc này. Vui lòng thử lại.',
             code: 'SANCTION_TARGET_SYNC_FAILED',
           });
         }
@@ -93,6 +97,35 @@ export class LiftSanctionUseCase {
       : await runLift();
 
     const after = await this.repository.findById(id);
+    await this.notifyLift(sanction.targetType, sanction.targetId, sanction.reportId, sanction.id, text);
     return toSanctionDetailDto(lifted, after?.events ?? [], now);
+  }
+
+  private async notifyLift(targetType: SanctionTargetType, targetId: string, reportId: string, sanctionId: string, reason: string): Promise<void> {
+    if (!this.reports || !this.notifications) return;
+    try {
+    const report = await this.reports.findById(reportId);
+    if (!report) return;
+    let targetUserId = targetId;
+    if (targetType === SanctionTargetType.COMPANY) {
+      try {
+        const company = await this.companyHandlers.get()?.describe(targetId);
+        targetUserId = company?.ownerUserId ?? '';
+      } catch (error: unknown) {
+        this.logger.error(`Cannot resolve company notification recipient for lifted sanction ${sanctionId}: ${error instanceof Error ? error.message : String(error)}`);
+        targetUserId = '';
+      }
+    }
+    const recipients = [...new Set([targetUserId, report.reporterId].filter(Boolean))];
+    const results = await Promise.allSettled(recipients.map(recipientId => this.notifications!.publish({
+      eventType: NotificationEventType.SANCTION_LIFTED,
+      recipientId,
+      payload: { sanctionId, reportId, reason },
+      dedupeKey: `${NotificationEventType.SANCTION_LIFTED}:${sanctionId}:${recipientId}`,
+    })));
+    for (const result of results) if (result.status === 'rejected') this.logger.error(`Notification for lifted sanction ${sanctionId} failed: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`);
+    } catch (error: unknown) {
+      this.logger.error(`Could not publish notifications for lifted sanction ${sanctionId}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 }

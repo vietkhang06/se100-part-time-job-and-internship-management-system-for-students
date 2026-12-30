@@ -70,6 +70,43 @@
   color: var(--foreground);
 }
 
+/* Keep staff workspaces on the same soft CampusJob palette as candidate and
+   employer dashboards while retaining the role specific navigation content. */
+.dashboard-shell[data-role="ADMIN"],
+.dashboard-shell[data-role="MODERATOR"] {
+  --background: #f4f7fc;
+  --foreground: #081331;
+  --primary: #2454e4;
+  --primary-foreground: #ffffff;
+  --primary-hover: #1d46c2;
+  --card: #ffffff;
+  --card-foreground: #081331;
+  --border: #dce3ef;
+  --muted-foreground: #475771;
+  --accent: #e5eeff;
+  --accent-foreground: #1d46c2;
+}
+
+.dashboard-shell[data-role="ADMIN"] [data-dashboard-sidebar],
+.dashboard-shell[data-role="MODERATOR"] [data-dashboard-sidebar] {
+  background-color: var(--background);
+}
+
+.dark .dashboard-shell[data-role="ADMIN"],
+.dark .dashboard-shell[data-role="MODERATOR"] {
+  --background: #17191f;
+  --foreground: #f5f7ff;
+  --card: #292c35;
+  --card-foreground: #f5f7ff;
+  --primary: #94b5fc;
+  --primary-foreground: #122243;
+  --primary-hover: #b2c9ff;
+  --border: #414654;
+  --muted-foreground: #b8c0d0;
+  --accent: #35476d;
+  --accent-foreground: #dbe7ff;
+}
+
 .dark .home-theme-surface {
   --background: #17191f;
   --foreground: #f5f7ff;

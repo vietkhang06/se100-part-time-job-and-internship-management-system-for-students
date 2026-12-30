@@ -30,7 +30,7 @@ export const REPORT_STATUS_LABEL: Record<string, string> = {
 export const REPORT_STATUS_VARIANT: Record<string, BadgeVariant> = {
   SUBMITTED: 'secondary',
   UNDER_REVIEW: 'warning',
-  SUBSTANTIATED: 'destructive',
+  SUBSTANTIATED: 'warning',
   DISMISSED: 'secondary',
   RESOLVED: 'success',
 };
@@ -43,12 +43,12 @@ export const SANCTION_TYPE_LABEL: Record<string, string> = {
 
 export const SANCTION_STATUS_LABEL: Record<string, string> = {
   ACTIVE: 'Đang hiệu lực',
-  LIFTED: 'Đã gỡ',
-  EXPIRED: 'Đã hết hạn',
+  LIFTED: 'Đã thu hồi',
+  EXPIRED: 'Hết hiệu lực',
 };
 
 export const SANCTION_STATUS_VARIANT: Record<string, BadgeVariant> = {
-  ACTIVE: 'destructive',
+  ACTIVE: 'warning',
   LIFTED: 'secondary',
   EXPIRED: 'secondary',
 };
@@ -94,7 +94,7 @@ const ERROR_MESSAGE_BY_CODE: Record<string, string> = {
   SANCTION_TIER_INVALID: 'Loại chế tài không đúng bậc theo số lần vi phạm trong 180 ngày (lần 1 chỉ ghi nhận, lần 2 cảnh cáo).',
   SANCTION_ALREADY_APPLIED_FOR_REPORT: 'Báo cáo này đã có chế tài.',
   SANCTION_NOT_FOUND: 'Không tìm thấy chế tài.',
-  SANCTION_NOT_ACTIVE: 'Chế tài này không còn hiệu lực để gỡ.',
+  SANCTION_NOT_ACTIVE: 'Chế tài này không còn hiệu lực để thu hồi.',
 };
 
 export function getM05ErrorCode(error: unknown): string | undefined {
