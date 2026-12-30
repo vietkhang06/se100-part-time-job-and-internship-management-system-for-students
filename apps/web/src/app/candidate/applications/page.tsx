@@ -125,12 +125,14 @@ function CandidateApplicationsContent() {
     setDetailError(null);
     try {
       const loadedDetail = await m04Api.mineDetail(id);
-      if (reqSeq !== detailSeqRef.current) return;
+      if (reqSeq !== detailSeqRef.current) return null;
       setDetail(loadedDetail);
+      return loadedDetail;
     } catch (e) {
-      if (reqSeq !== detailSeqRef.current) return;
+      if (reqSeq !== detailSeqRef.current) return null;
       setShowCopy(false);
       setDetailError(getM04ErrorMessage(e, 'Không thể tải chi tiết hồ sơ.', 'application'));
+      return null;
     } finally {
       if (reqSeq === detailSeqRef.current) {
         setDetailBusyId(null);
@@ -301,7 +303,10 @@ function CandidateApplicationsContent() {
               </div>
               <div className="nh-decision flex flex-wrap justify-end gap-2">
                 {['ACCEPTED', 'REJECTED'].includes(item.status) && !submittedReviews.includes(item.id) && (
-                      <Button variant="outline" size="sm" onClick={() => setReviewTarget(item)}>Đánh giá doanh nghiệp</Button>
+                      <Button variant="outline" size="sm" onClick={async () => {
+                        const latest = item.history ? item : await openDetail(item.id);
+                        setReviewTarget(latest ?? item);
+                      }}>Đánh giá trải nghiệm tuyển dụng</Button>
                     )}
                     {['SUBMITTED', 'REVIEWING'].includes(item.status) && (
                       <Button
@@ -325,7 +330,9 @@ function CandidateApplicationsContent() {
       ) : null}
 
       {reviewTarget && <ReviewFormDialog key={reviewTarget.id} isOpen applicationId={reviewTarget.id}
-        companyName={reviewTarget.companyName || undefined} onClose={() => setReviewTarget(null)}
+        companyName={reviewTarget.companyName || undefined}
+        hadInterview={reviewTarget.history?.some((event) => event.toStatus === 'INTERVIEW_SCHEDULED') ?? false}
+        onClose={() => setReviewTarget(null)}
         onSubmitted={() => setSubmittedReviews(current => [...current, reviewTarget.id])} />}
       <Dialog title="Đổi CV đã nộp" isOpen={!!editing} onClose={() => !updating && setEditing(null)}>
         {editing && <form className="space-y-3" onSubmit={async event => {

@@ -16,7 +16,7 @@ import { useAsyncResource } from '@/lib/use-async-resource';
 
 const header = (
   <PageHeader
-    title="Đánh giá doanh nghiệp"
+    title="Trải nghiệm tuyển dụng"
   />
 );
 

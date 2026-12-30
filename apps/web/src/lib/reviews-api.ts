@@ -4,10 +4,14 @@ import { buildQuery, request } from '@/lib/m05-request';
 export interface CreateReviewBody {
   applicationId: string;
   rating: number;
+  jobClarityRating: number;
+  communicationRating: number;
+  termsTransparencyRating: number;
+  interviewExperienceRating?: number;
   comment?: string;
 }
 
-/** UC46 — sinh viên đánh giá doanh nghiệp sau khi hồ sơ ứng tuyển có kết quả cuối. */
+/** UC46 — sinh viên đánh giá trải nghiệm tuyển dụng đã xác thực sau khi hồ sơ có kết quả cuối. */
 export function createReview(body: CreateReviewBody) {
   return request<ReviewDto>('/reviews', { method: 'POST', body: JSON.stringify(body) });
 }

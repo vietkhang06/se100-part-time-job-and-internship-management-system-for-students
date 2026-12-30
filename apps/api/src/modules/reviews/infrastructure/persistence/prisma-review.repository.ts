@@ -20,6 +20,10 @@ export class PrismaReviewRepository implements IReviewRepository {
       studentId: raw.studentId,
       companyId: raw.companyId,
       rating: raw.rating,
+      jobClarityRating: raw.jobClarityRating,
+      communicationRating: raw.communicationRating,
+      termsTransparencyRating: raw.termsTransparencyRating,
+      interviewExperienceRating: raw.interviewExperienceRating,
       comment: raw.comment ?? null,
       visibility: raw.visibility as ReviewVisibility,
       createdAt: raw.createdAt,
@@ -37,6 +41,10 @@ export class PrismaReviewRepository implements IReviewRepository {
           studentId: data.studentId,
           companyId: data.companyId,
           rating: data.rating,
+          jobClarityRating: data.jobClarityRating ?? null,
+          communicationRating: data.communicationRating ?? null,
+          termsTransparencyRating: data.termsTransparencyRating ?? null,
+          interviewExperienceRating: data.interviewExperienceRating ?? null,
           comment: data.comment,
         },
         include: { reply: true },
@@ -96,11 +104,14 @@ export class PrismaReviewRepository implements IReviewRepository {
 
   async summarizeVisibleByCompany(companyId: string): Promise<ReviewSummary> {
     const where = { companyId, visibility: ReviewVisibility.VISIBLE };
-    const grouped = await this.prisma.review.groupBy({
-      by: ['rating'],
-      where,
-      _count: { _all: true },
-    });
+    const [grouped, dimensions] = await Promise.all([
+      this.prisma.review.groupBy({ by: ['rating'], where, _count: { _all: true } }),
+      this.prisma.review.aggregate({
+        where,
+        _avg: { jobClarityRating: true, communicationRating: true, termsTransparencyRating: true, interviewExperienceRating: true },
+        _count: { jobClarityRating: true, communicationRating: true, termsTransparencyRating: true, interviewExperienceRating: true },
+      }),
+    ]);
 
     const distribution: ReviewSummary['distribution'] = { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 };
     let total = 0;
@@ -111,7 +122,17 @@ export class PrismaReviewRepository implements IReviewRepository {
       total += row._count._all;
       sum += row.rating * row._count._all;
     }
-    return { averageRating: total === 0 ? null : sum / total, totalReviews: total, distribution };
+    return {
+      averageRating: total === 0 ? null : sum / total,
+      totalReviews: total,
+      distribution,
+      dimensionAverages: {
+        jobClarity: { averageRating: dimensions._avg.jobClarityRating, totalRatings: dimensions._count.jobClarityRating },
+        communication: { averageRating: dimensions._avg.communicationRating, totalRatings: dimensions._count.communicationRating },
+        termsTransparency: { averageRating: dimensions._avg.termsTransparencyRating, totalRatings: dimensions._count.termsTransparencyRating },
+        interviewExperience: { averageRating: dimensions._avg.interviewExperienceRating, totalRatings: dimensions._count.interviewExperienceRating },
+      },
+    };
   }
 
   async createReply(data: {

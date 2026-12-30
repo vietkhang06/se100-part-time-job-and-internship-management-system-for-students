@@ -20,6 +20,35 @@ export class CreateReviewDto {
   @Max(MAX_RATING)
   rating!: number;
 
+  @ApiProperty({ minimum: MIN_RATING, maximum: MAX_RATING, description: 'Tin tuyển dụng có mô tả rõ và đúng thực tế không' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(MIN_RATING)
+  @Max(MAX_RATING)
+  jobClarityRating!: number;
+
+  @ApiProperty({ minimum: MIN_RATING, maximum: MAX_RATING, description: 'Mức độ phản hồi và giao tiếp trong quá trình ứng tuyển' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(MIN_RATING)
+  @Max(MAX_RATING)
+  communicationRating!: number;
+
+  @ApiProperty({ minimum: MIN_RATING, maximum: MAX_RATING, description: 'Mức độ minh bạch về lương, ca làm và điều kiện tuyển dụng' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(MIN_RATING)
+  @Max(MAX_RATING)
+  termsTransparencyRating!: number;
+
+  @ApiPropertyOptional({ minimum: MIN_RATING, maximum: MAX_RATING, description: 'Chỉ áp dụng nếu hồ sơ từng có lịch phỏng vấn' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(MIN_RATING)
+  @Max(MAX_RATING)
+  interviewExperienceRating?: number;
+
   @ApiPropertyOptional({ maxLength: MAX_COMMENT_LENGTH })
   @IsOptional()
   @IsString()

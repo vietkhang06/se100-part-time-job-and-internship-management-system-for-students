@@ -18,13 +18,15 @@ export function StarRatingInput({
   value,
   onChange,
   disabled,
+  label = 'Số sao đánh giá',
 }: {
   value: number;
   onChange: (value: number) => void;
   disabled?: boolean;
+  label?: string;
 }) {
   return (
-    <div className="flex gap-1" role="radiogroup" aria-label="Số sao đánh giá">
+    <div className="flex gap-1" role="radiogroup" aria-label={label}>
       {[1, 2, 3, 4, 5].map((star) => (
         <button
           key={star}

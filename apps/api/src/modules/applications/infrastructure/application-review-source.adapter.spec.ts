@@ -9,6 +9,8 @@ describe('ApplicationReviewSourceAdapter', () => {
   };
   const repository = {
     getApplication: jest.fn(async () => application),
+    getApplicationHistory: jest.fn(async () => [{ id: 'event-1', actorId: 'employer-1', fromStatus: 'REVIEWING',
+      toStatus: ApplicationStatus.INTERVIEW_SCHEDULED, reason: null, createdAt: new Date() }]),
   } as unknown as M04Repository;
 
   it('registers the production source and returns only an owned application', async () => {
@@ -18,7 +20,7 @@ describe('ApplicationReviewSourceAdapter', () => {
 
     expect(registry.getApplicationSource()).toBe(source);
     await expect(source.getOwnedApplication('student-1', 'app-1')).resolves.toEqual({
-      applicationId: 'app-1', jobId: 'job-1', status: ApplicationStatus.ACCEPTED,
+      applicationId: 'app-1', jobId: 'job-1', status: ApplicationStatus.ACCEPTED, hadInterview: true,
     });
     await expect(source.getOwnedApplication('student-2', 'app-1')).resolves.toBeNull();
   });

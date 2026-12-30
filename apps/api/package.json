@@ -11,6 +11,7 @@
     "admin:create": "ts-node -r tsconfig-paths/register src/cli/admin-create.ts",
     "student:seed": "ts-node -r tsconfig-paths/register src/cli/seed-student.ts",
     "demo:seed": "ts-node -r tsconfig-paths/register src/cli/seed-mock-test-pack.ts",
+    "demo:seed:reviews": "ts-node -r tsconfig-paths/register src/cli/seed-recruitment-review-demo.ts",
     "prisma": "prisma",
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit",

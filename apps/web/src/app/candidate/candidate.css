@@ -54,7 +54,8 @@
 .cj-side p,.cj-drawer nav p {color:var(--muted-foreground);font-weight:700;font-size:clamp(12px,.94vw,15px);text-transform:uppercase;letter-spacing:.03em}
 .cj-side nav p {padding:28px 14px 10px}
 .cj-link {width:100%;gap:clamp(10px,1.2vw,19px);font-size:clamp(16px,1.2vw,19px);font-weight:500;min-height:50px;border-radius:12px;padding:8px 0 8px 16px;position:relative;text-align:left;margin-bottom:6px}
-.cj-count {margin-left:auto;display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:999px;padding:0 6px;background:#dbeafe;color:#1d4ed8;font-size:12px;font-weight:700;line-height:1;flex-shrink:0}
+.cj-icon-wrap {position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center}
+.cj-count {position:absolute;top:-8px;right:-9px;z-index:2;display:inline-flex;min-width:18px;height:18px;align-items:center;justify-content:center;border:2px solid var(--nav);border-radius:999px;padding:0 4px;background:#dbeafe;color:#1d4ed8;font-size:10px;font-weight:800;line-height:1;flex-shrink:0;box-shadow:0 1px 2px #07163824}
 .cj-link:hover,.cj-row button:hover,.cj-profile:hover {background:var(--background)}
 .cj-link:is([aria-current],[data-selected=true],[aria-busy=true],[aria-expanded=true]) {background:var(--soft);color:var(--primary);font-weight:600}
 .cj-side footer {margin-top:auto;border-top:1px solid var(--border);padding-top:10px}

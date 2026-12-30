@@ -110,7 +110,8 @@ describe('S6-M04-01 production AppModule E2E', () => {
         studentId: ids.otherStudent, jobId: primaryJobId, cvId: otherCvId, cvSnapshot: {}, status,
       } });
       const review = (actor: string, applicationId = application.id) => request(app.getHttpServer())
-        .post('/api/v1/reviews').set(auth(actor)).send({ applicationId, rating: 4 });
+        .post('/api/v1/reviews').set(auth(actor)).send({ applicationId, rating: 4, jobClarityRating: 4,
+          communicationRating: 4, termsTransparencyRating: 4 });
       try {
         await review(stranger).expect(404);
         await review(token, randomUUID()).expect(404);

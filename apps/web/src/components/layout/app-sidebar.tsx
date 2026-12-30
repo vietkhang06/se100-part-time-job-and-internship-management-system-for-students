@@ -70,10 +70,14 @@ function badgeList(...badges: Array<SidebarCountBadge | null | undefined>): Side
 
 function CountBadges({ badges }: { badges: SidebarCountBadge[] }) {
   if (badges.length === 0) return null;
-  return <span className="ml-auto inline-flex shrink-0 items-center gap-1">
-    {badges.map((badge) => <span key={badge.label} aria-label={`${badge.count} ${badge.label}`} title={`${badge.count} ${badge.label}`} className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-1 text-[10px] font-bold leading-none ring-1 ring-inset ${BADGE_TONE_CLASSES[badge.tone]}`}>
-      <span aria-hidden="true">{badge.count > 99 ? '99+' : badge.count}</span>
-    </span>)}
+  const count = badges.reduce((sum, badge) => sum + badge.count, 0);
+  const description = badges.map((badge) => `${badge.count} ${badge.label}`).join(', ');
+  return <span
+    aria-label={`${count} mục đang hoạt động: ${description}`}
+    title={description}
+    className={`absolute -right-2.5 -top-2 z-10 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-background px-1 text-[9px] font-bold leading-none tabular-nums ${BADGE_TONE_CLASSES[badges[0].tone]}`}
+  >
+    <span aria-hidden="true">{count > 99 ? '99+' : count}</span>
   </span>;
 }
 
@@ -413,6 +417,14 @@ function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
                             ),
                           )}
                         >
+                          {item.icon && (() => {
+                            const Icon = NAV_ICONS[item.icon];
+                            const badges = navBadges[item.href] ?? [];
+                            return <span className="relative inline-flex shrink-0 items-center justify-center">
+                              <Icon className="size-4" aria-hidden="true" />
+                              <CountBadges badges={badges} />
+                            </span>;
+                          })()}
                           {item.title}
                         </Link>
                       );
@@ -471,7 +483,7 @@ function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
                       key={item.href}
                       href={item.href}
                       title={item.title}
-                      aria-label={desktopCollapsed ? item.title : undefined}
+                      aria-label={`${item.title}${collapsedCount > 0 ? `, ${collapsedCount} mục đang hoạt động` : ''}`}
                       aria-current={isActive ? 'page' : undefined}
                       className={twMerge(
                         clsx(
@@ -486,7 +498,7 @@ function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
                       {desktopCollapsed ? (
                         <span className="relative inline-flex">{Icon && <Icon className="size-4" aria-hidden="true" />}{collapsedCount > 0 && <span className={`absolute -right-3 -top-2 inline-flex min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-4 ring-1 ring-white ${BADGE_TONE_CLASSES[collapsedTone]}`} aria-label={`${collapsedCount} mục đang hoạt động`}>{collapsedCount > 99 ? '99+' : collapsedCount}</span>}</span>
                       ) : (
-                        <><span className="min-w-0 flex-1 truncate">{item.title}</span><CountBadges badges={badges} /></>
+                        <><span className="relative inline-flex shrink-0 items-center justify-center">{Icon && <Icon className="size-4" aria-hidden="true" />}<CountBadges badges={badges} /></span><span className="min-w-0 flex-1 truncate">{item.title}</span></>
                       )}
                     </Link>
                   );

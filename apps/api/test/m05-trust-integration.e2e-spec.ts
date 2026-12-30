@@ -809,14 +809,17 @@ describe('S2-M05-06: Trust Integration (report → moderation → sanction → n
     });
 
     const review = (token: string, body: Record<string, unknown>) =>
-      api().post('/api/v1/reviews').set(bearer(token)).send(body);
+      api().post('/api/v1/reviews').set(bearer(token)).send({
+        jobClarityRating: 4, communicationRating: 4, termsTransparencyRating: 4, ...body,
+      });
 
     it('[TM-F1] chỉ hồ sơ đã có kết quả cuối mới được đánh giá, mỗi hồ sơ một đánh giá, và chỉ chủ hồ sơ mới đánh giá được', async () => {
       const early = await review(student.token, { applicationId, rating: 4 }).expect(409);
       expect(early.body.code).toBe('REVIEW_NOT_ELIGIBLE');
 
       applications.get(applicationId)!.status = 'ACCEPTED';
-      const created = await review(student.token, { applicationId, rating: 4, comment: 'Quy trình rõ ràng' }).expect(201);
+      const created = await review(student.token, { applicationId, rating: 4, jobClarityRating: 5,
+        communicationRating: 4, termsTransparencyRating: 4, comment: 'Quy trình rõ ràng' }).expect(201);
       reviewId = created.body.id;
       expect(created.body.visibility).toBe('VISIBLE');
 
@@ -831,6 +834,7 @@ describe('S2-M05-06: Trust Integration (report → moderation → sanction → n
       const res = await api().get(`/api/v1/reviews/company/${companyId}`).expect(200);
       expect(res.body.summary.totalReviews).toBe(1);
       expect(res.body.summary.averageRating).toBe(4);
+      expect(res.body.summary.dimensionAverages.jobClarity).toEqual({ averageRating: 5, totalRatings: 1 });
       expect(res.body.data).toHaveLength(1);
       expect(JSON.stringify(res.body)).not.toContain(student.id);
       expect(JSON.stringify(res.body)).not.toContain('studentId');

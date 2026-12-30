@@ -12,6 +12,10 @@ export interface ReviewProps {
   studentId: string;
   companyId: string;
   rating: number;
+  jobClarityRating?: number | null;
+  communicationRating?: number | null;
+  termsTransparencyRating?: number | null;
+  interviewExperienceRating?: number | null;
   comment: string | null;
   visibility: ReviewVisibility;
   createdAt: Date;
@@ -24,6 +28,10 @@ export class ReviewEntity {
   readonly studentId: string;
   readonly companyId: string;
   readonly rating: number;
+  readonly jobClarityRating: number | null;
+  readonly communicationRating: number | null;
+  readonly termsTransparencyRating: number | null;
+  readonly interviewExperienceRating: number | null;
   readonly comment: string | null;
   readonly visibility: ReviewVisibility;
   readonly createdAt: Date;
@@ -35,6 +43,10 @@ export class ReviewEntity {
     this.studentId = props.studentId;
     this.companyId = props.companyId;
     this.rating = props.rating;
+    this.jobClarityRating = props.jobClarityRating ?? null;
+    this.communicationRating = props.communicationRating ?? null;
+    this.termsTransparencyRating = props.termsTransparencyRating ?? null;
+    this.interviewExperienceRating = props.interviewExperienceRating ?? null;
     this.comment = props.comment;
     this.visibility = props.visibility;
     this.createdAt = props.createdAt;

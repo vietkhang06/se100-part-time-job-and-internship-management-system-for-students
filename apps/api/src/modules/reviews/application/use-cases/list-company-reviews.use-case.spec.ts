@@ -16,6 +16,8 @@ describe('ListCompanyReviewsUseCase', () => {
       listVisibleByCompany: jest.fn().mockResolvedValue({ items: [make('1')], total: 3 }),
       summarizeVisibleByCompany: jest.fn().mockResolvedValue({
         averageRating: 4.3333, totalReviews: 3, distribution: { '1': 0, '2': 0, '3': 1, '4': 0, '5': 2 },
+        dimensionAverages: { jobClarity: { averageRating: 4, totalRatings: 3 }, communication: { averageRating: 4.5, totalRatings: 2 },
+          termsTransparency: { averageRating: 4.2, totalRatings: 3 }, interviewExperience: { averageRating: null, totalRatings: 0 } },
       }),
       createReply: jest.fn(), setVisibility: jest.fn(),
     };
@@ -34,6 +36,8 @@ describe('ListCompanyReviewsUseCase', () => {
       listVisibleByCompany: jest.fn().mockResolvedValue({ items: [], total: 0 }),
       summarizeVisibleByCompany: jest.fn().mockResolvedValue({
         averageRating: null, totalReviews: 0, distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+        dimensionAverages: { jobClarity: { averageRating: null, totalRatings: 0 }, communication: { averageRating: null, totalRatings: 0 },
+          termsTransparency: { averageRating: null, totalRatings: 0 }, interviewExperience: { averageRating: null, totalRatings: 0 } },
       }),
       createReply: jest.fn(), setVisibility: jest.fn(),
     };

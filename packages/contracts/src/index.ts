@@ -1190,6 +1190,10 @@ export interface ReviewDto {
   applicationId: string;
   companyId: string;
   rating: number;
+  jobClarityRating: number | null;
+  communicationRating: number | null;
+  termsTransparencyRating: number | null;
+  interviewExperienceRating: number | null;
   comment: string | null;
   visibility: ReviewVisibility;
   createdAt: string;
@@ -1200,6 +1204,10 @@ export interface ReviewDto {
 export interface PublicReviewDto {
   id: string;
   rating: number;
+  jobClarityRating: number | null;
+  communicationRating: number | null;
+  termsTransparencyRating: number | null;
+  interviewExperienceRating: number | null;
   comment: string | null;
   createdAt: string;
   reply: ReviewReplyDto | null;
@@ -1209,6 +1217,7 @@ export interface ReviewSummaryDto {
   averageRating: number | null;
   totalReviews: number;
   distribution: Record<'1' | '2' | '3' | '4' | '5', number>;
+  dimensionAverages: Record<'jobClarity' | 'communication' | 'termsTransparency' | 'interviewExperience', { averageRating: number | null; totalRatings: number }>;
 }
 
 export interface CompanyReviewListDto {
