@@ -151,7 +151,7 @@ describe('S6-M05-03: Notification Email Preferences (E2E & Integration)', () => 
       .expect(200);
 
     expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body.length).toBe(11);
+    expect(res.body.length).toBe(12);
 
     for (const item of res.body) {
       expect(item).toHaveProperty('eventType');
