@@ -113,7 +113,10 @@ export class PrismaModerationRepository implements IModerationRepository {
         return { item: this.toItem(latest), created: false };
       }
       if (latest?.decisions.length) {
-        throw new ConflictException('Quyết định kiểm duyệt trước đang được đồng bộ. Vui lòng thử lại.');
+        throw new ConflictException({
+          message: 'Quyết định kiểm duyệt trước đang được đồng bộ. Vui lòng thử lại.',
+          code: 'MODERATION_SYNC_PENDING',
+        });
       }
 
       const item = await tx.moderationItem.create({

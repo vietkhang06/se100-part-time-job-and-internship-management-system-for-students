@@ -117,7 +117,7 @@ export class DecideModerationItemUseCase {
       });
     }
 
-    if (actor.role === UserRole.ADMIN && item.targetType === ModerationTargetType.JOB) {
+    if (item.targetType === ModerationTargetType.JOB && input.decision === ModerationDecisionType.APPROVE) {
       await this.handlers.get(item.targetType)?.validateApproval?.(item.targetId);
     }
 
@@ -138,7 +138,7 @@ export class DecideModerationItemUseCase {
     }
 
     const synced = await this.syncToTarget(saved.item, saved.decision);
-    if (actor.role !== UserRole.ADMIN || item.targetType !== ModerationTargetType.JOB || synced.targetSyncedAt) {
+    if (item.targetType !== ModerationTargetType.JOB || synced.targetSyncedAt) {
       await this.notifySubmitter(saved.item, saved.decision);
     }
 

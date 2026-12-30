@@ -25,7 +25,20 @@ export class InMemoryCompanyRepository implements ICompanyRepository {
   }
 
   async isPublicLogoAsset(logoUrl: string): Promise<boolean> {
-    return Array.from(this.companies.values()).some((company) => company.logoUrl === logoUrl && company.canPublishJob());
+    const fileAssetId = logoUrl.startsWith('campusjob-fileasset:')
+      ? logoUrl.slice('campusjob-fileasset:'.length)
+      : logoUrl;
+    if (!fileAssetId || fileAssetId.includes('/') || fileAssetId.includes('..')) {
+      return false;
+    }
+    const publicPathSuffix = `/companies/logo/${encodeURIComponent(fileAssetId)}`;
+    return Array.from(this.companies.values()).some(
+      (company) =>
+        company.canPublishJob() &&
+        (company.logoUrl === logoUrl ||
+          company.logoUrl === `campusjob-fileasset:${fileAssetId}` ||
+          Boolean(company.logoUrl?.endsWith(publicPathSuffix))),
+    );
   }
 
   async save(company: CompanyEntity): Promise<CompanyEntity> {

@@ -1,4 +1,4 @@
-import { ArgumentsHost, BadRequestException, HttpException } from '@nestjs/common';
+import { ArgumentsHost, BadRequestException, ConflictException, HttpException } from '@nestjs/common';
 import type { Request } from 'express';
 import { ApiErrorResponse } from '@campusjob/contracts';
 import { GlobalExceptionFilter } from './http-exception.filter';
@@ -85,6 +85,8 @@ describe('GlobalExceptionFilter', () => {
 
   it('derives a status code when no error code is provided', () => {
     expect(responseFor(new BadRequestException({ message: 'invalid' })).code).toBe('VALIDATION_ERROR');
+    expect(responseFor(new ConflictException('Resource conflict')).code).toBe('CONFLICT');
+    expect(responseFor(new ConflictException('Email already registered')).code).toBe('EMAIL_ALREADY_EXISTS');
   });
 
   it('replaces a non-string exception error field with the exception name', () => {

@@ -17,7 +17,13 @@ import {
   UploadedFile,
   StreamableFile,
   Header,
+  UseFilters,
+  Catch,
+  ExceptionFilter,
+  ArgumentsHost,
+  PayloadTooLargeException,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
@@ -59,6 +65,26 @@ import {
   ICompanyRepository,
   COMPANY_REPOSITORY_TOKEN,
 } from '../../domain/repositories/company.repository.interface';
+
+@Catch(PayloadTooLargeException)
+class CompanyUploadSizeExceptionFilter implements ExceptionFilter {
+  catch(_exception: PayloadTooLargeException, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<Request>();
+    const isLogo = request.url.includes('upload-logo');
+    response.status(HttpStatus.BAD_REQUEST).json({
+      statusCode: HttpStatus.BAD_REQUEST,
+      message: isLogo
+        ? 'Dung lượng ảnh logo vượt quá giới hạn tối đa 5 MB.'
+        : 'Dung lượng tệp tài liệu vượt quá giới hạn tối đa 10 MB.',
+      error: 'Bad Request',
+      code: 'VALIDATION_ERROR',
+      timestamp: new Date().toISOString(),
+      path: request.url,
+    });
+  }
+}
 
 /**
  * CompaniesController
@@ -227,6 +253,7 @@ export class CompaniesController {
   @Post(['upload-document', 'documents/upload'])
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.EMPLOYER)
+  @UseFilters(CompanyUploadSizeExceptionFilter)
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: 10 * 1024 * 1024, files: 1 },
@@ -304,6 +331,7 @@ export class CompaniesController {
   @Post('upload-logo')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.EMPLOYER)
+  @UseFilters(CompanyUploadSizeExceptionFilter)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
   @ApiOperation({ summary: 'Tải logo doanh nghiệp lên kho tệp' })
   async uploadLogo(
@@ -329,6 +357,7 @@ export class CompaniesController {
   @Public()
   @Header('Cache-Control', 'public, max-age=3600')
   @Header('X-Content-Type-Options', 'nosniff')
+  @Header('Cross-Origin-Resource-Policy', 'cross-origin')
   async getPublicLogo(@Param('fileAssetId') fileAssetId: string): Promise<StreamableFile> {
     if (!this.fileAssetService || !(await this.companyRepo.isPublicLogoAsset(`campusjob-fileasset:${fileAssetId}`))) {
       throw new NotFoundException('Logo doanh nghiệp không tồn tại.');

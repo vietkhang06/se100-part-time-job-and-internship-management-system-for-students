@@ -301,7 +301,9 @@ export default function EmployerApplicationsPage() {
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs text-muted-foreground">
-        Hiển thị {filteredItems.length} / {items.length} hồ sơ trên trang hiện tại
+        {!jobsError && !error && !loading && !jobsLoading
+          ? `Hiển thị ${filteredItems.length} / ${items.length} hồ sơ trên trang hiện tại`
+          : '\u00A0'}
       </p>
       <div role="group" aria-label="Chế độ hiển thị hồ sơ" className="inline-flex rounded-lg border border-border bg-card p-1 gap-1">
         <Button

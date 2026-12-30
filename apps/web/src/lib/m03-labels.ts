@@ -82,6 +82,9 @@ export function getM03ErrorMessage(error: any, fallback: string = 'Đã có lỗ
   }
 
   if (typeof message === 'string' && message.trim().length > 0) {
+    if (!code && /^(failed to fetch|load failed|networkerror|network request failed)/i.test(message.trim())) {
+      return fallback;
+    }
     return message;
   }
   if (Array.isArray(message) && message.length > 0) {

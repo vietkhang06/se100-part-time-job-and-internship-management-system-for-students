@@ -61,6 +61,10 @@ describe('CompaniesController', () => {
 
     const mockFileAssetService = {
       verifyOwnership: jest.fn().mockResolvedValue({ id: 'file-1' }),
+      getFile: jest.fn().mockResolvedValue({
+        fileAsset: { mimeType: 'image/png' },
+        buffer: Buffer.from('png-bytes'),
+      }),
       storeFileAsset: jest.fn().mockImplementation((opts: any) =>
         Promise.resolve({
           id: 'uploaded-asset-1',
@@ -260,5 +264,18 @@ describe('CompaniesController', () => {
     expect(res.originalName).toBe('license.pdf');
     expect(res.mimeType).toBe('application/pdf');
     expect(res.status).toBe('PERMANENT');
+  });
+
+  it('serves public logo for both frontend URL format and campusjob-fileasset format', async () => {
+    await controller.updateVerificationStatus(adminUserId, companyId, {
+      status: CompanyVerificationStatus.VERIFIED,
+    });
+    await controller.updateProfile(employerUserId, {
+      logoUrl: 'http://localhost:8090/api/v1/companies/logo/logo-asset-123',
+    });
+
+    const stream = await controller.getPublicLogo('logo-asset-123');
+    expect(stream).toBeDefined();
+    await expect(controller.getPublicLogo('other-asset-999')).rejects.toThrow('Logo doanh nghiệp không tồn tại.');
   });
 });
