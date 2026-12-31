@@ -17,6 +17,7 @@ describe('notification-labels role-based filtering (MP-03)', () => {
     expect(types).toContain(NotificationEventType.INTERVIEW_RESULT_RECORDED);
     expect(types).toContain(NotificationEventType.REPORT_RESOLVED);
     expect(types).toContain(NotificationEventType.SANCTION_APPLIED);
+    expect(types).toContain(NotificationEventType.SANCTION_LIFTED);
     expect(types).toContain(NotificationEventType.REPORT_RECEIVED);
 
     // Employer-only and Moderator-only events must NOT appear for STUDENT
@@ -49,6 +50,7 @@ describe('notification-labels role-based filtering (MP-03)', () => {
       NotificationEventType.INTERVIEW_RESULT_RECORDED,
       NotificationEventType.REPORT_RESOLVED,
       NotificationEventType.SANCTION_APPLIED,
+      NotificationEventType.SANCTION_LIFTED,
     ]);
   });
 
@@ -61,6 +63,6 @@ describe('notification-labels role-based filtering (MP-03)', () => {
     const moderatorTypes = getNotificationEventsForRole('MODERATOR').map((e) => e.eventType);
     expect(moderatorTypes).toEqual([NotificationEventType.JOB_SUBMITTED_FOR_REVIEW]);
 
-    expect(NOTIFICATION_EVENT_METAS.length).toBe(16);
+    expect(NOTIFICATION_EVENT_METAS.length).toBe(17);
   });
 });

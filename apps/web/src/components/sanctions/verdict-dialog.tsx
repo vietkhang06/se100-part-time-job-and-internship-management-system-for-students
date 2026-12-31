@@ -47,22 +47,28 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [history, setHistory] = React.useState<SanctionDto[]>([]);
   const [historyLoading, setHistoryLoading] = React.useState(false);
+  const [historyError, setHistoryError] = React.useState(false);
   const submitting = React.useRef(false);
   const requestClose = () => { if (!submitting.current) onClose(); };
 
   React.useEffect(() => {
+    let active = true;
     setAction('');
     setDurationDays('');
     setReason('');
     setErrors({});
     setHistory([]);
+    setHistoryError(false);
     if (report && (report.targetType === 'STUDENT' || report.targetType === 'COMPANY')) {
       setHistoryLoading(true);
       void listSanctions({ targetId: report.targetId, page: 1, limit: 10 })
-        .then(result => setHistory(result.data))
-        .catch(() => setHistory([]))
-        .finally(() => setHistoryLoading(false));
+        .then(result => { if (active) setHistory(result.data); })
+        .catch(() => { if (active) setHistoryError(true); })
+        .finally(() => { if (active) setHistoryLoading(false); });
+    } else {
+      setHistoryLoading(false);
     }
+    return () => { active = false; };
   }, [report?.id]);
 
   const allowed = report ? (SANCTIONS_BY_REPORT_TARGET[report.targetType] ?? []) : [];
@@ -121,7 +127,7 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
             <ReportDetailView report={report} />
             <section className="space-y-2 border-t border-border pt-3" aria-label="Lịch sử chế tài đối tượng">
               <h3 className="text-sm font-semibold">Lịch sử chế tài của đối tượng</h3>
-              {historyLoading ? <p className="text-sm text-muted-foreground">Đang tải lịch sử…</p> : history.length === 0 ? <p className="text-sm text-muted-foreground">Chưa có chế tài ghi nhận.</p> : <ul className="divide-y divide-border">{history.map(item => <li key={item.id} className="py-2 text-sm"><span className="font-medium">{item.targetLabel || 'Đối tượng'} · {item.type === 'WARNING' ? 'Cảnh cáo' : item.type === 'APPLICATION_LOCK' ? 'Khóa quyền ứng tuyển' : 'Đình chỉ doanh nghiệp'}</span><span className="ml-2 text-muted-foreground">{item.status === 'ACTIVE' ? 'Đang hiệu lực' : item.status === 'LIFTED' ? 'Đã thu hồi' : 'Hết hiệu lực'}</span><p className="text-xs text-muted-foreground">{item.reason}</p></li>)}</ul>}
+              {historyLoading ? <p className="text-sm text-muted-foreground">Đang tải lịch sử…</p> : historyError ? <Alert variant="destructive">Không thể tải lịch sử chế tài. Hãy thử lại trước khi đưa ra phán quyết.</Alert> : history.length === 0 ? <p className="text-sm text-muted-foreground">Chưa có chế tài ghi nhận.</p> : <ul className="divide-y divide-border">{history.map(item => <li key={item.id} className="py-2 text-sm"><span className="font-medium">{item.targetLabel || 'Đối tượng'} · {item.type === 'WARNING' ? 'Cảnh cáo' : item.type === 'APPLICATION_LOCK' ? 'Khóa quyền ứng tuyển' : 'Đình chỉ doanh nghiệp'}</span><span className="ml-2 text-muted-foreground">{item.status === 'ACTIVE' ? 'Đang hiệu lực' : item.status === 'LIFTED' ? 'Đã thu hồi' : 'Hết hiệu lực'}</span><p className="text-xs text-muted-foreground">{item.reason}</p></li>)}</ul>}
             </section>
           </div>
 

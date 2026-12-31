@@ -17,6 +17,12 @@ import {
 } from '@campusjob/contracts';
 
 export class ListModerationQueueQueryDto {
+  @ApiPropertyOptional({ maxLength: 200, description: 'Tìm trong tiêu đề hoặc mã đối tượng' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
+
   @ApiPropertyOptional({ enum: ModerationStatus, default: ModerationStatus.PENDING })
   @IsOptional()
   @IsEnum(ModerationStatus)

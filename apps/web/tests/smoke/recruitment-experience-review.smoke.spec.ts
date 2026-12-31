@@ -20,6 +20,8 @@ async function score(page: Page, label: string, stars: number) {
   await page.getByRole('radiogroup', { name: label }).getByRole('radio', { name: `${stars} sao` }).click();
 }
 
+test.skip(process.env.RUN_RECRUITMENT_REVIEW_SMOKE !== '1', 'Requires dedicated recruitment review demo seed; set RUN_RECRUITMENT_REVIEW_SMOKE=1 to run.');
+
 test('candidate rates recruitment without/with interview; public and employer views show the verified experience scores', async ({ page, browser }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page, 'review-demo-candidate@campusjob.local');

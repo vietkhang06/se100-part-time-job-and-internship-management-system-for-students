@@ -41,6 +41,7 @@ export interface IViolationReportRepository {
     status: ViolationReportStatus,
     page: number,
     limit: number,
+    search?: string,
   ): Promise<{ items: ViolationReportEntity[]; total: number }>;
   markUnderReview(id: string): Promise<void>;
   /**

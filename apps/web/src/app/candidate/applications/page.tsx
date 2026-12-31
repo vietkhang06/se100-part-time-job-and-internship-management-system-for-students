@@ -304,8 +304,8 @@ function CandidateApplicationsContent() {
               <div className="nh-decision flex flex-wrap justify-end gap-2">
                 {['ACCEPTED', 'REJECTED'].includes(item.status) && !submittedReviews.includes(item.id) && (
                       <Button variant="outline" size="sm" onClick={async () => {
-                        const latest = item.history ? item : await openDetail(item.id);
-                        setReviewTarget(latest ?? item);
+                        const latest = await openDetail(item.id);
+                        if (latest) setReviewTarget(latest);
                       }}>Đánh giá trải nghiệm tuyển dụng</Button>
                     )}
                     {['SUBMITTED', 'REVIEWING'].includes(item.status) && (

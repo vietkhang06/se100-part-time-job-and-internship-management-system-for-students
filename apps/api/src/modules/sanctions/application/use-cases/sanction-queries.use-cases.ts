@@ -36,8 +36,8 @@ export class ListReportsForVerdictUseCase {
   constructor(@Inject(REPORT_ADMIN_TOKEN) private readonly reports: IReportAdmin) {}
 
   /** UC59 — các báo cáo đã có kết luận "có căn cứ", đang chờ Quản trị viên phán quyết. */
-  async execute(page: number, limit: number): Promise<PaginatedResponse<ViolationReportDetailDto>> {
-    const { items, total } = await this.reports.listByStatus(ViolationReportStatus.SUBSTANTIATED, page, limit);
+  async execute(page: number, limit: number, search?: string): Promise<PaginatedResponse<ViolationReportDetailDto>> {
+    const { items, total } = await this.reports.listByStatus(ViolationReportStatus.SUBSTANTIATED, page, limit, search);
     return { data: items.map(toReportDetailDto), meta: pageMeta(page, limit, total) };
   }
 }

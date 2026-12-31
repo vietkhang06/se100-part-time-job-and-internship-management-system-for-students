@@ -37,6 +37,12 @@ export class ReasonDto {
 }
 
 export class PageQueryDto {
+  @ApiPropertyOptional({ maxLength: 200, description: 'Từ khóa tìm trong thông tin báo cáo' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
+
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)

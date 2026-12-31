@@ -483,7 +483,7 @@ function AppSidebarContent({ items, roleTitle }: AppSidebarProps) {
                       key={item.href}
                       href={item.href}
                       title={item.title}
-                      aria-label={`${item.title}${collapsedCount > 0 ? `, ${collapsedCount} mục đang hoạt động` : ''}`}
+                      aria-label={desktopCollapsed ? `${item.title}${collapsedCount > 0 ? `, ${collapsedCount} mục đang hoạt động` : ''}` : undefined}
                       aria-current={isActive ? 'page' : undefined}
                       className={twMerge(
                         clsx(

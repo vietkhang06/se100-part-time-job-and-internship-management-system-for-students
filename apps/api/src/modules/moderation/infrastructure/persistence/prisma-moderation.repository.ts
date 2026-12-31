@@ -145,10 +145,19 @@ export class PrismaModerationRepository implements IModerationRepository {
   }
 
   async list(filter: ListQueueFilter): Promise<{ items: ModerationItemEntity[]; total: number }> {
+    const searchTargetId = filter.search && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(filter.search)
+      ? filter.search
+      : undefined;
     const where: Prisma.ModerationItemWhereInput = {
       status: filter.status,
       ...(filter.targetType ? { targetType: filter.targetType } : {}),
       ...(filter.assigneeId ? { assigneeId: filter.assigneeId } : {}),
+      ...(filter.search ? {
+        OR: [
+          { summary: { contains: filter.search, mode: 'insensitive' } },
+          ...(searchTargetId ? [{ targetId: searchTargetId }] : []),
+        ],
+      } : {}),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.moderationItem.findMany({

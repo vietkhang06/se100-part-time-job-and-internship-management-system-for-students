@@ -13,8 +13,8 @@ export interface NotificationEventMeta {
 }
 
 /**
- * Danh mục chuẩn hóa 16 loại sự kiện thông báo theo NOTIFICATION_EVENT_MATRIX.md (C-20 / R-M05-02).
- * 11 loại có gửi email (cho phép người dùng cấu hình bật/tắt).
+ * Danh mục chuẩn hóa 17 loại sự kiện thông báo theo NOTIFICATION_EVENT_MATRIX.md (C-20 / R-M05-02).
+ * 12 loại có gửi email (cho phép người dùng cấu hình bật/tắt).
  * 5 loại chỉ nhận thông báo trong ứng dụng (in-app only, không gửi email).
  */
 export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
@@ -152,6 +152,15 @@ export const NOTIFICATION_EVENT_METAS: NotificationEventMeta[] = [
     eventType: NotificationEventType.SANCTION_APPLIED,
     title: 'Quyết định áp dụng chế tài',
     description: 'Thông báo chính thức khi tài khoản bị áp dụng cảnh cáo, tạm khóa quyền hoặc hạn chế theo quy định.',
+    category: 'TRUST',
+    emailCapable: true,
+    audience: 'Đối tượng bị chế tài',
+    roles: ['STUDENT', 'EMPLOYER'],
+  },
+  {
+    eventType: NotificationEventType.SANCTION_LIFTED,
+    title: 'Chế tài đã được thu hồi',
+    description: 'Nhận thông báo khi chế tài áp dụng cho tài khoản của bạn được thu hồi và quyền tương ứng được khôi phục.',
     category: 'TRUST',
     emailCapable: true,
     audience: 'Đối tượng bị chế tài',
