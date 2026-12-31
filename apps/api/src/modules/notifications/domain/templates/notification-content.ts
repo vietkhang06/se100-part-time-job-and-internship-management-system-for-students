@@ -146,6 +146,12 @@ export function buildNotificationContent(
         ),
         sendEmail: true,
       };
+    case NotificationEventType.SANCTION_LIFTED:
+      return {
+        title: 'Chế tài đã được thu hồi',
+        body: withReason('Chế tài liên quan đến báo cáo vi phạm đã được thu hồi.', payload),
+        sendEmail: true,
+      };
     default: {
       const _exhaustive: never = eventType;
       return _exhaustive;

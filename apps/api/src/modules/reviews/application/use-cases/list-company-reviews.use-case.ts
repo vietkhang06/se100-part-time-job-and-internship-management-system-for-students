@@ -38,6 +38,10 @@ export class ListCompanyReviewsUseCase {
           summary.averageRating === null ? null : Math.round(summary.averageRating * 10) / 10,
         totalReviews: summary.totalReviews,
         distribution: summary.distribution,
+        dimensionAverages: Object.fromEntries(Object.entries(summary.dimensionAverages).map(([key, value]) => [key, {
+          ...value,
+          averageRating: value.averageRating === null ? null : Math.round(value.averageRating * 10) / 10,
+        }])) as CompanyReviewListDto['summary']['dimensionAverages'],
       },
     };
   }

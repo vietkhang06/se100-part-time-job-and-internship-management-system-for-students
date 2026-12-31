@@ -19,6 +19,7 @@ export interface ListQueueFilter {
   status: ModerationStatus;
   targetType?: ModerationTargetType;
   assigneeId?: string;
+  search?: string;
   page: number;
   limit: number;
 }

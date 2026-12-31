@@ -11,6 +11,7 @@ export interface ListModerationQueueParams {
   status: string;
   targetType?: string;
   assignedToMe?: boolean;
+  search?: string;
   page: number;
   limit?: number;
 }
@@ -48,6 +49,7 @@ export function listModerationQueue(params: ListModerationQueueParams) {
   });
   if (params.targetType) query.set('targetType', params.targetType);
   if (params.assignedToMe) query.set('assignedToMe', 'true');
+  if (params.search?.trim()) query.set('search', params.search.trim());
   return request<PaginatedResponse<ModerationItemDto>>(`/moderation/queue?${query.toString()}`);
 }
 

@@ -14,7 +14,7 @@ describe('ReportAdminService', () => {
 
     expect(await service.findById('r1')).toBeNull();
     expect(await service.listByStatus(ViolationReportStatus.SUBSTANTIATED, 1, 10)).toEqual({ items: [], total: 0 });
-    expect(repo.listByStatus).toHaveBeenCalledWith(ViolationReportStatus.SUBSTANTIATED, 1, 10);
+    expect(repo.listByStatus).toHaveBeenCalledWith(ViolationReportStatus.SUBSTANTIATED, 1, 10, undefined);
     expect(await service.markResolved('r1', new Date())).toBe(true);
     expect(repo.markResolved).toHaveBeenCalledWith('r1', expect.any(Date));
 

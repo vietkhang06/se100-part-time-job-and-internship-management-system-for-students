@@ -8,6 +8,10 @@ export interface CreateReviewData {
   studentId: string;
   companyId: string;
   rating: number;
+  jobClarityRating?: number;
+  communicationRating?: number;
+  termsTransparencyRating?: number;
+  interviewExperienceRating?: number | null;
   comment: string | null;
 }
 
@@ -15,6 +19,7 @@ export interface ReviewSummary {
   averageRating: number | null;
   totalReviews: number;
   distribution: Record<'1' | '2' | '3' | '4' | '5', number>;
+  dimensionAverages: Record<'jobClarity' | 'communication' | 'termsTransparency' | 'interviewExperience', { averageRating: number | null; totalRatings: number }>;
 }
 
 export interface IReviewRepository {

@@ -7,6 +7,10 @@ interface StoredReview {
   studentId: string;
   companyId: string;
   rating: number;
+  jobClarityRating?: number | null;
+  communicationRating?: number | null;
+  termsTransparencyRating?: number | null;
+  interviewExperienceRating?: number | null;
   comment: string | null;
   visibility: ReviewVisibility;
   createdAt: Date;
@@ -30,6 +34,19 @@ function createStatefulPrismaMock() {
           rating,
           _count: { _all: count },
         }));
+      }),
+      aggregate: jest.fn(async ({ where }: { where: { companyId: string; visibility: ReviewVisibility } }) => {
+        const filtered = reviews.filter((r) => r.companyId === where.companyId && r.visibility === where.visibility);
+        const average = (field: 'jobClarityRating' | 'communicationRating' | 'termsTransparencyRating' | 'interviewExperienceRating') => {
+          const values = filtered.map((review) => review[field]).filter((value): value is number => value != null);
+          return { averageRating: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null, totalRatings: values.length };
+        };
+        return {
+          _avg: { jobClarityRating: average('jobClarityRating').averageRating, communicationRating: average('communicationRating').averageRating,
+            termsTransparencyRating: average('termsTransparencyRating').averageRating, interviewExperienceRating: average('interviewExperienceRating').averageRating },
+          _count: { jobClarityRating: average('jobClarityRating').totalRatings, communicationRating: average('communicationRating').totalRatings,
+            termsTransparencyRating: average('termsTransparencyRating').totalRatings, interviewExperienceRating: average('interviewExperienceRating').totalRatings },
+        };
       }),
       findMany: jest.fn(async ({ where }: { where: { companyId: string; visibility: ReviewVisibility } }) => {
         return reviews.filter(

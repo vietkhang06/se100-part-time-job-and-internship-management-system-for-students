@@ -280,6 +280,7 @@ export enum NotificationEventType {
   REPORT_RECEIVED = 'REPORT_RECEIVED',
   REPORT_RESOLVED = 'REPORT_RESOLVED',
   SANCTION_APPLIED = 'SANCTION_APPLIED',
+  SANCTION_LIFTED = 'SANCTION_LIFTED',
 }
 
 export enum NotificationEmailStatus {
@@ -1153,6 +1154,8 @@ export interface SanctionDto {
   reportId: string;
   targetType: SanctionTargetType;
   targetId: string;
+  /** Snapshot hiển thị đã được lưu cùng báo cáo làm căn cứ chế tài. */
+  targetLabel?: string | null;
   type: SanctionType;
   status: SanctionStatus;
   reason: string;
@@ -1190,6 +1193,10 @@ export interface ReviewDto {
   applicationId: string;
   companyId: string;
   rating: number;
+  jobClarityRating: number | null;
+  communicationRating: number | null;
+  termsTransparencyRating: number | null;
+  interviewExperienceRating: number | null;
   comment: string | null;
   visibility: ReviewVisibility;
   createdAt: string;
@@ -1200,6 +1207,10 @@ export interface ReviewDto {
 export interface PublicReviewDto {
   id: string;
   rating: number;
+  jobClarityRating: number | null;
+  communicationRating: number | null;
+  termsTransparencyRating: number | null;
+  interviewExperienceRating: number | null;
   comment: string | null;
   createdAt: string;
   reply: ReviewReplyDto | null;
@@ -1209,6 +1220,7 @@ export interface ReviewSummaryDto {
   averageRating: number | null;
   totalReviews: number;
   distribution: Record<'1' | '2' | '3' | '4' | '5', number>;
+  dimensionAverages: Record<'jobClarity' | 'communication' | 'termsTransparency' | 'interviewExperience', { averageRating: number | null; totalRatings: number }>;
 }
 
 export interface CompanyReviewListDto {

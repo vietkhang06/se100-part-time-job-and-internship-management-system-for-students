@@ -18,8 +18,13 @@ export class ApplicationReviewSourceAdapter implements IApplicationReviewSource,
 
   async getOwnedApplication(studentId: string, applicationId: string) {
     const application = await this.repository.getApplication(applicationId);
-    return application?.studentId === studentId
-      ? { applicationId: application.id, jobId: application.jobId, status: application.status }
-      : null;
+    if (application?.studentId !== studentId) return null;
+    const history = await this.repository.getApplicationHistory(applicationId);
+    return {
+      applicationId: application.id,
+      jobId: application.jobId,
+      status: application.status,
+      hadInterview: history.some((event) => event.toStatus === 'INTERVIEW_SCHEDULED'),
+    };
   }
 }

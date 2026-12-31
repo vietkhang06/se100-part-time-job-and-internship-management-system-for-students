@@ -47,7 +47,7 @@ export const EMPLOYER_NAV_ITEMS: NavItem[] = [
   { title: 'Tin tuyển dụng', href: '/employer/jobs', icon: 'Briefcase', group: 'Doanh nghiệp & Tuyển dụng' },
   { title: 'Hồ sơ ứng tuyển', href: '/employer/applications', icon: 'Users', group: 'Ứng viên & Phỏng vấn' },
   { title: 'Lịch trình', href: '/employer/interviews', icon: 'CalendarClock', group: 'Ứng viên & Phỏng vấn' },
-  { title: 'Đánh giá doanh nghiệp', href: '/employer/reviews', icon: 'MessageSquare', group: 'Hỗ trợ & Phản hồi' },
+  { title: 'Trải nghiệm tuyển dụng', href: '/employer/reviews', icon: 'MessageSquare', group: 'Hỗ trợ & Phản hồi' },
   { title: 'Báo cáo vi phạm', href: '/employer/reports', icon: 'Flag', group: 'Hỗ trợ & Phản hồi' },
 ];
 
@@ -64,7 +64,8 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { title: 'Tổng quan hệ thống', href: '/admin', icon: 'LayoutDashboard', group: 'Tổng quan' },
   { title: 'Quản lý người dùng', href: '/admin/users', icon: 'Users', group: 'Quản trị tài khoản & Công ty' },
   { title: 'Quản lý doanh nghiệp', href: '/admin/companies', icon: 'Building2', group: 'Quản trị tài khoản & Công ty' },
-  { title: 'Báo cáo & Audit', href: '/admin/reports', icon: 'ClipboardList', group: 'Kiểm duyệt & Phân tích' },
+  { title: 'Báo cáo vi phạm', href: '/admin/reports', icon: 'Flag', group: 'Kiểm duyệt & Phân tích' },
+  { title: 'Nhật ký hoạt động', href: '/admin/audit', icon: 'ClipboardList', group: 'Kiểm duyệt & Phân tích' },
   { title: 'Kiểm duyệt tin tuyển dụng', href: '/admin/jobs/moderation', icon: 'Briefcase', group: 'Kiểm duyệt & Phân tích' },
   { title: 'Thống kê & Phân tích', href: '/admin/analytics', icon: 'ChartNoAxesColumn', group: 'Kiểm duyệt & Phân tích' },
   { title: 'Chỉ số tin tuyển dụng', href: '/admin/jobs/metrics', icon: 'Briefcase', group: 'Kiểm duyệt & Phân tích' },

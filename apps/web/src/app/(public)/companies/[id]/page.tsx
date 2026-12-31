@@ -56,7 +56,7 @@ function CompanyReviews({
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải đánh giá doanh nghiệp.');
   return (
     <section aria-labelledby="company-reviews-title" className="space-y-4">
-      <h2 id="company-reviews-title" className="text-xl font-bold">Đánh giá doanh nghiệp</h2>
+      <h2 id="company-reviews-title" className="text-xl font-bold">Trải nghiệm tuyển dụng</h2>
       {error ? <ErrorState message={error} onRetry={() => void reload()} />
         : isLoading || !data || data.meta.page !== page ? <Spinner aria-label="Đang tải đánh giá" />
         : data.data.length === 0 ? <EmptyState title="Chưa có đánh giá công khai" description="Các đánh giá hiển thị sẽ xuất hiện tại đây." />

@@ -34,7 +34,7 @@ export interface SanctionDetailDialogProps {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-3 gap-2 text-sm">
+    <div className="grid grid-cols-1 gap-1 border-b border-border/70 py-2 text-sm sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-3">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="col-span-2 break-words">{children}</dd>
     </div>
@@ -83,7 +83,7 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
     event.preventDefault();
     if (!sanctionId || !canSubmitSanctionLift(state, canLift)) return;
     if (!reason.trim()) {
-      setReasonError('Vui lòng nhập lý do gỡ.');
+      setReasonError('Vui lòng nhập lý do thu hồi.');
       return;
     }
     const targetId = sanctionId;
@@ -102,7 +102,7 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
       void loadDetail(targetId);
     } catch (err) {
       if (activeSanctionIdRef.current !== targetId) return;
-      const message = getM05ErrorMessage(err, 'Không thể gỡ chế tài. Vui lòng thử lại.');
+      const message = getM05ErrorMessage(err, 'Không thể thu hồi chế tài. Vui lòng thử lại.');
       setState((prev) =>
         prev.sanctionId === targetId ? { ...prev, isLifting: false, mutationError: message } : prev,
       );
@@ -116,7 +116,7 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
   const { detail: data, isLoading, loadError: error, isLifting, mutationError: formError, successMessage } = state;
 
   return (
-    <Dialog isOpen={sanctionId !== null} onClose={onClose} title="Chi tiết chế tài" className="max-w-xl">
+    <Dialog isOpen={sanctionId !== null} onClose={onClose} title="Chi tiết chế tài" description="Thông tin áp dụng, trạng thái hiện tại và lịch sử thay đổi." className="max-w-2xl">
       <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
         {isLoading && !data && (
           <div className="flex justify-center py-8">
@@ -134,23 +134,20 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
                   {SANCTION_STATUS_LABEL[data.status] ?? data.status}
                 </Badge>
               </Row>
-              <Row label="Đối tượng">
-                {data.targetType === 'COMPANY' ? 'Doanh nghiệp' : 'Sinh viên'}{' '}
-                <span className="font-mono text-xs">{data.targetId}</span>
-              </Row>
+              <Row label="Đối tượng">{data.targetLabel || (data.targetType === 'COMPANY' ? 'Doanh nghiệp (không còn tên)' : 'Sinh viên (không còn tên)')}</Row>
               <Row label="Lý do">{data.reason}</Row>
               <Row label="Bắt đầu">{formatDateTime(data.startsAt)}</Row>
               <Row label="Kết thúc">{data.endsAt ? formatDateTime(data.endsAt) : 'Đến khi được gỡ'}</Row>
-              {data.liftedAt && <Row label="Đã gỡ lúc">{formatDateTime(data.liftedAt)}</Row>}
-              {data.liftReason && <Row label="Lý do gỡ">{data.liftReason}</Row>}
+              {data.liftedAt && <Row label="Đã thu hồi lúc">{formatDateTime(data.liftedAt)}</Row>}
+              {data.liftReason && <Row label="Lý do thu hồi">{data.liftReason}</Row>}
             </dl>
 
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Lịch sử</h3>
               <ul className="space-y-2">
                 {data.events.map((event) => (
-                  <li key={event.id} className="rounded-lg border border-border p-3 text-sm">
-                    <span className="font-medium">{event.action === 'APPLIED' ? 'Áp dụng' : 'Gỡ'}</span>
+                  <li key={event.id} className="border-l-2 border-primary/40 py-1 pl-3 text-sm">
+                    <span className="font-medium">{event.action === 'APPLIED' ? 'Áp dụng' : event.action === 'LIFTED' ? 'Thu hồi' : 'Hết hiệu lực'}</span>
                     <span className="ml-2 text-xs text-muted-foreground">{formatDateTime(event.createdAt)}</span>
                     {event.note && <p className="mt-1 text-muted-foreground">{event.note}</p>}
                   </li>
@@ -162,15 +159,15 @@ export function SanctionDetailDialog({ sanctionId, canLift, onClose, onChanged }
               <form className="space-y-3 border-t border-border pt-4" onSubmit={handleLift} noValidate>
                 {formError && <Alert variant="destructive">{formError}</Alert>}
                 <Textarea
-                  label="Lý do gỡ chế tài"
+                  label="Lý do thu hồi chế tài"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   error={reasonError ?? undefined}
                   disabled={isLifting}
                   maxLength={1000}
                 />
-                <Button type="submit" variant="outline" isLoading={isLifting}>
-                  Gỡ chế tài
+                <Button type="submit" variant="primary" isLoading={isLifting}>
+                  Thu hồi chế tài
                 </Button>
               </form>
             )}

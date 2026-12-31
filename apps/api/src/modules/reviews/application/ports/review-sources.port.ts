@@ -5,6 +5,8 @@ export interface ReviewableApplication {
   jobId: string;
   /** Trạng thái hồ sơ ứng tuyển (ApplicationStatus của M04), dạng chuỗi. */
   status: string;
+  /** True only when the application history contains an actual interview scheduling event. */
+  hadInterview?: boolean;
 }
 
 /** M04 cài đặt: trả hồ sơ ứng tuyển CỦA CHÍNH sinh viên, hoặc null nếu không có/không thuộc về họ. */

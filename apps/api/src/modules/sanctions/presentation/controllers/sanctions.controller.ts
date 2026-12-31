@@ -46,7 +46,7 @@ export class SanctionsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'UC59 — Báo cáo đã có căn cứ, chờ Quản trị viên phán quyết' })
   reportsAwaitingVerdict(@Query() query: PageQueryDto): Promise<PaginatedResponse<ViolationReportDetailDto>> {
-    return this.listReportsForVerdict.execute(query.page, query.limit);
+    return this.listReportsForVerdict.execute(query.page, query.limit, query.search);
   }
 
   @Post('reports/:reportId/close')

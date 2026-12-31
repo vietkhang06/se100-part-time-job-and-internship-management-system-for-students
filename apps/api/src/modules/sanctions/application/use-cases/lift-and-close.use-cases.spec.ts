@@ -55,6 +55,20 @@ describe('LiftSanctionUseCase', () => {
     expect(dto.status).toBe(SanctionStatus.LIFTED);
   });
 
+  it('notifies the sanction target and reporter after a successful lift', async () => {
+    const reports = { findById: jest.fn().mockResolvedValue(new ViolationReportEntity({
+      id: 'r1', reporterId: 'rep1', targetType: V.STUDENT, targetId: 'stu1', targetLabel: 'Sinh viên A',
+      reason: ViolationReason.SPAM, description: 'Báo cáo thử nghiệm nội bộ, đủ độ dài.', status: RS.RESOLVED,
+      evidence: [], moderatedAt: now, resolvedAt: now, createdAt: now,
+    })) };
+    const notifications = { publish: jest.fn().mockResolvedValue({ outcome: 'CREATED' }), publishMany: jest.fn() };
+    const withNotifications = new LiftSanctionUseCase(repo, handlers, undefined, reports as any, notifications as any);
+    await withNotifications.execute(admin, 's1', 'Đã khắc phục', now);
+    expect(notifications.publish).toHaveBeenCalledTimes(2);
+    expect(notifications.publish).toHaveBeenCalledWith(expect.objectContaining({ eventType: NotificationEventType.SANCTION_LIFTED, recipientId: 'stu1' }));
+    expect(notifications.publish).toHaveBeenCalledWith(expect.objectContaining({ eventType: NotificationEventType.SANCTION_LIFTED, recipientId: 'rep1' }));
+  });
+
   it('requires a reason and an existing sanction', async () => {
     await expect(useCase.execute(admin, 's1', ' ', now)).rejects.toBeInstanceOf(BadRequestException);
     repo.findById.mockResolvedValue(null);

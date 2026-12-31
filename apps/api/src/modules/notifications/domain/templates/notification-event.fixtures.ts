@@ -10,6 +10,7 @@ export type FixtureStatus = 'IMPLEMENTED' | 'DRAFT';
 export type RecipientRule =
   | 'REPORTER'
   | 'REPORT_TARGET'
+  | 'REPORTER_AND_REPORT_TARGET'
   | 'JOB_SUBMITTER'
   | 'MODERATOR_GROUP'
   | 'COMPANY_OWNER'
@@ -284,5 +285,18 @@ export const NOTIFICATION_EVENT_FIXTURES: NotificationEventFixture[] = [
     },
     dedupeKeyTemplate: 'SANCTION_APPLIED:<sanctionId>',
     blockers: ['Đối tượng là doanh nghiệp: cần M03 cho biết user chủ doanh nghiệp để nhận thông báo (TM-H1 đang dùng handler giả)'],
+  },
+  {
+    eventType: E.SANCTION_LIFTED,
+    status: 'IMPLEMENTED',
+    producer: 'M05',
+    actor: 'Admin (thu hồi chế tài)',
+    entity: 'Sanction',
+    recipient: 'REPORTER_AND_REPORT_TARGET',
+    sendEmail: true,
+    requiredPayload: ['sanctionId', 'reportId', 'reason'],
+    payload: { sanctionId: 'sn-1', reportId: 'rp-1', reason: 'Đã khắc phục và xác minh lại.' },
+    dedupeKeyTemplate: 'SANCTION_LIFTED:<sanctionId>:<recipientId>',
+    blockers: [],
   },
 ];

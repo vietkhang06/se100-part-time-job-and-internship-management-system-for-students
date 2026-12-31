@@ -354,35 +354,19 @@ test.describe('S8-M05-02: Moderator & Admin UI Integration Smoke Tests', () => {
       await expect(page.getByRole('heading', { name: 'Phán quyết báo cáo vi phạm' })).not.toBeVisible();
     });
 
-    test('admin can access the reports center and load the audit tab', async ({ page }) => {
-      await page.route('**/api/v1/moderation/queue*', async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            data: [],
-            meta: { page: 1, limit: 10, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
-          }),
-        });
-      });
-
+    test('admin can open reports and the separate activity log', async ({ page }) => {
+      await page.route('**/api/v1/moderation/queue*', async (route) =>
+        route.fulfill({ json: { data: [], meta: { page: 1, limit: 10, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false } } }),
+      );
       await page.route('**/api/v1/admin/audit-logs?*', (route) =>
         route.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0, totalPages: 1 } }),
       );
       await page.goto('/admin/reports');
-      await expect(page.getByRole('heading', { name: 'Báo cáo vi phạm & Hàng chờ kiểm duyệt' })).toBeVisible();
-
-      // Verify tabs exist
-      await expect(page.getByRole('button', { name: 'Hàng chờ báo cáo' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Chờ phán quyết', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Nhật ký Audit' })).toBeVisible();
-
-      // Switch to Audit Log tab
-      const audit = page.getByRole('button', { name: 'Nhật ký Audit' });
-      await audit.click();
-      await expect(audit).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByLabel('Hành động (Action)')).toBeVisible();
-      await expect(page.getByText('Không có bản ghi kiểm toán phù hợp')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Báo cáo vi phạm' })).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Tìm báo cáo' })).toBeVisible();
+      await page.goto('/admin/audit');
+      await expect(page.getByRole('heading', { name: 'Nhật ký hoạt động' })).toBeVisible();
+      await expect(page.getByLabel('Hành động')).toBeVisible();
     });
   });
 

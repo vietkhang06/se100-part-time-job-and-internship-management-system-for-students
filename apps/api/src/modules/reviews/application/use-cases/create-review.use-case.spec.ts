@@ -25,7 +25,7 @@ describe('CreateReviewUseCase', () => {
     };
     sources = new ReviewSourcesRegistry();
     applications = {
-      getOwnedApplication: jest.fn().mockResolvedValue({ applicationId: 'a1', jobId: 'j1', status: 'ACCEPTED' }),
+      getOwnedApplication: jest.fn().mockResolvedValue({ applicationId: 'a1', jobId: 'j1', status: 'ACCEPTED', hadInterview: false }),
     };
     companies = {
       findByJob: jest.fn().mockResolvedValue({ companyId: 'c1', companyName: 'ACME', ownerUserId: 'emp1' }),
@@ -36,7 +36,8 @@ describe('CreateReviewUseCase', () => {
     useCase = new CreateReviewUseCase(repo, sources);
   });
 
-  const input = (over = {}) => ({ applicationId: 'a1', rating: 5, comment: '  Tốt  ', ...over });
+  const input = (over = {}) => ({ applicationId: 'a1', rating: 5, jobClarityRating: 4, communicationRating: 5,
+    termsTransparencyRating: 4, comment: '  Tốt  ', ...over });
 
   it('creates a review for a finished application and trims the comment', async () => {
     repo.create.mockResolvedValue({ review: review(), duplicate: false });
@@ -44,7 +45,8 @@ describe('CreateReviewUseCase', () => {
     const dto = await useCase.execute('stu1', input());
 
     expect(repo.create).toHaveBeenCalledWith({
-      applicationId: 'a1', studentId: 'stu1', companyId: 'c1', rating: 5, comment: 'Tốt',
+      applicationId: 'a1', studentId: 'stu1', companyId: 'c1', rating: 5, jobClarityRating: 4,
+      communicationRating: 5, termsTransparencyRating: 4, interviewExperienceRating: null, comment: 'Tốt',
     });
     expect(dto.id).toBe('r1');
   });
@@ -53,6 +55,30 @@ describe('CreateReviewUseCase', () => {
     repo.create.mockResolvedValue({ review: review(), duplicate: false });
     await useCase.execute('stu1', input({ comment: '   ' }));
     expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ comment: null }));
+  });
+
+  it('requires an interview score when the application had an interview', async () => {
+    applications.getOwnedApplication.mockResolvedValue({
+      applicationId: 'a1', jobId: 'j1', status: 'REJECTED', hadInterview: true,
+    });
+    await expect(useCase.execute('stu1', input())).rejects.toBeInstanceOf(ConflictException);
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('stores the interview score only for an application with an interview', async () => {
+    applications.getOwnedApplication.mockResolvedValue({
+      applicationId: 'a1', jobId: 'j1', status: 'ACCEPTED', hadInterview: true,
+    });
+    repo.create.mockResolvedValue({ review: review(), duplicate: false });
+
+    await useCase.execute('stu1', input({ interviewExperienceRating: 3 }));
+
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ interviewExperienceRating: 3 }));
+  });
+
+  it('rejects interview scores for an application without an interview', async () => {
+    await expect(useCase.execute('stu1', input({ interviewExperienceRating: 3 }))).rejects.toBeInstanceOf(ConflictException);
+    expect(repo.create).not.toHaveBeenCalled();
   });
 
   it('fails closed (503) when M03/M04 adapters are not registered', async () => {

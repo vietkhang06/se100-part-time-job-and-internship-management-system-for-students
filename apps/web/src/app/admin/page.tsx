@@ -87,7 +87,7 @@ function AdminOverviewContent() {
                   Chưa có nguồn dữ liệu hoạt động gần đây trên API tổng quan.
                 </p>
               </div>
-              <Link href="/admin/reports#audit" className="text-sm font-medium text-primary hover:underline">
+              <Link href="/admin/audit" className="text-sm font-medium text-primary hover:underline">
                 Xem nhật ký quản trị →
               </Link>
             </Card>

@@ -87,6 +87,9 @@ describe('reviews-api client (UI-M05-02)', () => {
     const result = await createReview({
       applicationId: 'app-1',
       rating: 4,
+      jobClarityRating: 4,
+      communicationRating: 5,
+      termsTransparencyRating: 4,
       comment: 'Ổn',
     });
 
@@ -97,6 +100,9 @@ describe('reviews-api client (UI-M05-02)', () => {
     expect(JSON.parse(init.body)).toEqual({
       applicationId: 'app-1',
       rating: 4,
+      jobClarityRating: 4,
+      communicationRating: 5,
+      termsTransparencyRating: 4,
       comment: 'Ổn',
     });
   });

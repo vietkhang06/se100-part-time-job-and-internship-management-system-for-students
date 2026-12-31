@@ -27,8 +27,8 @@ export class ReviewsController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.STUDENT)
-  @ApiOperation({ summary: 'UC46 — Đánh giá doanh nghiệp (sau khi hồ sơ ứng tuyển có kết quả cuối)' })
-  @ApiResponse({ status: 409, description: 'REVIEW_NOT_ELIGIBLE | REVIEW_ALREADY_EXISTS' })
+  @ApiOperation({ summary: 'UC46 — Đánh giá trải nghiệm tuyển dụng đã xác thực sau khi hồ sơ có kết quả cuối' })
+  @ApiResponse({ status: 409, description: 'REVIEW_NOT_ELIGIBLE | REVIEW_ALREADY_EXISTS | REVIEW_INTERVIEW_RATING_REQUIRED | REVIEW_INTERVIEW_NOT_APPLICABLE' })
   create(@CurrentUser('id') studentId: string, @Body() body: CreateReviewDto): Promise<ReviewDto> {
     return this.createReview.execute(studentId, body);
   }

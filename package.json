@@ -32,6 +32,8 @@
     "admin:create": "dotenv -e .env -- pnpm --filter @campusjob/api admin:create",
     "student:seed": "dotenv -e .env -- pnpm --filter @campusjob/api student:seed",
     "demo:seed": "dotenv -e .env -- pnpm --filter @campusjob/api demo:seed",
+    "demo:seed:m05": "dotenv -e .env -- pnpm --filter @campusjob/api demo:seed:m05",
+    "demo:seed:analytics": "dotenv -e .env -- pnpm --filter @campusjob/api demo:seed:analytics",
     "infra:config": "docker compose --env-file .env -f infra/docker-compose.yml config",
     "infra:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d --wait",
     "infra:down": "docker compose --env-file .env -f infra/docker-compose.yml down",

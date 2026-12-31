@@ -14,6 +14,7 @@ export interface IReportAdmin {
     status: ViolationReportStatus,
     page: number,
     limit: number,
+    search?: string,
   ): Promise<{ items: ViolationReportEntity[]; total: number }>;
   /** SUBSTANTIATED → RESOLVED. false nếu báo cáo không còn ở SUBSTANTIATED. */
   markResolved(id: string, at: Date, tx?: Prisma.TransactionClient): Promise<boolean>;

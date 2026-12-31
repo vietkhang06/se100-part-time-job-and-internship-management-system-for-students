@@ -67,9 +67,10 @@ function AdminSanctionsContent() {
 
 function VerdictTab() {
   const [page, setPage] = React.useState(1);
+  const [search, setSearch] = React.useState('');
   const [selected, setSelected] = React.useState<ViolationReportDetailDto | null>(null);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
-  const load = React.useCallback(() => listReportsAwaitingVerdict(page), [page]);
+  const load = React.useCallback(() => listReportsAwaitingVerdict(page, 10, search), [page, search]);
   const { data, isLoading, error, reload } = useAsyncResource(load, true, 'Không thể tải danh sách báo cáo.');
   const reports = data?.data ?? [];
 
@@ -99,35 +100,8 @@ function VerdictTab() {
         />
       ) : (
         <div className="space-y-3" aria-busy={isLoading}>
-          {reports.map((report) => (
-            <Card key={report.id} className="p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{VIOLATION_TARGET_LABEL[report.targetType] ?? report.targetType}</Badge>
-                    <Badge variant="destructive">{REPORT_STATUS_LABEL[report.status] ?? report.status}</Badge>
-                    <span className="text-sm font-medium">
-                      {VIOLATION_REASON_LABEL[report.reason] ?? report.reason}
-                    </span>
-                  </div>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {report.targetLabel ?? report.targetId} · {report.evidenceCount} bằng chứng
-                  </p>
-                  <p className="text-xs text-muted-foreground">Thẩm tra lúc {formatDateTime(report.moderatedAt)}</p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setSuccessMessage(null);
-                    setSelected(report);
-                  }}
-                >
-                  Phán quyết
-                </Button>
-              </div>
-            </Card>
-          ))}
+          <div className="max-w-md"><Input label="Tìm báo cáo" placeholder="Tên đối tượng hoặc nội dung..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} /></div>
+          <Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="border-b border-border bg-secondary/40 text-xs uppercase text-muted-foreground"><tr><th className="px-4 py-3">Đối tượng</th><th className="px-4 py-3">Lý do báo cáo</th><th className="px-4 py-3">Bằng chứng</th><th className="px-4 py-3">Kết luận thẩm tra</th><th className="px-4 py-3 text-right">Thao tác</th></tr></thead><tbody className="divide-y divide-border">{reports.map(report => <tr key={report.id} className="align-top hover:bg-secondary/20"><td className="px-4 py-3"><div className="font-medium">{report.targetLabel || (VIOLATION_TARGET_LABEL[report.targetType] ?? 'Đối tượng không còn tên')}</div><div className="text-xs text-muted-foreground">{VIOLATION_TARGET_LABEL[report.targetType] ?? report.targetType}</div></td><td className="px-4 py-3">{VIOLATION_REASON_LABEL[report.reason] ?? report.reason}</td><td className="px-4 py-3">{report.evidenceCount}</td><td className="whitespace-nowrap px-4 py-3"><Badge variant="warning">{REPORT_STATUS_LABEL[report.status] ?? report.status}</Badge><div className="mt-1 text-xs text-muted-foreground">{formatDateTime(report.moderatedAt)}</div></td><td className="px-4 py-3 text-right"><Button type="button" size="sm" onClick={() => { setSuccessMessage(null); setSelected(report); }}>Phán quyết</Button></td></tr>)}</tbody></table></div></Card>
         </div>
       )}
       {data && <Pager meta={data.meta} isLoading={isLoading} onPage={setPage} />}

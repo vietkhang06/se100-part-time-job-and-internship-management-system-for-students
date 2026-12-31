@@ -267,7 +267,7 @@ describe('PR #96 Regression — Verdict & Sanction Lift State', () => {
       });
       const afterLift = applySanctionLiftSuccess(initial, 'sanction-1', lifted);
       expect(afterLift.detail?.status).toBe('LIFTED');
-      expect(afterLift.successMessage).toBe('Đã gỡ chế tài thành công.');
+      expect(afterLift.successMessage).toBe('Đã thu hồi chế tài thành công.');
       expect(canSubmitSanctionLift(afterLift, true)).toBe(false);
 
       const afterGet = applySanctionLoadSuccess(afterLift, 'sanction-1', lifted);
@@ -291,7 +291,7 @@ describe('PR #96 Regression — Verdict & Sanction Lift State', () => {
         loadError: 'Không thể tải chi tiết chế tài.',
       };
 
-      expect(afterFailedGet.successMessage).toBe('Đã gỡ chế tài thành công.');
+      expect(afterFailedGet.successMessage).toBe('Đã thu hồi chế tài thành công.');
       expect(afterFailedGet.loadError).toBe('Không thể tải chi tiết chế tài.');
       expect(afterFailedGet.detail?.status).toBe('LIFTED');
       expect(canSubmitSanctionLift(afterFailedGet, true)).toBe(false);

@@ -26,7 +26,7 @@ describe('NotificationEmailPreferencesUseCases', () => {
       repo.findByUser.mockResolvedValue([]);
       const result = await getUseCase.execute('user-1');
 
-      expect(result.length).toBe(11);
+      expect(result.length).toBe(12);
       for (const pref of result) {
         expect(pref.emailEnabled).toBe(true);
       }

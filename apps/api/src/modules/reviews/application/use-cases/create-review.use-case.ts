@@ -49,6 +49,15 @@ export class CreateReviewUseCase {
       });
     }
 
+    if (Boolean(application.hadInterview) !== (input.interviewExperienceRating !== undefined)) {
+      throw new ConflictException({
+        message: application.hadInterview
+          ? 'Hồ sơ đã có phỏng vấn nên cần đánh giá trải nghiệm phỏng vấn.'
+          : 'Hồ sơ chưa có phỏng vấn nên không thể chấm mục này.',
+        code: application.hadInterview ? 'REVIEW_INTERVIEW_RATING_REQUIRED' : 'REVIEW_INTERVIEW_NOT_APPLICABLE',
+      });
+    }
+
     const company = await companies.findByJob(application.jobId);
     if (!company) {
       throw new NotFoundException({
@@ -62,6 +71,10 @@ export class CreateReviewUseCase {
       studentId,
       companyId: company.companyId,
       rating: input.rating,
+      jobClarityRating: input.jobClarityRating,
+      communicationRating: input.communicationRating,
+      termsTransparencyRating: input.termsTransparencyRating,
+      interviewExperienceRating: input.interviewExperienceRating ?? null,
       comment: input.comment?.trim() ? input.comment.trim() : null,
     });
 

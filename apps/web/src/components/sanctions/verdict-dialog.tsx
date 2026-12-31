@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ReportDetailView } from '@/components/reports/report-detail';
-import { applySanction, closeReportWithoutSanction } from '@/lib/sanctions-api';
+import { applySanction, closeReportWithoutSanction, listSanctions } from '@/lib/sanctions-api';
+import type { SanctionDto } from '@campusjob/contracts';
 import { executeVerdictSubmit } from '@/lib/sanctions-ui-state';
 import {
   LOCK_DAYS_MAX,
@@ -44,14 +45,30 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
   const [reason, setReason] = React.useState('');
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [history, setHistory] = React.useState<SanctionDto[]>([]);
+  const [historyLoading, setHistoryLoading] = React.useState(false);
+  const [historyError, setHistoryError] = React.useState(false);
   const submitting = React.useRef(false);
   const requestClose = () => { if (!submitting.current) onClose(); };
 
   React.useEffect(() => {
+    let active = true;
     setAction('');
     setDurationDays('');
     setReason('');
     setErrors({});
+    setHistory([]);
+    setHistoryError(false);
+    if (report && (report.targetType === 'STUDENT' || report.targetType === 'COMPANY')) {
+      setHistoryLoading(true);
+      void listSanctions({ targetId: report.targetId, page: 1, limit: 10 })
+        .then(result => { if (active) setHistory(result.data); })
+        .catch(() => { if (active) setHistoryError(true); })
+        .finally(() => { if (active) setHistoryLoading(false); });
+    } else {
+      setHistoryLoading(false);
+    }
+    return () => { active = false; };
   }, [report?.id]);
 
   const allowed = report ? (SANCTIONS_BY_REPORT_TARGET[report.targetType] ?? []) : [];
@@ -102,22 +119,22 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
       onClose={requestClose}
       title="Phán quyết báo cáo vi phạm"
       description="Chế tài chỉ áp dụng khi báo cáo đã được xác nhận có căn cứ."
-      className="max-w-2xl"
+      className="max-w-5xl"
     >
       {report && (
-        <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
-          <ReportDetailView report={report} />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,.75fr)]">
+          <div className="min-w-0 space-y-4">
+            <ReportDetailView report={report} />
+            <section className="space-y-2 border-t border-border pt-3" aria-label="Lịch sử chế tài đối tượng">
+              <h3 className="text-sm font-semibold">Lịch sử chế tài của đối tượng</h3>
+              {historyLoading ? <p className="text-sm text-muted-foreground">Đang tải lịch sử…</p> : historyError ? <Alert variant="destructive">Không thể tải lịch sử chế tài. Hãy thử lại trước khi đưa ra phán quyết.</Alert> : history.length === 0 ? <p className="text-sm text-muted-foreground">Chưa có chế tài ghi nhận.</p> : <ul className="divide-y divide-border">{history.map(item => <li key={item.id} className="py-2 text-sm"><span className="font-medium">{item.targetLabel || 'Đối tượng'} · {item.type === 'WARNING' ? 'Cảnh cáo' : item.type === 'APPLICATION_LOCK' ? 'Khóa quyền ứng tuyển' : 'Đình chỉ doanh nghiệp'}</span><span className="ml-2 text-muted-foreground">{item.status === 'ACTIVE' ? 'Đang hiệu lực' : item.status === 'LIFTED' ? 'Đã thu hồi' : 'Hết hiệu lực'}</span><p className="text-xs text-muted-foreground">{item.reason}</p></li>)}</ul>}
+            </section>
+          </div>
 
-          {allowed.length === 0 && (
-            <Alert variant="info">
-              Báo cáo về {report.targetType === 'JOB' ? 'tin tuyển dụng' : 'đánh giá'} được xử lý qua kiểm duyệt nội dung.
-              Bạn chỉ có thể đóng báo cáo mà không xử phạt.
-            </Alert>
-          )}
-
+          <div className="space-y-3">
+          {allowed.length === 0 && <Alert variant="info">Báo cáo về {report.targetType === 'JOB' ? 'tin tuyển dụng' : 'đánh giá'} được xử lý qua kiểm duyệt nội dung. Bạn chỉ có thể đóng báo cáo mà không xử phạt.</Alert>}
           {errors.form && <Alert variant="destructive">{errors.form}</Alert>}
-
-          <form className="space-y-4 border-t border-border pt-4" onSubmit={handleSubmit} noValidate>
+          <form className="h-fit space-y-4 rounded-lg border border-border p-4" onSubmit={handleSubmit} noValidate>
             <Select
               label="Hình thức xử lý"
               value={action}
@@ -154,11 +171,12 @@ export function VerdictDialog({ report, onClose, onSuccess, onRefreshNeeded }: V
               <Button type="button" variant="outline" onClick={requestClose} disabled={isSubmitting}>
                 Hủy
               </Button>
-              <Button type="submit" isLoading={isSubmitting} variant={action && action !== CLOSE_VALUE ? 'destructive' : 'primary'}>
+              <Button type="submit" isLoading={isSubmitting} variant="primary">
                 {action === CLOSE_VALUE ? 'Đóng báo cáo' : 'Ghi nhận phán quyết'}
               </Button>
             </DialogActions>
           </form>
+          </div>
         </div>
       )}
     </Dialog>

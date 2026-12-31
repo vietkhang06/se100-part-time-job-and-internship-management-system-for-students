@@ -17,12 +17,13 @@ export class ListModerationQueueUseCase {
   /** UC50 — hàng đợi theo thứ tự cũ nhất trước. */
   async execute(
     actorId: string,
-    query: Pick<ListModerationQueueQueryDto, 'status' | 'targetType' | 'assignedToMe' | 'page' | 'limit'>,
+    query: Pick<ListModerationQueueQueryDto, 'status' | 'targetType' | 'assignedToMe' | 'page' | 'limit' | 'search'>,
   ): Promise<PaginatedResponse<ModerationItemDto>> {
     const { items, total } = await this.repository.list({
       status: query.status,
       targetType: query.targetType,
       assigneeId: query.assignedToMe ? actorId : undefined,
+      search: query.search?.trim() || undefined,
       page: query.page,
       limit: query.limit,
     });

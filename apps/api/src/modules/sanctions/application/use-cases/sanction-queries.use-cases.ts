@@ -36,15 +36,18 @@ export class ListReportsForVerdictUseCase {
   constructor(@Inject(REPORT_ADMIN_TOKEN) private readonly reports: IReportAdmin) {}
 
   /** UC59 — các báo cáo đã có kết luận "có căn cứ", đang chờ Quản trị viên phán quyết. */
-  async execute(page: number, limit: number): Promise<PaginatedResponse<ViolationReportDetailDto>> {
-    const { items, total } = await this.reports.listByStatus(ViolationReportStatus.SUBSTANTIATED, page, limit);
+  async execute(page: number, limit: number, search?: string): Promise<PaginatedResponse<ViolationReportDetailDto>> {
+    const { items, total } = await this.reports.listByStatus(ViolationReportStatus.SUBSTANTIATED, page, limit, search);
     return { data: items.map(toReportDetailDto), meta: pageMeta(page, limit, total) };
   }
 }
 
 @Injectable()
 export class ListSanctionsUseCase {
-  constructor(@Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository) {}
+  constructor(
+    @Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository,
+    @Inject(REPORT_ADMIN_TOKEN) private readonly reports: IReportAdmin,
+  ) {}
 
   async execute(query: ListSanctionsQueryDto, now: Date = new Date()): Promise<PaginatedResponse<SanctionDto>> {
     const { items, total } = await this.repository.list({
@@ -55,30 +58,45 @@ export class ListSanctionsUseCase {
       limit: query.limit,
       now,
     });
-    return { data: items.map((s) => toSanctionDto(s, now)), meta: pageMeta(query.page, query.limit, total) };
+    const data = await Promise.all(items.map(async (sanction) => {
+      const report = await this.reports.findById(sanction.reportId);
+      return { ...toSanctionDto(sanction, now), targetLabel: report?.targetLabel ?? null };
+    }));
+    return { data, meta: pageMeta(query.page, query.limit, total) };
   }
 }
 
 @Injectable()
 export class GetSanctionUseCase {
-  constructor(@Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository) {}
+  constructor(
+    @Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository,
+    @Inject(REPORT_ADMIN_TOKEN) private readonly reports: IReportAdmin,
+  ) {}
 
   async execute(id: string): Promise<SanctionDetailDto> {
     const found = await this.repository.findById(id);
     if (!found) {
       throw new NotFoundException({ message: 'Không tìm thấy chế tài.', code: 'SANCTION_NOT_FOUND' });
     }
-    return toSanctionDetailDto(found.sanction, found.events);
+    const report = await this.reports.findById(found.sanction.reportId);
+    return { ...toSanctionDetailDto(found.sanction, found.events), targetLabel: report?.targetLabel ?? null };
   }
 }
 
 @Injectable()
 export class ListMySanctionsUseCase {
-  constructor(@Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository) {}
+  constructor(
+    @Inject(SANCTION_REPOSITORY_TOKEN) private readonly repository: ISanctionRepository,
+    @Inject(REPORT_ADMIN_TOKEN) private readonly reports: IReportAdmin,
+  ) {}
 
   /** Sinh viên xem chế tài của chính mình (UC60 có actor Sinh viên). */
   async execute(studentId: string, page: number, limit: number): Promise<PaginatedResponse<SanctionDto>> {
     const { items, total } = await this.repository.listByTarget(SanctionTargetType.STUDENT, studentId, page, limit);
-    return { data: items.map((s) => toSanctionDto(s)), meta: pageMeta(page, limit, total) };
+    const data = await Promise.all(items.map(async (sanction) => {
+      const report = await this.reports.findById(sanction.reportId);
+      return { ...toSanctionDto(sanction), targetLabel: report?.targetLabel ?? null };
+    }));
+    return { data, meta: pageMeta(page, limit, total) };
   }
 }

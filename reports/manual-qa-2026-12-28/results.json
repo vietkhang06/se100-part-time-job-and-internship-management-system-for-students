@@ -1,0 +1,135 @@
+{
+  "capturedAt": "2026-12-28T06:31:14.918Z",
+  "origin": "http://localhost:13000",
+  "results": [
+    {
+      "name": "student-login",
+      "route": "http://localhost:13000/candidate",
+      "outcome": "passed"
+    },
+    {
+      "name": "01-candidate-dashboard",
+      "route": "/candidate",
+      "outcome": "loaded",
+      "heading": "Chào Nguyễn Minh An!"
+    },
+    {
+      "name": "02-public-job-search",
+      "route": "/jobs",
+      "outcome": "loaded",
+      "heading": ""
+    },
+    {
+      "name": "03-candidate-profile-cv",
+      "route": "/candidate/profile",
+      "outcome": "loaded",
+      "heading": "Hồ sơ cá nhân"
+    },
+    {
+      "name": "04-candidate-applications",
+      "route": "/candidate/applications",
+      "outcome": "loaded",
+      "heading": "Lịch sử ứng tuyển"
+    },
+    {
+      "name": "05-candidate-interviews",
+      "route": "/candidate/interviews",
+      "outcome": "loaded",
+      "heading": "Lịch phỏng vấn"
+    },
+    {
+      "name": "employer-login",
+      "route": "http://localhost:13000/employer",
+      "outcome": "passed"
+    },
+    {
+      "name": "06-employer-dashboard",
+      "route": "/employer",
+      "outcome": "loaded",
+      "heading": "Tổng quan tuyển dụng"
+    },
+    {
+      "name": "07-employer-company",
+      "route": "/employer/company",
+      "outcome": "loaded",
+      "heading": "Hồ sơ công ty"
+    },
+    {
+      "name": "08-employer-branches",
+      "route": "/employer/branches",
+      "outcome": "loaded",
+      "heading": "Quản lý chi nhánh & Địa điểm"
+    },
+    {
+      "name": "09-employer-jobs",
+      "route": "/employer/jobs",
+      "outcome": "loaded",
+      "heading": "Tin tuyển dụng của tôi"
+    },
+    {
+      "name": "10-employer-applications",
+      "route": "/employer/applications",
+      "outcome": "loaded",
+      "heading": "Danh sách hồ sơ ứng tuyển"
+    },
+    {
+      "name": "11-employer-interviews",
+      "route": "/employer/interviews",
+      "outcome": "loaded",
+      "heading": "Lịch phỏng vấn ứng viên"
+    },
+    {
+      "name": "12-employer-analytics",
+      "route": "/employer/analytics",
+      "outcome": "loaded",
+      "heading": ""
+    },
+    {
+      "name": "admin-login",
+      "route": "http://localhost:13000/admin",
+      "outcome": "passed"
+    },
+    {
+      "name": "13-admin-dashboard",
+      "route": "/admin",
+      "outcome": "loaded",
+      "heading": "Tổng quan hệ thống CampusJob"
+    },
+    {
+      "name": "14-admin-users",
+      "route": "/admin/users",
+      "outcome": "loaded",
+      "heading": "Quản lý tài khoản người dùng"
+    },
+    {
+      "name": "15-admin-companies",
+      "route": "/admin/companies",
+      "outcome": "loaded",
+      "heading": "Quản lý hồ sơ doanh nghiệp"
+    },
+    {
+      "name": "16-admin-reports",
+      "route": "/admin/reports",
+      "outcome": "loaded",
+      "heading": "Báo cáo vi phạm & Hàng chờ kiểm duyệt"
+    },
+    {
+      "name": "17-admin-sanctions",
+      "route": "/admin/sanctions",
+      "outcome": "loaded",
+      "heading": "Xử lý vi phạm"
+    },
+    {
+      "name": "18-admin-analytics",
+      "route": "/admin/analytics",
+      "outcome": "loaded",
+      "heading": "Thống kê & Phân tích hệ thống"
+    },
+    {
+      "name": "19-moderator-queue-empty-state",
+      "route": "/moderator/moderation",
+      "outcome": "loaded",
+      "heading": "Trung tâm kiểm duyệt"
+    }
+  ]
+}

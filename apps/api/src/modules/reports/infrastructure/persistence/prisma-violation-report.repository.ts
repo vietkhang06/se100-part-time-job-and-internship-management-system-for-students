@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ViolationReportStatus, ViolationTargetType } from '@campusjob/contracts';
+import { ViolationReason, ViolationReportStatus, ViolationTargetType } from '@campusjob/contracts';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import { ViolationReportEntity } from '../../domain/entities/violation-report.entity';
 import {
@@ -131,8 +131,26 @@ export class PrismaViolationReportRepository implements IViolationReportReposito
     status: ViolationReportStatus,
     page: number,
     limit: number,
+    search?: string,
   ): Promise<{ items: ViolationReportEntity[]; total: number }> {
-    const where = { status };
+    const normalizedSearch = search?.trim();
+    const searchTargetId = normalizedSearch && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(normalizedSearch)
+      ? normalizedSearch
+      : undefined;
+    const searchReason = normalizedSearch && Object.values(ViolationReason).includes(normalizedSearch as ViolationReason)
+      ? normalizedSearch as ViolationReason
+      : undefined;
+    const where: Prisma.ViolationReportWhereInput = {
+      status,
+      ...(normalizedSearch ? {
+        OR: [
+          { targetLabel: { contains: normalizedSearch, mode: 'insensitive' } },
+          ...(searchTargetId ? [{ targetId: searchTargetId }] : []),
+          ...(searchReason ? [{ reason: searchReason }] : []),
+          { description: { contains: normalizedSearch, mode: 'insensitive' } },
+        ],
+      } : {}),
+    };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.violationReport.findMany({
         where,

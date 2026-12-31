@@ -14,8 +14,8 @@ export interface ApplySanctionBody {
 }
 
 /** UC59 — báo cáo đã có căn cứ, chờ Quản trị viên phán quyết. */
-export function listReportsAwaitingVerdict(page: number, limit = 10) {
-  return request<PaginatedResponse<ViolationReportDetailDto>>(`/sanctions/reports${buildQuery({ page, limit })}`);
+export function listReportsAwaitingVerdict(page: number, limit = 10, search?: string) {
+  return request<PaginatedResponse<ViolationReportDetailDto>>(`/sanctions/reports${buildQuery({ page, limit, search })}`);
 }
 
 /** UC59/UC60/UC56 — áp chế tài. */

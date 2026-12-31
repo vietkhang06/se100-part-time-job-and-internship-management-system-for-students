@@ -800,6 +800,10 @@ model Review {
   studentId     String
   companyId     String
   rating        Int
+  jobClarityRating          Int?
+  communicationRating      Int?
+  termsTransparencyRating  Int?
+  interviewExperienceRating Int?
   comment       String?
   visibility    ReviewVisibility @default(VISIBLE)
   createdAt     DateTime         @default(now())

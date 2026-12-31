@@ -146,9 +146,11 @@ export function CandidateNavigation() {
         setTarget(item.href);
         startTransition(() => router.push(item.href));
       }}>
-      {busy ? <Spinner className="size-5 shrink-0" /> : <Icon name={symbols[item.icon || ''] || (item.href === '/jobs' ? 'BriefcaseBusiness' : 'Layers')} />}
-      {compact ? <span className="cj-tip">{item.title}{count > 0 ? ` · ${count}` : ''}</span> : item.title}
-      {count > 0 && <span className="cj-count" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+      <span className="cj-icon-wrap">
+        {busy ? <Spinner className="size-5 shrink-0" /> : <Icon name={symbols[item.icon || ''] || (item.href === '/jobs' ? 'BriefcaseBusiness' : 'Layers')} />}
+        {count > 0 && <span className="cj-count" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+      </span>
+      {compact ? <span className="cj-tip">{item.title}</span> : item.title}
     </Link>;
   }
 

@@ -24,6 +24,7 @@ export class NotificationEmailPreferencePolicy {
     NotificationEventType.INTERVIEW_RESULT_RECORDED,
     NotificationEventType.REPORT_RESOLVED,
     NotificationEventType.SANCTION_APPLIED,
+    NotificationEventType.SANCTION_LIFTED,
   ] as const;
 
   private static readonly EMAIL_CAPABLE_SET = new Set<string>(

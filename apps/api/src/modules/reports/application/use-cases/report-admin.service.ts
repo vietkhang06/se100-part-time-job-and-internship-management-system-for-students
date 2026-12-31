@@ -19,8 +19,8 @@ export class ReportAdminService implements IReportAdmin {
     return this.repository.findById(id);
   }
 
-  listByStatus(status: ViolationReportStatus, page: number, limit: number) {
-    return this.repository.listByStatus(status, page, limit);
+  listByStatus(status: ViolationReportStatus, page: number, limit: number, search?: string) {
+    return this.repository.listByStatus(status, page, limit, search);
   }
 
   markResolved(id: string, at: Date, tx?: Prisma.TransactionClient): Promise<boolean> {

@@ -16,7 +16,7 @@ import { useAsyncResource } from '@/lib/use-async-resource';
 import { formatDateTime } from '@/lib/m05-labels';
 
 const header = (
-  <PageHeader title="Đánh giá của tôi" description="Các đánh giá bạn đã gửi cho doanh nghiệp sau khi ứng tuyển." />
+  <PageHeader title="Đánh giá của tôi" description="Các đánh giá ẩn danh về quá trình tuyển dụng sau khi hồ sơ có kết quả cuối." />
 );
 
 export default function CandidateReviewsPage() {
@@ -37,7 +37,7 @@ function CandidateReviewsContent() {
     <div className="space-y-6">
       {header}
       <Alert variant="info">
-        Bạn có thể đánh giá doanh nghiệp sau khi hồ sơ ứng tuyển đã có kết quả cuối. Đánh giá hiển thị công khai ở dạng
+        Bạn có thể đánh giá trải nghiệm tuyển dụng sau khi hồ sơ ứng tuyển đã có kết quả cuối. Đánh giá hiển thị công khai ở dạng
         ẩn danh.
       </Alert>
       {error ? (
@@ -47,7 +47,7 @@ function CandidateReviewsContent() {
           <Spinner />
         </div>
       ) : reviews.length === 0 ? (
-        <EmptyState title="Bạn chưa đánh giá doanh nghiệp nào" description="Các đánh giá của bạn sẽ hiện ở đây." />
+        <EmptyState title="Bạn chưa đánh giá trải nghiệm tuyển dụng nào" description="Các đánh giá của bạn sẽ hiện ở đây." />
       ) : (
         <div className="space-y-3" aria-busy={isLoading}>
           {reviews.map((review) => (
@@ -57,6 +57,14 @@ function CandidateReviewsContent() {
                 <span className="text-xs text-muted-foreground">{formatDateTime(review.createdAt)}</span>
                 {review.visibility === 'HIDDEN' && <Badge variant="warning">Đã bị ẩn bởi kiểm duyệt</Badge>}
               </div>
+              {(review.jobClarityRating != null || review.communicationRating != null || review.termsTransparencyRating != null || review.interviewExperienceRating != null) ? (
+                <div className="grid gap-1 rounded-lg bg-muted/40 p-3 text-sm sm:grid-cols-2">
+                  {review.jobClarityRating != null && <p>Độ rõ ràng của tin: <strong>{review.jobClarityRating}/5</strong></p>}
+                  {review.communicationRating != null && <p>Giao tiếp, phản hồi: <strong>{review.communicationRating}/5</strong></p>}
+                  {review.termsTransparencyRating != null && <p>Minh bạch điều kiện: <strong>{review.termsTransparencyRating}/5</strong></p>}
+                  {review.interviewExperienceRating != null && <p>Trải nghiệm phỏng vấn: <strong>{review.interviewExperienceRating}/5</strong></p>}
+                </div>
+              ) : <p className="text-xs text-muted-foreground">Đánh giá theo biểu mẫu cũ, chưa có điểm theo từng tiêu chí.</p>}
               {review.comment && <p className="whitespace-pre-wrap break-words text-sm">{review.comment}</p>}
               {review.reply && (
                 <div className="rounded-lg border-l-4 border-primary bg-muted/50 p-3 text-sm">
