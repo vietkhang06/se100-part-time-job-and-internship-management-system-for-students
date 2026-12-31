@@ -56,12 +56,14 @@
 
 ## 3. Chi tiết 5 lỗi phát hiện & phương án khắc phục
 
-### `QA-W03-001` (High — API/DB/UI): Không khớp hợp đồng `logoUrl` & header `Cross-Origin-Resource-Policy`
-- **Hiện tượng:** Frontend (`apps/web/src/lib/m03-api.ts`) lưu `logoUrl = ${API_BASE_URL}/companies/logo/${id}`, nhưng `CompaniesController.getPublicLogo` chỉ truy vấn `isPublicLogoAsset('campusjob-fileasset:' + id)` nên trả `404`. Sau khi mở rộng truy vấn, `helmet` mặc định gửi `Cross-Origin-Resource-Policy: same-origin`, khiến `<img>` từ `localhost:13000` gọi `localhost:8090` vẫn bị chặn (`naturalWidth: 0`).
+### `QA-W03-001` (High — API/DB/UI): Không khớp hợp đồng `logoUrl`, thiếu xác thực quyền sở hữu `FileAsset` & header `Cross-Origin-Resource-Policy`
+- **Hiện tượng:** Frontend (`apps/web/src/lib/m03-api.ts`) lưu `logoUrl = ${API_BASE_URL}/companies/logo/${id}`, trong khi `CompaniesController.getPublicLogo` chỉ tra cứu `isPublicLogoAsset('campusjob-fileasset:' + id)` nên trả `404`. Đồng thời `CreateCompanyUseCase` / `UpdateCompanyProfileUseCase` chưa gọi `FileAssetService.verifyOwnership` khi gắn logo, và `helmet` mặc định gửi `Cross-Origin-Resource-Policy: same-origin` chặn `<img>` khác origin (`naturalWidth: 0`).
 - **Khắc phục:**
-  - Cập nhật `isPublicLogoAsset` ở `prisma-company.repository.ts` và `in-memory-company.repository.ts` để khớp cả `campusjob-fileasset:<id>` lẫn URL kết thúc bằng `/companies/logo/<id>` (có chặn `/` và `..`).
+  - Chuẩn hóa lưu trữ canonical `campusjob-fileasset:<id>` trong DB và giữ nguyên đối chiếu khớp chính xác tại `isPublicLogoAsset` (không dùng suffix URL không tin cậy để cấp quyền đọc).
+  - Bổ sung `company-logo.helper.ts` gọi `FileAssetService.verifyOwnership` và kiểm tra MIME ảnh (`PNG/JPEG/WebP`) trong cả `CreateCompanyUseCase` và `UpdateCompanyProfileUseCase`.
+  - Cập nhật frontend (`m03-api.ts`, `identity-image.tsx`, `employer/company/page.tsx`) lưu canonical `campusjob-fileasset:<id>` và phân giải sang `${API_BASE_URL}/companies/logo/<id>` khi hiển thị ảnh.
   - Bổ sung `@Header('Cross-Origin-Resource-Policy', 'cross-origin')` cho `GET /companies/logo/:fileAssetId` trong `companies.controller.ts`.
-  - Bổ sung unit test trong `companies.controller.spec.ts`.
+  - Bổ sung unit test trong `companies.controller.spec.ts` cho cả trường hợp gắn logo hợp lệ, gắn tài sản của tài khoản khác (`403` + public `404`) và gắn tệp không phải ảnh (`400`).
 
 ### `QA-W03-002` (High — API/DB/Workflow): Moderator duyệt tin của công ty `PENDING_REVIEW` trả `200` và khóa chết `ModerationItem`
 - **Hiện tượng:** `DecideModerationItemUseCase` chỉ gọi `validateApproval` khi `actor.role === UserRole.ADMIN`, nên khi `MODERATOR` bấm `APPROVE` cho `JO019` (công ty `CO005` chưa xác thực), quyết định vẫn bị ghi vào DB (`200`), `syncToTarget` nuốt lỗi và vẫn gửi thông báo giả cho employer, khiến `JO019` kẹt vĩnh viễn (`409 MODERATION_ALREADY_DECIDED`).

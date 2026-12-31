@@ -26,6 +26,7 @@ import {
 } from '../../domain/repositories/company-verification.repository.interface';
 import { FileAssetService } from '../../../../shared/storage/file-asset.service';
 import { CreateCompanyDto } from '../dto/create-company.dto';
+import { resolveCompanyLogoForStorage } from '../company-logo.helper';
 
 @Injectable()
 export class CreateCompanyUseCase {
@@ -75,12 +76,17 @@ export class CreateCompanyUseCase {
       });
     }
 
-    // 3. Verify ownership of attached legal documents through FileAssetService
+    // 3. Verify ownership of attached legal documents & logo through FileAssetService
     if (dto.documents && dto.documents.length > 0) {
       for (const doc of dto.documents) {
         await this.fileAssetService.verifyOwnership(doc.fileAssetId, userId);
       }
     }
+    const logoUrl = await resolveCompanyLogoForStorage(
+      this.fileAssetService,
+      userId,
+      dto.logoUrl,
+    );
 
     // 4. Create company with initial PENDING_REVIEW (Chờ xác thực) status
     const createdCompany = await this.companyRepo.create({
@@ -93,7 +99,7 @@ export class CreateCompanyUseCase {
       industry: dto.industry,
       companySize: dto.companySize,
       description: dto.description,
-      logoUrl: dto.logoUrl,
+      logoUrl,
       email: dto.email,
       phone: dto.phone,
       address: dto.address,

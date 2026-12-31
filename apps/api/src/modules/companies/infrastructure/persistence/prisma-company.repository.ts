@@ -57,23 +57,10 @@ export class PrismaCompanyRepository implements ICompanyRepository {
   }
 
   async isPublicLogoAsset(logoUrl: string): Promise<boolean> {
-    const fileAssetId = logoUrl.startsWith('campusjob-fileasset:')
-      ? logoUrl.slice('campusjob-fileasset:'.length)
-      : logoUrl;
-    if (!fileAssetId || fileAssetId.includes('/') || fileAssetId.includes('..')) {
-      return false;
-    }
-    const publicPathSuffix = `/companies/logo/${encodeURIComponent(fileAssetId)}`;
     const company = await this.prisma.company.findFirst({
       where: {
+        logoUrl,
         AND: [
-          {
-            OR: [
-              { logoUrl },
-              { logoUrl: `campusjob-fileasset:${fileAssetId}` },
-              { logoUrl: { endsWith: publicPathSuffix } },
-            ],
-          },
           { OR: [
             { verificationStatus: CompanyVerificationStatus.VERIFIED as any },
             { employerType: { in: [EmployerType.INDIVIDUAL, EmployerType.HOUSEHOLD_BUSINESS, EmployerType.SMALL_BUSINESS] as any } },
