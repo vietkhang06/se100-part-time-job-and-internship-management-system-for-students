@@ -12,7 +12,6 @@ import {
   ModerationDecisionType,
   ModerationItemDto,
   ModerationTargetType,
-  NotificationEventType,
   UserRole,
 } from '@campusjob/contracts';
 import {
@@ -32,17 +31,12 @@ import {
 import { DecideModerationItemDto } from '../dto/moderation.dto';
 import { toDecisionDto, toItemDto } from '../dto/moderation.mapper';
 import { ModerationDecisionEntity, ModerationItemEntity } from '../../domain/entities/moderation-item.entity';
+import { notifyJobDecisionSubmitter } from '../moderation-notification.helper';
 
 export interface DecideResult {
   item: ModerationItemDto;
   decision: ModerationDecisionDto;
 }
-
-const JOB_DECISION_EVENT: Partial<Record<ModerationDecisionType, NotificationEventType>> = {
-  [ModerationDecisionType.APPROVE]: NotificationEventType.JOB_APPROVED,
-  [ModerationDecisionType.REJECT]: NotificationEventType.JOB_REJECTED,
-  [ModerationDecisionType.HIDE]: NotificationEventType.JOB_HIDDEN,
-};
 
 @Injectable()
 export class DecideModerationItemUseCase {
@@ -139,7 +133,7 @@ export class DecideModerationItemUseCase {
 
     const synced = await this.syncToTarget(saved.item, saved.decision);
     if (item.targetType !== ModerationTargetType.JOB || synced.targetSyncedAt) {
-      await this.notifySubmitter(saved.item, saved.decision);
+      await notifyJobDecisionSubmitter(this.notifications, this.logger, saved.item, saved.decision);
     }
 
     return {
@@ -182,35 +176,6 @@ export class DecideModerationItemUseCase {
         this.logger.error(`Could not record sync failure for ${decision.id}: ${message}`);
       }
       return decision;
-    }
-  }
-
-  private async notifySubmitter(
-    item: ModerationItemEntity,
-    decision: ModerationDecisionEntity,
-  ): Promise<void> {
-    if (item.targetType !== ModerationTargetType.JOB || !item.submitterId) {
-      return;
-    }
-    const eventType = JOB_DECISION_EVENT[decision.decision];
-    if (!eventType) {
-      return;
-    }
-    try {
-      await this.notifications.publish({
-        eventType,
-        recipientId: item.submitterId,
-        payload: {
-          jobTitle: item.summary ?? undefined,
-          jobId: item.targetId,
-          moderationItemId: item.id,
-          reason: decision.reason ?? undefined,
-        },
-        dedupeKey: `${eventType}:${item.targetId}:${decision.id}`,
-      });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Notify submitter for decision ${decision.id} failed: ${message}`);
     }
   }
 }

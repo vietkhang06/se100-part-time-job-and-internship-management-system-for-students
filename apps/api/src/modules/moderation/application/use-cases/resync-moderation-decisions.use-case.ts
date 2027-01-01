@@ -1,9 +1,14 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   IModerationRepository,
   MODERATION_REPOSITORY_TOKEN,
 } from '../../domain/repositories/moderation.repository.interface';
+import {
+  INotificationPublisher,
+  NOTIFICATION_PUBLISHER_TOKEN,
+} from '../../../notifications/application/ports/notification-publisher.port';
 import { ModerationTargetHandlerRegistry } from '../ports/moderation-target-handler.port';
+import { notifyJobDecisionSubmitter } from '../moderation-notification.helper';
 
 export interface ResyncSummary {
   picked: number;
@@ -23,6 +28,9 @@ export class ResyncModerationDecisionsUseCase {
     @Inject(MODERATION_REPOSITORY_TOKEN)
     private readonly repository: IModerationRepository,
     private readonly handlers: ModerationTargetHandlerRegistry,
+    @Optional()
+    @Inject(NOTIFICATION_PUBLISHER_TOKEN)
+    private readonly notifications?: INotificationPublisher,
   ) {}
 
   async execute(limit = 50): Promise<ResyncSummary> {
@@ -45,6 +53,9 @@ export class ResyncModerationDecisionsUseCase {
           reviewerId: decision.reviewerId,
         });
         await this.repository.markDecisionSynced(decision.id, new Date());
+        if (this.notifications) {
+          await notifyJobDecisionSubmitter(this.notifications, this.logger, item, decision);
+        }
         summary.synced++;
       } catch (err: unknown) {
         const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
