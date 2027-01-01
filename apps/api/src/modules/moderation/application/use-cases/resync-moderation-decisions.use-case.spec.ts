@@ -134,4 +134,59 @@ describe('ResyncModerationDecisionsUseCase', () => {
     expect(notifications.publish).toHaveBeenCalledTimes(1);
     expect(publishedKeys.size).toBe(1);
   });
+
+  it('keeps decision unsynced when notification publish rejects once, then completes with one notification on next resync', async () => {
+    const targetPair = pair(T.JOB, {
+      submitterId: 'emp1',
+      summary: 'Thực tập Backend',
+      targetId: 'job1',
+    });
+    let syncedAt: Date | null = null;
+    const repo: jest.Mocked<IModerationRepository> = {
+      enqueue: jest.fn(),
+      findById: jest.fn(),
+      list: jest.fn(),
+      claim: jest.fn(),
+      decide: jest.fn(),
+      findUnsyncedDecisions: jest.fn().mockImplementation(async () => (syncedAt ? [] : [targetPair])),
+      markDecisionSynced: jest.fn().mockImplementation(async (_id, at) => { syncedAt = at; }),
+      markDecisionSyncFailed: jest.fn(),
+    };
+
+    const registry = new ModerationTargetHandlerRegistry();
+    const handler = { applyDecision: jest.fn().mockResolvedValue(undefined) };
+    registry.register(T.JOB, handler);
+
+    const createdKeys: string[] = [];
+    let shouldFailPublish = true;
+    const notifications: jest.Mocked<INotificationPublisher> = {
+      publish: jest.fn().mockImplementation(async (input) => {
+        if (shouldFailPublish) {
+          shouldFailPublish = false;
+          throw new Error('Notification queue unavailable');
+        }
+        if (input.dedupeKey && !createdKeys.includes(input.dedupeKey)) {
+          createdKeys.push(input.dedupeKey);
+        }
+        return { outcome: 'CREATED' };
+      }),
+      publishMany: jest.fn(),
+    };
+
+    const resyncUseCase = new ResyncModerationDecisionsUseCase(repo, registry, notifications);
+
+    // 1. Target sync succeeds, but notification publish rejects -> must NOT mark synced
+    const firstAttempt = await resyncUseCase.execute();
+    expect(firstAttempt).toEqual({ picked: 1, synced: 0, failed: 1 });
+    expect(repo.markDecisionSynced).not.toHaveBeenCalled();
+    expect(repo.markDecisionSyncFailed).toHaveBeenCalledWith('d1', 'Notification queue unavailable');
+    expect(createdKeys).toEqual([]);
+
+    // 2. Next resync succeeds -> notification created once and decision marked synced
+    const secondAttempt = await resyncUseCase.execute();
+    expect(secondAttempt).toEqual({ picked: 1, synced: 1, failed: 0 });
+    expect(repo.markDecisionSynced).toHaveBeenCalledTimes(1);
+    expect(repo.markDecisionSynced).toHaveBeenCalledWith('d1', expect.any(Date));
+    expect(createdKeys).toEqual(['JOB_APPROVED:job1:d1']);
+  });
 });

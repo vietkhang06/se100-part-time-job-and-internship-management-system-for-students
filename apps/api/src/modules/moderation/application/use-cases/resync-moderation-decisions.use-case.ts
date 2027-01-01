@@ -52,10 +52,12 @@ export class ResyncModerationDecisionsUseCase {
           proposedAction: decision.proposedAction,
           reviewerId: decision.reviewerId,
         });
-        await this.repository.markDecisionSynced(decision.id, new Date());
         if (this.notifications) {
-          await notifyJobDecisionSubmitter(this.notifications, this.logger, item, decision);
+          await notifyJobDecisionSubmitter(this.notifications, this.logger, item, decision, {
+            swallowErrors: false,
+          });
         }
+        await this.repository.markDecisionSynced(decision.id, new Date());
         summary.synced++;
       } catch (err: unknown) {
         const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);

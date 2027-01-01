@@ -21,6 +21,7 @@ export async function notifyJobDecisionSubmitter(
   logger: Logger,
   item: ModerationItemEntity,
   decision: ModerationDecisionEntity,
+  options: { swallowErrors?: boolean } = {},
 ): Promise<void> {
   if (item.targetType !== ModerationTargetType.JOB || !item.submitterId) {
     return;
@@ -29,6 +30,7 @@ export async function notifyJobDecisionSubmitter(
   if (!eventType) {
     return;
   }
+  const { swallowErrors = true } = options;
   try {
     await notifications.publish({
       eventType,
@@ -44,5 +46,8 @@ export async function notifyJobDecisionSubmitter(
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     logger.error(`Notify submitter for decision ${decision.id} failed: ${message}`);
+    if (!swallowErrors) {
+      throw err;
+    }
   }
 }
