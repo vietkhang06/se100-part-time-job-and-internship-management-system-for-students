@@ -22,6 +22,7 @@ import {
 } from '../../domain/repositories/company-verification.repository.interface';
 import { FileAssetService } from '../../../../shared/storage/file-asset.service';
 import { UpdateCompanyProfileDto } from '../dto/update-company-profile.dto';
+import { resolveCompanyLogoForStorage } from '../company-logo.helper';
 
 @Injectable()
 export class UpdateCompanyProfileUseCase {
@@ -88,6 +89,13 @@ export class UpdateCompanyProfileUseCase {
       }
     }
 
+    const logoUrl = await resolveCompanyLogoForStorage(
+      this.fileAssetService,
+      userId,
+      dto.logoUrl,
+      company.logoUrl,
+    );
+
     // Update allowed fields
     company.updateProfile({
       name: dto.name,
@@ -97,7 +105,7 @@ export class UpdateCompanyProfileUseCase {
       industry: dto.industry,
       companySize: dto.companySize,
       description: dto.description,
-      logoUrl: dto.logoUrl,
+      logoUrl,
       email: dto.email,
       phone: dto.phone,
       address: dto.address,

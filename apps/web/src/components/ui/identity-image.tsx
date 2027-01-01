@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { m02Api } from '@/lib/m02-api';
+import { resolveCompanyLogoUrl } from '@/lib/m03-api';
 
 export function IdentityImage({ name, src, alt, className = 'size-9', square = false }: {
   name: string;
@@ -14,13 +15,14 @@ export function IdentityImage({ name, src, alt, className = 'size-9', square = f
   const [failed, setFailed] = useState<string | null>(null);
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
     .map((word) => Array.from(word)[0]).join('').toLocaleUpperCase('vi') || 'CJ';
+  const resolvedSrc = resolveCompanyLogoUrl(src);
   return (
     <span className={`relative inline-grid shrink-0 place-items-center overflow-hidden bg-primary/10 font-semibold text-primary ${square ? 'rounded-lg' : 'rounded-full'} ${className}`}>
       <span aria-hidden="true">{initials}</span>
-      {src && failed !== src && (
+      {resolvedSrc && failed !== resolvedSrc && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={src} src={src} alt={alt ?? ''} onLoad={() => setLoaded(src)} onError={() => setFailed(src)}
-          className={`absolute inset-0 size-full ${square ? 'bg-card object-contain p-0.5' : 'object-cover'} ${loaded === src ? '' : 'opacity-0'}`} />
+        <img key={resolvedSrc} src={resolvedSrc} alt={alt ?? ''} onLoad={() => setLoaded(resolvedSrc)} onError={() => setFailed(resolvedSrc)}
+          className={`absolute inset-0 size-full ${square ? 'bg-card object-contain p-0.5' : 'object-cover'} ${loaded === resolvedSrc ? '' : 'opacity-0'}`} />
       )}
     </span>
   );

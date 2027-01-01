@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Building2, ImagePlus, Trash2, Upload, ZoomIn } from 'lucide-react';
-import { uploadCompanyLogo } from '@/lib/m03-api';
+import { resolveCompanyLogoUrl, uploadCompanyLogo } from '@/lib/m03-api';
 
 type CompanyForm = Pick<
   CreateCompanyRequestDto,
@@ -350,6 +350,8 @@ export default function EmployerCompanyPage() {
     (item) => item.status === 'REJECTED' && item.rejectionReason,
   )?.rejectionReason;
 
+  const resolvedLogoUrl = resolveCompanyLogoUrl(form.logoUrl);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -368,9 +370,9 @@ export default function EmployerCompanyPage() {
         <Card className="overflow-hidden border-primary/15 bg-gradient-to-r from-primary/10 via-card to-card">
           <CardContent className="flex flex-wrap items-center gap-4 p-5 sm:p-6">
             <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background text-primary shadow-sm">
-              {form.logoUrl ? (
+              {resolvedLogoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- logoUrl may be a user-uploaded data URL.
-                <img src={form.logoUrl} alt="Logo doanh nghiệp" className="size-full object-contain" />
+                <img src={resolvedLogoUrl} alt="Logo doanh nghiệp" className="size-full object-contain" />
               ) : <Building2 aria-hidden="true" className="size-8" />}
             </div>
             <div className="min-w-0 flex-1">
@@ -454,7 +456,7 @@ export default function EmployerCompanyPage() {
                         <input aria-label="Điều chỉnh kích thước logo trong khung xem trước" type="range" min="0.7" max="1.5" step="0.01" value={logoScale} disabled={saving || uploading} onChange={(event) => void updateLogoScale(Number(event.target.value))} className="h-2 w-full cursor-pointer accent-primary" />
                         <span className="flex justify-between text-xs font-normal text-muted-foreground"><span>Vừa khung</span><span>Phóng to / cắt viền</span></span>
                       </label>}
-                      <Input label="Hoặc nhập URL logo" type="url" placeholder="https://example.com/logo.png" value={form.logoUrl?.startsWith('data:image/') ? '' : form.logoUrl ?? ''} disabled={saving || uploading || processingLogo} onChange={(event) => {
+                      <Input label="Hoặc nhập URL logo" type="url" placeholder="https://example.com/logo.png" value={form.logoUrl?.startsWith('data:image/') || form.logoUrl?.startsWith('campusjob-fileasset:') ? '' : form.logoUrl ?? ''} disabled={saving || uploading || processingLogo} onChange={(event) => {
                         logoProcessSeqRef.current += 1;
                         setLogoFile(null);
                         setLogoScale(1);
@@ -466,9 +468,9 @@ export default function EmployerCompanyPage() {
                     <div className="rounded-xl border border-border bg-background p-3">
                       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Xem trước trực tiếp</p>
                       <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-muted/50">
-                        {form.logoUrl ? (
+                        {resolvedLogoUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element -- URL logo có thể là data URL vừa xử lý trên trình duyệt.
-                          <img src={form.logoUrl} alt={`Xem trước logo ${form.name || 'doanh nghiệp'}`} className="size-full object-contain" />
+                          <img src={resolvedLogoUrl} alt={`Xem trước logo ${form.name || 'doanh nghiệp'}`} className="size-full object-contain" />
                         ) : <div className="flex flex-col items-center gap-2 text-muted-foreground"><Building2 aria-hidden="true" className="size-9" /><span className="text-xs">Chưa có logo</span></div>}
                       </div>
                       <p className="mt-2 truncate text-center text-xs text-muted-foreground" title={form.name || undefined}>{form.name || 'Tên doanh nghiệp'}</p>

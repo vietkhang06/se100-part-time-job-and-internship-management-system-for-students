@@ -49,6 +49,11 @@ describe('CompaniesController', () => {
   let companyRepo: InMemoryCompanyRepository;
   let memberRepo: InMemoryCompanyMemberRepository;
   let verificationRepo: InMemoryCompanyVerificationRepository;
+  let mockFileAssetService: {
+    verifyOwnership: jest.Mock;
+    getFile: jest.Mock;
+    storeFileAsset: jest.Mock;
+  };
 
   const employerUserId = 'user-emp-controller-1';
   const adminUserId = 'user-admin-1';
@@ -59,8 +64,12 @@ describe('CompaniesController', () => {
     memberRepo = new InMemoryCompanyMemberRepository();
     verificationRepo = new InMemoryCompanyVerificationRepository();
 
-    const mockFileAssetService = {
-      verifyOwnership: jest.fn().mockResolvedValue({ id: 'file-1' }),
+    mockFileAssetService = {
+      verifyOwnership: jest.fn().mockResolvedValue({ id: 'file-1', mimeType: 'image/png' }),
+      getFile: jest.fn().mockResolvedValue({
+        fileAsset: { mimeType: 'image/png' },
+        buffer: Buffer.from('png-bytes'),
+      }),
       storeFileAsset: jest.fn().mockImplementation((opts: any) =>
         Promise.resolve({
           id: 'uploaded-asset-1',
@@ -260,5 +269,59 @@ describe('CompaniesController', () => {
     expect(res.originalName).toBe('license.pdf');
     expect(res.mimeType).toBe('application/pdf');
     expect(res.status).toBe('PERMANENT');
+  });
+
+  it('verifies ownership, stores canonical logoUrl, and serves verified public logo', async () => {
+    await controller.updateVerificationStatus(adminUserId, companyId, {
+      status: CompanyVerificationStatus.VERIFIED,
+    });
+    const updated = await controller.updateProfile(employerUserId, {
+      logoUrl: 'campusjob-fileasset:logo-asset-123',
+    });
+
+    expect(mockFileAssetService.verifyOwnership).toHaveBeenCalledWith('logo-asset-123', employerUserId);
+    expect(updated.company.logoUrl).toBe('campusjob-fileasset:logo-asset-123');
+    const stream = await controller.getPublicLogo('logo-asset-123');
+    expect(stream).toBeDefined();
+    await expect(controller.getPublicLogo('other-asset-999')).rejects.toThrow('Logo doanh nghiệp không tồn tại.');
+  });
+
+  it.each([
+    'campusjob-fileasset:foreign-asset-456',
+    'https://attacker.example/companies/logo/foreign-asset-456',
+  ])('rejects attaching another user FileAsset as logo (%s) and keeps public endpoint 404', async (attemptedLogoUrl) => {
+    await controller.updateVerificationStatus(adminUserId, companyId, {
+      status: CompanyVerificationStatus.VERIFIED,
+    });
+    mockFileAssetService.verifyOwnership.mockRejectedValueOnce(
+      new ForbiddenException({
+        statusCode: 403,
+        message: 'Bạn không có quyền sử dụng hoặc liên kết tệp tài liệu này.',
+        code: 'FILE_ASSET_FORBIDDEN',
+      }),
+    );
+
+    await expect(
+      controller.updateProfile(employerUserId, { logoUrl: attemptedLogoUrl }),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(mockFileAssetService.verifyOwnership).toHaveBeenCalledWith('foreign-asset-456', employerUserId);
+    expect((await companyRepo.findById(companyId))?.logoUrl).toBeNull();
+    await expect(controller.getPublicLogo('foreign-asset-456')).rejects.toThrow('Logo doanh nghiệp không tồn tại.');
+  });
+
+  it('rejects attaching a non-image FileAsset as company logo', async () => {
+    await controller.updateVerificationStatus(adminUserId, companyId, {
+      status: CompanyVerificationStatus.VERIFIED,
+    });
+    mockFileAssetService.verifyOwnership.mockResolvedValueOnce({
+      id: 'pdf-asset-789',
+      mimeType: 'application/pdf',
+    });
+
+    await expect(
+      controller.updateProfile(employerUserId, { logoUrl: 'campusjob-fileasset:pdf-asset-789' }),
+    ).rejects.toThrow('Logo phải là ảnh PNG, JPG hoặc WebP hợp lệ.');
+    await expect(controller.getPublicLogo('pdf-asset-789')).rejects.toThrow('Logo doanh nghiệp không tồn tại.');
   });
 });

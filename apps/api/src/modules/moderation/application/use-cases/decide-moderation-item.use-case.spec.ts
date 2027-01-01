@@ -89,6 +89,17 @@ describe('DecideModerationItemUseCase', () => {
     expect(applyDecision).not.toHaveBeenCalled();
   });
 
+  it('checks job eligibility before a Moderator APPROVE decision is written', async () => {
+    const failure = new BadRequestException({ code: 'JOB_COMPANY_NOT_ACTIVE', message: 'Company is not verified' });
+    const applyDecision = jest.fn();
+    handlers.register(T.JOB, { applyDecision, validateApproval: jest.fn().mockRejectedValue(failure) });
+    await expect(useCase.execute('i1', moderator, { decision: D.APPROVE }))
+      .rejects.toBe(failure);
+    expect(repo.decide).not.toHaveBeenCalled();
+    expect(applyDecision).not.toHaveBeenCalled();
+    expect(notifications.publish).not.toHaveBeenCalled();
+  });
+
   it('approves a job, syncs to target and notifies the employer', async () => {
     approveSaved();
     const result = await useCase.execute('i1', moderator, { decision: D.APPROVE });

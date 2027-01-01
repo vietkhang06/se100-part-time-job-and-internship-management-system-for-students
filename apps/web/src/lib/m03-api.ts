@@ -189,11 +189,24 @@ export async function uploadCompanyDocument(file: File): Promise<FileAssetDto> {
   return response.json();
 }
 
+const COMPANY_LOGO_ASSET_PREFIX = 'campusjob-fileasset:';
+
+export function resolveCompanyLogoUrl(logoUrl?: string | null): string | null {
+  if (!logoUrl) return null;
+  const trimmed = logoUrl.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith(COMPANY_LOGO_ASSET_PREFIX)) {
+    const assetId = trimmed.slice(COMPANY_LOGO_ASSET_PREFIX.length).trim();
+    return assetId ? `${API_BASE_URL}/companies/logo/${encodeURIComponent(assetId)}` : null;
+  }
+  return trimmed;
+}
+
 export async function uploadCompanyLogo(file: File): Promise<string> {
   const formData = new FormData();
   formData.append('file', file);
   const asset = await apiClient<{ id: string }>('/companies/upload-logo', { method: 'POST', body: formData });
-  return `${API_BASE_URL}/companies/logo/${encodeURIComponent(asset.id)}`;
+  return `${COMPANY_LOGO_ASSET_PREFIX}${asset.id}`;
 }
 
 // ==========================================
